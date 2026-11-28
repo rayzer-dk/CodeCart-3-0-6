@@ -7,6 +7,9 @@ on:
       - 'upload/**'
       - 'playwright.config.*'
       - 'package.json'
+      - 'vitest.config.mjs'
+      - 'tools/build_frontend.mjs'
+      - 'tests/unit/**'
       - 'tests/E2E/**'
       - '.github/workflows/playwright-e2e.yml'
   push:
@@ -15,6 +18,9 @@ on:
       - 'upload/**'
       - 'playwright.config.*'
       - 'package.json'
+      - 'vitest.config.mjs'
+      - 'tools/build_frontend.mjs'
+      - 'tests/unit/**'
       - 'tests/E2E/**'
       - '.github/workflows/playwright-e2e.yml'
 
@@ -113,6 +119,11 @@ jobs:
           npm install --no-audit --no-fund --package-lock=false
           npx playwright install --with-deps chromium firefox webkit
 
+      - name: Build Vite assets and run unit tests
+        run: |
+          npm run build:assets
+          npm run test:unit
+
       - name: Validate E2E test discovery
         run: npm run test:e2e:list
 
@@ -137,5 +148,6 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            build/vite-assets/report.json
           retention-days: 14
           if-no-files-found: warn

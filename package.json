@@ -6,9 +6,13 @@
   "scripts": {
     "test:e2e": "playwright test --config=playwright.config.js",
     "test:e2e:list": "playwright test --config=playwright.config.js --list",
-    "test:e2e:chromium": "playwright test --config=playwright.config.js --project=chromium-desktop --project=chromium-mobile"
+    "test:e2e:chromium": "playwright test --config=playwright.config.js --project=chromium-desktop --project=chromium-mobile",
+    "build:assets": "node tools/build_frontend.mjs",
+    "test:unit": "vitest run --config vitest.config.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1"
+    "@playwright/test": "1.65.1",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
   }
 }
