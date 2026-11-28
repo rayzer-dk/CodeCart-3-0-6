@@ -9,6 +9,8 @@ on:
       - 'package.json'
       - 'vitest.config.mjs'
       - 'tools/build_frontend.mjs'
+      - 'tools/stage_frontend_qa.mjs'
+      - 'tests/frontend_asset_optimizer_smoke.php'
       - 'tests/unit/**'
       - 'tests/E2E/**'
       - '.github/workflows/playwright-e2e.yml'
@@ -20,6 +22,8 @@ on:
       - 'package.json'
       - 'vitest.config.mjs'
       - 'tools/build_frontend.mjs'
+      - 'tools/stage_frontend_qa.mjs'
+      - 'tests/frontend_asset_optimizer_smoke.php'
       - 'tests/unit/**'
       - 'tests/E2E/**'
       - '.github/workflows/playwright-e2e.yml'
@@ -123,6 +127,8 @@ jobs:
         run: |
           npm run build:assets
           npm run test:unit
+          node tools/stage_frontend_qa.mjs
+          php tests/frontend_asset_optimizer_smoke.php
 
       - name: Validate E2E test discovery
         run: npm run test:e2e:list
@@ -139,6 +145,15 @@ jobs:
           if grep -Eqi 'PHP (Fatal|Parse|Warning)|Uncaught (Exception|Error)|mysqli_sql_exception' upload/system/storage/logs/error.log 2>/dev/null; then
             exit 1
           fi
+
+      - name: Upload verified frontend assets
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: codecart-verified-vite-assets
+          path: build/vite-assets/
+          retention-days: 14
+          if-no-files-found: error
 
       - name: Upload Playwright report and failure traces
         if: always()

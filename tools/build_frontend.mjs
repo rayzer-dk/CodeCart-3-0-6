@@ -63,6 +63,7 @@ for (const relative of assets) {
   await writeFile(destination, compiled);
   report.push({
     source: relative, target, sourceSha256: digest,
+    optimizedSha256: createHash('sha256').update(compiled).digest('hex'),
     originalBytes: original.length, optimizedBytes: compiled.length,
     originalGzipBytes: gzipSync(original).length, optimizedGzipBytes: gzipSync(compiled).length
   });

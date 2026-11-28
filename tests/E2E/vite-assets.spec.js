@@ -1,5 +1,4 @@
 const { test, expect } = require('@playwright/test');
-const path = require('node:path');
 const asset = 'catalog/view/javascript/codecart/modules/native-modules';
 
 for (const optimized of [false, true]) {
@@ -17,10 +16,9 @@ for (const optimized of [false, true]) {
     }));
     await page.goto('/codecart-native-fixture.html');
     await page.addScriptTag({ url: '/catalog/view/javascript/jquery/jquery-2.1.1.min.js' });
-    const prefix = optimized ? 'build/vite-assets/' : 'upload/';
     const suffix = optimized ? '.min' : '';
-    await page.addStyleTag({ path: path.resolve(prefix + asset + suffix + '.css') });
-    await page.addScriptTag({ path: path.resolve(prefix + asset + suffix + '.js') });
+    await page.addStyleTag({ url: '/' + asset + suffix + '.css?v=qa' });
+    await page.addScriptTag({ url: '/' + asset + suffix + '.js?v=qa' });
     expect(await page.evaluate(() => typeof window.CodeCartNativeModules.init)).toBe('function');
     expect(await page.evaluate(() => window.CodeCartNativeModules === window.CodeCartNativeProductModules)).toBe(true);
     const toggle = page.locator('.ccp-sidebar-module__toggle');
