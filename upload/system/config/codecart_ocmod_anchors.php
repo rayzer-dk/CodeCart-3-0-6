@@ -14,7 +14,7 @@ return array(
 		'$this->document->setDescription($product_info[\'meta_description\']);' => array('$this->document->setDescription($meta_description);', false),
 		'$data[\'price\'] = $this->currency->format($this->tax->calculate($product_info[\'price\'], $product_info[\'tax_class_id\'], $this->config->get(\'config_tax\')), $this->session->data[\'currency\']);' => array('$data[\'price\'] = \\CodeCart\\Core\\TaxDisplay::primary($this->registry, $product_info[\'price\'],', false),
 		'$data[\'special\'] = $this->currency->format($this->tax->calculate($product_info[\'special\'], $product_info[\'tax_class_id\'], $this->config->get(\'config_tax\')), $this->session->data[\'currency\']);' => array('$data[\'special\'] = \\CodeCart\\Core\\TaxDisplay::primary($this->registry, $product_info[\'special\'],', false),
-		'$this->document->addScript(\'catalog/view/javascript/jquery/datetimepicker/bootstrap-datetimepicker.min.js\');' => array('$this->document->addScript(\'catalog/view/javascript/jquery/datetimepicker/bootstrap-datetimepicker.min.js', false),
+		'$this->document->addScript(\'catalog/view/javascript/jquery/datetimepicker/bootstrap-datetimepicker.min.js\');' => array('$this->document->addScript(\'catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.js', false),
 		'$this->model_catalog_review->addReview($this->request->get[\'product_id\'], $this->request->post);' => array('$this->model_catalog_review->addReview($product_id, $this->request->post);', true),
 	),
 	'catalog/controller/product/category.php' => array(

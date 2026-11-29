@@ -1,18 +1,10 @@
-/*
- * CodeCart PRO Hybrid Date/Time Picker compatibility layer
- * CodeCart PRO Hybrid DateTimePicker v1.8.7
- * CodeCart PRO 3.0.6.0
- *
- * Replaces the legacy Bootstrap DateTimePicker + Moment.js runtime in core
- * pages while preserving OpenCart 3's $.fn.datetimepicker() entry point.
- * The actual picker is the browser's native HTML5 date/time control.
- */
+/* CodeCart DateTimePicker 1.9.0 — dependency-free calendar and time controls. */
 (function (window, document) {
     'use strict';
 
     var STATE_KEY = '__codecartNativeDateTimePicker';
-    var VERSION = '1.8.7';
-    var LEGACY_COMPATIBILITY = '3.1.3';
+    var VERSION = '1.9.0';
+    var activePicker = null;
 
     function getInput(element) {
         if (!element) {
@@ -172,9 +164,10 @@
             return null;
         }
 
+        options = options || {};
         var mode = detectMode(element, source, options);
         var format = source.getAttribute('data-date-format') || (options && options.format) || '';
-        var withSeconds = /ss/.test(format) || /:\d{2}$/.test(String(source.value || ''));
+        var withSeconds = options.useSeconds === true || /ss/.test(format) || /\d{2}:\d{2}:\d{2}$/.test(String(source.value || ''));
         var visible = document.createElement('input');
         var originalType = source.getAttribute('type') || 'text';
         var originalDisplay = source.style.display;
@@ -219,13 +212,13 @@
         if ((mode === 'time' || mode === 'datetime-local') && withSeconds) {
             visible.step = '1';
         } else if (mode === 'time' || mode === 'datetime-local') {
-            visible.step = '60';
+            visible.step = String(60 * Math.max(1, Number(options.minuteStepping) || 1));
         }
 
         source.type = 'hidden';
         source.style.display = 'none';
         source.classList.add('codecart-datetimepicker-source');
-        source.parentNode.insertBefore(visible, source);
+        source.parentNode.insertBefore(visible, source.nextSibling);
 
         var title = pickerTitle(mode, options && options.language);
         visible.setAttribute('title', title);
@@ -240,11 +233,14 @@
             element.parentNode.insertBefore(hint, element.nextSibling);
         }
 
+        var popup = null;
+        var trigger = null;
         function syncToSource(triggerChange) {
             source.value = toCanonical(visible.value, mode);
             if (triggerChange) {
                 source.dispatchEvent(new Event('input', {bubbles: true}));
                 source.dispatchEvent(new Event('change', {bubbles: true}));
+                if (window.jQuery) { window.jQuery(element).trigger(window.jQuery.Event('dp.change', {date: source.value || null})); }
             }
         }
 
@@ -252,6 +248,7 @@
             visible.value = normalizeForNative(source.value, mode);
         }
 
+        source.addEventListener('change', syncFromSource);
         visible.addEventListener('input', function () {
             syncToSource(false);
         });
@@ -260,6 +257,10 @@
         });
 
         var button = element.querySelector ? element.querySelector('.input-group-btn button, .datepickerbutton, button') : null;
+        function onButton(event) {
+            event.preventDefault();
+            if (popup) { closeCalendar(); } else { openCalendar(); }
+        }
         if (button) {
             if (!button.getAttribute('title')) {
                 button.setAttribute('title', title);
@@ -267,10 +268,9 @@
             if (!button.getAttribute('aria-label')) {
                 button.setAttribute('aria-label', title);
             }
-            button.addEventListener('click', function (event) {
-                event.preventDefault();
-                openPicker(visible);
-            });
+            button.setAttribute('aria-haspopup', 'dialog');
+            button.setAttribute('aria-expanded', 'false');
+            button.addEventListener('click', onButton);
         }
 
         if (source.form) {
@@ -279,12 +279,142 @@
             });
         }
 
+
+        var locale = normalizeLanguage(options.language);
+        var labels = ({
+            en: ['Previous month','Next month','Today','Clear','Apply','Cancel','Hours','Minutes','Seconds'],
+            ru: ['Предыдущий месяц','Следующий месяц','Сегодня','Очистить','Применить','Отмена','Часы','Минуты','Секунды'],
+            uk: ['Попередній місяць','Наступний місяць','Сьогодні','Очистити','Застосувати','Скасувати','Години','Хвилини','Секунди']
+        })[locale] || ['Previous month','Next month','Today','Clear','Apply','Cancel','Hours','Minutes','Seconds'];
+        function closeCalendar(restoreFocus) {
+            if (!popup) { return; }
+            popup.remove(); popup = null;
+            document.removeEventListener('pointerdown', outside, true);
+            document.removeEventListener('keydown', escape, true);
+            window.removeEventListener('resize', positionCalendar);
+            window.removeEventListener('scroll', positionCalendar, true);
+            if (button) { button.setAttribute('aria-expanded', 'false'); }
+            if (activePicker === closeCalendar) { activePicker = null; }
+            if (window.jQuery) { window.jQuery(element).trigger('dp.hide'); }
+            if (restoreFocus && trigger && trigger.isConnected) { trigger.focus(); }
+        }
+        function outside(event) {
+            if (popup && !popup.contains(event.target) && !element.contains(event.target)) { closeCalendar(); }
+        }
+        function escape(event) {
+            if (event.key === 'Escape' && popup) { event.preventDefault(); closeCalendar(true); }
+        }
+        function positionCalendar() {
+            if (!popup) { return; }
+            var rect = element.getBoundingClientRect(), box = popup.getBoundingClientRect();
+            var left = Math.max(8, Math.min(rect.right - box.width, window.innerWidth - box.width - 8));
+            var top = rect.bottom + 6;
+            if (top + box.height > window.innerHeight - 8 && rect.top - box.height - 6 >= 8) { top = rect.top - box.height - 6; }
+            popup.style.left = left + 'px';
+            popup.style.top = Math.max(8, Math.min(top, window.innerHeight - box.height - 8)) + 'px';
+        }
+        function openCalendar() {
+            if (visible.disabled || visible.readOnly || popup) { return; }
+            if (activePicker) { activePicker(); }
+            trigger = button || visible;
+            syncFromSource();
+            var initial = visible.value;
+            var today = new Date();
+            var dateValue = mode === 'time' ? '' : initial.slice(0,10);
+            var selected = dateValue || fromDate(today, 'date', false);
+            var parts = selected.split('-').map(Number);
+            var month = new Date(parts[0], parts[1]-1, 1, 12);
+            var timeValue = (mode === 'time' ? initial : initial.split('T')[1]) || '00:00';
+            var times = timeValue.split(':');
+            popup = document.createElement('div');
+            popup.className = 'ccp-calendar-popup';
+            popup.setAttribute('role', 'dialog');
+            popup.setAttribute('aria-label', title);
+            document.body.appendChild(popup);
+            activePicker = closeCalendar;
+            if (button) { button.setAttribute('aria-expanded','true'); }
+            function makeButton(label, handler, className) {
+                var b = document.createElement('button');
+                b.type = 'button'; b.textContent = label; b.className = className || '';
+                b.addEventListener('click', handler);
+                return b;
+            }
+            var grid = null, heading = null, errorText = document.createElement('div');
+            errorText.className = 'ccp-calendar-error'; errorText.setAttribute('role','status');
+            function dateAllowed(value) {
+                return (!visible.min || value >= visible.min.slice(0,10)) && (!visible.max || value <= visible.max.slice(0,10));
+            }
+            function render() {
+                if (!grid) { return; }
+                heading.textContent = new Intl.DateTimeFormat(locale, {month:'long',year:'numeric'}).format(month);
+                grid.replaceChildren();
+                var monday = new Date(2024,0,1,12);
+                for (var i=0;i<7;i++) {
+                    var weekday = document.createElement('span');
+                    weekday.textContent = new Intl.DateTimeFormat(locale,{weekday:'short'}).format(new Date(2024,0,1+i,12));
+                    weekday.className='ccp-calendar-weekday'; grid.appendChild(weekday);
+                }
+                var offset = (month.getDay()+6)%7;
+                for (var n=0;n<42;n++) {
+                    var day=new Date(month.getFullYear(),month.getMonth(),1+n-offset,12);
+                    var value=fromDate(day,'date',false);
+                    (function(d,v){
+                        var cell=makeButton(String(d.getDate()),function(){selected=v;month=new Date(d.getFullYear(),d.getMonth(),1,12);render();},'ccp-calendar-day');
+                        cell.dataset.date=v;cell.setAttribute('aria-label',v);
+                        cell.setAttribute('aria-pressed',String(v===selected));
+                        cell.disabled=!dateAllowed(v);
+                        if(d.getMonth()!==month.getMonth())cell.classList.add('is-outside');
+                        if(v===fromDate(today,'date',false))cell.classList.add('is-today');
+                        grid.appendChild(cell);
+                    })(day,value);
+                }
+            }
+            if (mode !== 'time') {
+                var nav=document.createElement('div');nav.className='ccp-calendar-nav';
+                heading=document.createElement('strong');
+                var prev=makeButton('‹',function(){month.setMonth(month.getMonth()-1);render();});
+                var next=makeButton('›',function(){month.setMonth(month.getMonth()+1);render();});
+                prev.setAttribute('aria-label',labels[0]);next.setAttribute('aria-label',labels[1]);
+                nav.append(prev,heading,next);popup.appendChild(nav);
+                grid=document.createElement('div');grid.className='ccp-calendar-grid';popup.appendChild(grid);render();
+            }
+            var fields=[];
+            if(mode!=='date'){
+                var row=document.createElement('div');row.className='ccp-calendar-time';
+                [23,59].concat(withSeconds?[59]:[]).forEach(function(max,index){
+                    var label=document.createElement('label');label.textContent=labels[6+index];
+                    var field=document.createElement('input');field.type='number';field.min='0';field.max=String(max);
+                    field.step=String(index===1?Math.max(1,Number(options.minuteStepping)||1):1);
+                    field.value=String(Number(times[index])||0);field.required=true;field.inputMode='numeric';
+                    label.appendChild(field);row.appendChild(label);fields.push(field);
+                });popup.appendChild(row);
+            }
+            function apply(clear) {
+                if (!clear && fields.some(function(field){return !field.checkValidity();})) { fields.find(function(field){return !field.checkValidity();}).reportValidity();return; }
+                var time=fields.map(function(field){return String(Number(field.value)).padStart(2,'0');}).join(':');
+                var value=clear?'':mode==='date'?selected:mode==='time'?time:selected+'T'+time;
+                var previous=visible.value; visible.value=value;
+                if (!clear && (!visible.value || !visible.checkValidity())) { visible.value=previous;errorText.textContent=locale==='ru'?'Недопустимая дата или время':locale==='uk'?'Неприпустима дата або час':'Invalid date or time';return; }
+                syncToSource(true);closeCalendar(true);
+            }
+            var footer=document.createElement('div');footer.className='ccp-calendar-actions';
+            if(mode!=='time')footer.appendChild(makeButton(labels[2],function(){selected=fromDate(today,'date',false);month=new Date(today.getFullYear(),today.getMonth(),1,12);render();}));
+            footer.append(makeButton(labels[3],function(){apply(true);}),makeButton(labels[5],function(){closeCalendar(true);}),makeButton(labels[4],function(){apply(false);},'ccp-calendar-primary'));
+            popup.append(errorText,footer);
+            document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escape,true);
+            window.addEventListener('resize',positionCalendar);window.addEventListener('scroll',positionCalendar,true);
+            positionCalendar();
+            var first = popup.querySelector('button:not(:disabled),input');if(first)first.focus();
+            if(window.jQuery){window.jQuery(element).trigger('dp.show');}
+        }
+
         var api = {
             show: function () {
-                openPicker(visible);
+                openCalendar();
                 return api;
             },
             hide: function () {
+                closeCalendar();
                 visible.blur();
                 return api;
             },
@@ -294,6 +424,7 @@
                 return api;
             },
             disable: function () {
+                closeCalendar();
                 source.disabled = true;
                 visible.disabled = true;
                 return api;
@@ -302,8 +433,8 @@
                 return source.value || null;
             },
             setDate: function (value) {
-                source.value = fromDate(value, mode, withSeconds);
-                syncFromSource();
+                visible.value = normalizeForNative(fromDate(value, mode, withSeconds), mode);
+                syncToSource(true);
                 return api;
             },
             date: function (value) {
@@ -331,6 +462,9 @@
                 return api;
             },
             destroy: function () {
+                closeCalendar();
+                source.removeEventListener('change', syncFromSource);
+                if (button) { button.removeEventListener('click', onButton); button.removeAttribute('aria-expanded'); }
                 source.type = originalType;
                 source.style.display = originalDisplay;
                 source.classList.remove('codecart-datetimepicker-source');
@@ -349,6 +483,8 @@
             source: source
         };
 
+        if (options.minDate) api.setMinDate(options.minDate);
+        if (options.maxDate) api.setMaxDate(options.maxDate);
         element[STATE_KEY] = {
             api: api,
             mode: mode,
@@ -364,529 +500,41 @@
         return api;
     }
 
-    function supportsNativeType(type) {
-        var input = document.createElement('input');
-        input.setAttribute('type', type);
-        return input.type === type;
-    }
-
-    function prefersNativePicker() {
-        return false;
-    }
 
     function initAll(root) {
-        root = root || document;
-        if (!prefersNativePicker()) {
-            return;
-        }
-        if (!root.querySelectorAll) {
-            return;
-        }
-
-        var elements = root.querySelectorAll('.input-group.date, .input-group.time, .input-group.datetime');
-        for (var i = 0; i < elements.length; i++) {
-            init(elements[i], {});
-        }
+        if (!root || !root.querySelectorAll) return;
+        root.querySelectorAll('.input-group.date, .input-group.time, .input-group.datetime').forEach(function(el){init(el,{});});
     }
-
-    var legacyState = {loading: false, loaded: false, callbacks: [], plugin: null, defaults: null};
-
-    function assetBase() {
-        var scripts = document.getElementsByTagName('script');
-        for (var i = scripts.length - 1; i >= 0; i--) {
-            var src = scripts[i].getAttribute('src') || '';
-            if (src.indexOf('codecart-native-datetimepicker.js') !== -1) {
-                return src.substring(0, src.lastIndexOf('/') + 1);
-            }
-        }
-        return 'view/javascript/datetimepicker/';
-    }
-
-    function addStyle(href) {
-        var links = document.getElementsByTagName('link');
-        for (var i = 0; i < links.length; i++) {
-            if ((links[i].getAttribute('href') || '').indexOf(href) !== -1) {
-                return;
-            }
-        }
-        var link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = href;
-        document.head.appendChild(link);
-    }
-
-    function addScript(src, callback) {
-        var script = document.createElement('script');
-        script.src = src;
-        script.async = true;
-        script.onload = function () { callback(null); };
-        script.onerror = function () { callback(new Error('Unable to load ' + src)); };
-        document.head.appendChild(script);
-    }
-
-    function flushLegacyCallbacks(error) {
-        var callbacks = legacyState.callbacks.slice();
-        legacyState.callbacks = [];
-        for (var i = 0; i < callbacks.length; i++) {
-            try { callbacks[i](error); } catch (callbackError) { window.setTimeout(function () { throw callbackError; }, 0); }
-        }
-    }
-
-    function captureLegacyPlugin(plugin) {
-        if (typeof plugin !== 'function' || plugin === bridgePlugin) {
-            return false;
-        }
-
-        legacyState.plugin = plugin;
-        legacyState.loaded = true;
-
-        // Bootstrap DateTimePicker 3.1.3.1 reads $.fn.datetimepicker.defaults
-        // dynamically inside its constructor. Preserve the complete original
-        // defaults object before the CodeCart PRO bridge takes ownership of the
-        // public jQuery entry point; otherwise keys such as disabledDates and
-        // enabledDates become undefined and the legacy constructor aborts.
-        if (plugin.defaults && typeof plugin.defaults === 'object') {
-            legacyState.defaults = plugin.defaults;
-        }
-
-        return true;
-    }
-
-    function getLegacyDefaults() {
-        if (legacyState.defaults && typeof legacyState.defaults === 'object') {
-            return legacyState.defaults;
-        }
-
-        if (legacyState.plugin && legacyState.plugin.defaults && typeof legacyState.plugin.defaults === 'object') {
-            legacyState.defaults = legacyState.plugin.defaults;
-            return legacyState.defaults;
-        }
-
-        // Safe compatibility fallback. These are the complete default keys
-        // expected by Bootstrap DateTimePicker 3.1.3.1. Moment values are
-        // created only when Moment is available.
-        var defaults = {
-            format: false,
-            pickDate: true,
-            pickTime: true,
-            useMinutes: true,
-            useSeconds: false,
-            useCurrent: true,
-            calendarWeeks: false,
-            minuteStepping: 1,
-            minDate: false,
-            maxDate: false,
-            showToday: true,
-            collapse: false,
-            language: (typeof window.moment === 'function' && window.moment.locale) ? window.moment.locale() : 'en',
-            defaultDate: '',
-            disabledDates: false,
-            enabledDates: false,
-            icons: {},
-            useStrict: false,
-            direction: 'auto',
-            sideBySide: false,
-            daysOfWeekDisabled: [],
-            widgetParent: false
+    if (window.jQuery && window.jQuery.fn) {
+        window.jQuery.fn.datetimepicker = function(option) {
+            var args = Array.prototype.slice.call(arguments,1), result=this;
+            this.each(function(){
+                var api=init(this,typeof option==='object'?option:{});
+                if(!api)return;
+                if(typeof option==='string' && typeof api[option]==='function'){
+                    var value=api[option].apply(api,args);
+                    if(value!==api && value!==undefined)result=value;
+                } else if(option && typeof option==='object') {
+                    if('minDate' in option)api.setMinDate(option.minDate);
+                    if('maxDate' in option)api.setMaxDate(option.maxDate);
+                }
+            });
+            return result;
         };
-
-        if (typeof window.moment === 'function') {
-            defaults.minDate = window.moment({y: 1900});
-            defaults.maxDate = window.moment().add(100, 'y');
-        }
-
-        legacyState.defaults = defaults;
-        return defaults;
     }
-
-    function loadLegacy(callback) {
-        if (!window.jQuery || !window.jQuery.fn) {
-            callback(new Error('jQuery is required by the legacy DateTimePicker.'));
-            return;
-        }
-
-        var base = assetBase() + '../jquery/datetimepicker/';
-        addStyle(base + 'bootstrap-datetimepicker.min.css');
-        addStyle(assetBase() + 'codecart-datetimepicker-modern.css?v=1.8.7');
-
-        // Preserve one deterministic legacy implementation behind the CodeCart PRO bridge.
-        // bootstrap-datetimepicker replaces $.fn.datetimepicker when it loads; without
-        // capturing it and restoring the bridge, later fields bypass CodeCart PRO styling,
-        // locale labels and positioning depending on load order.
-        if (legacyState.loaded && typeof legacyState.plugin === 'function') {
-            installJqueryCompatibility();
-            callback(null);
-            return;
-        }
-
-        var existing = window.jQuery.fn.datetimepicker;
-        if (captureLegacyPlugin(existing)) {
-            installJqueryCompatibility();
-            callback(null);
-            return;
-        }
-
-        legacyState.callbacks.push(callback);
-        if (legacyState.loading) {
-            return;
-        }
-        legacyState.loading = true;
-
-        function loadPlugin() {
-            addScript(base + 'bootstrap-datetimepicker.min.js', function (error) {
-                legacyState.loading = false;
-                var plugin = !error && window.jQuery && window.jQuery.fn &&
-                    typeof window.jQuery.fn.datetimepicker === 'function' &&
-                    window.jQuery.fn.datetimepicker !== bridgePlugin
-                    ? window.jQuery.fn.datetimepicker
-                    : null;
-
-                if (plugin) {
-                    captureLegacyPlugin(plugin);
-                    installJqueryCompatibility();
-                    flushLegacyCallbacks(null);
-                    return;
-                }
-
-                legacyState.loaded = false;
-                legacyState.plugin = null;
-                installJqueryCompatibility();
-                flushLegacyCallbacks(error || new Error('Legacy DateTimePicker did not register.'));
-            });
-        }
-
-        if (typeof window.moment === 'function') {
-            loadPlugin();
-        } else {
-            addScript(base + 'moment/moment-with-locales.min.js', function (error) {
-                if (error) {
-                    legacyState.loading = false;
-                    installJqueryCompatibility();
-                    flushLegacyCallbacks(error);
-                    return;
-                }
-                loadPlugin();
-            });
-        }
-    }
-
-    function requiresLegacy(option) {
-        if (typeof option === 'string') {
-            return ['show','hide','enable','disable','getDate','setDate','date','setMinDate','setMaxDate','destroy'].indexOf(option) === -1;
-        }
-        if (!option || typeof option !== 'object') {
-            return false;
-        }
-        var nativeKeys = {
-            pickDate: true, pickTime: true, language: true, format: true,
-            useMinutes: true, useSeconds: true, minuteStepping: true
-        };
-        for (var key in option) {
-            if (Object.prototype.hasOwnProperty.call(option, key) && !nativeKeys[key]) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    function destroyNative(element) {
-        if (element && element[STATE_KEY] && element[STATE_KEY].api) {
-            element[STATE_KEY].api.destroy();
-        }
-    }
-
-    function nativeFallback(collection, option, args) {
-        var returnValue = collection;
-        collection.each(function () {
-            var api = init(this, typeof option === 'object' ? option : {});
-            if (!api || typeof option !== 'string') {
-                return;
-            }
-            if (typeof api[option] === 'function') {
-                var result = api[option].apply(api, args || []);
-                if (result !== api && result !== undefined) {
-                    returnValue = result;
-                }
-            }
-        });
-        return returnValue;
-    }
-
-    function invokeLegacyCommand(collection, command, args) {
-        var returnValue = collection;
-        args = args || [];
-
-        collection.each(function () {
-            var $element = window.jQuery(this);
-            var api = $element.data('DateTimePicker');
-            if (!api) {
-                return;
-            }
-
-            var method = command;
-            if (command === 'date') {
-                method = args.length ? 'setDate' : 'getDate';
-            }
-
-            if (typeof api[method] !== 'function') {
-                return;
-            }
-
-            // Bootstrap DateTimePicker 3.1.3.1 implements show() as a toggle.
-            // Keep compatibility commands idempotent so duplicate integrations
-            // cannot open and immediately close the widget in one user action.
-            if (command === 'show' && api.widget && api.widget.hasClass && api.widget.hasClass('picker-open')) {
-                return;
-            }
-            if (command === 'hide' && api.widget && api.widget.hasClass && !api.widget.hasClass('picker-open')) {
-                return;
-            }
-
-            var result = api[method].apply(api, args);
-            if ((command === 'getDate' || (command === 'date' && !args.length)) && result !== undefined) {
-                returnValue = result;
-            }
-        });
-
-        return returnValue;
-    }
-
-    function positionLegacyPicker($source, $widget) {
-        if (!$source || !$source.length || !$widget || !$widget.length || window.innerWidth <= 767) { return; }
-
-        var source = $source.get(0);
-        if (!source || !source.getBoundingClientRect) { return; }
-
-        var rect = source.getBoundingClientRect();
-        var width = Math.max(210, Math.ceil($widget.outerWidth() || 258));
-        var height = Math.max(100, Math.ceil($widget.outerHeight() || 260));
-        var margin = 12;
-        var gap = 6;
-        var left = rect.right - width;
-        var maxLeft = Math.max(margin, window.innerWidth - width - margin);
-        left = Math.max(margin, Math.min(left, maxLeft));
-
-        var below = rect.bottom + gap;
-        var above = rect.top - height - gap;
-        var top = (below + height <= window.innerHeight - margin || above < margin) ? below : above;
-        top = Math.max(margin, Math.min(top, Math.max(margin, window.innerHeight - height - margin)));
-
-        $widget.css({
-            position: 'fixed',
-            top: top + 'px',
-            left: left + 'px',
-            right: 'auto',
-            bottom: 'auto',
-            transform: 'none',
-            zIndex: 20050
-        });
-    }
-
-    function decorateLegacyPicker($source) {
-        if (!window.jQuery) { return; }
-        var $widget = window.jQuery('.bootstrap-datetimepicker-widget:visible').last();
-        if (!$widget.length) { return; }
-
-        var lang = normalizeLanguage(document.documentElement.getAttribute('lang') || 'en');
-        var labels = lang === 'uk'
-            ? {hours: 'Години', minutes: 'Хвилини', seconds: 'Секунди'}
-            : (lang === 'ru'
-                ? {hours: 'Часы', minutes: 'Минуты', seconds: 'Секунды'}
-                : {hours: 'Hours', minutes: 'Minutes', seconds: 'Seconds'});
-
-        var timeOnly = $source && $source.length && $source.hasClass('time') && !$source.hasClass('date') && !$source.hasClass('datetime');
-        if (!timeOnly && $source && $source.length) {
-            var input = $source.find('input').get(0);
-            var type = input ? String(input.getAttribute('data-date-format') || input.getAttribute('type') || '').toLowerCase() : '';
-            timeOnly = type === 'time' || (type.indexOf('hh') !== -1 && type.indexOf('yy') === -1 && type.indexOf('dd') === -1);
-        }
-        $widget.toggleClass('codecart-time-only', !!timeOnly);
-
-        var $picker = $widget.find('.timepicker-picker').first();
-        if ($picker.length) {
-            // Labels live in the same cells as their values. This keeps Hours/Minutes/Seconds
-            // perfectly aligned in time-only, date+time and responsive layouts.
-            $picker.children('.ccp-time-headings').remove();
-            $picker.find('.ccp-time-label').remove();
-            $picker.find('.ccp-time-value-cell').removeClass('ccp-time-value-cell');
-
-            [
-                {selector: '.timepicker-hour', label: labels.hours},
-                {selector: '.timepicker-minute', label: labels.minutes},
-                {selector: '.timepicker-second', label: labels.seconds}
-            ].forEach(function (item) {
-                var $value = $picker.find(item.selector).first();
-                if (!$value.length) { return; }
-                var $cell = $value.closest('td');
-                if (!$cell.length) { return; }
-                $cell.addClass('ccp-time-value-cell');
-                window.jQuery('<span class="ccp-time-label" aria-hidden="true"></span>').text(item.label).prependTo($cell);
-            });
-
-            $picker.find('td.separator').addClass('ccp-time-separator');
-        }
-
-        positionLegacyPicker($source, $widget);
-    }
-
-    function bridgePlugin(option) {
-        var args = Array.prototype.slice.call(arguments, 1);
-        var collection = this;
-
-        var desktopLegacy = !prefersNativePicker();
-
-        if (desktopLegacy || requiresLegacy(option)) {
-            collection.each(function () { destroyNative(this); });
-            loadLegacy(function (error) {
-                if (error) {
-                    if (window.console && console.warn) { console.warn('CodeCart PRO DateTimePicker legacy UI unavailable; using native control.', error); }
-                    nativeFallback(collection, option, args);
-                    return;
-                }
-                var legacyOption = option;
-                if (legacyOption && typeof legacyOption === 'object') {
-                    legacyOption = window.jQuery.extend({}, legacyOption);
-                    var locale = String(legacyOption.language || document.documentElement.getAttribute('lang') || 'en-gb').toLowerCase().replace('_','-');
-                    if (locale.indexOf('uk') === 0 || locale === 'ua') { locale = 'uk'; }
-                    else if (locale.indexOf('ru') === 0) { locale = 'ru'; }
-                    else if (locale.indexOf('en') === 0) { locale = 'en-gb'; }
-                    legacyOption.language = locale;
-                    if (legacyOption.pickTime !== false && typeof legacyOption.useMinutes === 'undefined') { legacyOption.useMinutes = true; }
-                    if (legacyOption.pickDate !== false && legacyOption.pickTime !== false && typeof legacyOption.sideBySide === 'undefined') { legacyOption.sideBySide = window.innerWidth >= 768; }
-                    if (typeof window.moment === 'function' && window.moment.locale) { window.moment.locale(locale); }
-                }
-                var legacyPlugin = legacyState.plugin;
-                if (typeof legacyPlugin !== 'function') {
-                    nativeFallback(collection, option, args);
-                    return;
-                }
-
-                if (typeof legacyOption === 'string') {
-                    invokeLegacyCommand(collection, legacyOption, args);
-                    installJqueryCompatibility();
-
-                    if (legacyOption === 'show') {
-                        window.setTimeout(function () {
-                            collection.each(function () { decorateLegacyPicker(window.jQuery(this)); });
-                        }, 0);
-                        window.setTimeout(function () {
-                            collection.each(function () { decorateLegacyPicker(window.jQuery(this)); });
-                        }, 60);
-                    }
-                    return;
-                }
-
-                try {
-                    legacyPlugin.apply(collection, [legacyOption].concat(args));
-                } catch (legacyError) {
-                    if (window.console && console.warn) {
-                        console.warn('CodeCart PRO DateTimePicker legacy initialization failed; using native control.', legacyError);
-                    }
-                    collection.each(function () {
-                        window.jQuery(this).removeData('DateTimePicker');
-                    });
-                    nativeFallback(collection, legacyOption, args);
-                    installJqueryCompatibility();
-                    return;
-                }
-                // Keep $.fn.datetimepicker owned by the CodeCart PRO bridge after every call.
-                installJqueryCompatibility();
-
-                collection.off('.codecartModernPicker').on('dp.show.codecartModernPicker dp.update.codecartModernPicker dp.change.codecartModernPicker', function () {
-                    var $source = window.jQuery(this);
-                    decorateLegacyPicker($source);
-                    window.setTimeout(function () { decorateLegacyPicker($source); }, 0);
-                    window.setTimeout(function () { decorateLegacyPicker($source); }, 60);
-                });
-                window.setTimeout(function () {
-                    collection.each(function () { decorateLegacyPicker(window.jQuery(this)); });
-                }, 0);
-            });
-            return collection;
-        }
-
-        return nativeFallback(collection, option, args);
-    }
-
-    function installJqueryCompatibility() {
-        if (!window.jQuery || !window.jQuery.fn) {
-            return;
-        }
-
-        var currentPlugin = window.jQuery.fn.datetimepicker;
-        captureLegacyPlugin(currentPlugin);
-
-        window.jQuery.fn.datetimepicker = bridgePlugin;
-        // Keep the original complete defaults on the bridge. The legacy
-        // constructor dereferences $.fn.datetimepicker.defaults at runtime,
-        // so replacing it with a partial object breaks initialization.
-        window.jQuery.fn.datetimepicker.defaults = getLegacyDefaults();
-    }
-
-    installJqueryCompatibility();
-
-    function prewarmLegacyPicker() {
-        if (prefersNativePicker() || !document.querySelector('.input-group.date, .input-group.time, .input-group.datetime')) {
-            return;
-        }
-        loadLegacy(function (error) {
-            if (error && window.console && console.warn) {
-                console.warn('CodeCart PRO DateTimePicker prewarm failed; native fallback remains available.', error);
-            }
-        });
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', prewarmLegacyPicker);
-    } else {
-        prewarmLegacyPicker();
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () {
-            initAll(document);
-        });
-    } else {
+    function ready(){
         initAll(document);
-    }
-
-    if (typeof MutationObserver !== 'undefined') {
-        var observer = new MutationObserver(function (mutations) {
-            for (var i = 0; i < mutations.length; i++) {
-                for (var j = 0; j < mutations[i].addedNodes.length; j++) {
-                    var node = mutations[i].addedNodes[j];
-                    if (node.nodeType !== 1) {
-                        continue;
-                    }
-                    if (prefersNativePicker() && node.matches && node.matches('.input-group.date, .input-group.time, .input-group.datetime')) {
-                        init(node, {});
-                    }
+        if(typeof MutationObserver!=='undefined'){
+            new MutationObserver(function(records){
+                records.forEach(function(record){record.addedNodes.forEach(function(node){
+                    if(node.nodeType!==1)return;
+                    if(node.matches('.input-group.date, .input-group.time, .input-group.datetime'))init(node,{});
                     initAll(node);
-                    if (node.matches && (node.matches('.bootstrap-datetimepicker-widget') || node.querySelector('.bootstrap-datetimepicker-widget'))) {
-                        window.setTimeout(function () { decorateLegacyPicker(null); }, 0);
-                    }
-                }
-            }
-        });
-
-        var startObserver = function () {
-            if (document.body) {
-                observer.observe(document.body, {childList: true, subtree: true});
-            }
-        };
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', startObserver);
-        } else {
-            startObserver();
+                });});
+            }).observe(document.body,{childList:true,subtree:true});
         }
     }
-
-    window.CodeCartNativeDateTimePicker = {
-        version: VERSION,
-        legacyCompatibility: LEGACY_COMPATIBILITY,
-        init: init,
-        initAll: initAll,
-        loadLegacy: loadLegacy
-    };
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);
+    else ready();
+    window.CodeCartNativeDateTimePicker={version:VERSION,init:init,initAll:initAll};
 })(window, document);

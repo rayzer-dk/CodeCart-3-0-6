@@ -458,7 +458,7 @@ $_['about_updated_items'] = array(
     'jQuery 3.8.0, jQuery Migrate 3.6.0; Guzzle Promises 3.2.0, PSR-7 3.6.0.',
     'Font Awesome 7.3.1 Free; класи Font Awesome 4 і font-family FontAwesome працюють через вбудований шар сумісності.',
     'Summernote 0.9.1, HTML Purifier 4.19.1, PhotoSwipe 5.4.4 як альтернативна галерея.',
-    'Вбудований DateTimePicker 1.8.7 та SVG-графік/карта працюють без старих бібліотек; Moment.js 2.31.0, Bootstrap DateTimePicker 4.17.49, Flot 4.2.6 і jQVMap 1.5.1 збережено для сумісності сторонніх модулів.',
+    'CodeCart DateTimePicker 1.9.0 замінює Moment.js і Bootstrap DateTimePicker; Flot 4.2.6 та jQVMap 1.5.1 не входять до збірки.',
     'Нові встановлення використовують utf8mb4 та InnoDB; модернізатор БД переводить старі таблиці після резервної копії.',
     'Installer UPDATE оновлює наявні магазини версіонованими міграціями з перевіркою схеми.'
 );
@@ -514,7 +514,7 @@ $_['cmp_legacy_assets'] = 'не використовується дашборд�
 $_['cmp_slider'] = 'Слайдер CodeCart PRO; Swiper 3 як legacy';
 $_['cmp_flot_legacy'] = 'Flot 4.2.6 (сумісність); у ядрі SVG-графік CodeCart 1.2.0';
 $_['cmp_jqvmap_legacy'] = 'jQVMap 1.5.1 (сумісність); у ядрі SVG-карта CodeCart 1.1.0';
-$_['cmp_datepicker_legacy'] = 'CodeCart Hybrid DateTimePicker 1.8.7; Bootstrap DateTimePicker 4.17.49 (сумісність)';
+$_['cmp_datepicker_legacy'] = 'CodeCart DateTimePicker 1.9.0';
 $_['cmp_jquery_compat'] = '3.8.0 (сумісний із Bootstrap 3)';
 $_['cmp_bootstrap_legacy'] = '3.4.1 (legacy-ядро)';
 $_['cmp_scss_cli'] = '2.1.0, лише вручну / CLI';

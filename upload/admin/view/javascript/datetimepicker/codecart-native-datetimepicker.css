@@ -1,83 +1,25 @@
-/*
- * CodeCart PRO Hybrid DateTimePicker v1.8.7
- * Lightweight native HTML5 date/time UI with OpenCart 3 compatibility.
- */
-.codecart-datetimepicker-source {
-    display: none !important;
-}
-
-.codecart-native-datetimepicker {
-    min-width: 0;
-    width: 100%;
-    background-image: none;
-    appearance: none;
-    -webkit-appearance: none;
-}
-
-/* OpenCart already has one calendar button. Hide the browser's second icon
-   but keep showPicker() available through the existing button. */
-.input-group.date .codecart-native-datetimepicker::-webkit-calendar-picker-indicator,
-.input-group.time .codecart-native-datetimepicker::-webkit-calendar-picker-indicator,
-.input-group.datetime .codecart-native-datetimepicker::-webkit-calendar-picker-indicator {
-    opacity: 0;
-    width: 0;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    pointer-events: none;
-    display: none;
-}
-
-.codecart-datetime-hint {
-    margin-top: 4px;
-    color: #666;
-    font-size: 11px;
-    line-height: 1.35;
-}
-
-.codecart-native-datetimepicker:focus {
-    outline: 0;
-}
-
-.input-group.date .codecart-native-datetimepicker,
-.input-group.time .codecart-native-datetimepicker,
-.input-group.datetime .codecart-native-datetimepicker {
-    padding-right: 12px;
-}
-
-/* CodeCart PRO native controls follow the active dark storefront/admin surface. */
-html.ccp-theme-dark .codecart-native-datetimepicker,
-html[data-ccp-picker-theme="dark"] .codecart-native-datetimepicker {
-    color-scheme: dark;
-    background-color: #171e27;
-    border-color: #3a4655;
-    color: #eef2f7;
-}
-html.ccp-theme-dark .codecart-datetime-hint,
-html[data-ccp-picker-theme="dark"] .codecart-datetime-hint { color: #aeb9c8; }
-
-
-/* CodeCart PRO labels for legacy hours/minutes controls. */
-.bootstrap-datetimepicker-widget .timepicker-picker td.ccp-time-value-cell{vertical-align:middle!important;text-align:center!important}
-.bootstrap-datetimepicker-widget .timepicker-picker td.ccp-time-value-cell>.ccp-time-label{display:block;margin:0 0 4px;font-size:10px;line-height:1.2;font-weight:600;color:#64748b;white-space:nowrap}
-html.ccp-theme-dark .bootstrap-datetimepicker-widget .timepicker-picker td.ccp-time-value-cell>.ccp-time-label,html.ccp-admin-dark .bootstrap-datetimepicker-widget .timepicker-picker td.ccp-time-value-cell>.ccp-time-label{color:#aeb9c8}
-
-
-
-/* v1.8.7 fallback: label legacy hour/minute cells even if the picker was created
-   before its dp.show bridge handler was attached. Modern Chromium supports :has(). */
-.bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-hour),
-.bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-minute),
-.bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-second){height:50px!important;line-height:1.2!important;vertical-align:middle!important}
-.bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-hour)::before,
-.bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-minute)::before,
-.bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-second)::before{display:block;margin:0 0 4px;font-size:10px;line-height:1.2;font-weight:600;color:#64748b;white-space:nowrap;text-align:center}
-.bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-hour)::before{content:"Hours"}
-.bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-minute)::before{content:"Minutes"}
-.bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-second)::before{content:"Seconds"}
-html[lang^="uk"] .bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-hour)::before{content:"Години"}
-html[lang^="uk"] .bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-minute)::before{content:"Хвилини"}
-html[lang^="uk"] .bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-second)::before{content:"Секунди"}
-html[lang^="ru"] .bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-hour)::before{content:"Часы"}
-html[lang^="ru"] .bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-minute)::before{content:"Минуты"}
-html[lang^="ru"] .bootstrap-datetimepicker-widget .timepicker-picker td:not(.ccp-time-value-cell):has(.timepicker-second)::before{content:"Секунды"}
+/* CodeCart DateTimePicker 1.9.0 */
+.codecart-datetimepicker-source{display:none!important}
+.codecart-native-datetimepicker{min-width:0;width:100%;background-image:none}
+.input-group .codecart-native-datetimepicker::-webkit-calendar-picker-indicator{opacity:0;width:0;min-width:0;margin:0;padding:0;pointer-events:none}
+.codecart-datetime-hint{margin-top:4px;font-size:11px;color:inherit;opacity:.75}
+.ccp-calendar-popup{--cal-bg:#fff;--cal-fg:#243142;--cal-border:#d9e1ea;--cal-hover:#eff4fa;--cal-accent:#176bc3;position:fixed;z-index:20050;width:min(310px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;padding:12px;background:var(--cal-bg);color:var(--cal-fg);border:1px solid var(--cal-border);border-radius:10px;box-shadow:0 12px 32px #0003;font:inherit;font-size:13px}
+.ccp-calendar-popup button{font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:5px;min-height:34px;cursor:pointer}
+.ccp-calendar-popup button:hover:not(:disabled){background:var(--cal-hover)}
+.ccp-calendar-popup button:focus-visible,.ccp-calendar-popup input:focus-visible{outline:2px solid var(--cal-accent);outline-offset:1px}
+.ccp-calendar-nav{display:grid;grid-template-columns:34px 1fr 34px;align-items:center;text-align:center;margin-bottom:8px}
+.ccp-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.ccp-calendar-weekday{font-size:11px;opacity:.75;padding:4px 0}
+.ccp-calendar-day.is-outside{opacity:.55}
+.ccp-calendar-day.is-today{border-color:var(--cal-accent)}
+.ccp-calendar-day[aria-pressed=true],.ccp-calendar-primary{background:var(--cal-accent)!important;color:#fff!important}
+.ccp-calendar-popup button:disabled{opacity:.3;cursor:not-allowed}
+.ccp-calendar-time{display:flex;gap:8px;margin-top:10px}
+.ccp-calendar-time label{flex:1;min-width:0;font-size:12px;text-align:center}
+.ccp-calendar-time input{display:block;width:100%;height:36px;box-sizing:border-box;border:1px solid var(--cal-border);border-radius:5px;background:var(--cal-bg);color:var(--cal-fg);text-align:center;margin-top:4px}
+.ccp-calendar-actions{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;margin-top:10px}
+.ccp-calendar-actions button{padding:5px 8px;border-color:var(--cal-border)}
+.ccp-calendar-error{color:#b42318;font-size:12px}
+html.ccp-theme-dark .ccp-calendar-popup,html.ccp-admin-dark .ccp-calendar-popup,html[data-ccp-picker-theme=dark] .ccp-calendar-popup{--cal-bg:#171e27;--cal-fg:#eef2f7;--cal-border:#3a4655;--cal-hover:#273342;--cal-accent:#2879c9}
+html.ccp-theme-dark .codecart-native-datetimepicker,html.ccp-admin-dark .codecart-native-datetimepicker,html[data-ccp-picker-theme=dark] .codecart-native-datetimepicker{color-scheme:dark}
+@media(prefers-color-scheme:dark){html[data-ccp-picker-theme=system] .ccp-calendar-popup{--cal-bg:#171e27;--cal-fg:#eef2f7;--cal-border:#3a4655;--cal-hover:#273342}}

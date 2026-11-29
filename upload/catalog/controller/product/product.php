@@ -524,14 +524,10 @@ class ControllerProductProduct extends Controller {
 			}
 
 			if ($has_datetime_option) {
-				// Deterministic dependency order. Do not defer these three files: the product
+				// Load the native picker before product option handlers: the product
 				// option handler must have a complete picker before the first user click.
-				$this->document->addStyle('catalog/view/javascript/jquery/datetimepicker/bootstrap-datetimepicker.min.css');
-				$this->document->addStyle('catalog/view/javascript/datetimepicker/codecart-datetimepicker-modern.css?v=1.8.7');
-				$this->document->addStyle('catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.css?v=3.0.6.0-dtp187');
-				$this->document->addScript('catalog/view/javascript/jquery/datetimepicker/moment/moment-with-locales.min.js?v=2.30.1');
-				$this->document->addScript('catalog/view/javascript/jquery/datetimepicker/bootstrap-datetimepicker.min.js?v=3.1.3.1');
-				$this->document->addScript('catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.js?v=3.0.6.0-dtp187');
+				$this->document->addStyle('catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.css?v=3.0.6.0-dtp190');
+				$this->document->addScript('catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.js?v=3.0.6.0-dtp190');
 			}
 
 			$data['can_buy'] = (int)$product_info['quantity'] > 0;
