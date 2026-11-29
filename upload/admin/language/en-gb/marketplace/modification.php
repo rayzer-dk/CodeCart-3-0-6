@@ -54,6 +54,7 @@ $_['text_summary_skipped'] = 'Optional skips';
 $_['text_summary_issues'] = 'Diagnostic entries';
 $_['text_last_refresh'] = 'Last cache refresh';
 $_['text_not_available'] = 'no data';
+$_['text_log_neutral'] = 'Neutral messages';
 $_['text_log_info'] = 'Information';
 $_['text_log_help'] = 'For each OCMOD the log shows target files, matched operations, skipped operations, changed files and the final result. As in OpenCart 3, a search line that is not found skips the remaining operations of that file only, and a target file that does not exist is skipped. The whole modification is rolled back only for error="abort", an invalid operation or invalid generated PHP.';
 $_['text_log_tail'] = 'Showing the latest part of a large ocmod.log.';
