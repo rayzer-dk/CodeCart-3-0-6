@@ -60,6 +60,11 @@ final class RuntimeDiagnostics {
         }
         return $current;
     }
+    public static function observePeriodically($config): void {
+        $path=self::path(self::context());
+        $mtime=@filemtime($path);
+        if ($mtime === false || $mtime < time()-600) { self::observe($config); }
+    }
     public static function rows($config): array {
         $current = self::observe($config);
         $rows = array();

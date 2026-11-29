@@ -76,7 +76,8 @@ class Action {
 		$reflection = new ReflectionClass($class);
 		
 		if ($reflection->hasMethod($this->method) && $reflection->getMethod($this->method)->isPublic() && $reflection->getMethod($this->method)->getNumberOfRequiredParameters() <= count($args)) {
-			return call_user_func_array(array($controller, $this->method), $args);
+			$ccProfile = class_exists('CodeCart\\Core\\RequestProfiler', false) ? \CodeCart\Core\RequestProfiler::enter('controller', $this->route . '/' . $this->method) : 0;
+            try { return call_user_func_array(array($controller, $this->method), $args); } finally { if ($ccProfile) { \CodeCart\Core\RequestProfiler::leave($ccProfile); } }
 		} else {
 			return new \Exception('Error: Could not call ' . $this->route . '/' . $this->method . '!');
 		}

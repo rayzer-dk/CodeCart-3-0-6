@@ -64,6 +64,9 @@ class ControllerToolCodeCartCore extends Controller {
         $data['codecart_admin_minify_css_status'] = (int)$this->config->get('codecart_admin_minify_css_status');
         $data['codecart_admin_minify_js_status'] = (int)$this->config->get('codecart_admin_minify_js_status');
         $data['minify_stats'] = $this->assetMinificationStats();
+        foreach (array('text_profiler_title','text_profiler_help','text_profiler_running','text_profiler_stopped','button_profiler_start','button_profiler_stop','button_profiler_clear','text_profiler_failed','text_profiler_empty','text_profiler_time','text_profiler_memory','text_profiler_sql','text_profiler_operations','text_profiler_self','text_profiler_total','text_profiler_calls','text_profiler_max') as $key) { $data[$key]=$this->language->get($key); }
+        $data['profiler_until']=\CodeCart\Core\RequestProfiler::expiration();
+        $data['profiler_recent']=$data['active_tab']==='performance' ? \CodeCart\Core\RequestProfiler::recent() : array();
 
         foreach (array('text_ai_ready', 'entry_webmcp_status', 'help_webmcp_status', 'entry_webmcp_origin_trial', 'help_webmcp_origin_trial', 'text_webmcp_docs') as $key) {
             $data[$key] = $this->language->get($key);
@@ -238,6 +241,13 @@ class ControllerToolCodeCartCore extends Controller {
                 $this->saveTwoFactorPolicy();
             }
             $this->session->data['success'] = $this->language->get('text_settings_saved');
+            return;
+        }
+        if (in_array($action,array('profiler_start','profiler_stop','profiler_clear'),true)) {
+            if (!\CodeCart\Core\RequestProfiler::configure(substr($action,9))) {
+                throw new \RuntimeException($this->language->get('text_profiler_failed'));
+            }
+            $this->session->data['success']=$this->language->get('text_settings_saved');
             return;
         }
         if ($action === 'save_performance') {

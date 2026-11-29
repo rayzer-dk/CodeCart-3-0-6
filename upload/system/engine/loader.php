@@ -127,7 +127,8 @@ final class Loader {
 				$template->set($key, $value);
 			}
 
-			$output = $template->render($this->registry->get('config')->get('template_directory') . $route, $code);
+			$ccProfile = class_exists('CodeCart\\Core\\RequestProfiler', false) ? \CodeCart\Core\RequestProfiler::enter('twig', $route) : 0;
+            try { $output = $template->render($this->registry->get('config')->get('template_directory') . $route, $code); } finally { if ($ccProfile) { \CodeCart\Core\RequestProfiler::leave($ccProfile); } }
 		}
 		
 		// Trigger the post events
@@ -254,7 +255,8 @@ final class Loader {
 				$callable = array($model[$key], $method);
 	
 				if (is_callable($callable)) {
-					$output = call_user_func_array($callable, $args);
+					$ccProfile = class_exists('CodeCart\\Core\\RequestProfiler', false) ? \CodeCart\Core\RequestProfiler::enter('model', $route) : 0;
+            try { $output = call_user_func_array($callable, $args); } finally { if ($ccProfile) { \CodeCart\Core\RequestProfiler::leave($ccProfile); } }
 				} else {
 					throw new \Exception('Error: Could not call model/' . $route . '!');
 				}					

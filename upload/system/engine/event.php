@@ -110,7 +110,8 @@ class Event {
             $capture = $this->diagnosticsActive && $value['event_id'] > 0;
             $started = $capture ? microtime(true) : 0.0;
             try {
-                $result = $value['action']->execute($this->registry, $args);
+                $ccProfile = class_exists('CodeCart\\Core\\RequestProfiler', false) ? \CodeCart\Core\RequestProfiler::enter('event', $value['action']->getId()) : 0;
+            try { $result = $value['action']->execute($this->registry, $args); } finally { if ($ccProfile) { \CodeCart\Core\RequestProfiler::leave($ccProfile); } }
             } catch (\Throwable $exception) {
                 if ($capture) {
                     CodeCartEventDiagnostics::record($value['event_id'], 'error', microtime(true) - $started, $exception);

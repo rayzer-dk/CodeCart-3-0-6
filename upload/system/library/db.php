@@ -79,6 +79,8 @@ class DB {
 	 * @return	\stdClass|true
      */
 	public function query($sql) {
+		$ccProfile = class_exists('CodeCart\\Core\\RequestProfiler', false) ? \CodeCart\Core\RequestProfiler::sql((string)$sql) : 0;
+		try {
 		if (!$this->profile) {
 			return $this->adaptor->query($sql);
 		}
@@ -96,6 +98,7 @@ class DB {
 				$this->writeProfile(sprintf('SLOW %.1fms %s', $elapsed, substr(preg_replace('/\s+/', ' ', (string)$sql), 0, 600)));
 			}
 		}
+		} finally { if ($ccProfile) { \CodeCart\Core\RequestProfiler::leave($ccProfile); } }
 	}
 
 	/**
