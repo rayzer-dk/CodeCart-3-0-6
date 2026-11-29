@@ -2,7 +2,9 @@ name: Font Awesome 7.3.1 Core build and full archive
 on:
   workflow_dispatch:
   push:
-    branches: [main, fix/core-icons-cron-about-242]
+    # Generated font updates must be committed and checked before merging a release candidate.
+    # Never mutate main automatically during immutable release packaging.
+    branches: [fix/core-icons-cron-about-242]
     paths:
       - tools/build_fontawesome_core.py
       - .github/workflows/fontawesome-core-release.yml

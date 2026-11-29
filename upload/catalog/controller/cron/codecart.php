@@ -72,6 +72,19 @@ class ControllerCronCodeCart extends Controller {
             $result = array('error' => 'Unknown or unavailable Cron mode.');
         }
 
+        // Only the authorized Cron endpoint performs a cold icon scan.
+        // The storefront uses a cached result or the safe Full fallback.
+        if ($mode === 'all' || $mode === 'scheduler') {
+            try {
+                $activeTheme = (string)$this->config->get('config_theme') ?: 'default';
+                $themeDirectory = trim((string)$this->config->get('theme_' . $activeTheme . '_directory')) ?: $activeTheme;
+                $fontAwesome = new \CodeCart\Core\FontAwesomeManager($themeDirectory, explode(',', (string)$this->config->get('codecart_fontawesome_extra_icons')));
+                $fontAwesome->warmCatalogCache();
+            } catch (\Throwable $e) {
+                // Icon maintenance must not break existing scheduled jobs.
+            }
+        }
+
         $payload = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($payload === false) {
             $payload = '{"scheduler_one":{"success":false,"status":"error","message":"Could not encode scheduler response.","duration_ms":0}}';
