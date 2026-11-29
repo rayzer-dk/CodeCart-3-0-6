@@ -70,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.1', '8.5']
+        php: ['8.2', '8.5']
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
@@ -81,11 +81,11 @@ jobs:
       - name: HTML Purifier compatibility and sanitization
         run: php tests/htmlpurifier_patch_smoke.php
       - uses: actions/setup-node@v7
-        if: matrix.php == '8.1'
+        if: matrix.php == '8.2'
         with:
           node-version: '22'
       - name: Report installed and latest npm versions without changing dependencies
-        if: matrix.php == '8.1'
+        if: matrix.php == '8.2'
         run: |
           node -e 'const p = require("./package.json"); for (const [name, version] of Object.entries(p.devDependencies)) console.log(name + " " + version)'
           for name in vite vitest @playwright/test terser lightningcss-cli workbox-sw jquery jquery-migrate @fortawesome/fontawesome-free summernote codemirror photoswipe sortablejs magnific-popup moment; do

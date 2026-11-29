@@ -1,0 +1,109 @@
+name: PHP 8.2 baseline migration
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/prepare_php82_migration.py'
+      - '.github/workflows/php82-migration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: codecart-php82-migration
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, curl, openssl, zip, xml, simplexml, xmlreader, mysqli, pdo_mysql, gd
+          tools: composer:v2
+          coverage: none
+      - name: Prepare runtime and resolve locked stable dependencies
+        run: |
+          set -euo pipefail
+          python3 tools/prepare_php82_migration.py
+          composer update symfony/filesystem twig/twig --with-all-dependencies --no-interaction --prefer-dist --no-progress --no-scripts
+          php -r '$p=json_decode(file_get_contents("composer.lock"),true); $d=json_decode(file_get_contents("THIRD_PARTY_DEPENDENCIES.json"),true); $d["packages"]=array_map(static fn($v)=>["name"=>$v["name"],"version"=>$v["version"]],$p["packages"]); file_put_contents("THIRD_PARTY_DEPENDENCIES.json",json_encode($d,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)."\n");'
+          composer validate --no-check-publish
+          composer audit --locked
+          composer check-platform-reqs --no-dev
+          php tools/refresh_integrity.php
+          git diff --check
+          git diff --stat
+          git diff --binary > "$RUNNER_TEMP/php82.patch"
+          test -s "$RUNNER_TEMP/php82.patch"
+          git rev-parse HEAD > "$RUNNER_TEMP/php82-base.txt"
+          echo 'Remaining PHP 8.1 mentions for review:'
+          git grep -n -E 'PHP 8[.]1|8[.]1[.]0.*[<>]|phpVersion: 80100' -- upload/system/startup.php upload/install upload/admin/controller/tool/codecart_core.php documentation README.md README.uk.md ':!*.min.js' ':!*.min.css' ':!*.zip' || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: php82-candidate
+          path: |
+            ${{ runner.temp }}/php82.patch
+            ${{ runner.temp }}/php82-base.txt
+          if-no-files-found: error
+  compatibility:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: php82-candidate
+          path: ${{ runner.temp }}/php82
+      - run: git apply --check "$RUNNER_TEMP/php82/php82.patch" && git apply "$RUNNER_TEMP/php82/php82.patch"
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, curl, openssl, zip, xml, simplexml, xmlreader, mysqli, pdo_mysql, gd
+          tools: composer:v2
+          coverage: none
+      - name: Install and verify the same lock on every supported PHP
+        run: |
+          set -euo pipefail
+          composer validate --no-check-publish
+          composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+          composer check-platform-reqs --no-dev
+          php tests/htmlpurifier_patch_smoke.php
+          php tools/refresh_integrity.php
+          php tools/release_check.php
+  browser:
+    needs: prepare
+    uses: ./.github/workflows/playwright-e2e.yml
+    with:
+      php82_candidate: true
+  promote:
+    needs: [prepare, compatibility, browser]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v7
+        with:
+          name: php82-candidate
+          path: ${{ runner.temp }}/php82
+      - name: Commit verified candidate only if main has not moved
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          base="$(cat "$RUNNER_TEMP/php82/php82-base.txt")"
+          test "$(git rev-parse HEAD)" = "$base"
+          test "$(git rev-parse origin/main)" = "$base"
+          git apply --index "$RUNNER_TEMP/php82/php82.patch"
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Require PHP 8.2 and update Symfony Filesystem and Twig after migration QA"
+          git push origin HEAD:main
