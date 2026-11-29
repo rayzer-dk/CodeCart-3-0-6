@@ -70,13 +70,27 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: codecart-full-production-main
   cancel-in-progress: false
 
 jobs:
+  browser:
+    uses: ./.github/workflows/playwright-e2e.yml
+  production:
+    uses: ./.github/workflows/production-release.yml
+    with:
+      release_gate: true
+  installer:
+    uses: ./.github/workflows/installer-bootstrap-smoke.yml
+  upgrade:
+    uses: ./.github/workflows/upgrade-runtime-qa.yml
+  dependencies:
+    uses: ./.github/workflows/dependency-audit.yml
   full-build:
+    needs: [browser, production, installer, upgrade, dependencies]
     name: Validated one-upload archive
     runs-on: ubuntu-latest
     steps:
@@ -85,12 +99,16 @@ jobs:
           fetch-depth: 0
           persist-credentials: true
 
-      - name: Build the current main branch (not a stale queued revision)
-        shell: bash
-        run: |
-          set -euo pipefail
-          git fetch origin main
-          git checkout -B main origin/main
+      - name: Verify immutable candidate checkout
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: codecart-verified-vite-assets
+          path: build/vite-assets
+
+      - name: Stage the exact browser-tested optimized assets
+        run: node tools/stage_frontend_qa.mjs
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -126,26 +144,8 @@ jobs:
           node --check upload/admin/view/javascript/common.min.js
           node --check upload/catalog/view/javascript/common.min.js
 
-      - name: Refresh and commit integrity hashes for the actual source
-        shell: bash
-        run: |
-          set -euo pipefail
-          php tools/refresh_integrity.php
-          git add upload/system/config/codecart_integrity.json
-          git add upload/admin/language/uk-ua/
-          git add upload/admin/view/stylesheet/stylesheet.min.css
-          git add upload/catalog/view/theme/codecart/stylesheet/stylesheet.min.css
-          git add upload/catalog/view/theme/default/stylesheet/stylesheet.min.css
-          git add upload/admin/view/javascript/common.min.js
-          git add upload/catalog/view/javascript/common.min.js
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Refresh audited Core integrity manifest [skip ci]"
-            git fetch origin main
-            git rebase origin/main
-            git push origin HEAD:main
-          fi
+      - name: Refresh integrity hashes in the candidate checkout
+        run: php tools/refresh_integrity.php
 
       - name: Scheduler Cron and order filtering regressions
         shell: bash
@@ -301,10 +301,13 @@ jobs:
           git fetch origin main
           current="$(git rev-parse HEAD)"
           remote="$(git rev-parse origin/main)"
-          if [ "$current" != "$remote" ]; then
-            echo "Main moved during packaging; refusing stale release." >&2
-            exit 1
-          fi
+          test "$current" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$current" "$remote"
+          # The independent manifest bot may advance main with generated hashes only.
+          # Any substantive source change requires a new fully tested release candidate.
+          git diff --quiet "$current" "$remote" -- . ':!upload/system/config/codecart_integrity.json'
+          test "$RELEASE_BUILD" = "2.4.0" || echo "Publishing requested build $RELEASE_BUILD"
+          [[ "$RELEASE_BUILD" =~ ^[0-9]\.[0-9]\.[0-9]$ ]]
           if git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null; then
             echo "Tag already exists; refusing to overwrite a published version." >&2
             exit 1
@@ -312,7 +315,7 @@ jobs:
           gh release create "$RELEASE_TAG" "$RELEASE_ARCHIVE" "$RELEASE_ARCHIVE.sha256" "$RELEASE_ARCHIVE.manifest.json" "artifacts/CodeCart_PRO_2.3.32_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.39_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.42_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.47_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.50_to_${RELEASE_BUILD}_changed_files.zip" \
             --target "$current" \
             --title "CodeCart PRO 3.0.6.1 — Build $RELEASE_BUILD" \
-            --notes "Validated full production archive from main at commit $current. Includes SHA-256 checksum and per-file manifest." \
+            --notes "Validated full production archive from main at commit $current. PHP 8.2–8.5, installer, upgrade, dependency audit and four browser projects passed. Includes verified Vite assets, SHA-256 checksum and per-file manifest." \
             --latest
 
       - uses: actions/upload-artifact@v4

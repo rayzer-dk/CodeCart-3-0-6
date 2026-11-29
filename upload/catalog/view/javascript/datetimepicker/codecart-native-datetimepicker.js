@@ -1,4 +1,4 @@
-/* CodeCart DateTimePicker 1.9.0 — dependency-free calendar and time controls. */
+/* CodeCart DateTimePicker 1.9.1 — dependency-free calendar and time controls. */
 (function (window, document) {
     'use strict';
 
@@ -106,30 +106,22 @@
         return lang.split('-')[0] || 'en';
     }
 
-    function pickerTitle(mode, language) {
+    var english = {"date":"Choose date","time":"Choose time","datetime":"Choose date and time","hint":"Date • Time (hh:mm)","hintSeconds":"Date • Time (hh:mm:ss)","labels":["Previous month","Next month","Today","Clear","Apply","Cancel","Hours","Minutes","Seconds"],"invalid":"Invalid date or time"};
+    function messages(language) {
         var lang = normalizeLanguage(language);
-        var texts = {
-            uk: {date: 'Вибрати дату', time: 'Вибрати час', datetime: 'Вибрати дату й час'},
-            ru: {date: 'Выбрать дату', time: 'Выбрать время', datetime: 'Выбрать дату и время'},
-            en: {date: 'Choose date', time: 'Choose time', datetime: 'Choose date and time'}
-        };
-        var locale = lang.indexOf('uk') === 0 ? texts.uk : (lang.indexOf('ru') === 0 ? texts.ru : texts.en);
-        return mode === 'date' ? locale.date : (mode === 'time' ? locale.time : locale.datetime);
+        var dictionary = window.CodeCartCalendarLocales || {};
+        return Object.prototype.hasOwnProperty.call(dictionary, lang) ? dictionary[lang] : english;
+    }
+
+    function pickerTitle(mode, language) {
+        var text = messages(language);
+        return mode === 'date' ? text.date : (mode === 'time' ? text.time : text.datetime);
     }
 
     function pickerHint(mode, language, withSeconds) {
-        if (mode !== 'datetime-local') {
-            return '';
-        }
-
-        var lang = normalizeLanguage(language);
-        if (lang === 'uk') {
-            return withSeconds ? 'Дата • Час (год:хв:сек)' : 'Дата • Час (год:хв)';
-        }
-        if (lang === 'ru') {
-            return withSeconds ? 'Дата • Время (ч:мин:сек)' : 'Дата • Время (ч:мин)';
-        }
-        return withSeconds ? 'Date • Time (hh:mm:ss)' : 'Date • Time (hh:mm)';
+        if (mode !== 'datetime-local') { return ''; }
+        var text = messages(language);
+        return withSeconds ? text.hintSeconds : text.hint;
     }
 
     function openPicker(input) {
@@ -281,11 +273,7 @@
 
 
         var locale = normalizeLanguage(options.language);
-        var labels = ({
-            en: ['Previous month','Next month','Today','Clear','Apply','Cancel','Hours','Minutes','Seconds'],
-            ru: ['Предыдущий месяц','Следующий месяц','Сегодня','Очистить','Применить','Отмена','Часы','Минуты','Секунды'],
-            uk: ['Попередній місяць','Наступний місяць','Сьогодні','Очистити','Застосувати','Скасувати','Години','Хвилини','Секунди']
-        })[locale] || ['Previous month','Next month','Today','Clear','Apply','Cancel','Hours','Minutes','Seconds'];
+        var labels = messages(locale).labels;
         function closeCalendar(restoreFocus) {
             if (!popup) { return; }
             popup.remove(); popup = null;
@@ -394,7 +382,7 @@
                 var time=fields.map(function(field){return String(Number(field.value)).padStart(2,'0');}).join(':');
                 var value=clear?'':mode==='date'?selected:mode==='time'?time:selected+'T'+time;
                 var previous=visible.value; visible.value=value;
-                if (!clear && (!visible.value || !visible.checkValidity())) { visible.value=previous;errorText.textContent=locale==='ru'?'Недопустимая дата или время':locale==='uk'?'Неприпустима дата або час':'Invalid date or time';return; }
+                if (!clear && (!visible.value || !visible.checkValidity())) { visible.value=previous;errorText.textContent=messages(locale).invalid;return; }
                 syncToSource(true);closeCalendar(true);
             }
             var footer=document.createElement('div');footer.className='ccp-calendar-actions';

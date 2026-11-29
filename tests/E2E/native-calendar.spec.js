@@ -5,7 +5,7 @@ test('own date and time picker works without retired dependencies', async ({page
   page.on('request', r => { if (/jquery\/datetimepicker\/|moment(?:-with-locales)?\.min\.js|bootstrap-datetimepicker\.min\.js/i.test(r.url())) requests.push(r.url()); });
   await page.route('**/calendar-fixture.html', route => route.fulfill({
     contentType:'text/html',
-    body:'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.css"><script src="/catalog/view/javascript/jquery/jquery-3.8.0.min.js"></script><script src="/catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.js"></script></head><body><form><div id="date" class="input-group date"><input name="date" value="2026-11-15"><button type="button">Calendar</button></div><div id="time" class="input-group time"><input name="time" value="13:20"><button type="button">Time</button></div><div id="combined" class="input-group datetime"><input name="combined" value="2026-11-15 14:25:30" data-date-format="YYYY-MM-DD HH:mm:ss"><button type="button">Combined</button></div></form></body></html>'
+    body:'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.css"><script src="/catalog/view/javascript/jquery/jquery-3.8.0.min.js"></script><script src="/catalog/view/javascript/datetimepicker/language/calendar-locales.js"></script><script src="/catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.js"></script></head><body><form><div id="date" class="input-group date"><input name="date" value="2026-11-15"><button type="button">Calendar</button></div><div id="time" class="input-group time"><input name="time" value="13:20"><button type="button">Time</button></div><div id="combined" class="input-group datetime"><input name="combined" value="2026-11-15 14:25:30" data-date-format="YYYY-MM-DD HH:mm:ss"><button type="button">Combined</button></div></form></body></html>'
   }));
   await page.goto('/calendar-fixture.html');
   const popup=page.locator('.ccp-calendar-popup');
@@ -40,6 +40,11 @@ test('own date and time picker works without retired dependencies', async ({page
   const box=await popup.boundingBox(), viewport=page.viewportSize();
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x+box.width).toBeLessThanOrEqual(viewport.width+1);
+  await page.keyboard.press('Escape');
+  await page.evaluate(()=>{document.documentElement.lang='uk';document.querySelector('form').insertAdjacentHTML('beforeend','<div id="localized" class="input-group date"><input name="localized"><button type="button">Calendar</button></div>');});
+  await expect(page.locator('#localized .codecart-native-datetimepicker')).toHaveCount(1);
+  await page.locator('#localized button').click();
+  await expect(popup.getByRole('button',{name:'Застосувати',exact:true})).toBeVisible();
   expect(requests).toEqual([]);
   expect(await page.evaluate(()=>typeof window.moment)).toBe('undefined');
 });

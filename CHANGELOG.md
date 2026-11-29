@@ -1,3 +1,12 @@
+# CodeCart 3.0.6.1 — Build 2.4.0 (2026-11-29)
+
+- Runtime: PHP 8.2–8.5; Symfony Filesystem 7.4.25 LTS, Twig 3.31.1, HTML Purifier 4.19.1; locked production vendor and installer bootstrap validation.
+- Storefront: PhotoSwipe 5.4.4 is the only bundled gallery engine, including blog articles. Native sliders replace Swiper compatibility imports.
+- Calendar: dependency-free CodeCart DateTimePicker 1.9.1 with three separate locale dictionaries, desktop and mobile operation, canonical form values and date/time limits.
+- Packaging: exclude retired Flot, jQVMap, Swiper, Magnific Popup, Moment and Bootstrap DateTimePicker assets from new packages; never delete existing merchant files during overlay upgrades. Preserve Bootstrap 3, jQuery 3/Migrate and CodeMirror 5 in this branch.
+- Frontend: Vite-optimized native module assets, Vitest and cross-browser Playwright regression gates; verify source and optimized asset hashes before packaging.
+- Release: require the PHP matrix, installation, upgrade and browser checks before publishing an immutable tag.
+
 # CodeCart 3.0.6.1 — Build 2.3.76 (2026-11-24)
 
 - Installer: the final page of a fresh installation opens again. Build 2.3.75 tied it to installer session data, which is not carried over once the installer switches to the secure storage directory, so a completed installation was redirected to the update login. The page is now available for 30 minutes after `config.php` is written and redirects to the update login afterwards.

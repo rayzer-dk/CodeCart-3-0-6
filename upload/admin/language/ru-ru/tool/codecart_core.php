@@ -431,7 +431,7 @@ $_['about_updated_items'] = array(
     'jQuery 3.8.0, jQuery Migrate 3.6.0; Guzzle Promises 3.2.0, PSR-7 3.6.0.',
     'Font Awesome 7.3.1 Free; классы Font Awesome 4 и font-family FontAwesome работают через встроенный слой совместимости.',
     'Summernote 0.9.1, HTML Purifier 4.19.1, PhotoSwipe 5.4.4 как альтернативная галерея.',
-    'CodeCart DateTimePicker 1.9.0 заменяет Moment.js и Bootstrap DateTimePicker; Flot 4.2.6 и jQVMap 1.5.1 не входят в сборку.',
+    'CodeCart DateTimePicker 1.9.1 заменяет Moment.js и Bootstrap DateTimePicker; Flot 4.2.6 и jQVMap 1.5.1 не входят в сборку.',
     'Новые установки используют utf8mb4 и InnoDB; модернизатор БД переводит старые таблицы после резервной копии.',
     'Installer UPDATE обновляет существующие магазины версионированными миграциями с проверкой схемы.'
 );
@@ -487,7 +487,7 @@ $_['cmp_legacy_assets'] = 'не используется дашбордом яд
 $_['cmp_slider'] = 'Слайдер CodeCart PRO; Swiper 3 как legacy';
 $_['cmp_flot_legacy'] = 'Flot 4.2.6 (совместимость); в ядре SVG-график CodeCart 1.2.0';
 $_['cmp_jqvmap_legacy'] = 'jQVMap 1.5.1 (совместимость); в ядре SVG-карта CodeCart 1.1.0';
-$_['cmp_datepicker_legacy'] = 'CodeCart DateTimePicker 1.9.0';
+$_['cmp_datepicker_legacy'] = 'CodeCart DateTimePicker 1.9.1';
 $_['cmp_jquery_compat'] = '3.8.0 (совместим с Bootstrap 3)';
 $_['cmp_bootstrap_legacy'] = '3.4.1 (legacy-ядро)';
 $_['cmp_scss_cli'] = '2.1.0, только вручную / CLI';

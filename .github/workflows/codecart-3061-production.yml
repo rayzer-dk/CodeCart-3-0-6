@@ -14,7 +14,7 @@ on:
       - 'phpstan.codecart.catalog.neon.dist'
       - 'tests/catalog_quality_smoke.php'
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: codecart-3061-production
   cancel-in-progress: true
@@ -67,27 +67,11 @@ jobs:
           php tools/qa_error_pages.php
       - name: Run production release gate
         run: php tools/release_check.php
-      - name: Commit versioned generated Core assets to main
-        shell: bash
+      - name: Verify generated assets in the isolated package checkout
         run: |
-          set -euo pipefail
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add upload/catalog/view/javascript/font-awesome/css/font-awesome-core.min.css
-          git add upload/catalog/view/javascript/font-awesome/webfonts/fa-*-core.woff2
-          git add upload/system/config/codecart_fontawesome_core_manifest.json
-          git add upload/admin/view/stylesheet/stylesheet.min.css
-          git add upload/catalog/view/theme/codecart/stylesheet/stylesheet.min.css
-          git add upload/catalog/view/theme/default/stylesheet/stylesheet.min.css
-          git add upload/admin/view/javascript/common.min.js upload/catalog/view/javascript/common.min.js
-          git add upload/system/config/codecart_integrity.json
-          git add -u upload/admin/view/documentation upload/catalog/view/javascript/codecart/workbox || true
-          if ! git diff --cached --quiet; then
-            git commit -m 'Finalize CodeCart 3.0.6.1 generated assets and integrity manifest'
-            git fetch origin main
-            git rebase origin/main
-            git push origin HEAD:main
-          fi
+          php tools/refresh_integrity.php
+          php tools/integrity-manifest-check.php
+
       - name: Package full installable archive including Composer dependencies
         run: |
           mkdir -p artifacts
