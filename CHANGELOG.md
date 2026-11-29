@@ -1,8 +1,8 @@
 # CodeCart 3.0.6.1 — Build 2.4.1 (2026-11-29)
 
 - Search statistics: recover a missing search statistics table on package-only updates or a MySQL 1146 error, without dropping existing counters. Other database errors remain visible.
-- Optional UniShop2 Compatibility PRO 1.0.3: guard missing settings in both uni_new_data files, preserve merchant values, and recognize UniShop2 3.7.0.0 stock-sort OCMOD. The commercial theme itself is not distributed.
-- Bonuses: keep Settings Cleaner PRO 1.1.0 only; generate the optional UniShop2 compatibility package from source.
+- Compatibility: guard missing optional theme settings in product and module data and normalize supported stock-sort modifications without changing configured values.
+- Bonuses: eliminate historical duplicate packages and generate the optional compatibility package from source.
 
 # CodeCart 3.0.6.1 — Build 2.4.0 (2026-11-29)
 
