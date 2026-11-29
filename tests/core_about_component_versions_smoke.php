@@ -20,10 +20,14 @@ $locked = [
 $rows = [
     'jQuery' => '3.8.0 (Bootstrap 3 compatible)',
     'jQuery Migrate' => '3.6.0',
+    'PSR HTTP Client' => '1.0.3',
+    'PSR HTTP Factory' => '1.1.0',
+    'PSR HTTP Message' => '2.0',
+    'getallheaders' => '3.0.3',
     'Moment.js' => 'CodeCart DateTimePicker 1.9.1',
     'DateTimePicker' => 'CodeCart DateTimePicker 1.9.1',
-    'Flot' => 'Flot 4.2.6 (legacy); CodeCart SVG Chart 1.2.0 in Core',
-    'jQVMap' => 'jQVMap 1.5.1 (legacy); CodeCart SVG World Map 1.1.0 in Core',
+    'Flot' => 'CodeCart SVG Chart 1.2.0 (Flot removed)',
+    'jQVMap' => 'CodeCart SVG World Map 1.1.0 (jQVMap removed)',
 ];
 foreach ($locked as $component => [$package, $expected]) {
     if (($packages[$package] ?? '') !== $expected) {

@@ -2,6 +2,9 @@
 
 - Admin: align the error-log action, reuse native help tooltips and restore empty product image previews.
 - SEO: normalize language-switch links after rewrite hooks; warn about active legacy language-folder modules when native language prefixes are configured.
+- Icons: extend Font Awesome Core with equals and circle-notch, including its legacy FA4 alias.
+- Scheduler: omit empty automatic runs of four known built-in handlers, retain errors and manual executions, and prune historical empty runs during daily security maintenance.
+- About: show installed Composer versions and build/QA tool versions, clarify removed frontend dependencies.
 
 # CodeCart 3.0.6.1 — Build 2.4.1 (2026-11-29)
 

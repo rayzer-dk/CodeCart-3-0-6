@@ -8,6 +8,8 @@ $allowedFiles = array(
     'admin/view/javascript/codecart-admin-ui.js',
     'system/helper/general.php',
     'system/library/codecart/src/RelationLayer.php',
+    // Exact legacy extension title matching data; never rendered as UI.
+    'system/library/codecart/src/LanguagePrefixConflict.php',
     // Multilingual search synonym dictionaries (matching data, not rendered UI text).
     'admin/model/search/settings.php',
     'admin/controller/search/search.php'

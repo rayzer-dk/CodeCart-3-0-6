@@ -697,9 +697,19 @@ class ControllerToolCodeCartCore extends Controller {
             array('component'=>'Moment.js','opencart'=>'2.18.1','ocstore'=>'2.18.1','codecart'=>'CodeCart DateTimePicker 1.9.1','status'=>'removed_runtime'),
             array('component'=>'DateTimePicker','opencart'=>'Bootstrap DateTimePicker 3.1.3.1','ocstore'=>'Bootstrap DateTimePicker 3.1.3.1','codecart'=>'CodeCart DateTimePicker 1.9.1','status'=>'updated'),
             array('component'=>'SortableJS','opencart'=>'—','ocstore'=>'1.10.2','codecart'=>'1.15.7','status'=>'updated'),
-            array('component'=>'Swiper','opencart'=>'3.4.2','ocstore'=>'3.4.2','codecart'=>'CodeCart PRO Slider; Swiper 3 Legacy','status'=>'removed_runtime'),
-            array('component'=>'Flot','opencart'=>'Core Dashboard','ocstore'=>'Core Dashboard','codecart'=>'Flot 4.2.6 (legacy); CodeCart SVG Chart 1.2.0 in Core','status'=>'removed_runtime'),
-            array('component'=>'jQVMap','opencart'=>'Core Dashboard','ocstore'=>'Core Dashboard','codecart'=>'jQVMap 1.5.1 (legacy); CodeCart SVG World Map 1.1.0 in Core','status'=>'removed_runtime'),
+            array('component'=>'Swiper','opencart'=>'3.4.2','ocstore'=>'3.4.2','codecart'=>'CodeCart PRO Slider (Swiper removed)','status'=>'removed_runtime'),
+            array('component'=>'Flot','opencart'=>'Core Dashboard','ocstore'=>'Core Dashboard','codecart'=>'CodeCart SVG Chart 1.2.0 (Flot removed)','status'=>'removed_runtime'),
+            array('component'=>'jQVMap','opencart'=>'Core Dashboard','ocstore'=>'Core Dashboard','codecart'=>'CodeCart SVG World Map 1.1.0 (jQVMap removed)','status'=>'removed_runtime'),
+            array('component'=>'PSR HTTP Client','opencart'=>'—','ocstore'=>'—','codecart'=>'1.0.3','status'=>'updated'),
+            array('component'=>'PSR HTTP Factory','opencart'=>'—','ocstore'=>'—','codecart'=>'1.1.0','status'=>'updated'),
+            array('component'=>'PSR HTTP Message','opencart'=>'—','ocstore'=>'—','codecart'=>'2.0','status'=>'updated'),
+            array('component'=>'getallheaders','opencart'=>'—','ocstore'=>'—','codecart'=>'3.0.3','status'=>'updated'),
+            array('component'=>'Workbox','opencart'=>'—','ocstore'=>'—','codecart'=>is_file(DIR_CATALOG . 'view/javascript/codecart/workbox/v7.4.1/SHA256.json') ? '7.4.1' : $this->language->get('cmp_not_detected'),'status'=>'added'),
+            array('component'=>'Vite','opencart'=>'—','ocstore'=>'—','codecart'=>'8.4.0 / ' . $this->language->get('cmp_build_only'),'status'=>'added'),
+            array('component'=>'Vitest','opencart'=>'—','ocstore'=>'—','codecart'=>'5.1.2 / ' . $this->language->get('cmp_qa_only'),'status'=>'added'),
+            array('component'=>'Playwright','opencart'=>'—','ocstore'=>'—','codecart'=>'1.65.1 / ' . $this->language->get('cmp_qa_only'),'status'=>'added'),
+            array('component'=>'Terser','opencart'=>'—','ocstore'=>'—','codecart'=>'5.51.4 / ' . $this->language->get('cmp_build_only'),'status'=>'added'),
+            array('component'=>'Lightning CSS CLI','opencart'=>'—','ocstore'=>'—','codecart'=>'1.33.0 / ' . $this->language->get('cmp_build_only'),'status'=>'added'),
             array('component'=>'SEO / clean URL','opencart'=>'SEO URL','ocstore'=>'SeoPro','codecart'=>'SeoPro + language prefixes + canonical/faceted policy','status'=>'updated'),
             array('component'=>'Image formats','opencart'=>'JPEG/PNG/WebP','ocstore'=>'JPEG/PNG/WebP','codecart'=>'JPEG/PNG/WebP/AVIF + safe fallback','status'=>'updated'),
             array('component'=>'Cache backends','opencart'=>'File','ocstore'=>'File','codecart'=>'File / APCu / Memcached / Redis + fallback','status'=>'added'),
@@ -719,11 +729,17 @@ class ControllerToolCodeCartCore extends Controller {
             'Guzzle' => 'guzzlehttp/guzzle', 'Twig' => 'twig/twig', 'Guzzle Promises' => 'guzzlehttp/promises', 'Guzzle PSR-7' => 'guzzlehttp/psr7',
             'League URI' => 'league/uri', 'League URI Interfaces' => 'league/uri-interfaces', 'Symfony Deprecation Contracts' => 'symfony/deprecation-contracts',
             'Symfony Polyfill Ctype' => 'symfony/polyfill-ctype', 'Symfony Polyfill PHP 8.0' => 'symfony/polyfill-php80', 'Symfony Polyfill PHP 8.2' => 'symfony/polyfill-php82', 'scssphp Source Span' => 'scssphp/source-span',
+            'PSR HTTP Client' => 'psr/http-client', 'PSR HTTP Factory' => 'psr/http-factory', 'PSR HTTP Message' => 'psr/http-message', 'getallheaders' => 'ralouphie/getallheaders',
             'scssphp' => 'scssphp/scssphp', 'Symfony Filesystem' => 'symfony/filesystem', 'Symfony Polyfill Mbstring' => 'symfony/polyfill-mbstring'
         );
         foreach ($rows as &$row) {
-            if (isset($packages[$row['component']], $installed[$packages[$row['component']]])) {
-                $version = $installed[$packages[$row['component']]];
+            if (isset($packages[$row['component']])) {
+                $package = $packages[$row['component']];
+                if (!isset($installed[$package])) {
+                    $row['codecart'] = $this->language->get('cmp_not_detected');
+                    continue;
+                }
+                $version = $installed[$package];
                 $row['codecart'] = $row['component'] === 'scssphp' ? preg_replace('/^[0-9.]+/', $version, $row['codecart']) : $version;
             }
         }
@@ -752,9 +768,9 @@ class ControllerToolCodeCartCore extends Controller {
             'System Notifications'=>'cmp_system_notifications','Central Spam Service'=>'cmp_spam_service','Built-in'=>'cmp_builtin','Built-in, opt-in on UPDATE'=>'cmp_builtin_optin',
             'TOTP + trusted device layer'=>'cmp_totp','Read-only diagnostics + migrations'=>'cmp_schema','PSR-4 / Services / Manifest / Extension Points'=>'cmp_modern',
             'contact / reviews / registration / forgotten / returns / GDPR'=>'cmp_spam_scope','form-specific'=>'cmp_form_specific','Core Dashboard'=>'cmp_core_dashboard',
-            'Flot 4.2.6 (legacy); CodeCart SVG Chart 1.2.0 in Core'=>'cmp_flot_legacy','jQVMap 1.5.1 (legacy); CodeCart SVG World Map 1.1.0 in Core'=>'cmp_jqvmap_legacy',
+            'CodeCart SVG Chart 1.2.0 (Flot removed)'=>'cmp_flot_legacy','CodeCart SVG World Map 1.1.0 (jQVMap removed)'=>'cmp_jqvmap_legacy',
             'CodeCart DateTimePicker 1.9.1'=>'cmp_datepicker_legacy',
-            'CodeCart PRO Slider; Swiper 3 Legacy'=>'cmp_slider','3.8.0 (Bootstrap 3 compatible)'=>'cmp_jquery_compat','3.4.1 Legacy Core'=>'cmp_bootstrap_legacy',
+            'CodeCart PRO Slider (Swiper removed)'=>'cmp_slider','3.8.0 (Bootstrap 3 compatible)'=>'cmp_jquery_compat','3.4.1 Legacy Core'=>'cmp_bootstrap_legacy',
             '2.1.0 manual / CLI only'=>'cmp_scss_cli','2.1.0 runtime'=>'cmp_scss_runtime_oc','2.0.1 runtime'=>'cmp_scss_runtime_ocs','SeoPro + language prefixes + canonical/faceted policy'=>'cmp_seo',
             'JPEG/PNG/WebP/AVIF + safe fallback'=>'cmp_images','File / APCu / Memcached / Redis + fallback'=>'cmp_cache','File'=>'cmp_file','7.3.1 + AUTO/Core/Full + FA4 compatibility'=>'cmp_fa','Summernote 0.9.1 local'=>'cmp_summernote'
         );
