@@ -289,6 +289,22 @@ jobs:
             --target "$RELEASE_ARCHIVE" \
             --output "artifacts/CodeCart_PRO_2.3.50_to_${RELEASE_BUILD}_changed_files.zip"
 
+      - name: Package changed files since Build 2.4.1
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_BUILD: ${{ steps.package.outputs.build }}
+          RELEASE_ARCHIVE: ${{ steps.package.outputs.archive }}
+        run: |
+          set -euo pipefail
+          mkdir -p baseline241
+          gh release download v2.4.1 --pattern "CodeCart_PRO_v3.0.6.1_Build-2.4.1_full.zip" --dir baseline241
+          test -s baseline241/CodeCart_PRO_v3.0.6.1_Build-2.4.1_full.zip
+          python3 tools/package_delta.py \
+            --base baseline241/CodeCart_PRO_v3.0.6.1_Build-2.4.1_full.zip \
+            --target "$RELEASE_ARCHIVE" \
+            --output "artifacts/CodeCart_PRO_2.4.1_to_${RELEASE_BUILD}_changed_files.zip"
+
       - name: Publish immutable release tag and GitHub Release
         shell: bash
         env:
@@ -312,7 +328,7 @@ jobs:
             echo "Tag already exists; refusing to overwrite a published version." >&2
             exit 1
           fi
-          gh release create "$RELEASE_TAG" "$RELEASE_ARCHIVE" "$RELEASE_ARCHIVE.sha256" "$RELEASE_ARCHIVE.manifest.json" "artifacts/CodeCart_PRO_2.3.32_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.39_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.42_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.47_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.50_to_${RELEASE_BUILD}_changed_files.zip" \
+          gh release create "$RELEASE_TAG" "$RELEASE_ARCHIVE" "$RELEASE_ARCHIVE.sha256" "$RELEASE_ARCHIVE.manifest.json" "artifacts/CodeCart_PRO_2.3.32_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.39_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.42_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.47_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.50_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.1_to_${RELEASE_BUILD}_changed_files.zip" \
             --target "$current" \
             --title "CodeCart PRO 3.0.6.1 — Build $RELEASE_BUILD" \
             --notes "Validated full production archive from main at commit $current. PHP 8.2–8.5, installer, upgrade, dependency audit and four browser projects passed. Includes verified Vite assets, SHA-256 checksum and per-file manifest." \
