@@ -460,7 +460,7 @@
         "admin/view/template/extension/dashboard/codecart_health_section.twig": "39813b351d2aa0026db32b7bc58210b5fd0514126df2876f1e1ce90533ad4165",
         "admin/view/template/setting/store_form.twig": "5561b96d141e2e5074f4b3c572586ebb1a8d9c1db527128d7b35f56b594d1766",
         "admin/view/template/user/user_group_form.twig": "8025841300c9bd8aee4a7b530175188455e7337f1bd65f901c3889c2365571b3",
-        "catalog/controller/common/language.php": "9f67c1781aa0b8b4a815456e47c113ea944ed8556286005a64165f4346936a54",
+        "catalog/controller/common/language.php": "3a98802def17fa753ee910b56bce43dbbca71ba7b4089400d0dbfb6da4345b53",
         "catalog/view/theme/codecart/image/preview.webp": "5ec651328985caa873f1445c4eac60452ce59a9c04e23252139a59ff1484aefc",
         "catalog/view/theme/codecart/template/common/header.twig": "a4f42b5e4209e800b2c705dff08448459f560585ff76f9ec3b4bb18c2d0dd219",
         "catalog/view/theme/codecart/template/product/product.twig": "5af24cfbd570d8053fd231d377036160b133a9aac014a887b70a9acfa2ce2431",
