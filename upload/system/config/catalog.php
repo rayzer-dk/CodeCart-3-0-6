@@ -34,6 +34,8 @@ $_['library_autoload']   = array();
 $_['action_pre_action']  = array(
 	'startup/session',
 	'startup/startup',
+	// Recover optional theme settings after the legacy startup/OCMOD has run.
+	'startup/codecart_compatibility',
 	'startup/security_headers',
 	'startup/device_authorization',
 	'startup/error',

@@ -72,6 +72,54 @@ final class Unishop2Compatibility implements CompatibilityAdapterInterface {
         $this->config = $registry->get('config');
     }
 
+    /**
+     * Run after the legacy startup action. The vendor OCMOD normally calls
+     * this model itself; a missing or stale generated tree must not prevent
+     * the active theme from receiving its settings.
+     */
+    public static function initializeSettings($registry): void {
+        $config = $registry->get('config');
+        if ((string)$config->get('config_theme') !== 'unishop2'
+            || ($config->has('theme_unishop2_status') && !(bool)$config->get('theme_unishop2_status'))) {
+            return;
+        }
+
+        $settings = $config->get('config_unishop2');
+        if (is_array($settings) && $settings !== array()) {
+            return;
+        }
+
+        // Catalog bootstrap is shared with cron; no storefront initialization
+        // or vendor cache maintenance on background cron requests.
+        $request = $registry->get('request');
+        $route = (string)($request->get['route'] ?? '');
+        if ((defined('CODECART_CLI') && CODECART_CLI) || strpos($route, 'cron/') === 0) {
+            return;
+        }
+
+        if ($registry->has('codecart_unishop_settings_attempted')) {
+            return;
+        }
+        $registry->set('codecart_unishop_settings_attempted', true);
+
+        try {
+            if (!is_file(DIR_APPLICATION . 'model/setting/uni_settings.php')) {
+                throw new \RuntimeException('UniShop2 settings model is missing.');
+            }
+            $registry->get('load')->model('setting/uni_settings');
+            $registry->get('model_setting_uni_settings')->getSetting();
+            if (!is_array($config->get('config_unishop2')) || !$config->get('config_unishop2')) {
+                throw new \RuntimeException('UniShop2 settings model did not populate config_unishop2.');
+            }
+        } catch (\Throwable $e) {
+            // Do not fabricate settings or hide a genuine installation error.
+            $log = $registry->get('log');
+            if ($log) {
+                $log->write('[CodeCart Compatibility] UniShop2 settings initialization: ' . $e->getMessage());
+            }
+        }
+    }
+
     public function active(): bool {
         $settings = $this->config->get('config_unishop2');
         if (!is_array($settings) || !$settings) {
