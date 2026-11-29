@@ -67,7 +67,7 @@ class ControllerCommonLanguage extends Controller {
                     $prefix = (string)$this->config->get('codecart_language_prefix_current');
                     $language['href'] = $base . ($prefix !== '' ? rawurlencode($prefix) . '/' : '');
                 } else {
-                    $language['href'] = $this->url->link($route, $url, $secure);
+                    $language['href'] = $this->selectedLanguageLink($route, $url, $secure, $language_code, $results);
                 }
             }
             unset($language);
@@ -148,7 +148,58 @@ class ControllerCommonLanguage extends Controller {
             return;
         }
 
-        $this->response->redirect($this->url->link($route, $url, $secure));
+        $this->response->redirect($this->selectedLanguageLink($route, $url, $secure, $selected, $languages));
+    }
+
+    // Normalize the final URL, after all native and extension rewrite hooks.
+    // A legacy SEO/OCMOD hook can retain the old folder while rewriting the
+    // keyword in the newly selected language.
+    private function selectedLanguageLink($route, $args, $secure, $selected, array $languages) {
+        $url = $this->url->link($route, $args, $secure);
+        if (!$this->config->get('codecart_language_prefix_enabled') || !isset($languages[$selected])
+            || empty($languages[$selected]['status'])
+            || preg_match('#^(?:api/|cron/|extension/feed/|extension/payment/|common/language/language$)#i', $route)) {
+            return $url;
+        }
+
+        $prefixes = array();
+        foreach ($languages as $info) {
+            $prefix = strtolower(trim((string)($info['url_prefix'] ?? '')));
+            if (!empty($info['status']) && preg_match('/^[a-z0-9][a-z0-9-]{0,31}$/', $prefix)) {
+                $prefixes[$prefix] = true;
+            }
+        }
+        $target = strtolower(trim((string)($languages[$selected]['url_prefix'] ?? '')));
+        if ($target !== '' && !isset($prefixes[$target])) {
+            return $url;
+        }
+
+        // Work relative to the configured store root, including subdirectories.
+        // Never rewrite the host, query string, or fragment.
+        $bases = array_unique(array_filter(array(
+            $this->getCatalogBaseUrl($secure),
+            (string)$this->config->get('config_ssl'),
+            (string)$this->config->get('config_url')
+        )));
+        usort($bases, static function ($a, $b) { return strlen($b) <=> strlen($a); });
+        foreach ($bases as $base) {
+            $base = rtrim($base, '/') . '/';
+            if (strpos($url, $base) !== 0) {
+                continue;
+            }
+            $relative = substr($url, strlen($base));
+            $length = strcspn($relative, '?#');
+            $path = substr($relative, 0, $length);
+            $suffix = substr($relative, $length);
+            $parts = explode('/', $path, 2);
+            // A leading configured language folder is reserved routing metadata.
+            // Remove only that folder, not any segment inside the SEO alias.
+            if (isset($prefixes[strtolower(rawurldecode($parts[0]))])) {
+                $path = $parts[1] ?? '';
+            }
+            return $base . ($target !== '' ? rawurlencode($target) . '/' : '') . $path . $suffix;
+        }
+        return $url;
     }
 
     private function getCatalogBaseUrl($secure) {

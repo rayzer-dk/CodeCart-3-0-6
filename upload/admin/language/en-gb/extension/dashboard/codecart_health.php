@@ -145,3 +145,5 @@ $_['security_storage_help'] = 'Storage should preferably be outside the public w
 $_['security_https_help'] = 'Admin and storefront should use HTTPS. If HTTPS is not detected, check SSL and reverse-proxy headers.';
 $_['security_headers_help'] = 'Security HTTP headers reduce XSS, MIME-sniffing and clickjacking risks. Enable them after compatibility testing.';
 $_['text_seo_issues'] = 'SEO issues';
+$_['attention_language_prefix_conflict'] = 'Language prefix conflict';
+$_['attention_language_prefix_conflict_detail'] = 'Active legacy language URL modules: %s. Disable the language folder module if using native CodeCart prefixes. No settings have been changed.';

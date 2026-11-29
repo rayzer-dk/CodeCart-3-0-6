@@ -1,56 +1,118 @@
-/* Present non-interactive field descriptions as accessible, compact help icons. */
+/* Use the native field tooltip; fold only non-interactive explanatory text. */
 (function () {
   'use strict';
-  function enhance(root) {
-    var scope = root && root.querySelectorAll ? root : document;
-    var groups = scope.querySelectorAll('.form-group');
-    for (var i = 0; i < groups.length; i++) {
-      var group = groups[i];
-      if (group.dataset.ccpHelpEnhanced === '1') { continue; }
-      var label = group.querySelector('label.control-label, label[for]');
-      if (!label || label.querySelector('.ccp-admin-help-icon') ||
-          group.querySelector('.ccp-admin-help-icon')) { continue; }
-      var help = group.querySelector('.help-block, .form-text, .text-muted');
-      if (!help || help.closest('label') || help.closest('.alert, .invalid-feedback, .has-error') ||
-          help.querySelector('a, button, input, select, textarea, code, pre, ul, ol, table') ||
-          help.classList.contains('text-danger') || help.classList.contains('has-error')) { continue; }
-      var explanation = (help.textContent || '').trim().replace(/\s+/g, ' ');
-      if (!explanation || explanation.length > 1500) { continue; }
-      var button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'ccp-admin-help-icon';
-      button.setAttribute('aria-label', explanation);
-      button.setAttribute('title', explanation);
-      button.setAttribute('data-toggle', 'tooltip');
-      button.setAttribute('data-placement', 'top');
+  var helpSelector = '.help-block, .form-text';
+  var protectedSelector = '.alert, .invalid-feedback, .has-error, .text-danger, .text-warning, .text-success, [role="alert"], [role="status"]';
+  function normalize(text) { return (text || '').trim().replace(/\s+/g, ' '); }
+  function enhanceGroup(group) {
+    var label = group.querySelector('label.control-label, label[for], .control-label');
+    if (!label || label.closest('.form-group') !== group) { return; }
+    var native = label.querySelector('[data-toggle="tooltip"], [data-bs-toggle="tooltip"]');
+    if (!native && label.matches('[data-toggle="tooltip"], [data-bs-toggle="tooltip"]')) { native = label; }
+    var existing = label.querySelector('.ccp-admin-help-icon');
+    var descriptions = [];
+    var blocks = group.querySelectorAll(helpSelector);
+    for (var i = 0; i < blocks.length; i++) {
+      var help = blocks[i];
+      if (help.closest('.form-group') !== group || help.closest('label') ||
+          help.hasAttribute('data-ccp-help-folded') || help.closest(protectedSelector) ||
+          help.querySelector('a, button, input, select, textarea, code, pre, ul, ol, table, strong, b, .text-danger, .text-warning, .text-success, .fa-exclamation-triangle, .fa-triangle-exclamation')) { continue; }
+      var text = normalize(help.textContent);
+      if (text) { descriptions.push({node: help, text: text}); }
+    }
+    if (!descriptions.length) { return; }
+    var trigger = native || existing;
+    if (!trigger) {
+      trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'ccp-admin-help-icon';
+      trigger.setAttribute('data-toggle', 'tooltip');
       var icon = document.createElement('i');
       icon.className = 'fa-solid fa-circle-question';
       icon.setAttribute('aria-hidden', 'true');
-      button.appendChild(icon);
-      label.insertAdjacentElement('afterend', button);
-      help.hidden = true;
-      group.dataset.ccpHelpEnhanced = '1';
-      if (window.jQuery && window.jQuery.fn.tooltip) {
-        window.jQuery(button).tooltip({container:'body', placement:'top', trigger:'hover focus', html:false});
+      trigger.appendChild(icon);
+      label.appendChild(trigger);
+    }
+    var original = trigger.getAttribute('data-original-title') || trigger.getAttribute('title') || '';
+    var combined = original;
+    var normalized = normalize(original);
+    descriptions.forEach(function (item) {
+      if (normalized.indexOf(item.text) === -1) {
+        combined += (combined ? ' — ' : '') + item.text;
+        normalized = normalize(combined);
+      }
+    });
+    if (trigger.tagName === 'SPAN' && !trigger.hasAttribute('tabindex')) { trigger.tabIndex = 0; }
+    if (combined !== original || !original) {
+      var $ = window.jQuery;
+      if ($ && $.fn.tooltip) {
+        var $trigger = $(trigger);
+        if ($trigger.data('bs.tooltip')) { $trigger.tooltip('destroy'); }
+        trigger.setAttribute('title', combined);
+        trigger.setAttribute('data-original-title', combined);
+        trigger.setAttribute('data-html', 'false');
+        $trigger.tooltip({container: 'body', placement: 'top', trigger: 'hover focus', html: false});
+      } else {
+        trigger.setAttribute('title', combined);
       }
     }
+    if (trigger.classList.contains('ccp-admin-help-icon')) { trigger.setAttribute('aria-label', combined); }
+    descriptions.forEach(function (item) {
+      item.node.setAttribute('data-ccp-help-folded', '1');
+      item.node.hidden = true;
+    });
+  }
+  function repairFallbackImage() {
+    var thumb = document.querySelector('#tab-image #thumb-custom-no-image, #tab-image #thumb-catalog-fallback-image');
+    if (!thumb) { return; }
+    var reference = document.querySelector('#tab-image #thumb-logo img[data-placeholder], #tab-image #thumb-icon img[data-placeholder]');
+    var img = thumb.querySelector('img');
+    var placeholder = (img && img.getAttribute('data-placeholder')) || (reference && reference.getAttribute('data-placeholder'));
+    if (!placeholder) { return; }
+    if (!img) {
+      img = document.createElement('img');
+      img.alt = '';
+      thumb.appendChild(img);
+    }
+    img.setAttribute('data-placeholder', placeholder);
+    if (!img.getAttribute('src') || (img.complete && img.naturalWidth === 0)) {
+      if (img.getAttribute('src') !== placeholder) { img.setAttribute('src', placeholder); }
+    }
+  }
+  function enhance(root) {
+    if (root.matches && root.matches('.form-group')) { enhanceGroup(root); }
+    var groups = root.querySelectorAll ? root.querySelectorAll('.form-group') : [];
+    for (var i = 0; i < groups.length; i++) { enhanceGroup(groups[i]); }
+    repairFallbackImage();
   }
   function init() {
     enhance(document);
-    if (window.jQuery) {
-      window.jQuery(document).on('shown.bs.tab shown.bs.collapse', function () { enhance(document); });
-      window.jQuery(document).ajaxComplete(function () { enhance(document); });
-    }
+    document.addEventListener('error', function (event) {
+      if (event.target.matches && event.target.matches('#tab-image #thumb-custom-no-image img, #tab-image #thumb-catalog-fallback-image img')) {
+        repairFallbackImage();
+      }
+    }, true);
     if (window.MutationObserver) {
       var observer = new MutationObserver(function (mutations) {
-        for (var i=0; i<mutations.length; i++) {
-          if (mutations[i].addedNodes.length) { enhance(document); break; }
-        }
+        var groups = new Set();
+        mutations.forEach(function (mutation) {
+          mutation.addedNodes.forEach(function (node) {
+            if (node.nodeType !== 1) { return; }
+            if (node.matches('.form-group')) { groups.add(node); }
+            if (node.matches(helpSelector + ', .control-label') && node.closest('.form-group')) { groups.add(node.closest('.form-group')); }
+            node.querySelectorAll('.form-group').forEach(function (group) { groups.add(group); });
+            node.querySelectorAll(helpSelector).forEach(function (help) {
+              var group = help.closest('.form-group');
+              if (group) { groups.add(group); }
+            });
+          });
+        });
+        if (groups.size) { groups.forEach(enhanceGroup); repairFallbackImage(); }
       });
-      observer.observe(document.body, {childList:true, subtree:true});
+      observer.observe(document.body, {childList: true, subtree: true});
     }
   }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init, {once:true});
+    document.addEventListener('DOMContentLoaded', init, {once: true});
   } else { init(); }
 })();

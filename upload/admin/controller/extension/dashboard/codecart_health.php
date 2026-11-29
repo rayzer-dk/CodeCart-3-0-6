@@ -273,10 +273,10 @@ class ControllerExtensionDashboardCodeCartHealth extends Controller {
         $t='user_token='.$this->session->data['user_token'];
         return array(
             'products'=>$this->url->link('catalog/product',$t,true),'product_add'=>$this->url->link('catalog/product/add',$t,true),'orders'=>$this->url->link('sale/order',$t,true),'abandoned'=>$this->url->link('sale/abandoned_cart',$t,true),'customers'=>$this->url->link('customer/customer',$t,true),
-            'diagnostics'=>$this->url->link('tool/codecart_core',$t,true),'schema'=>$this->url->link('tool/codecart_core',$t.'&tab=schema&schema=1',true),'runtime'=>$this->url->link('tool/codecart_core',$t.'&tab=runtime',true),'scheduler'=>$this->url->link('tool/scheduler',$t,true),'logs'=>$this->url->link('tool/log',$t,true),'modifications'=>$this->url->link('marketplace/modification',$t,true),'settings'=>$this->url->link('setting/setting',$t,true)
+            'diagnostics'=>$this->url->link('tool/codecart_core',$t,true),'schema'=>$this->url->link('tool/codecart_core',$t.'&tab=schema&schema=1',true),'runtime'=>$this->url->link('tool/codecart_core',$t.'&tab=runtime',true),'scheduler'=>$this->url->link('tool/scheduler',$t,true),'logs'=>$this->url->link('tool/log',$t,true),'modifications'=>$this->url->link('marketplace/modification',$t,true),'settings'=>$this->url->link('setting/setting',$t,true),'modules'=>$this->url->link('marketplace/extension',$t.'&type=module',true)
         );
     }
-    private function attentionLink($code,$l){if(in_array($code,array('low_stock'),true))return $l['products'];if(in_array($code,array('pending_orders'),true))return $l['orders'];if(in_array($code,array('queue_failed','cron_stale'),true))return $l['scheduler'];if(in_array($code,array('schema_version','database_legacy'),true))return $l['schema'];return $l['diagnostics'];}
+    private function attentionLink($code,$l){if($code==='language_prefix_conflict')return $l['modules'];if(in_array($code,array('low_stock'),true))return $l['products'];if(in_array($code,array('pending_orders'),true))return $l['orders'];if(in_array($code,array('queue_failed','cron_stale'),true))return $l['scheduler'];if(in_array($code,array('schema_version','database_legacy'),true))return $l['schema'];return $l['diagnostics'];}
     private function systemLink($code,$l){
         if(in_array($code,array('database','innodb','utf8mb4','utf8mb4_columns','schema'),true))return $l['schema'];
         if(in_array($code,array('php','disk'),true))return $l['runtime'];
