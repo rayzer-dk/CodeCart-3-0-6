@@ -673,6 +673,10 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 					}
 				}
 
+				$no_operations_applied = !$mod_failed && $applied_matches === 0 && $ignored_operations === 0 && $skipped_operations > 0;
+				if ($no_operations_applied) {
+					$issues[] = array('severity'=>'error','operation'=>0,'file'=>'','reason'=>'No operations applied: all applicable searches or targets were skipped','search'=>'');
+				}
 				if ($mod_failed) {
 					$modification = $recovery;
 					$failed_modifications++;
@@ -682,7 +686,7 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 						$before = array_key_exists($changed_key, $recovery) ? $recovery[$changed_key] : (isset($original[$changed_key]) ? $original[$changed_key] : null);
 						if ($before !== $changed_value) { $changed_files_for_mod[$changed_key] = true; }
 					}
-					$log[] = 'RESULT: ' . ($skipped_operations > 0 ? 'APPLIED WITH OPTIONAL SKIPS' : 'APPLIED');
+					$log[] = 'RESULT: ' . ($no_operations_applied ? 'NOT APPLIED - no matching operations' : ($skipped_operations > 0 ? 'APPLIED WITH OPTIONAL SKIPS' : 'APPLIED'));
 				}
 
 				$changed_file_list = array_keys($changed_files_for_mod);
@@ -696,10 +700,10 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 					$compatibility[$source_key] = array(
 						'source' => $source_type,
 						'source_file' => $source_file,
-						'state' => $mod_failed ? 'error' : ($this->hasCompatibilityWarnings($issues) ? 'warning' : 'ok'),
+						'state' => ($mod_failed || $no_operations_applied) ? 'error' : ($this->hasCompatibilityWarnings($issues) ? 'warning' : 'ok'),
 						'name' => $current_name,
 						'code' => $current_code,
-						'message' => $mod_failed ? $this->shortCompatibilityMessage($mod_issue) : '',
+						'message' => $mod_failed ? $this->shortCompatibilityMessage($mod_issue) : ($no_operations_applied ? 'No operations applied: all applicable searches or targets were skipped' : ''),
 						'file' => $mod_failed ? $mod_issue_file : '',
 						'declared_operations' => $declared_operations,
 						'applied_matches' => $applied_matches,
@@ -1291,7 +1295,7 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 		foreach (explode("\n", $raw) as $line) {
 			$trim = trim($line);
 			if ($trim === '') { continue; }
-			if (preg_match('/^(===|DATE:|CORE:|SOURCES:|MOD:|RESULT:|SUMMARY:|ERROR:|PUBLISH ERROR:|SKIPPED OPTIONAL|TARGET NOT FOUND|NOT FOUND)/i', $trim)) {
+			if (preg_match('/^(===|DATE:|CORE:|SOURCES:|MOD:|RESULT:|SUMMARY:|ERROR:|PUBLISH ERROR:|SKIPPED OPTIONAL|TARGET NOT FOUND|NOT FOUND|COMPATIBILITY SATISFIED|IGNORED:)/i', $trim)) {
 				$out[] = $line;
 			}
 		}
