@@ -10,6 +10,7 @@ import zipfile
 import zlib
 
 from check_documentation_archive import check as check_documentation_archive
+from audit_retired_assets import audit as audit_retired_assets, retired
 
 
 def build(root, output):
@@ -33,11 +34,12 @@ def build(root, output):
     subprocess.run(['php', str(root / 'tools/refresh_integrity.php')], cwd=root, check=True)
     tracked = subprocess.check_output(
         ['git', 'ls-files', '-z'], cwd=root).decode('utf-8').split('\0')
+    excluded = audit_retired_assets(root, tracked)
     selected = set()
     root_docs = {'LICENSE', 'README.md', 'README.uk.md', 'README_FIRST.txt',
                  'composer.json', 'composer.lock', 'THIRD_PARTY_DEPENDENCIES.json'}
     for name in tracked:
-        if name and (name.startswith(('upload/', 'documentation/')) or name in root_docs
+        if name not in excluded and name and (name.startswith(('upload/', 'documentation/')) or name in root_docs
                      or (name.startswith('bonuses/') and name.endswith('.ocmod.zip'))):
             if (root / name).is_file():
                 selected.add(name)
@@ -51,6 +53,8 @@ def build(root, output):
     selected.update(p.relative_to(root).as_posix() for p in vendor.rglob('*') if p.is_file())
     forbidden = re.compile(r'(^|/)(\.env(?:\..*)?|[^/]*\.(?:bak|old|tmp))$')
     for name in selected:
+        if retired(name):
+            raise ValueError('Retired vendor in production archive: ' + name)
         if name in {'upload/config.php', 'upload/admin/config.php'} or forbidden.search(name) or (root / name).is_symlink():
             raise ValueError('Unsafe package entry: ' + name)
         if name.startswith('upload/system/storage/') and not name.startswith('upload/system/storage/vendor/'):

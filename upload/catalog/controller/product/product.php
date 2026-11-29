@@ -309,25 +309,11 @@ class ControllerProductProduct extends Controller {
 			$this->document->setDescription($meta_description);
 			$this->document->setKeywords($product_info['meta_keyword']);
 			$this->document->addLink($this->url->link('product/product', 'product_id=' . $this->request->get['product_id']), 'canonical');
-			$native_gallery = in_array((string)$this->config->get('config_theme'), array('default', 'codecart'), true);
-			$gallery_engine = $native_gallery ? (string)$this->config->get('theme_default_gallery_engine') : 'magnific';
-			if (!in_array($gallery_engine, array('photoswipe', 'magnific'), true)) {
-				$gallery_engine = 'photoswipe';
-			}
-			$data['gallery_engine'] = $gallery_engine;
-			if ($gallery_engine === 'photoswipe') {
-				// Load PhotoSwipe in deterministic dependency order. The previous lazy
-				// first-click loader could race when a visitor opened image #2/#3 first.
-				$this->document->addStyle('catalog/view/javascript/photoswipe/photoswipe.css?v=' . (defined('CODECART_BUILD') ? CODECART_BUILD : '3.0.6.0'), 'stylesheet', 'screen', 'footer');
-				$this->document->addScript('catalog/view/javascript/photoswipe/photoswipe.umd.min.js?v=' . (defined('CODECART_BUILD') ? CODECART_BUILD : '3.0.6.0'), 'footer');
-				$this->document->addScript('catalog/view/javascript/photoswipe/photoswipe-lightbox.umd.min.js?v=' . (defined('CODECART_BUILD') ? CODECART_BUILD : '3.0.6.0'), 'footer');
-			} else {
-				$this->document->addScript('catalog/view/javascript/jquery/magnific/jquery.magnific-popup.min.js');
-				$this->document->addStyle('catalog/view/javascript/jquery/magnific/magnific-popup.css');
-			}
-			if ($native_gallery) {
-				$this->document->addScript('catalog/view/javascript/codecart/product-gallery.js?v=' . (defined('CODECART_PACKAGE_BUILD') ? CODECART_PACKAGE_BUILD : '2.3.21'), 'footer');
-			}
+			// PhotoSwipe is the sole Core gallery; persisted legacy engine settings are ignored.
+			$data['gallery_engine'] = 'photoswipe';
+			$this->document->addStyle('catalog/view/javascript/photoswipe/photoswipe.css?v=5.4.4', 'stylesheet', 'screen', 'footer');
+			$this->document->addScript('catalog/view/javascript/photoswipe/photoswipe.umd.min.js?v=5.4.4', 'footer');
+			$this->document->addScript('catalog/view/javascript/codecart/product-gallery.js?v=' . (defined('CODECART_PACKAGE_BUILD') ? CODECART_PACKAGE_BUILD : '2.3.76') . '-pswp1', 'footer');
 
 			$data['text_minimum'] = sprintf($this->language->get('text_minimum'), $product_info['minimum']);
 			$data['text_login'] = sprintf($this->language->get('text_login'), $this->url->link('account/login', '', true), $this->url->link('account/register', '', true));

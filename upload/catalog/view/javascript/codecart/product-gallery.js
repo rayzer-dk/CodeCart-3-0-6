@@ -1,4 +1,4 @@
-(function ($) {
+(function () {
     'use strict';
 
     var gallery = document.querySelector('#product-product [data-gallery-engine]');
@@ -7,7 +7,7 @@
     }
 
     var photoSelector = 'a.ccp-main-product-image, a.ccp-product-gallery-thumb';
-    var photoLabel = gallery.dataset.photoLabel;
+    var photoLabel = gallery.dataset.photoLabel || '%s';
 
     function readPhoto(anchor, original) {
         var image = anchor.querySelector('img');
@@ -58,6 +58,7 @@
     }
 
     function openPhotoSwipe(photos, index) {
+        if (document.querySelector('.pswp--open')) { return; }
         var viewer = new window.PhotoSwipe({
             dataSource: photos,
             index: index,
@@ -82,6 +83,7 @@
                         var update = buildPreviews(strip, photos, function (position) {
                             viewer.goTo(position);
                         });
+                        update(viewer.currIndex);
                         viewer.on('change', function () {
                             update(viewer.currIndex);
                         });
@@ -92,54 +94,13 @@
         viewer.init();
     }
 
-    function openMagnific(photos, index) {
-        var strip;
-        var update;
-        $.magnificPopup.open({
-            type: 'image',
-            items: photos,
-            mainClass: photos.length > 1 ? 'ccp-product-magnific' : '',
-            gallery: {enabled: true, navigateByImgClick: true, preload: [0, 1]},
-            image: {verticalFit: true},
-            callbacks: {
-                buildControls: function () {
-                    if (photos.length > 1) {
-                        var viewer = this;
-                        strip = document.createElement('div');
-                        strip.className = 'ccp-product-photo-previews';
-                        this.wrap.append(strip);
-                        update = buildPreviews(strip, photos, function (position) {
-                            viewer.goTo(position);
-                        });
-                    }
-                },
-                open: function () {
-                    if (update) {
-                        update(this.index);
-                    }
-                },
-                change: function () {
-                    if (update) {
-                        update(this.index);
-                    }
-                },
-                close: function () {
-                    if (strip) {
-                        strip.remove();
-                    }
-                }
-            }
-        }, index);
-    }
-
     gallery.addEventListener('click', function (event) {
         var anchor = event.target.closest(photoSelector);
         if (!anchor || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
             return;
         }
 
-        var usePhotoSwipe = gallery.dataset.galleryEngine === 'photoswipe';
-        if (usePhotoSwipe ? typeof window.PhotoSwipe !== 'function' : !$.magnificPopup) {
+        if (typeof window.PhotoSwipe !== 'function') {
             return;
         }
 
@@ -167,10 +128,6 @@
         }
 
         event.preventDefault();
-        if (usePhotoSwipe) {
-            openPhotoSwipe(photos, index);
-        } else {
-            openMagnific(photos, index);
-        }
+        openPhotoSwipe(photos, index);
     });
-})(jQuery);
+})();

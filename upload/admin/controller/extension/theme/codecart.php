@@ -77,10 +77,7 @@ class ControllerExtensionThemeCodecart extends Controller {
 			if (!isset($this->request->post['theme_codecart_datetimepicker_theme']) || !in_array((string)$this->request->post['theme_codecart_datetimepicker_theme'], $allowed_picker_themes, true)) {
 				$this->request->post['theme_codecart_datetimepicker_theme'] = 'light';
 			}
-			$allowed_gallery_engines = array('photoswipe', 'magnific');
-			if (!isset($this->request->post['theme_codecart_gallery_engine']) || !in_array((string)$this->request->post['theme_codecart_gallery_engine'], $allowed_gallery_engines, true)) {
-				$this->request->post['theme_codecart_gallery_engine'] = 'photoswipe';
-			}
+			$this->request->post['theme_codecart_gallery_engine'] = 'photoswipe';
 			$gallery_mode = (string)($this->request->post['theme_codecart_product_gallery_mode'] ?? 'contain');
 			$this->request->post['theme_codecart_product_gallery_mode'] = in_array($gallery_mode, array('native', 'contain'), true) ? $gallery_mode : 'contain';
 			$custom_css = isset($this->request->post['theme_codecart_custom_css']) ? (string)$this->request->post['theme_codecart_custom_css'] : '';
@@ -398,7 +395,7 @@ class ControllerExtensionThemeCodecart extends Controller {
 
 		$data['dark_mode_defaults'] = array('light' => $this->language->get('text_dark_light'), 'system' => $this->language->get('text_dark_system'), 'dark' => $this->language->get('text_dark_dark'));
 		$data['datetimepicker_themes'] = array('light' => $this->language->get('text_dark_light'), 'system' => $this->language->get('text_dark_system'), 'dark' => $this->language->get('text_dark_dark'));
-		$data['gallery_engines'] = array('photoswipe' => 'PhotoSwipe 5.4.4', 'magnific' => 'Magnific Popup 1.2.0');
+		$data['gallery_engines'] = array('photoswipe' => 'PhotoSwipe 5.4.4');
 		if (isset($this->request->post['theme_codecart_dark_mode_default']) && isset($data['dark_mode_defaults'][(string)$this->request->post['theme_codecart_dark_mode_default']])) {
 			$data['theme_codecart_dark_mode_default'] = (string)$this->request->post['theme_codecart_dark_mode_default'];
 		} elseif (isset($setting_info['theme_codecart_dark_mode_default']) && isset($data['dark_mode_defaults'][(string)$setting_info['theme_codecart_dark_mode_default']])) {

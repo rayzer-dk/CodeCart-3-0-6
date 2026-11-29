@@ -70,10 +70,7 @@ class ControllerExtensionThemeDefault extends Controller {
 			if (!isset($this->request->post['theme_default_datetimepicker_theme']) || !in_array((string)$this->request->post['theme_default_datetimepicker_theme'], $allowed_picker_themes, true)) {
 				$this->request->post['theme_default_datetimepicker_theme'] = 'light';
 			}
-			$allowed_gallery_engines = array('photoswipe', 'magnific');
-			if (!isset($this->request->post['theme_default_gallery_engine']) || !in_array((string)$this->request->post['theme_default_gallery_engine'], $allowed_gallery_engines, true)) {
-				$this->request->post['theme_default_gallery_engine'] = 'photoswipe';
-			}
+			$this->request->post['theme_default_gallery_engine'] = 'photoswipe';
 			$custom_css = isset($this->request->post['theme_default_custom_css']) ? (string)$this->request->post['theme_default_custom_css'] : '';
 			$custom_css = str_replace(chr(0), '', $custom_css);
 			$custom_css = preg_replace('#</?style\b[^>]*>#i', '', $custom_css);
@@ -364,7 +361,7 @@ class ControllerExtensionThemeDefault extends Controller {
 
 		$data['dark_mode_defaults'] = array('light' => $this->language->get('text_dark_light'), 'system' => $this->language->get('text_dark_system'), 'dark' => $this->language->get('text_dark_dark'));
 		$data['datetimepicker_themes'] = array('light' => $this->language->get('text_dark_light'), 'system' => $this->language->get('text_dark_system'), 'dark' => $this->language->get('text_dark_dark'));
-		$data['gallery_engines'] = array('photoswipe' => 'PhotoSwipe 5.4.4', 'magnific' => 'Magnific Popup 1.2.0');
+		$data['gallery_engines'] = array('photoswipe' => 'PhotoSwipe 5.4.4');
 		if (isset($this->request->post['theme_default_dark_mode_default']) && isset($data['dark_mode_defaults'][(string)$this->request->post['theme_default_dark_mode_default']])) {
 			$data['theme_default_dark_mode_default'] = (string)$this->request->post['theme_default_dark_mode_default'];
 		} elseif (isset($setting_info['theme_default_dark_mode_default']) && isset($data['dark_mode_defaults'][(string)$setting_info['theme_default_dark_mode_default']])) {

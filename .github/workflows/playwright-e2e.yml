@@ -18,6 +18,7 @@ on:
       - 'tests/frontend_asset_optimizer_smoke.php'
       - 'tests/unit/**'
       - 'tests/E2E/**'
+      - 'tools/audit_retired_assets.py'
       - '.github/workflows/playwright-e2e.yml'
   push:
     branches: [main]
@@ -31,6 +32,7 @@ on:
       - 'tests/frontend_asset_optimizer_smoke.php'
       - 'tests/unit/**'
       - 'tests/E2E/**'
+      - 'tools/audit_retired_assets.py'
       - '.github/workflows/playwright-e2e.yml'
 
 permissions:
@@ -142,6 +144,9 @@ jobs:
           npm run test:unit
           node tools/stage_frontend_qa.mjs
           php tests/frontend_asset_optimizer_smoke.php
+
+      - name: Audit references to retired distribution assets
+        run: python3 tools/audit_retired_assets.py
 
       - name: Validate E2E test discovery
         run: npm run test:e2e:list
