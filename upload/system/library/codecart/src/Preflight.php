@@ -20,9 +20,6 @@ final class Preflight {
     public function rows(): array {
         $rows = array();
 
-        $phpOk = version_compare(PHP_VERSION, '8.2.0', '>=') && version_compare(PHP_VERSION, '8.6.0', '<');
-        $this->row($rows, 'runtime.php', 'PHP', PHP_VERSION . ' / ' . PHP_SAPI, $phpOk ? 'ok' : 'error', 'Supported: PHP 8.2–8.5 in the WEB/FPM profile.');
-
         foreach (array(
             'mysqli' => extension_loaded('mysqli'),
             'pdo_mysql' => extension_loaded('pdo_mysql'),
@@ -55,12 +52,6 @@ final class Preflight {
             }
         }
 
-        $opcache = extension_loaded('Zend OPcache') && filter_var(ini_get('opcache.enable'), FILTER_VALIDATE_BOOLEAN);
-        $this->row($rows, 'runtime.opcache', 'OPcache', $opcache ? 'enabled' : 'disabled', $opcache ? 'ok' : 'warning', 'Recommended for production.');
-
-        foreach (array('memory_limit','upload_max_filesize','post_max_size','max_input_vars','max_execution_time') as $key) {
-            $this->row($rows, 'ini.' . $key, $key, (string)ini_get($key), 'info', 'Current WEB/FPM value.');
-        }
         $fileLimit = (int)$this->config->get('config_file_max_size');
         if ($fileLimit <= 0) { $fileLimit = \CodeCart\Core\UploadGuard::GENERIC_MAX_BYTES; }
         $this->row($rows, 'upload.store_limit', 'Store file upload limit', sprintf('%.1f MB', $fileLimit / 1048576), 'ok', 'Applied to customer/admin generic file uploads in addition to PHP limits.');

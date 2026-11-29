@@ -3,7 +3,7 @@ class ControllerCronHealth extends Controller {
     public function index($args=array()) {
         $notifications=new \CodeCart\Core\SystemNotification($this->registry);
         // Retire the legacy ambiguous warning; new checks have SAPI-specific IDs.
-        $notifications->resolve('health.security.display_errors');
+        foreach (array('health.security.display_errors','health.runtime.php','health.runtime.opcache','health.cli.runtime.php','health.cli.runtime.opcache') as $legacy) { $notifications->resolve($legacy); }
         $preflight=new \CodeCart\Core\Preflight($this->registry);
         foreach($preflight->rows() as $row){
             $code='health.'.preg_replace('/[^a-z0-9_.-]+/i','.',(string)$row['id']);

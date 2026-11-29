@@ -24,8 +24,8 @@ final class RuntimeDiagnostics {
             $extensions[$name] = extension_loaded($name);
         }
         return array('profile'=>self::context(),'at'=>time(),'php'=>PHP_VERSION,'sapi'=>PHP_SAPI,'ini'=>$ini,'extensions'=>$extensions,
-            'store_display'=>$config ? (bool)$config->get('error_display') : null,
-            'store_log'=>$config ? (bool)$config->get('error_log') : null);
+            'store_display'=>$config ? (bool)($config->get('config_error_display') ?? $config->get('error_display')) : null,
+            'store_log'=>$config ? (bool)($config->get('config_error_log') ?? $config->get('error_log')) : null);
     }
     public static function save(array $snapshot): bool {
         if (!defined('DIR_LOGS') || !in_array($snapshot['profile'] ?? '', self::PROFILES, true)) { return false; }
@@ -55,7 +55,7 @@ final class RuntimeDiagnostics {
     public static function observe($config = null, bool $force = false): array {
         $current = self::capture($config);
         $previous = self::read($current['profile']);
-        if ($force || !$previous || $previous['at'] < time()-600 || $previous['ini'] !== $current['ini'] || $previous['php'] !== $current['php'] || $previous['extensions'] !== $current['extensions'] || $previous['store_display'] !== $current['store_display'] || $previous['store_log'] !== $current['store_log']) {
+        if ($force || !$previous || $previous['at'] < time()-600 || $previous['ini'] !== $current['ini'] || $previous['php'] !== $current['php'] || $previous['extensions'] !== $current['extensions'] || ($previous['store_display'] ?? null) !== $current['store_display'] || ($previous['store_log'] ?? null) !== $current['store_log']) {
             self::save($current);
         }
         return $current;
@@ -93,7 +93,7 @@ final class RuntimeDiagnostics {
             foreach (self::LIMITS as $key) { $add($key,$key,$data['ini'][$key] ?? 'unknown','info',$source); }
             $missing = array_keys(array_filter($data['extensions'], static function($v) { return $v === false; }));
             $add('extensions','Extensions',$missing ? implode(', ', $missing) : 'loaded',$missing?'info':'ok','Missing extensions are listed; individual requirements are checked in the current runtime.');
-            foreach (array('store_display'=>'OpenCart error_display','store_log'=>'OpenCart error_log') as $key=>$name) {
+            foreach (array('store_display'=>'OpenCart config_error_display','store_log'=>'OpenCart config_error_log') as $key=>$name) {
                 if (is_bool($data[$key] ?? null)) {
                     $on = $data[$key];
                     $add($key,$name,$on?'On':'Off',($key === 'store_log') === $on?'ok':'warning','Application error handling is separate from PHP ini settings.');

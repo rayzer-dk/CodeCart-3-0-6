@@ -1,3 +1,9 @@
+# CodeCart 3.0.6.1 — Build 2.4.5 (2026-11-29)
+
+- PHP diagnostics: actual admin WEB/FPM, storefront WEB/FPM and CLI snapshots; separate display_errors, display_startup_errors, log_errors, OpenCart settings and effective resource limits. No shell execution from web; missing/stale samples are explicitly marked.
+- PHP performance: opt-in 15-minute, 10% sampled request profiler; nested controller, model, event, Twig and SQL timings; SQL count, slow count, total time and peak memory; protected bounded report and localized controls. No raw SQL or request arguments in the new profiler.
+- UniShop2 gallery and independent modules remain unchanged.
+
 # CodeCart 3.0.6.1 — Build 2.4.4 (2026-11-29)
 
 - Admin: normalize keyboard-accessible help buttons in ordinary labels and control labels.

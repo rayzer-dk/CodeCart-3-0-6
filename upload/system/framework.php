@@ -1,6 +1,6 @@
 <?php
 // Only one marker check on ordinary requests.
-if (defined('DIR_LOGS') && is_file(rtrim(DIR_LOGS, '/\\') . '/codecart-profiler.enabled')) {
+if (defined('DIR_LOGS') && ($ccMarkerTime = @filemtime(rtrim(DIR_LOGS, '/\\') . '/codecart-profiler.enabled')) !== false && $ccMarkerTime >= time()-900) {
     \CodeCart\Core\RequestProfiler::begin();
 }
 // Registry
