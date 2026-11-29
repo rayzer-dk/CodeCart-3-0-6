@@ -93,6 +93,11 @@ final class DashboardHealth {
         $errors = $this->phpErrors24h();
         if ($errors > 0) { $items[] = $this->notice('php_errors', $errors >= 10 ? 'error' : 'warning', $errors); }
 
+        try {
+            $conflicts = (new LanguagePrefixConflict())->enabledCount($this->db);
+            if ($conflicts > 0) { $items[] = $this->notice('language_prefix_conflict', 'warning', $conflicts); }
+        } catch (\Throwable $e) { $this->logFailure('language prefix compatibility', $e); }
+
         return $items;
     }
 

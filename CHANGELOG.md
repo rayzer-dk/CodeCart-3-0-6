@@ -1,3 +1,8 @@
+# CodeCart 3.0.6.1 — Build 2.4.2 (2026-11-29)
+
+- Admin: align the error-log action, reuse native help tooltips and restore empty product image previews.
+- SEO: normalize language-switch links after rewrite hooks; warn about active legacy language-folder modules when native language prefixes are configured.
+
 # CodeCart 3.0.6.1 — Build 2.4.1 (2026-11-29)
 
 - Search statistics: recover a missing search statistics table on package-only updates or a MySQL 1146 error, without dropping existing counters. Other database errors remain visible.

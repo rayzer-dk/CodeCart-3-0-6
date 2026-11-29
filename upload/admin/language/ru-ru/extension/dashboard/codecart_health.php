@@ -145,3 +145,5 @@ $_['security_storage_help'] = 'Storage желательно размещать �
 $_['security_https_help'] = 'Админка и витрина должны работать через HTTPS. Если HTTPS не определяется, проверьте SSL и proxy-заголовки.';
 $_['security_headers_help'] = 'Защитные HTTP-заголовки уменьшают риски XSS, MIME-sniffing и clickjacking. Включите их в настройках безопасности после проверки совместимости.';
 $_['text_seo_issues'] = 'SEO-проблемы';
+$_['attention_language_prefix_conflict'] = 'Конфликт языковых префиксов';
+$_['attention_language_prefix_conflict_detail'] = 'Активных устаревших модулей языковых URL: %s. Отключите модуль языковой папки в URL, если используете встроенные префиксы CodeCart. Настройки не изменены.';
