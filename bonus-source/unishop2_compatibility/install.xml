@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<modification>
+  <name>UniShop2 Compatibility PRO</name>
+  <code>unishop2_compatibility_pro_100</code>
+  <version>1.0.3</version>
+  <author>CodeCart PRO</author>
+  <link>https://codecartpro.com</link>
+  <file path="catalog/controller/extension/module/uni_new_data.php">
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*\$lang_id\s*\]\s*\[\s*'quick_order_icon'\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset[$lang_id]['quick_order_icon'] ?? '')]]></add>
+    </operation>
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*\$lang_id\s*\]\s*\[\s*'quick_order_title'\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset[$lang_id]['quick_order_title'] ?? '')]]></add>
+    </operation>
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*'catalog'\s*\]\s*\[\s*'rating'\s*\]\s*\[\s*'type'\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset['catalog']['rating']['type'] ?? '')]]></add>
+    </operation>
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*'catalog'\s*\]\s*\[\s*'price_cart_in_one_line'\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset['catalog']['price_cart_in_one_line'] ?? false)]]></add>
+    </operation>
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*'qty_switch'\s*\]\s*\[\s*'type'\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset['qty_switch']['type'] ?? '')]]></add>
+    </operation>
+  </file>
+  <file path="catalog/model/extension/module/uni_new_data.php">
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*\$lang_id\s*\]\s*\[\s*'quick_order_icon'\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset[$lang_id]['quick_order_icon'] ?? '')]]></add>
+    </operation>
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*\$lang_id\s*\]\s*\[\s*'quick_order_title'\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset[$lang_id]['quick_order_title'] ?? '')]]></add>
+    </operation>
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*'quick_order'\s*\]\s*\[\s*'status'\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset['quick_order']['status'] ?? 0)]]></add>
+    </operation>
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*'stock_indicator'\s*\]\s*\[\s*'show_on_pages'\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset['stock_indicator']['show_on_pages'] ?? 0)]]></add>
+    </operation>
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*'cart_btn'\s*\]\s*\[\s*'normal'\s*\]\s*\[\s*'icon'\s*\]\s*\[\s*\$lang_id\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset['cart_btn']['normal']['icon'][$lang_id] ?? 'fa fa-shopping-cart')]]></add>
+    </operation>
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*'cart_btn'\s*\]\s*\[\s*'normal'\s*\]\s*\[\s*'text'\s*\]\s*\[\s*\$lang_id\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset['cart_btn']['normal']['text'][$lang_id] ?? $this->language->get('button_cart'))]]></add>
+    </operation>
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*'cart_btn'\s*\]\s*\[\s*'outstock'\s*\]\s*\[\s*'icon'\s*\]\s*\[\s*\$lang_id\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset['cart_btn']['outstock']['icon'][$lang_id] ?? '')]]></add>
+    </operation>
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*'cart_btn'\s*\]\s*\[\s*'outstock'\s*\]\s*\[\s*'text'\s*\]\s*\[\s*\$lang_id\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset['cart_btn']['outstock']['text'][$lang_id] ?? ($result['stock_status'] ?? ''))]]></add>
+    </operation>
+    <operation error="skip">
+      <search regex="true"><![CDATA[~\$uniset\s*\[\s*'cart_btn'\s*\]\s*\[\s*'outstock'\s*\]\s*\[\s*'status'\s*\](?!\s*\?\?)~]]></search>
+      <add position="replace"><![CDATA[($uniset['cart_btn']['outstock']['status'] ?? 'disabled')]]></add>
+    </operation>
+  </file>
+</modification>

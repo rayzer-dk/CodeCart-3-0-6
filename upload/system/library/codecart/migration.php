@@ -52,6 +52,9 @@ class Migration {
 
             // Package-only maintenance update: filesystem work is complete; do not rerun DB migration.
             if ($schemaCurrent) {
+                // Older package-only upgrades may have skipped optional feature tables.
+                $this->currentStep = 'search_statistics';
+                $this->ensureSearchStatsTable();
                 $this->currentStep = 'template_cache';
                 $this->clearTemplateCache();
                 $this->invalidateModificationCacheMarker($forceRepair ? 'core_repair' : 'core_updated');

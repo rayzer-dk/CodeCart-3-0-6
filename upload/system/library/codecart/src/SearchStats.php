@@ -24,6 +24,21 @@ final class SearchStats {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     }
 
+    /** Recover only a genuinely missing statistics table, then retry once.
+     * Other database errors are deliberately propagated to the protected log.
+     */
+    public static function query($db, string $sql) {
+        try {
+            return $db->query($sql);
+        } catch (\Throwable $e) {
+            if ((int)$e->getCode() !== 1146) {
+                throw $e;
+            }
+            self::install($db);
+            return $db->query($sql);
+        }
+    }
+
     /** $found is the number of products shown; $correctedTo is the spelling that produced them. */
     public static function record($db, $storeId, $languageId, $query, $found, $correctedTo = '') {
         $text = mb_strtolower(SmartSearch::anonymize(trim((string)$query)), 'UTF-8');
@@ -32,9 +47,9 @@ final class SearchStats {
         }
         $zero = (int)$found < 1 ? 1 : 0;
         $corrected = $correctedTo !== '' && !$zero ? 1 : 0;
-        $db->query("INSERT INTO `" . DB_PREFIX . "codecart_search_query` SET day = CURDATE(), store_id = '" . (int)$storeId . "', language_id = '" . (int)$languageId . "', query_hash = '" . $db->escape(hash('sha256', $text)) . "', query_text = '" . $db->escape($text) . "', searches = 1, zero_results = '" . $zero . "', corrected = '" . $corrected . "', corrected_to = '" . $db->escape(mb_substr((string)$correctedTo, 0, 190, 'UTF-8')) . "' ON DUPLICATE KEY UPDATE searches = searches + 1, zero_results = zero_results + VALUES(zero_results), corrected = corrected + VALUES(corrected), corrected_to = IF(VALUES(corrected_to) <> '', VALUES(corrected_to), corrected_to)");
+        self::query($db, "INSERT INTO `" . DB_PREFIX . "codecart_search_query` SET day = CURDATE(), store_id = '" . (int)$storeId . "', language_id = '" . (int)$languageId . "', query_hash = '" . $db->escape(hash('sha256', $text)) . "', query_text = '" . $db->escape($text) . "', searches = 1, zero_results = '" . $zero . "', corrected = '" . $corrected . "', corrected_to = '" . $db->escape(mb_substr((string)$correctedTo, 0, 190, 'UTF-8')) . "' ON DUPLICATE KEY UPDATE searches = searches + 1, zero_results = zero_results + VALUES(zero_results), corrected = corrected + VALUES(corrected), corrected_to = IF(VALUES(corrected_to) <> '', VALUES(corrected_to), corrected_to)");
         if (random_int(1, 200) === 1) {
-            $db->query("DELETE FROM `" . DB_PREFIX . "codecart_search_query` WHERE day < DATE_SUB(CURDATE(), INTERVAL " . self::RETENTION_DAYS . " DAY)");
+            self::query($db, "DELETE FROM `" . DB_PREFIX . "codecart_search_query` WHERE day < DATE_SUB(CURDATE(), INTERVAL " . self::RETENTION_DAYS . " DAY)");
         }
     }
 }

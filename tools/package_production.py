@@ -67,14 +67,30 @@ def build(root, output):
     selected = set()
     root_docs = {'LICENSE', 'README.md', 'README.uk.md', 'README_FIRST.txt',
                  'composer.json', 'composer.lock', 'THIRD_PARTY_DEPENDENCIES.json'}
+    # Ship one maintained package per bonus, never historical duplicates.
+    allowed_bonuses = {'bonuses/Monobank_Payment_Modern_Pro_v1.1.2.ocmod.zip',
+                       'bonuses/Settings_Cleaner_Pro_v1.1.0.ocmod.zip'}
     for name in tracked:
         if name not in excluded and name and (name.startswith(('upload/', 'documentation/')) or name in root_docs
-                     or (name.startswith('bonuses/') and name.endswith('.ocmod.zip'))):
+                     or name in allowed_bonuses):
             if (root / name).is_file():
                 selected.add(name)
     selected.update(p.relative_to(root).as_posix() for p in workbox.rglob('*') if p.is_file())
     # Include exact browser-tested Vite siblings when their report is supplied.
     selected.update(verified_vite_assets(root))
+    # Rebuild the optional compatibility OCMOD from auditable source.
+    compat = root / 'bonuses/UniShop2_Compatibility_Pro_v1.0.3.ocmod.zip'
+    compat.parent.mkdir(parents=True, exist_ok=True)
+    compat_source = root / 'bonus-source/unishop2_compatibility'
+    import xml.etree.ElementTree as ET
+    mod = ET.parse(compat_source / 'install.xml').getroot()
+    if mod.findtext('code') != 'unishop2_compatibility_pro_100' or mod.findtext('version') != '1.0.3':
+        raise ValueError('Unexpected UniShop2 modification identity')
+    with zipfile.ZipFile(compat, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for name in ('install.xml', 'README.txt'):
+            entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            z.writestr(entry, (compat_source / name).read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    selected.add(compat.relative_to(root).as_posix())
     # Include newly prepared documentation before committing a release.
     selected.update(p.relative_to(root).as_posix() for p in (root / 'documentation').rglob('*') if p.is_file())
     selected.update(n for n in root_docs if (root / n).is_file())

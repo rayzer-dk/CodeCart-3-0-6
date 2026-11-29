@@ -9,16 +9,16 @@ class ModelCatalogSearchQuery extends Model {
 
 		$sql .= " ORDER BY " . ($zero_only ? "SUM(zero_results)" : "SUM(searches)") . " DESC, query_text ASC LIMIT " . (int)$start . ", " . (int)$limit;
 
-		return $this->db->query($sql)->rows;
+		return \CodeCart\Core\SearchStats::query($this->db, $sql)->rows;
 	}
 
 	public function getTotalQueries($days, $zero_only) {
 		$sql = "SELECT COUNT(*) AS total FROM (SELECT query_hash FROM `" . DB_PREFIX . "codecart_search_query` WHERE day >= DATE_SUB(CURDATE(), INTERVAL " . (int)$days . " DAY) GROUP BY query_hash" . ($zero_only ? " HAVING SUM(zero_results) > 0" : "") . ") grouped";
 
-		return (int)$this->db->query($sql)->row['total'];
+		return (int)\CodeCart\Core\SearchStats::query($this->db, $sql)->row['total'];
 	}
 
 	public function clear() {
-		$this->db->query("DELETE FROM `" . DB_PREFIX . "codecart_search_query`");
+		\CodeCart\Core\SearchStats::query($this->db, "DELETE FROM `" . DB_PREFIX . "codecart_search_query`");
 	}
 }
