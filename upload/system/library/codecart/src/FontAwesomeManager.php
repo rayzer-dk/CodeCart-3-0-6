@@ -96,6 +96,21 @@ final class FontAwesomeManager {
         return implode('', $faces) . implode('', $rules);
     }
 
+    /** Refresh the cached scan only from trusted maintenance/CLI, never a page request. */
+    public function warmCatalogCache(): void {
+        if ($this->readCache() !== null) { return; }
+        $file = $this->cacheFile();
+        if ($file === '' || !is_dir(DIR_CACHE) || !is_writable(DIR_CACHE)) { return; }
+        $lock = @fopen($file . '.lock', 'c');
+        if ($lock === false) { return; }
+        try {
+            if (!flock($lock, LOCK_EX | LOCK_NB)) { return; }
+            if ($this->readCache() === null) { $this->scanCatalog(); }
+        } finally {
+            fclose($lock);
+        }
+    }
+
     public function scanCatalog($force = false) {
         if ($force) { self::invalidateCache(); }
         $cache = $this->readCache();

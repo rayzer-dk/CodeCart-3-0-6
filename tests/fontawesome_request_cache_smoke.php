@@ -20,11 +20,18 @@ try {
     $path = $method->invoke($fa);
     file_put_contents($path, json_encode(array('format'=>3,'unknown'=>array(),'occurrences'=>array(),'scanner_error'=>'')));
     expect($fa->resolveCatalogMode('auto', false) === 'core', 'Valid cached Core result');
+    $fa->warmCatalogCache();
+    expect(!is_file($path . '.lock'), 'Valid cache skips maintenance lock and scan');
     file_put_contents($path, json_encode(array('format'=>3,'unknown'=>array('foo'),'occurrences'=>array(),'scanner_error'=>'')));
     expect($fa->resolveCatalogMode('auto', false) === 'full', 'Unknown icon preserves Full fallback');
     touch($path, time() - 90000); clearstatcache();
     expect($fa->resolveCatalogMode('auto', false) === 'full', 'Expired result falls back without scan');
     expect($fa->resolveCatalogMode('core', false) === 'core', 'Explicit setting remains intact');
+    $held = fopen($path . '.lock', 'c');
+    flock($held, LOCK_EX);
+    $fa->warmCatalogCache();
+    expect($fa->resolveCatalogMode('auto', false) === 'full', 'Concurrent maintenance never blocks or changes stale cache');
+    fclose($held);
     echo "Font Awesome request cache smoke passed.\n";
 } finally {
     foreach (glob(DIR_CACHE . '*') ?: array() as $file) { unlink($file); }
