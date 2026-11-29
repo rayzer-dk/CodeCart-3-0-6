@@ -1,56 +1,43 @@
-name: CodeCart 2.4.3 icons and performance replacement
+name: Prepare verified Core fonts and integrity for 2.4.4
 on:
   push:
     branches: [fix/core-icons-help-performance-244]
+    paths:
+      - '.github/workflows/core-icons-performance-244-patch.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
-  package:
+  prepare:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Rebuild and validate real WOFF2 fonts
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Generate and validate Core font subsets
         run: |
           python -m pip install 'fonttools[woff]>=4.55,<5' brotli
           python tools/build_fontawesome_core.py
-      - name: PHP checks and request regression
-        run: |
           php -l upload/system/library/codecart/src/FontAwesomeManager.php
+          php -l upload/catalog/controller/cron/codecart.php
           php -l upload/catalog/controller/common/header.php
           php tests/fontawesome_request_cache_smoke.php
-      - name: Download exact released package
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release download v2.4.3 --pattern CodeCart_PRO_v3.0.6.1_Build-2.4.3_full.zip
-      - name: Package replacements with deployed integrity manifest
+          php tools/refresh_integrity.php
+      - name: Commit verified generated files to candidate branch
         run: |
-          python - <<'PY'
-          import hashlib, json, zipfile
-          from pathlib import Path
-          paths = ["upload/system/library/codecart/src/FontAwesomeManager.php","upload/system/config/codecart_fontawesome_core_manifest.json","upload/admin/view/stylesheet/codecart-main-ui.css","upload/catalog/controller/common/header.php","upload/admin/view/template/common/header.twig","upload/catalog/view/javascript/font-awesome/css/font-awesome-core.min.css","upload/catalog/view/javascript/font-awesome/webfonts/fa-solid-900-core.woff2","upload/catalog/view/javascript/font-awesome/webfonts/fa-regular-400-core.woff2","upload/catalog/view/javascript/font-awesome/webfonts/fa-brands-400-core.woff2"]
-          mp = 'upload/system/config/codecart_integrity.json'
-          with zipfile.ZipFile('CodeCart_PRO_v3.0.6.1_Build-2.4.3_full.zip') as base:
-              m = json.loads(base.read(mp))
-              assert m['package_build'] == '2.4.3'
-              for p in paths:
-                  k = p.removeprefix('upload/')
-                  if k in m['files']:
-                      assert hashlib.sha256(base.read(p)).hexdigest() == m['files'][k]
-                      m['files'][k] = hashlib.sha256(Path(p).read_bytes()).hexdigest()
-              with zipfile.ZipFile('CodeCart_PRO_2.4.3_Icons_Performance_Fix.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-                  for p in paths:
-                      z.write(p, p)
-                  z.writestr(mp, json.dumps(m, ensure_ascii=False, indent=4)+'\n')
-                  z.writestr('README.txt', 'For build 2.4.3 only. Back up files, copy upload/ contents into store root, refresh OCMOD and Twig cache. Run icon scan in admin after refresh and after FTP changes. AUTO uses Full when cache is absent or expired. No changes to UniShop top-menu CSS. No DB migrations.\n')
-          with zipfile.ZipFile('CodeCart_PRO_2.4.3_Icons_Performance_Fix.zip') as z:
-              assert z.testzip() is None
-              print('\n'.join(z.namelist()))
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: CodeCart_PRO_2.4.3_Icons_Performance_Fix
-          path: CodeCart_PRO_2.4.3_Icons_Performance_Fix.zip
-          if-no-files-found: error
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add upload/catalog/view/javascript/font-awesome/css/font-awesome-core.min.css
+          git add upload/catalog/view/javascript/font-awesome/webfonts/fa-*-core.woff2
+          git add upload/system/config/codecart_fontawesome_core_manifest.json upload/system/config/codecart_integrity.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate verified FA 7.3.1 Core subsets and 2.4.4 integrity manifest"
+            git push origin HEAD:refs/heads/fix/core-icons-help-performance-244
+          fi

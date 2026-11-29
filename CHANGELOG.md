@@ -1,3 +1,11 @@
+# CodeCart 3.0.6.1 — Build 2.4.4 (2026-11-29)
+
+- Admin: normalize keyboard-accessible help buttons in ordinary labels and control labels.
+- Font Awesome 7.3.1: add 11 legacy and current Core icon names with verified solid/regular glyphs, update the icon picker and version font URLs.
+- Storefront performance: AUTO and placeholder resolution read the icon scan cache without recursively scanning files on page requests; absent or expired results use safe Full fallback.
+- Authorized Cron: refresh expired icon scans under a nonblocking lock; no new task or database migration.
+- Release: add icon cache regression to the full gate and changed-files archive from build 2.4.3.
+
 # CodeCart 3.0.6.1 — Build 2.4.3 (2026-11-29)
 
 - UniShop2: recover settings for the active theme after catalog startup when the vendor OCMOD did not initialize them; preserve existing settings and avoid duplicate calls, disabled themes and cron requests.
