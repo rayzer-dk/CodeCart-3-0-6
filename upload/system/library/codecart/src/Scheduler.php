@@ -273,14 +273,49 @@ final class Scheduler {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     }
 
+    /**
+     * Exact known no-work outcomes only. Keep manual runs, errors, skipped work,
+     * successful work and all third-party tasks as individual history entries.
+     */
+    private const EMPTY_HISTORY_MESSAGES = array(
+        'core.mail.campaign' => 'Mail campaigns: sent 0, failed 0, suppressed 0',
+        'core.cart.reminder' => 'Cart reminders: sent 0, errors 0, skipped 0',
+        'core.stock.notify' => 'Stock notifications: sent 0, failed 0',
+        'core.queue.worker' => 'status=ok, processed=0, failed=0'
+    );
+
+    public static function isRoutineEmptySuccess(string $code, string $source, bool $ok, string $message): bool {
+        return $ok && in_array($source, array('cli','web','visitor'), true)
+            && isset(self::EMPTY_HISTORY_MESSAGES[$code])
+            && $message === self::EMPTY_HISTORY_MESSAGES[$code];
+    }
+
+    /** Daily security maintenance: bounded batches, never purge recent errors or manual runs. */
+    public function pruneHistory(): int {
+        $conditions = array();
+        foreach (self::EMPTY_HISTORY_MESSAGES as $code => $message) {
+            $conditions[] = "(task_code='" . $this->db->escape($code) . "' AND message='" . $this->db->escape($message) . "')";
+        }
+        $where = "date_added < DATE_SUB(NOW(), INTERVAL 30 DAY) OR (result='success' AND source IN ('cli','web','visitor') AND (" . implode(' OR ', $conditions) . "))";
+        $deleted = 0;
+        try {
+            for ($batch = 0; $batch < 10; $batch++) {
+                $this->db->query("DELETE FROM `" . DB_PREFIX . "codecart_scheduler_history` WHERE " . $where . " ORDER BY history_id ASC LIMIT 1000");
+                $count = (int)$this->db->countAffected();
+                $deleted += $count;
+                if ($count < 1000) { break; }
+            }
+        } catch (\Throwable $e) {
+            if (!DatabaseError::isMissingTable($e)) { throw $e; }
+        }
+        return $deleted;
+    }
+
     private function recordHistory(array $job, string $source, bool $ok, int $duration, string $message): void {
+        if (self::isRoutineEmptySuccess((string)$job['code'], $source, $ok, $message)) { return; }
         try {
             $safeMessage = $this->scrubDiagnostic($message);
             $this->writeObservability("INSERT INTO `" . DB_PREFIX . "codecart_scheduler_history` SET scheduler_id = '" . (int)$job['scheduler_id'] . "', task_code = '" . $this->db->escape((string)$job['code']) . "', source = '" . $this->db->escape($source) . "', result = '" . ($ok ? 'success' : 'error') . "', duration_ms = '" . max(0, $duration) . "', message = '" . $this->db->escape($safeMessage) . "', date_added = NOW()");
-            // Keep the history bounded without a maintenance job running on every page.
-            if (random_int(1, 50) === 1) {
-                $this->db->query("DELETE FROM `" . DB_PREFIX . "codecart_scheduler_history` WHERE date_added < DATE_SUB(NOW(), INTERVAL 30 DAY)");
-            }
         } catch (\Throwable $e) {
             // During rolling deployment the new history table may not exist yet.
         }

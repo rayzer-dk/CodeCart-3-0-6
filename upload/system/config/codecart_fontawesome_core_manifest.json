@@ -39,6 +39,7 @@
     "chevron-up",
     "circle-check",
     "circle-info",
+    "circle-notch",
     "circle-question",
     "circle-xmark",
     "clock",
@@ -56,6 +57,7 @@
     "ellipsis-h",
     "envelope",
     "envelope-o",
+    "equals",
     "exchange",
     "exchange-alt",
     "exclamation-circle",
@@ -5101,7 +5103,9 @@
     "xmark": "solid",
     "youtube": "brands",
     "file-text-o": "solid",
-    "money": "solid"
+    "money": "solid",
+    "circle-notch": "solid",
+    "equals": "solid"
   },
   "core_icon_preview_names": {
     "address-book": "address-book",
@@ -5260,7 +5264,9 @@
     "xmark": "xmark",
     "youtube": "youtube",
     "file-text-o": "file-lines",
-    "money": "money-bill"
+    "money": "money-bill",
+    "circle-notch": "circle-notch",
+    "equals": "equals"
   },
   "core_supported_names": [
     "address-book",
@@ -5304,6 +5310,8 @@
     "circle-check",
     "circle-exclamation",
     "circle-info",
+    "circle-notch",
+    "circle-o-notch",
     "circle-question",
     "circle-xmark",
     "clock",
@@ -5324,6 +5332,7 @@
     "ellipsis-h",
     "envelope",
     "envelope-o",
+    "equals",
     "exchange",
     "exchange-alt",
     "exclamation-circle",

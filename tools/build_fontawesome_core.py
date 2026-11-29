@@ -34,6 +34,9 @@ def build():
     assert "Font Awesome Free 7.3.1" in css, "Expected upstream Free 7.3.1 CSS"
     names = set(manifest["core_supported_names"]) | set(manifest["core_icons"]) | set(manifest["manual_extra_icons"])
     codepoints = icon_codes(css, names)
+    # UniShop2 bundles and legacy delivery spinners must render in Core.
+    required_solid = {0xf1ce, 0x003d}
+    codepoints.update(required_solid)
     # Retain code points used by older OpenCart HTML entities and legacy components.
     codepoints.update(int(c, 16) for c in re.findall(
         r"['\"]([0-9a-fA-F]{4,6})['\"]",
@@ -49,6 +52,8 @@ def build():
         available = set(font.getBestCmap().keys())
         chosen = available.intersection(codepoints)
         assert len(chosen) >= 5, f"No glyphs selected for {style}"
+        if style == "solid-900":
+            assert required_solid <= chosen, "Missing required compatibility glyphs"
         opts = subset.Options()
         opts.flavor = "woff2"
         opts.recalc_bounds = True
@@ -57,6 +62,8 @@ def build():
         sub.subset(font)
         font.flavor = "woff2"
         font.save(target)
+        if style == "solid-900":
+            assert required_solid <= set(TTFont(target).getBestCmap()), "Core subset lost required glyphs"
         report[style] = {"selected":len(chosen),"bytes":target.stat().st_size}
         assert target.stat().st_size < source.stat().st_size, f"Core font not smaller for {style}"
     # Free 7 CSS contains standard icon declarations and official v4 mappings.

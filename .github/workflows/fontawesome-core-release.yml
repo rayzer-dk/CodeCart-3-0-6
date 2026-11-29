@@ -2,7 +2,7 @@ name: Font Awesome 7.3.1 Core build and full archive
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, fix/core-icons-cron-about-242]
     paths:
       - tools/build_fontawesome_core.py
       - .github/workflows/fontawesome-core-release.yml
@@ -42,6 +42,9 @@ jobs:
               font=TTFont(path)
               assert font.getBestCmap()
               assert f'fa-{style}-core.woff2' in css
+          solid=TTFont(root/'webfonts/fa-solid-900-core.woff2').getBestCmap()
+          assert {0xf1ce, 0x003d} <= set(solid)
+          assert {'circle-notch','equals','circle-o-notch'} <= set(m['core_supported_names'])
           print('Core glyphs, version and CSS URLs OK')
           PY
       - name: Validate code and error pages
@@ -56,11 +59,13 @@ jobs:
           git add upload/catalog/view/javascript/font-awesome/css/font-awesome-core.min.css
           git add upload/catalog/view/javascript/font-awesome/webfonts/fa-*-core.woff2
           git add upload/system/config/codecart_fontawesome_core_manifest.json
+          php tools/refresh_integrity.php
+          git add upload/system/config/codecart_integrity.json
           if ! git diff --cached --quiet; then
             git commit -m "Build Font Awesome 7.3.1 Core font subsets and refresh scanner manifest"
-            git fetch origin main
-            git rebase origin/main
-            git push origin HEAD:main
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
           fi
       - name: Package full repository release
         run: |

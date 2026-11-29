@@ -165,7 +165,7 @@ class ControllerCommonHeader extends Controller {
 		$data['font_awesome_mode'] = $icon_mode;
 		$data['font_awesome_mode_effective'] = $effective_icon_mode;
 		if ($effective_icon_mode === 'core') {
-			$data['font_awesome_css'] = 'catalog/view/javascript/font-awesome/css/font-awesome-core.min.css?v=6.7.2-cc178';
+			$data['font_awesome_css'] = 'catalog/view/javascript/font-awesome/css/font-awesome-core.min.css?v=7.3.1-cc242';
 		} else {
 			$data['font_awesome_css'] = 'catalog/view/javascript/font-awesome/css/font-awesome.min.css?v=7.3.1-cc179';
 		}
