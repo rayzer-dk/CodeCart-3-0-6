@@ -457,7 +457,7 @@ $_['about_updated_items'] = array(
     'PHP 8.1–8.5; Twig 3.31, Guzzle 8.6.0, scssphp 2.1.',
     'jQuery 3.8.0, jQuery Migrate 3.6.0; Guzzle Promises 3.2.0, PSR-7 3.6.0.',
     'Font Awesome 7.3.1 Free; Font Awesome 4 class names and font-family FontAwesome keep working through the bundled compatibility layer.',
-    'Summernote 0.9.1, HTML Purifier 4.19.0, PhotoSwipe 5.4.4 as an alternative gallery.',
+    'Summernote 0.9.1, HTML Purifier 4.19.1, PhotoSwipe 5.4.4 as an alternative gallery.',
     'The native DateTimePicker 1.8.7 and SVG charts/maps do not require legacy vendors; Moment.js 2.31.0, Bootstrap DateTimePicker 4.17.49, Flot 4.2.6 and jQVMap 1.5.1 remain for third-party compatibility.',
     'New installs use utf8mb4 and InnoDB; the database modernizer converts old tables after a backup.',
     'Installer UPDATE upgrades existing stores with versioned migrations and a schema check.'
