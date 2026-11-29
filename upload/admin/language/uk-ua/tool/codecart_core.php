@@ -133,7 +133,7 @@ $_['diag_unknown'] = 'невідомо';
 $_['diag_never'] = 'ніколи';
 $_['diag_not_configured'] = 'не налаштовано';
 $_['diag_check_failed'] = 'помилка перевірки';
-$_['diag_msg_php'] = 'Підтримується PHP 8.1–8.5 у WEB/FPM-профілі.';
+$_['diag_msg_php'] = 'Підтримується PHP 8.2–8.5 у WEB/FPM-профілі.';
 $_['diag_msg_required_ext'] = 'Обов’язкове PHP-розширення для WEB/FPM.';
 $_['diag_msg_required_image'] = 'Обов’язковий формат зображень.';
 $_['diag_msg_avif'] = 'Рекомендовано для нативної підтримки AVIF.';
@@ -435,7 +435,7 @@ $_['about_v_password_sha1'] = 'SHA-1 із сіллю';
 $_['about_v_tls_strict'] = 'TLS 1.2–1.3, перевірка сертифіката';
 $_['about_v_tls_starttls'] = 'STARTTLS, без мінімальної версії';
 $_['about_advantages'] = array(
-    'Працює на PHP 8.1–8.5. ocStore 3.0.3.7 заявляє PHP 5.4+, OpenCart 3.0.4.1 — PHP 7.3+.',
+    'Працює на PHP 8.2–8.5. ocStore 3.0.3.7 заявляє PHP 5.4+, OpenCart 3.0.4.1 — PHP 7.3+.',
     'Бібліотеки новіші, ніж у будь-якій з основ: Twig 3.31 проти 2.14 / 3.8 / 3.24, Guzzle 8.6.0 проти 5.3 / 6.5 / 7.10.',
     'Паролі адміністраторів хешуються password_hash() замість SHA-1 із сіллю, двофакторний вхід вбудовано. У жодній із трьох основ цього немає.',
     'Наявні розширення OpenCart 3 і далі працюють: аліаси класів Twig 2, jQuery Migrate, класи Font Awesome 4, OCMOD та події.',
@@ -454,7 +454,7 @@ $_['about_added_items'] = array(
     'REST API v1 лише для читання (вимкнено за замовчуванням), кеш Redis/APCu/Memcached, зображення WebP/AVIF.'
 );
 $_['about_updated_items'] = array(
-    'PHP 8.1–8.5; Twig 3.31, Guzzle 8.6.0, scssphp 2.1.',
+    'PHP 8.2–8.5; Twig 3.31, Guzzle 8.6.0, scssphp 2.1.',
     'jQuery 3.8.0, jQuery Migrate 3.6.0; Guzzle Promises 3.2.0, PSR-7 3.6.0.',
     'Font Awesome 7.3.1 Free; класи Font Awesome 4 і font-family FontAwesome працюють через вбудований шар сумісності.',
     'Summernote 0.9.1, HTML Purifier 4.19.1, PhotoSwipe 5.4.4 як альтернативна галерея.',

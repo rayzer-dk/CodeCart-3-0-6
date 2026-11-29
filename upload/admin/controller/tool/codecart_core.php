@@ -552,9 +552,9 @@ class ControllerToolCodeCartCore extends Controller {
     }
 
     private function serverRequirements() {
-        $phpOk = version_compare(PHP_VERSION, '8.1.0', '>=') && version_compare(PHP_VERSION, '8.6.0', '<');
+        $phpOk = version_compare(PHP_VERSION, '8.2.0', '>=') && version_compare(PHP_VERSION, '8.6.0', '<');
         $required = array(
-            array('name'=>'PHP 8.1–8.5','value'=>PHP_VERSION . ' / ' . PHP_SAPI,'required'=>true,'ok'=>$phpOk),
+            array('name'=>'PHP 8.2–8.5','value'=>PHP_VERSION . ' / ' . PHP_SAPI,'required'=>true,'ok'=>$phpOk),
             array('name'=>'mysqli / pdo_mysql','value'=>(extension_loaded('mysqli') ? 'mysqli ' : '') . (extension_loaded('pdo_mysql') ? 'pdo_mysql' : ''),'required'=>true,'ok'=>extension_loaded('mysqli') || extension_loaded('pdo_mysql')),
             array('name'=>'pdo_mysql','value'=>extension_loaded('pdo_mysql') ? 'loaded' : 'recommended','required'=>false,'ok'=>extension_loaded('pdo_mysql')),
             array('name'=>'GD','value'=>extension_loaded('gd') ? 'loaded' : 'missing','required'=>true,'ok'=>extension_loaded('gd')),
@@ -589,7 +589,7 @@ class ControllerToolCodeCartCore extends Controller {
             'loaded'=>'diag_loaded','missing'=>'diag_missing','supported'=>'diag_supported','not supported'=>'diag_not_supported','enabled'=>'diag_enabled','disabled'=>'diag_disabled','recommended'=>'diag_recommended','optional'=>'diag_optional','active'=>'diag_active','not active'=>'diag_not_active','writable'=>'diag_writable','inside document root'=>'diag_inside_root','outside document root'=>'diag_outside_root','unknown'=>'diag_unknown','never'=>'diag_never','not configured'=>'diag_not_configured','check failed'=>'diag_check_failed','On'=>'diag_enabled','Off'=>'diag_disabled'
         );
         $messageMap = array(
-            'Supported: PHP 8.1–8.5 in the WEB/FPM profile.'=>'diag_msg_php','Required WEB/FPM extension.'=>'diag_msg_required_ext','Required image format.'=>'diag_msg_required_image','Recommended for native AVIF support.'=>'diag_msg_avif','Recommended for production.'=>'diag_msg_production','Current WEB/FPM value.'=>'diag_msg_current_web','Applied to customer/admin generic file uploads in addition to PHP limits.'=>'diag_msg_upload_limit','Compressed .ocmod.zip limit; extracted archives also have entry/path safety limits.'=>'diag_msg_extension_limit','Production should use Off with log_errors On.'=>'diag_msg_display_errors','Required for production checkout and secure cookies.'=>'diag_msg_https','Writable.'=>'diag_msg_writable','Directory must exist and be writable.'=>'diag_msg_not_writable','Prefer storage outside the public web root.'=>'diag_msg_storage','Core is running with a strict SQL mode.'=>'diag_msg_strict_ok','Compatibility SQL mode is active. Use strict SQL mode after the compatibility check reports no blockers.'=>'diag_msg_strict_warn','Use Database Modernizer only after a full backup.'=>'diag_msg_db_modernize','Schema version matches this build.'=>'diag_msg_schema_ok','Core schema version differs from this build. Run the migration check.'=>'diag_msg_schema_warn','Latest recorded Core migration.'=>'diag_msg_migration_latest','No CodeCart PRO Core migration records are available yet.'=>'diag_msg_migration_none','Review Scheduler / Queue.'=>'diag_msg_queue','Configuration check only; delivery still requires a send-test.'=>'diag_msg_smtp','Current OpenCart mail engine.'=>'diag_msg_mail','Low disk space can break cache, image generation, logs and updates.'=>'diag_msg_disk','OpenCart-compatible SQL mode (default for OpenCart/ocStore modules).'=>'diag_msg_sql_compat','Large XLSX imports use streaming XMLReader mode.'=>'diag_msg_xlsx_stream','Regular XLSX import remains available through SimpleXML, but very large workbooks can require significantly more memory.'=>'diag_msg_xlsx_simplexml'
+            'Supported: PHP 8.2–8.5 in the WEB/FPM profile.'=>'diag_msg_php','Required WEB/FPM extension.'=>'diag_msg_required_ext','Required image format.'=>'diag_msg_required_image','Recommended for native AVIF support.'=>'diag_msg_avif','Recommended for production.'=>'diag_msg_production','Current WEB/FPM value.'=>'diag_msg_current_web','Applied to customer/admin generic file uploads in addition to PHP limits.'=>'diag_msg_upload_limit','Compressed .ocmod.zip limit; extracted archives also have entry/path safety limits.'=>'diag_msg_extension_limit','Production should use Off with log_errors On.'=>'diag_msg_display_errors','Required for production checkout and secure cookies.'=>'diag_msg_https','Writable.'=>'diag_msg_writable','Directory must exist and be writable.'=>'diag_msg_not_writable','Prefer storage outside the public web root.'=>'diag_msg_storage','Core is running with a strict SQL mode.'=>'diag_msg_strict_ok','Compatibility SQL mode is active. Use strict SQL mode after the compatibility check reports no blockers.'=>'diag_msg_strict_warn','Use Database Modernizer only after a full backup.'=>'diag_msg_db_modernize','Schema version matches this build.'=>'diag_msg_schema_ok','Core schema version differs from this build. Run the migration check.'=>'diag_msg_schema_warn','Latest recorded Core migration.'=>'diag_msg_migration_latest','No CodeCart PRO Core migration records are available yet.'=>'diag_msg_migration_none','Review Scheduler / Queue.'=>'diag_msg_queue','Configuration check only; delivery still requires a send-test.'=>'diag_msg_smtp','Current OpenCart mail engine.'=>'diag_msg_mail','Low disk space can break cache, image generation, logs and updates.'=>'diag_msg_disk','OpenCart-compatible SQL mode (default for OpenCart/ocStore modules).'=>'diag_msg_sql_compat','Large XLSX imports use streaming XMLReader mode.'=>'diag_msg_xlsx_stream','Regular XLSX import remains available through SimpleXML, but very large workbooks can require significantly more memory.'=>'diag_msg_xlsx_simplexml'
         );
         foreach ($rows as &$row) {
             $value = isset($row['value']) ? (string)$row['value'] : '';
@@ -670,9 +670,9 @@ class ControllerToolCodeCartCore extends Controller {
 
     private function comparisonRows() {
         $rows = array(
-            array('component'=>'PHP','opencart'=>'PHP 8.0–8.4','ocstore'=>'PHP 8.0–8.5','codecart'=>'PHP 8.1–8.5','status'=>'updated'),
+            array('component'=>'PHP','opencart'=>'PHP 8.0–8.4','ocstore'=>'PHP 8.0–8.5','codecart'=>'PHP 8.2–8.5','status'=>'updated'),
             array('component'=>'Guzzle','opencart'=>'7.10.0','ocstore'=>'7.9.3','codecart'=>'8.6.0','status'=>'updated'),
-            array('component'=>'Twig','opencart'=>'3.24.0','ocstore'=>'3.21.1','codecart'=>'3.31.0','status'=>'updated'),
+            array('component'=>'Twig','opencart'=>'3.24.0','ocstore'=>'3.21.1','codecart'=>'3.31.1','status'=>'updated'),
             array('component'=>'Guzzle Promises','opencart'=>'2.3.0','ocstore'=>'2.2.0','codecart'=>'3.2.0','status'=>'updated'),
             array('component'=>'Guzzle PSR-7','opencart'=>'2.9.0','ocstore'=>'2.7.1','codecart'=>'3.6.0','status'=>'updated'),
             array('component'=>'League URI','opencart'=>'7.8.1','ocstore'=>'7.5.1','codecart'=>'7.10.0','status'=>'updated'),
@@ -682,7 +682,7 @@ class ControllerToolCodeCartCore extends Controller {
             array('component'=>'Symfony Polyfill PHP 8.0','opencart'=>'1.37.0','ocstore'=>'1.32.0','codecart'=>'1.43.0','status'=>'updated'),
             array('component'=>'scssphp Source Span','opencart'=>'1.1.0','ocstore'=>'1.0.0','codecart'=>'1.1.0','status'=>'updated'),
             array('component'=>'scssphp','opencart'=>'2.1.0 runtime','ocstore'=>'2.0.1 runtime','codecart'=>'2.1.0 manual / CLI only','status'=>'updated'),
-            array('component'=>'Symfony Filesystem','opencart'=>'6.4.34','ocstore'=>'6.4.13','codecart'=>'6.4.50','status'=>'updated'),
+            array('component'=>'Symfony Filesystem','opencart'=>'6.4.34','ocstore'=>'6.4.13','codecart'=>'7.4.25','status'=>'updated'),
             array('component'=>'Symfony Polyfill Mbstring','opencart'=>'1.37.0','ocstore'=>'1.32.0','codecart'=>'1.43.3','status'=>'updated'),
             array('component'=>'Symfony Polyfill PHP 8.2','opencart'=>'—','ocstore'=>'—','codecart'=>'1.43.0','status'=>'added'),
             array('component'=>'jQuery Migrate','opencart'=>'—','ocstore'=>'—','codecart'=>'3.6.0','status'=>'added'),

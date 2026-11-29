@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector;
 use Rector\Config\RectorConfig;
 
-// Preserve PHP 8.1–8.5 compatibility; never rewrite vendor, translations or OCMOD.
+// Preserve PHP 8.2–8.5 compatibility; never rewrite vendor, translations or OCMOD.
 return RectorConfig::configure()
     ->withPaths([
         __DIR__ . '/upload/admin/controller',

@@ -1,6 +1,6 @@
 parameters:
     level: 5
-    phpVersion: 80100
+    phpVersion: 80200
     scanFiles:
         - tools/quality/phpstan_runtime.php
         - upload/system/startup.php

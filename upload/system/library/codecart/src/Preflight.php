@@ -20,8 +20,8 @@ final class Preflight {
     public function rows(): array {
         $rows = array();
 
-        $phpOk = version_compare(PHP_VERSION, '8.1.0', '>=') && version_compare(PHP_VERSION, '8.6.0', '<');
-        $this->row($rows, 'runtime.php', 'PHP', PHP_VERSION . ' / ' . PHP_SAPI, $phpOk ? 'ok' : 'error', 'Supported: PHP 8.1–8.5 in the WEB/FPM profile.');
+        $phpOk = version_compare(PHP_VERSION, '8.2.0', '>=') && version_compare(PHP_VERSION, '8.6.0', '<');
+        $this->row($rows, 'runtime.php', 'PHP', PHP_VERSION . ' / ' . PHP_SAPI, $phpOk ? 'ok' : 'error', 'Supported: PHP 8.2–8.5 in the WEB/FPM profile.');
 
         foreach (array(
             'mysqli' => extension_loaded('mysqli'),

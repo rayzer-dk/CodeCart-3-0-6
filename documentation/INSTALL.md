@@ -5,7 +5,7 @@
 
 ## Requirements
 
-Use PHP 8.1–8.3 for broad extension compatibility and MySQL/MariaDB. Core also supports PHP 8.4/8.5; check every theme/module separately. The installer validates extensions, TLS and writable configuration/storage paths. Requirements include a MySQL driver (`mysqli` or `pdo_mysql`), GD, cURL, OpenSSL, zlib, ZIP, SimpleXML, mbstring, DOM, XMLWriter, fileinfo, JSON, hash and iconv. Resolve all blocking checks.
+Use PHP 8.2–8.3 for broad extension compatibility and MySQL/MariaDB. Core also supports PHP 8.4/8.5; check every theme/module separately. The installer validates extensions, TLS and writable configuration/storage paths. Requirements include a MySQL driver (`mysqli` or `pdo_mysql`), GD, cURL, OpenSSL, zlib, ZIP, SimpleXML, mbstring, DOM, XMLWriter, fileinfo, JSON, hash and iconv. Resolve all blocking checks.
 
 Use HTTPS in production. Apache needs the supplied `.htaccess` and enabled rewriting; nginx needs [server rules](NGINX.md). Keep persistent storage outside the web root where possible and grant PHP write access to runtime directories. Avoid blanket `777` permissions.
 

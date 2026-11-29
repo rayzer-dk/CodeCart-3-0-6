@@ -212,8 +212,8 @@ function install($options) {
 function check_requirements() {
 	$errors = array();
 
-	if (version_compare(PHP_VERSION, '8.1.0', '<') || version_compare(PHP_VERSION, '8.6.0', '>=')) {
-		$errors[] = 'Use one supported PHP version: 8.1, 8.2, 8.3, 8.4 or 8.5.';
+	if (version_compare(PHP_VERSION, '8.2.0', '<') || version_compare(PHP_VERSION, '8.6.0', '>=')) {
+		$errors[] = 'Use one supported PHP version: 8.2, 8.3, 8.4 or 8.5.';
 	}
 
 	if (!ini_get('file_uploads')) {

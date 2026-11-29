@@ -1,7 +1,7 @@
 # Compatibility
 [Українська](COMPATIBILITY.uk.md) · [All guides](README.md) · [Community](https://t.me/codecartpro)
 
-CodeCart preserves OpenCart/ocStore 3.x MVC-L routes, Events and OCMOD integration. Use PHP 8.1–8.3 as the compatibility target for existing extensions. Core also supports PHP 8.4/8.5 and has CI checks on these versions; individual modules, commercial themes and ionCube packages have their own requirements.
+CodeCart preserves OpenCart/ocStore 3.x MVC-L routes, Events and OCMOD integration. Use PHP 8.2–8.3 as the compatibility target for existing extensions. Core also supports PHP 8.4/8.5 and has CI checks on these versions; individual modules, commercial themes and ionCube packages have their own requirements.
 
 Upgrade runtime coverage exists for ocStore 3.0.4.1, OpenCart 3.0.5.1 and ocStore 3.0.5.0-Beta. Test the exact store on staging before deployment; framework tests and migration coverage do not certify all extensions, live payment APIs or third-party storefront UI. Back up website files and database before changing the system.
 
