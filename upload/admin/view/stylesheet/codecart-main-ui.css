@@ -320,3 +320,30 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
     max-width:42px!important;max-height:42px!important;object-fit:contain!important;
   }
 }
+
+/* Keep the error action aligned with the OCMOD refresh action. */
+#header .navbar-right > li.ccp-error-log-menu > a {
+  box-sizing:border-box!important;display:inline-flex!important;
+  align-items:center!important;justify-content:center!important;
+  min-width:42px!important;width:auto!important;height:56px!important;min-height:56px!important;
+  padding:0 9px!important;line-height:1!important;white-space:nowrap;
+}
+#header .navbar-right > li.ccp-error-log-menu > a > i.fa {
+  font-size:17px!important;width:19px!important;height:19px!important;
+  line-height:19px!important;flex:0 0 19px!important;text-align:center;
+}
+#content .form-group [data-ccp-help-folded] {display:none!important}
+#content .control-label > .ccp-admin-help-icon {
+  display:inline-flex;align-items:center;justify-content:center;
+  margin:0 0 0 5px;padding:0;border:0;background:transparent;
+  color:var(--ccp-admin-accent,#177ac3);font-size:12px;line-height:1;cursor:help;
+  vertical-align:middle;
+}
+#content .control-label > .ccp-admin-help-icon:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+#tab-image :is(#thumb-custom-no-image,#thumb-catalog-fallback-image) {
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  width:110px;height:110px;max-width:100%;vertical-align:top;
+}
+#tab-image :is(#thumb-custom-no-image,#thumb-catalog-fallback-image) img {
+  display:block;width:100px;height:100px;max-width:100%;object-fit:contain;
+}
