@@ -1,0 +1,48 @@
+name: OCMOD log 2.4.2 replacement package
+on:
+  push:
+    branches: [fix/ocmod-log-242]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PHP
+        run: |
+          php -l upload/admin/controller/marketplace/modification.php
+          for locale in uk-ua ru-ru en-gb; do php -l upload/admin/language/$locale/marketplace/modification.php; done
+      - name: Download exact published base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v2.4.2 --pattern CodeCart_PRO_v3.0.6.1_Build-2.4.2_full.zip
+      - name: Create replacement ZIP from deployed manifest
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          from pathlib import Path
+          paths = ["upload/admin/controller/marketplace/modification.php","upload/admin/view/template/marketplace/modification.twig","upload/admin/language/uk-ua/marketplace/modification.php","upload/admin/language/ru-ru/marketplace/modification.php","upload/admin/language/en-gb/marketplace/modification.php"]
+          mp = 'upload/system/config/codecart_integrity.json'
+          with zipfile.ZipFile('CodeCart_PRO_v3.0.6.1_Build-2.4.2_full.zip') as base:
+              m = json.loads(base.read(mp))
+              assert m['package_build'] == '2.4.2'
+              for p in paths:
+                  k = p.removeprefix('upload/')
+                  if k in m['files']:
+                      assert hashlib.sha256(base.read(p)).hexdigest() == m['files'][k]
+                      m['files'][k] = hashlib.sha256(Path(p).read_bytes()).hexdigest()
+              with zipfile.ZipFile('CodeCart_PRO_2.4.2_OCMOD_Log_Fix.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+                  for p in paths:
+                      z.write(p, p)
+                  z.writestr(mp, json.dumps(m, ensure_ascii=False, indent=4)+'\n')
+                  z.writestr('README.txt', 'CodeCart PRO 3.0.6.1 build 2.4.2 only. Back up files. Upload contents of upload/ to store root. Refresh modifications and clear Twig cache. Rebuild the OCMOD log. Do not run installer. No database changes.\n')
+          with zipfile.ZipFile('CodeCart_PRO_2.4.2_OCMOD_Log_Fix.zip') as z:
+              assert z.testzip() is None
+              print('\n'.join(z.namelist()))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CodeCart_PRO_2.4.2_OCMOD_Log_Fix
+          path: CodeCart_PRO_2.4.2_OCMOD_Log_Fix.zip
+          if-no-files-found: error
