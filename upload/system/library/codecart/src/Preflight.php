@@ -66,11 +66,10 @@ final class Preflight {
         $this->row($rows, 'upload.store_limit', 'Store file upload limit', sprintf('%.1f MB', $fileLimit / 1048576), 'ok', 'Applied to customer/admin generic file uploads in addition to PHP limits.');
         $this->row($rows, 'upload.extension_limit', 'Extension installer limit', sprintf('%.0f MB', \CodeCart\Core\UploadGuard::EXTENSION_MAX_BYTES / 1048576), 'ok', 'Compressed .ocmod.zip limit; extracted archives also have entry/path safety limits.');
 
-        $displayErrors = filter_var(ini_get('display_errors'), FILTER_VALIDATE_BOOLEAN);
-        $this->row($rows, 'security.display_errors', 'display_errors', $displayErrors ? 'On' : 'Off', $displayErrors ? 'warning' : 'ok', 'Production should use Off with log_errors On.');
+        $rows = array_merge($rows, RuntimeDiagnostics::rows($this->config));
 
         $https = codecart_is_https((array)$this->registry->get('request')->server);
-        $this->row($rows, 'http.https', 'HTTPS', $https ? 'active' : 'not detected', $https ? 'ok' : 'warning', 'Required for production checkout and secure cookies.');
+        if (PHP_SAPI !== 'cli') { $this->row($rows, 'http.https', 'HTTPS', $https ? 'active' : 'not detected', $https ? 'ok' : 'warning', 'Required for production checkout and secure cookies.'); }
 
         foreach (array('storage'=>DIR_STORAGE,'cache'=>DIR_CACHE,'logs'=>DIR_LOGS,'image'=>DIR_IMAGE) as $name => $path) {
             $ok = is_dir($path) && is_writable($path);
@@ -155,6 +154,19 @@ final class Preflight {
             $this->row($rows, 'disk.free', 'Disk free', sprintf('%.2f GB / %.1f%%', $free / 1073741824, $percent), $state, $state === 'ok' ? '' : 'Low disk space can break cache, image generation, logs and updates.');
         }
 
+        // Existing extension/image checks describe only the actual request SAPI.
+        foreach ($rows as &$row) {
+            if (preg_match('/^(runtime|ext|gd|ini)\./', $row['id'])) {
+                $context = RuntimeDiagnostics::context();
+                $row['component'] = strtoupper($context) . ' / ' . $row['component'];
+                $row['message'] = str_replace('WEB/FPM', strtoupper($context), $row['message']);
+                if ($context === 'cli') {
+                    $row['id'] = 'cli.' . $row['id'];
+                    if ($row['id'] === 'cli.runtime.opcache') { $row['state'] = 'info'; }
+                }
+            }
+        }
+        unset($row);
         return $rows;
     }
 

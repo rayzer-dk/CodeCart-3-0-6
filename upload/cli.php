@@ -14,6 +14,14 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 if (!is_file(__DIR__ . '/config.php')) { fwrite(STDERR, "CodeCart PRO CLI: config.php not found\n"); exit(2); }
 
 $command = $argv[1] ?? 'cron:run';
+if ($command === 'runtime:check') {
+    require_once __DIR__ . '/config.php';
+    require_once DIR_SYSTEM . 'library/codecart/src/RuntimeDiagnostics.php';
+    $snapshot = \CodeCart\Core\RuntimeDiagnostics::capture();
+    if (!\CodeCart\Core\RuntimeDiagnostics::save($snapshot)) { fwrite(STDERR, "Could not save CLI runtime snapshot.\n"); exit(1); }
+    echo json_encode($snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+    exit(0);
+}
 $modes = array(
     'cron:run'      => 'all',
     'scheduler:run' => 'scheduler',
@@ -28,7 +36,7 @@ $modes = array(
 );
 
 if (!isset($modes[$command])) {
-    fwrite(STDERR, "Usage: php cli.php cron:run|scheduler:run|queue:run|queue:work|queue:purge|cron:list|cron:key|db:preflight|db:migrate --backup-confirmed [--large]|styles:rebuild\n");
+    fwrite(STDERR, "Usage: php cli.php cron:run|scheduler:run|queue:run|queue:work|queue:purge|cron:list|cron:key|db:preflight|db:migrate --backup-confirmed [--large]|styles:rebuild|runtime:check\n");
     exit(2);
 }
 

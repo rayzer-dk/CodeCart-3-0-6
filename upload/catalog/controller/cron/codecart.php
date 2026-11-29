@@ -8,6 +8,8 @@ class ControllerCronCodeCart extends Controller {
             return 'Forbidden';
         }
 
+        if (PHP_SAPI === 'cli') { \CodeCart\Core\RuntimeDiagnostics::observe($this->config); }
+
         // Detached heartbeat/loopback and external cron callers may disconnect
         // immediately; scheduled work must still complete.
         @ignore_user_abort(true);
