@@ -149,6 +149,11 @@ jobs:
           python3 tools/package_documentation.py
           python3 tools/check_documentation_archive.py
 
+      - name: Validate production packaging code
+        run: |
+          python3 -m py_compile tools/package_production.py
+          python3 tests/package_vite_assets_smoke.py
+
       - name: Build one-upload ZIP
         shell: bash
         run: |

@@ -13,6 +13,35 @@ from check_documentation_archive import check as check_documentation_archive
 from audit_retired_assets import audit as audit_retired_assets, retired
 
 
+def verified_vite_assets(root):
+    report_path = root / 'build/vite-assets/report.json'
+    if not report_path.is_file():
+        return set()
+    report = json.loads(report_path.read_text(encoding='utf-8'))
+    allowed = {'catalog/view/javascript/codecart/modules/native-modules.js',
+               'catalog/view/javascript/codecart/modules/native-modules.css'}
+    if len(report) != len(allowed) or {entry['source'] for entry in report} != allowed:
+        raise ValueError('Invalid verified Vite report')
+    selected = set()
+    for entry in report:
+        source = entry['source']
+        asset = Path(source)
+        target = asset.with_suffix('.min' + asset.suffix).as_posix()
+        if entry['target'] != target:
+            raise ValueError('Unexpected Vite target: ' + target)
+        original = (root / 'upload' / source).read_bytes()
+        optimized = (root / 'upload' / target).read_bytes()
+        marker = ('/*! CodeCart minified build; source ' + asset.name +
+                  ' sha256:' + entry['sourceSha256'] + ' */').encode('ascii')
+        if (hashlib.sha256(original).hexdigest() != entry['sourceSha256']
+                or hashlib.sha256(optimized).hexdigest() != entry['optimizedSha256']
+                or not optimized.startswith(marker)
+                or len(optimized) >= len(original)):
+            raise ValueError('Stale Vite asset: ' + target)
+        selected.add('upload/' + target)
+    return selected
+
+
 def build(root, output):
     # Bundle current documentation sources (the repository copy may predate newer guides).
     subprocess.run([sys.executable, str(root / 'tools/package_documentation.py')], cwd=root, check=True)
@@ -44,17 +73,8 @@ def build(root, output):
             if (root / name).is_file():
                 selected.add(name)
     selected.update(p.relative_to(root).as_posix() for p in workbox.rglob('*') if p.is_file())
-    # Include only exact allowlisted Vite siblings verified against their source and report.
-    report_path = root / 'build/vite-assets/report.json'
-    if report_path.is_file():
-        report = json.loads(report_path.read_text(encoding='utf-8'))
-        allowed = {'catalog/view/javascript/codecart/modules/native-modules.js',
-                   'catalog/view/javascript/codecart/modules/native-modules.css'}
-        if len(report) != len(allowed) or {entry['source'] for entry in report} != allowed:
-            raise ValueError('Invalid verified Vite report')
-        for entry in report:
-            source = entry['source']
-            target = re.sub(r'\.(js|css)
+    # Include exact browser-tested Vite siblings when their report is supplied.
+    selected.update(verified_vite_assets(root))
     # Include newly prepared documentation before committing a release.
     selected.update(p.relative_to(root).as_posix() for p in (root / 'documentation').rglob('*') if p.is_file())
     selected.update(n for n in root_docs if (root / n).is_file())

@@ -4,10 +4,13 @@ test('own date and time picker works without retired dependencies', async ({page
   const requests = [];
   page.on('request', r => { if (/jquery\/datetimepicker\/|moment(?:-with-locales)?\.min\.js|bootstrap-datetimepicker\.min\.js/i.test(r.url())) requests.push(r.url()); });
   await page.route('**/calendar-fixture.html', route => route.fulfill({
-    contentType:'text/html',
-    body:'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.css"><script src="/catalog/view/javascript/jquery/jquery-3.8.0.min.js"></script><script src="/catalog/view/javascript/datetimepicker/language/calendar-locales.js"></script><script src="/catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.js"></script></head><body><form><div id="date" class="input-group date"><input name="date" value="2026-11-15"><button type="button">Calendar</button></div><div id="time" class="input-group time"><input name="time" value="13:20"><button type="button">Time</button></div><div id="combined" class="input-group datetime"><input name="combined" value="2026-11-15 14:25:30" data-date-format="YYYY-MM-DD HH:mm:ss"><button type="button">Combined</button></div></form></body></html>'
+    contentType:'text/html; charset=utf-8',
+    body:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.css"><script src="/catalog/view/javascript/jquery/jquery-3.8.0.min.js"></script><script src="/catalog/view/javascript/datetimepicker/language/calendar-locales.js"></script><script src="/catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.js"></script></head><body><form><div id="date" class="input-group date"><input name="date" value="2026-11-15"><button type="button">Calendar</button></div><div id="time" class="input-group time"><input name="time" value="13:20"><button type="button">Time</button></div><div id="combined" class="input-group datetime"><input name="combined" value="2026-11-15 14:25:30" data-date-format="YYYY-MM-DD HH:mm:ss"><button type="button">Combined</button></div></form></body></html>'
   }));
   await page.goto('/calendar-fixture.html');
+  expect(await page.evaluate(()=>document.characterSet)).toBe('UTF-8');
+  expect(await page.evaluate(()=>window.CodeCartCalendarLocales.uk.labels[4])).toBe('Застосувати');
+  expect(await page.evaluate(()=>window.CodeCartCalendarLocales.ru.labels[4])).toBe('Применить');
   const popup=page.locator('.ccp-calendar-popup');
   await expect(page.locator('#date .codecart-native-datetimepicker')).toHaveValue('2026-11-15');
   await page.evaluate(() => { $('#date').datetimepicker({minDate:'2026-11-10',maxDate:'2026-12-31'}); window.changes=0; $('#date').on('dp.change',()=>window.changes++); });
