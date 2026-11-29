@@ -35,8 +35,9 @@ def build():
     names = set(manifest["core_supported_names"]) | set(manifest["core_icons"]) | set(manifest["manual_extra_icons"])
     codepoints = icon_codes(css, names)
     # UniShop2 bundles and legacy delivery spinners must render in Core.
-    required_solid = {0xf1ce, 0x003d}
-    codepoints.update(required_solid)
+    required_solid = {0xf1ce, 0x003d, 0xf01e, 0xf085, 0xf086, 0xf025, 0xf059, 0xf2bd}
+    required_regular = {0xf4ad, 0xf186, 0xf185, 0xf165, 0xf164}
+    codepoints.update(required_solid | required_regular)
     # Retain code points used by older OpenCart HTML entities and legacy components.
     codepoints.update(int(c, 16) for c in re.findall(
         r"['\"]([0-9a-fA-F]{4,6})['\"]",
@@ -54,6 +55,8 @@ def build():
         assert len(chosen) >= 5, f"No glyphs selected for {style}"
         if style == "solid-900":
             assert required_solid <= chosen, "Missing required compatibility glyphs"
+        if style == "regular-400":
+            assert required_regular <= chosen, "Missing required regular compatibility glyphs"
         opts = subset.Options()
         opts.flavor = "woff2"
         opts.recalc_bounds = True
@@ -64,13 +67,15 @@ def build():
         font.save(target)
         if style == "solid-900":
             assert required_solid <= set(TTFont(target).getBestCmap()), "Core subset lost required glyphs"
+        if style == "regular-400":
+            assert required_regular <= set(TTFont(target).getBestCmap()), "Core subset lost regular glyphs"
         report[style] = {"selected":len(chosen),"bytes":target.stat().st_size}
         assert target.stat().st_size < source.stat().st_size, f"Core font not smaller for {style}"
     # Free 7 CSS contains standard icon declarations and official v4 mappings.
     # Keep these mappings intact, replacing ONLY their webfont URLs.
     core_css = css
     for style in ("solid-900", "regular-400", "brands-400"):
-        core_css = core_css.replace("fa-" + style + ".woff2", "fa-" + style + "-core.woff2")
+        core_css = core_css.replace("fa-" + style + ".woff2", "fa-" + style + "-core.woff2?v=cc244")
     CORE_CSS.write_text("/*! CodeCart PRO Font Awesome Core 7.3.1: subset WOFF2, official Free v4 mappings. */\n" + core_css, "utf-8")
     # Build a fresh scanner inventory from the actual CSS, not stale 6.7.2 metadata.
     all_names = sorted(set(re.findall(r"\.fa-([a-z0-9][a-z0-9-]*)", css)))

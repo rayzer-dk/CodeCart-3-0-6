@@ -154,9 +154,9 @@ class ControllerCommonHeader extends Controller {
 			// Free Regular glyphs require the complete font for first-party themes.
 			// Keep the configured mode for third-party storefronts.
 			$fontAwesome = new \CodeCart\Core\FontAwesomeManager($theme_directory, explode(',', (string)$this->config->get('codecart_fontawesome_extra_icons')));
-			$effective_icon_mode = $fontAwesome->resolveCatalogMode($is_default_theme ? 'full' : $icon_mode);
+			$effective_icon_mode = $fontAwesome->resolveCatalogMode($is_default_theme ? 'full' : $icon_mode, false);
 			if ($is_default_theme) {
-				$data['font_awesome_unresolved_css'] = $fontAwesome->unresolvedPlaceholderCss();
+				$data['font_awesome_unresolved_css'] = $fontAwesome->unresolvedPlaceholderCss(null, false);
 			}
 		} catch (\Throwable $e) {
 			// Compatibility-first fallback: a scanner failure must never hide extension icons.
@@ -165,7 +165,7 @@ class ControllerCommonHeader extends Controller {
 		$data['font_awesome_mode'] = $icon_mode;
 		$data['font_awesome_mode_effective'] = $effective_icon_mode;
 		if ($effective_icon_mode === 'core') {
-			$data['font_awesome_css'] = 'catalog/view/javascript/font-awesome/css/font-awesome-core.min.css?v=7.3.1-cc242';
+			$data['font_awesome_css'] = 'catalog/view/javascript/font-awesome/css/font-awesome-core.min.css?v=7.3.1-cc244';
 		} else {
 			$data['font_awesome_css'] = 'catalog/view/javascript/font-awesome/css/font-awesome.min.css?v=7.3.1-cc179';
 		}
