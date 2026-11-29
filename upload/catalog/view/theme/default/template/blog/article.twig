@@ -320,7 +320,7 @@ $('#button-review').on('click', function() {
 });
 
 $(document).ready(function() {
-{% if gallery_engine == 'photoswipe' %}
+
   var articleGallery = null, descriptionGallery = null;
   function prepareArticleGallery() {
     if (typeof PhotoSwipeLightbox !== 'function' || typeof PhotoSwipe === 'undefined') { return; }
@@ -349,11 +349,7 @@ $(document).ready(function() {
   // PhotoSwipe is loaded before this template. Initialise once and let the
   // library resolve the exact clicked anchor index (including direct #2/#3 clicks).
   prepareArticleGallery();
-{% else %}
-  $('.thumbnails').magnificPopup({type:'image',delegate:'a',gallery:{enabled:true}});
-  $('#tab-description').find('a>img').each(function(){ $(this).parent().addClass('gallery'); });
-  $('#tab-description').magnificPopup({delegate:'a.gallery',type:'image',gallery:{enabled:true}});
-{% endif %}
+
   gotoReview = function() { var offset=$('#form-review').offset(); if(offset){$('html, body').animate({scrollTop:offset.top-20},'slow');} };
   gotoReviewWrite = function() { var offset=$('#form-review h2').offset(); if(offset){$('html, body').animate({scrollTop:offset.top-20},'slow');} };
 });

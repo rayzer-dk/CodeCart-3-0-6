@@ -6,22 +6,22 @@ import subprocess
 import sys
 
 # Exact, bounded distribution exclusions; no filesystem removal.
+# The desktop date/time picker still depends on Moment and Bootstrap DateTimePicker.
+# Keep both until their native replacement covers its active API and UI.
 RETIRED_PREFIXES = (
     "upload/admin/view/javascript/jquery/flot/",
     "upload/admin/view/javascript/jquery/jqvmap/",
     "upload/catalog/view/javascript/jquery/swiper/",
     "upload/admin/view/javascript/jquery/magnific/",
     "upload/catalog/view/javascript/jquery/magnific/",
-    "upload/admin/view/javascript/jquery/datetimepicker/",
-    "upload/catalog/view/javascript/jquery/datetimepicker/",
 )
 
 def retired(path):
     return path.startswith(RETIRED_PREFIXES)
 
 PATTERNS = (
-    re.compile(r"jquery/(?:flot|jqvmap|swiper|magnific|datetimepicker)/", re.I),
-    re.compile(r"(?:jquery\.flot|jquery\.vmap|jquery\.magnific-popup|bootstrap-datetimepicker|moment-with-locales|moment\.min|swiper\.jquery)[\w.-]*\.(?:js|css)", re.I),
+    re.compile(r"jquery/(?:flot|jqvmap|swiper|magnific)/", re.I),
+    re.compile(r"(?:jquery\.flot|jquery\.vmap|jquery\.magnific-popup|swiper\.jquery)[\w.-]*\.(?:js|css)", re.I),
     re.compile(r"\.magnificPopup\s*(?:\(|\.open\s*\()|\.vectorMap\s*\(|(?:\$|jQuery)\.plot\s*\(|new\s+Swiper\s*\(", re.I),
 )
 

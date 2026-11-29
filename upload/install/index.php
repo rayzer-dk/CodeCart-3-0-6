@@ -10,6 +10,12 @@ define('CODECART_CHANNEL', '');
 define('CODECART_BASE', 'CodeCart PRO 3.0.6.1');
 define('CODECART_UPSTREAM', 'OpenCart 3.0.5.1');
 
+// Check the runtime before loading Composer or installer dependencies.
+if (PHP_VERSION_ID < 80200 || PHP_VERSION_ID >= 80600) {
+    http_response_code(503);
+    exit('CodeCart PRO requires PHP 8.2, 8.3, 8.4 or 8.5.');
+}
+
 error_reporting(E_ALL);
 
 // Resolve filesystem paths before URL detection so the same trusted-proxy

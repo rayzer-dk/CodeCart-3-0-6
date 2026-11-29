@@ -114,21 +114,10 @@ class ControllerBlogArticle extends Controller {
 				$og_base = $is_https ? (string)$this->config->get('config_ssl') : (string)$this->config->get('config_url');
 				$this->document->setOgImage(rtrim($og_base, '/') . '/image/' . ltrim(str_replace('\\', '/', (string)$article_info['image']), '/'));
 			}
-			$gallery_engine = in_array((string)$this->config->get('config_theme'), array('default', 'codecart'), true) ? (string)$this->config->get('theme_default_gallery_engine') : 'magnific';
-			if (!in_array($gallery_engine, array('photoswipe', 'magnific'), true)) {
-				$gallery_engine = 'photoswipe';
-			}
-			$data['gallery_engine'] = $gallery_engine;
-			if ($gallery_engine === 'photoswipe') {
-				// Load PhotoSwipe in deterministic dependency order. The previous lazy
-				// first-click loader could race when a visitor opened image #2/#3 first.
-				$this->document->addStyle('catalog/view/javascript/photoswipe/photoswipe.css?v=' . (defined('CODECART_BUILD') ? CODECART_BUILD : '3.0.6.0'), 'stylesheet', 'screen', 'footer');
-				$this->document->addScript('catalog/view/javascript/photoswipe/photoswipe.umd.min.js?v=' . (defined('CODECART_BUILD') ? CODECART_BUILD : '3.0.6.0'), 'footer');
-				$this->document->addScript('catalog/view/javascript/photoswipe/photoswipe-lightbox.umd.min.js?v=' . (defined('CODECART_BUILD') ? CODECART_BUILD : '3.0.6.0'), 'footer');
-			} else {
-				$this->document->addScript('catalog/view/javascript/jquery/magnific/jquery.magnific-popup.min.js');
-				$this->document->addStyle('catalog/view/javascript/jquery/magnific/magnific-popup.css');
-			}
+			$data['gallery_engine'] = 'photoswipe';
+			$this->document->addStyle('catalog/view/javascript/photoswipe/photoswipe.css?v=5.4.4', 'stylesheet', 'screen', 'footer');
+			$this->document->addScript('catalog/view/javascript/photoswipe/photoswipe.umd.min.js?v=5.4.4', 'footer');
+			$this->document->addScript('catalog/view/javascript/photoswipe/photoswipe-lightbox.umd.min.js?v=5.4.4', 'footer');
 
 			if ($article_info['meta_h1']) {	
 				$data['heading_title'] = $article_info['meta_h1'];

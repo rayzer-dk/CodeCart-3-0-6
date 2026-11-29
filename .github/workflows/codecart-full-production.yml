@@ -41,6 +41,10 @@ on:
       - 'tests/custom_field_translation_smoke.php'
       - 'upload/admin/view/javascript/codecart-help-tooltips.js'
       - 'tools/package_delta.py'
+      - 'tools/package_production.py'
+      - 'tools/audit_retired_assets.py'
+      - 'composer.lock'
+      - 'upload/install/**'
       - 'tests/order_admin_smoke.php'
       - 'tests/admin_category_tree_smoke.php'
       - 'tests/catalog_quality_smoke.php'
@@ -96,7 +100,11 @@ jobs:
           tools: composer:v2
 
       - name: Install locked production dependencies
-        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+        run: |
+          composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+          composer audit --locked
+          composer check-platform-reqs --no-dev
+          php tests/vendor_runtime_lock_smoke.php
 
       - uses: actions/setup-node@v4
         with:

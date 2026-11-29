@@ -5,6 +5,11 @@ if (PHP_SAPI !== 'cli') {
 	exit;
 }
 
+if (PHP_VERSION_ID < 80200 || PHP_VERSION_ID >= 80600) {
+    fwrite(STDERR, "CodeCart PRO requires PHP 8.2, 8.3, 8.4 or 8.5.\n");
+    exit(1);
+}
+
 //
 // Command line tool for installing opencart
 // Author: Vineet Naik <vineet.naik@kodeplay.com> <naikvin@gmail.com>

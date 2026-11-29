@@ -82,9 +82,17 @@ CodeCartPsr4::register('CodeCart\\Core\\', DIR_SYSTEM . 'library/codecart/src/')
 try {\CodeCart\Core\ModernExtensionRegistry::bootstrap();} catch (\Throwable $e) { /* Legacy Core must remain available if the modern cache is invalid. */ }
 
 // Autoloader
-if (defined('DIR_STORAGE') && is_file(DIR_STORAGE . 'vendor/autoload.php') && version_compare(PHP_VERSION, '8.0.0', '>=')) {
-	require_once(DIR_STORAGE . 'vendor/autoload.php');
+$codecartVendorAutoload = defined('DIR_STORAGE') ? DIR_STORAGE . 'vendor/autoload.php' : '';
+// During an overlay update, the installer must use the new package's vendor,
+// not an outdated Composer tree in the existing protected storage.
+if (defined('DIR_APPLICATION') && basename(rtrim(DIR_APPLICATION, '/\\')) === 'install'
+    && is_file(DIR_SYSTEM . 'storage/vendor/autoload.php')) {
+    $codecartVendorAutoload = DIR_SYSTEM . 'storage/vendor/autoload.php';
 }
+if ($codecartVendorAutoload !== '' && is_file($codecartVendorAutoload)) {
+    require_once($codecartVendorAutoload);
+}
+unset($codecartVendorAutoload);
 
 require_once(DIR_SYSTEM . 'helper/codecart_legacy_vendor.php');
 codecart_register_legacy_vendor_compatibility();

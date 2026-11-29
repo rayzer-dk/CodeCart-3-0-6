@@ -2,8 +2,7 @@
  * CodeCart PRO Dashboard Chart v1.2.0
  * Dependency-free SVG renderer for the Core dashboard.
  * SVG stays crisp on HiDPI/Windows scaling and does not require Flot, jQuery,
- * Moment.js or a remote CDN. Legacy Flot files remain available for extensions
- * that explicitly depend on $.plot().
+ * Moment.js or a remote CDN. No legacy chart dependency is required.
  */
 (function (window, document) {
     'use strict';
