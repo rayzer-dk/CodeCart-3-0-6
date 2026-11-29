@@ -1,3 +1,9 @@
+# CodeCart 3.0.6.1 — Build 2.4.3 (2026-11-29)
+
+- UniShop2: recover settings for the active theme after catalog startup when the vendor OCMOD did not initialize them; preserve existing settings and avoid duplicate calls, disabled themes and cron requests.
+- OCMOD: classify skipped operations, rollbacks and neutral messages correctly; report zero applied operations without equivalent contracts as not applied.
+- Release: provide a changed-file archive from build 2.4.2.
+
 # CodeCart 3.0.6.1 — Build 2.4.2 (2026-11-29)
 
 - Admin: align the error-log action, reuse native help tooltips and restore empty product image previews.
