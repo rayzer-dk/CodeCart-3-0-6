@@ -564,7 +564,8 @@
         "system/library/url.php": "7ac07e1f50b49a4bb7745f8361eaaffe119a7e89ee9a50eeb01678f83191ba94",
         "system/startup.php": "ca4d6eda40000d2c401a6d8e125e88fa5536a046d6e4119279b089df3e0df8fc",
         "system/library/codecart/src/RequestProfiler.php": "4d74b139ad59e8a1127a90a53673d62457159c0c04b97718083c494688cce88a",
-        "system/library/codecart/src/RuntimeDiagnostics.php": "edf9554de813bf66c5e865a50150114bccc5262f331b1fdc66224385046a7d5e"
+        "system/library/codecart/src/RuntimeDiagnostics.php": "edf9554de813bf66c5e865a50150114bccc5262f331b1fdc66224385046a7d5e",
+        "system/library/codecart/src/StorageMaintenance.php": "c786738378a54a338dc05d51d2e7cef9dad69ddf096e8a8b34a94377421a4203"
     },
     "version": "3.0.6.0",
     "package_build": "2.4.5"
