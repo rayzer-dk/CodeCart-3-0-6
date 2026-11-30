@@ -34,12 +34,13 @@ final class SystemNotification {
             "route='" . $this->db->escape($route) . "', " .
             "status='unread', date_added=NOW(), date_modified=NOW() " .
             "ON DUPLICATE KEY UPDATE " .
+            "date_modified=IF(status IN ('resolved','archived') OR severity<>VALUES(severity) OR title<>VALUES(title) OR message<>VALUES(message) OR route<>VALUES(route),NOW(),date_modified), " .
             "status=CASE " .
                 "WHEN status IN ('resolved','archived') THEN 'unread' " .
                 "WHEN status='dismissed' THEN IF(FIELD(VALUES(severity),'info','warning','error','critical')>FIELD(severity,'info','warning','error','critical'),'unread','dismissed') " .
                 "WHEN severity<>VALUES(severity) OR title<>VALUES(title) OR message<>VALUES(message) OR route<>VALUES(route) THEN 'unread' " .
                 "ELSE status END, " .
-            "severity=VALUES(severity), title=VALUES(title), message=VALUES(message), route=VALUES(route), date_modified=NOW()");
+            "severity=VALUES(severity), title=VALUES(title), message=VALUES(message), route=VALUES(route)");
     }
 
     public function resolve(string $code): void {
@@ -290,7 +291,7 @@ final class SystemNotification {
         if (!$this->tableExists()) { return 0; }
         // Archived tombstones belong to problems that are already fixed; a recurrence
         // creates a new notice, so they can expire with the rest of the history.
-        $this->db->query("DELETE FROM `" . DB_PREFIX . "codecart_notification` WHERE status IN ('resolved','archived') AND date_modified < DATE_SUB(NOW(), INTERVAL " . (int)$days . " DAY)");
+        $this->db->query("DELETE FROM `" . DB_PREFIX . "codecart_notification` WHERE status IN ('resolved','archived') AND date_modified < DATE_SUB(NOW(), INTERVAL " . (int)$days . " DAY) LIMIT 500");
         return (int)$this->db->countAffected();
     }
 

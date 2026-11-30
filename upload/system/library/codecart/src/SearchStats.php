@@ -6,8 +6,6 @@ namespace CodeCart\Core;
  * which searches were answered only after a spelling correction. No IP address, no session.
  */
 final class SearchStats {
-    private const RETENTION_DAYS = 90;
-
     public static function install($db) {
         $db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "codecart_search_query` (
             `day` DATE NOT NULL,
@@ -48,8 +46,6 @@ final class SearchStats {
         $zero = (int)$found < 1 ? 1 : 0;
         $corrected = $correctedTo !== '' && !$zero ? 1 : 0;
         self::query($db, "INSERT INTO `" . DB_PREFIX . "codecart_search_query` SET day = CURDATE(), store_id = '" . (int)$storeId . "', language_id = '" . (int)$languageId . "', query_hash = '" . $db->escape(hash('sha256', $text)) . "', query_text = '" . $db->escape($text) . "', searches = 1, zero_results = '" . $zero . "', corrected = '" . $corrected . "', corrected_to = '" . $db->escape(mb_substr((string)$correctedTo, 0, 190, 'UTF-8')) . "' ON DUPLICATE KEY UPDATE searches = searches + 1, zero_results = zero_results + VALUES(zero_results), corrected = corrected + VALUES(corrected), corrected_to = IF(VALUES(corrected_to) <> '', VALUES(corrected_to), corrected_to)");
-        if (random_int(1, 200) === 1) {
-            self::query($db, "DELETE FROM `" . DB_PREFIX . "codecart_search_query` WHERE day < DATE_SUB(CURDATE(), INTERVAL " . self::RETENTION_DAYS . " DAY)");
-        }
+        // Retention is handled by scheduled storage maintenance.
     }
 }

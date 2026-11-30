@@ -90,6 +90,10 @@ final class StorageMaintenance {
         $q=$this->db->query("SELECT TABLE_NAME AS name,TABLE_ROWS AS rows_estimate,DATA_LENGTH+INDEX_LENGTH AS bytes FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (".implode(',',$quoted).") ORDER BY TABLE_NAME");
         return $q->rows;
     }
+    private function reportFailure(string $scope,\Throwable $e): void {
+        $log=$this->registry->get('log');
+        if ($log) { $log->write('Storage maintenance '.$scope.': '.get_class($e).' ('.$e->getCode().')'); }
+    }
     public function run(): array {
         $result=array('success'=>true,'deleted'=>0,'counts'=>array(),'errors'=>0);
         $lock=@fopen(rtrim(DIR_LOGS,'/\\').'/codecart-maintenance.lock','c');
@@ -99,11 +103,11 @@ final class StorageMaintenance {
             $tasks=$this->rules();
             foreach ($tasks as $table=>$where) {
                 try { $result['counts'][$table]=$this->deleteBatch($table,$where); }
-                catch (\Throwable $e) { $result['errors']++; }
+                catch (\Throwable $e) { $result['errors']++; $this->reportFailure($table,$e); }
             }
-            try { $result['counts']['failed_queue']=$this->failedQueue(); } catch (\Throwable $e) { $result['errors']++; }
-            try { $result['counts']['scheduler_history']=(new Scheduler($this->registry))->pruneHistory(); } catch (\Throwable $e) { $result['errors']++; }
-            try { $result['counts']['expired_cache']=self::expiredCache(DIR_CACHE); } catch (\Throwable $e) { $result['errors']++; }
+            try { $result['counts']['failed_queue']=$this->failedQueue(); } catch (\Throwable $e) { $result['errors']++; $this->reportFailure('failed_queue',$e); }
+            try { $result['counts']['scheduler_history']=(new Scheduler($this->registry))->pruneHistory(); } catch (\Throwable $e) { $result['errors']++; $this->reportFailure('scheduler_history',$e); }
+            try { $result['counts']['expired_cache']=self::expiredCache(DIR_CACHE); } catch (\Throwable $e) { $result['errors']++; $this->reportFailure('expired_cache',$e); }
             $result['deleted']=array_sum($result['counts']);
             $result['success']=$result['errors']===0;
             $result['message']='Maintenance: removed '.$result['deleted'].', errors '.$result['errors'];

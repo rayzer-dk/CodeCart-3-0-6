@@ -281,7 +281,8 @@ final class Scheduler {
         'core.mail.campaign' => 'Mail campaigns: sent 0, failed 0, suppressed 0',
         'core.cart.reminder' => 'Cart reminders: sent 0, errors 0, skipped 0',
         'core.stock.notify' => 'Stock notifications: sent 0, failed 0',
-        'core.queue.worker' => 'status=ok, processed=0, failed=0'
+        'core.queue.worker' => 'status=ok, processed=0, failed=0',
+        'core.security.cleanup' => 'Maintenance: removed 0, errors 0'
     );
 
     public static function isRoutineEmptySuccess(string $code, string $source, bool $ok, string $message): bool {
@@ -296,14 +297,14 @@ final class Scheduler {
         foreach (self::EMPTY_HISTORY_MESSAGES as $code => $message) {
             $conditions[] = "(task_code='" . $this->db->escape($code) . "' AND message='" . $this->db->escape($message) . "')";
         }
-        $where = "date_added < DATE_SUB(NOW(), INTERVAL 30 DAY) OR (result='success' AND source IN ('cli','web','visitor') AND (" . implode(' OR ', $conditions) . "))";
+        $where = "((result='success' AND date_added < DATE_SUB(NOW(), INTERVAL " . StorageMaintenance::CRON_SUCCESS_DAYS . " DAY)) OR (result='error' AND date_added < DATE_SUB(NOW(), INTERVAL " . StorageMaintenance::CRON_ERROR_DAYS . " DAY))) OR (result='success' AND source IN ('cli','web','visitor') AND (" . implode(' OR ', $conditions) . "))";
         $deleted = 0;
         try {
-            for ($batch = 0; $batch < 10; $batch++) {
-                $this->db->query("DELETE FROM `" . DB_PREFIX . "codecart_scheduler_history` WHERE " . $where . " ORDER BY history_id ASC LIMIT 1000");
+            for ($batch = 0; $batch < 2; $batch++) {
+                $this->db->query("DELETE FROM `" . DB_PREFIX . "codecart_scheduler_history` WHERE " . $where . " ORDER BY history_id ASC LIMIT 500");
                 $count = (int)$this->db->countAffected();
                 $deleted += $count;
-                if ($count < 1000) { break; }
+                if ($count < 500) { break; }
             }
         } catch (\Throwable $e) {
             if (!DatabaseError::isMissingTable($e)) { throw $e; }

@@ -5,7 +5,7 @@
  */
 class ControllerCronBackup extends Controller {
     public function index($args = array()) {
-        $keep = isset($args['keep']) ? max(1, min(60, (int)$args['keep'])) : 7;
+        $keep = isset($args['keep']) ? max(1, min(60, (int)$args['keep'])) : \CodeCart\Core\StorageMaintenance::BACKUP_KEEP;
         $dir = rtrim(DIR_STORAGE, '/\\') . DIRECTORY_SEPARATOR . 'backup' . DIRECTORY_SEPARATOR;
 
         if (!is_dir($dir) && !mkdir($dir, 0750, true) && !is_dir($dir)) {
