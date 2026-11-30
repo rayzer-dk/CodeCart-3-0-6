@@ -24,7 +24,7 @@ try {
     };
     $rules=(new Policy($registry))->rules();
     ensureMaintenance(str_contains($rules['codecart_notification'],"'resolved','archived'") && !str_contains($rules['codecart_notification'],"'dismissed'"),'Active notices protected');
-    ensureMaintenance(!isset($rules['order'],$rules['order_history'],$rules['cart'],$rules['customer_history']), 'Business records excluded');
+    ensureMaintenance(!array_intersect(array_keys($rules),array('order','order_history','cart','customer_history')), 'Business records excluded');
     ensureMaintenance(str_contains($rules['session'],'UTC_TIMESTAMP()'),'UTC session expiration');
     $log=$dir.'/error.log';
     $writer=new Log('error.log');
