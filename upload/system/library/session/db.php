@@ -11,6 +11,8 @@ final class DB {
 		$configured_lifetime = $registry->get('config')->get('session_maxlifetime');
 		$this->maxlifetime = $configured_lifetime !== null ? max(60, (int)$configured_lifetime) : (ini_get('session.gc_maxlifetime') !== null ? max(60, (int)ini_get('session.gc_maxlifetime')) : 1440);
 
+		// The maintenance task removes expired sessions in bounded batches.
+        // Keep legacy garbage collection as a bounded fallback on hosts without Cron.
 		$this->gc();
 	}
 
@@ -46,14 +48,14 @@ final class DB {
 			$gc_divisor = 100;
 		}
 
-		if (ini_get('session.gc_probability')) {
+		if (ini_get('session.gc_probability') !== false && ini_get('session.gc_probability') !== '') {
 			$gc_probability = (int)ini_get('session.gc_probability');
 		} else {
 			$gc_probability = 1;
 		}
 
 		if ($gc_probability > 0 && random_int(1, $gc_divisor) <= $gc_probability) {
-			$this->db->query("DELETE FROM `" . DB_PREFIX . "session` WHERE `expire` < '" . $this->db->escape(gmdate('Y-m-d H:i:s', time())) . "'");
+			$this->db->query("DELETE FROM `" . DB_PREFIX . "session` WHERE `expire` < '" . $this->db->escape(gmdate('Y-m-d H:i:s', time())) . "' LIMIT 500");
 
 			return true;
 		}

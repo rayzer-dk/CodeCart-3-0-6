@@ -22,7 +22,8 @@
     {% if success %}<div class="alert alert-success alert-dismissible"><i class="fa fa-check-circle"></i> {{ success }}<button type="button" class="close" data-dismiss="alert">&times;</button></div>{% endif %}
     <div class="panel panel-default"><div class="panel-heading"><h3 class="panel-title"><i class="fa fa-exclamation-triangle"></i> {{ text_list }}</h3></div><div class="panel-body">
       <div class="cc-log-meta">{{ text_file }}: <strong>{{ log_name }}</strong> · {{ text_size }}: <strong>{{ log_size }}</strong></div>
-      {% if tail_notice %}<div class="alert alert-info"><i class="fa fa-info-circle"></i> {{ tail_notice }}</div>{% endif %}
+      {% if archives %}<p>{% for archive in archives %}<a class="btn btn-default btn-sm" href="{{ archive.href }}"><i class="fa fa-download"></i> {{ archive.name }} ({{ archive.size }})</a> {% endfor %}</p>{% endif %}
+{% if tail_notice %}<div class="alert alert-info"><i class="fa fa-info-circle"></i> {{ tail_notice }}</div>{% endif %}
       <div class="cc-log-views">
         {% if unique_mode %}
           <a href="{{ normal_url }}" class="btn btn-default"><i class="fa fa-times"></i> {{ button_reset_unique }}</a>

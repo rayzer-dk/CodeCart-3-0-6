@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__) . '/upload/system/library/codecart/src/Scheduler.php';
+require_once dirname(__DIR__) . '/upload/system/library/codecart/src/StorageMaintenance.php';
 use CodeCart\Core\Scheduler;
 
 function checkHistory(bool $ok, string $message): void {
@@ -9,7 +10,8 @@ $cases = array(
     'core.mail.campaign'=>'Mail campaigns: sent 0, failed 0, suppressed 0',
     'core.cart.reminder'=>'Cart reminders: sent 0, errors 0, skipped 0',
     'core.stock.notify'=>'Stock notifications: sent 0, failed 0',
-    'core.queue.worker'=>'status=ok, processed=0, failed=0'
+    'core.queue.worker'=>'status=ok, processed=0, failed=0',
+    'core.security.cleanup'=>'Maintenance: removed 0, errors 0'
 );
 foreach ($cases as $code=>$message) {
     foreach (array('cli','web','visitor') as $source) {
@@ -25,7 +27,7 @@ $db = new class {
     public array $queries = array();
     public function escape($s) { return addslashes($s); }
     public function query($sql) { $this->queries[] = $sql; }
-    public function countAffected() { return count($this->queries) < 3 ? 1000 : 5; }
+    public function countAffected() { return count($this->queries) < 2 ? 500 : 5; }
 };
 $registry = new class($db) {
     private $db;
@@ -33,9 +35,9 @@ $registry = new class($db) {
     public function get($key) { return $key === 'db' ? $this->db : null; }
 };
 $scheduler = new Scheduler($registry);
-checkHistory($scheduler->pruneHistory() === 2005 && count($db->queries) === 3, 'Bounded history cleanup');
+checkHistory($scheduler->pruneHistory() === 505 && count($db->queries) === 2, 'Bounded history cleanup');
 foreach ($db->queries as $sql) {
     checkHistory(strpos($sql,"result='success' AND source IN ('cli','web','visitor')") !== false, 'Keep recent manual and errors');
-    checkHistory(strpos($sql,'INTERVAL 30 DAY') !== false && strpos($sql,'LIMIT 1000') !== false, 'Retention and batch size');
+    checkHistory(strpos($sql,'INTERVAL 14 DAY') !== false && strpos($sql,'INTERVAL 90 DAY') !== false && strpos($sql,'LIMIT 500') !== false, 'Retention and batch size');
 }
 echo "Scheduler history retention checks passed.\n";

@@ -87,7 +87,7 @@ final class Queue {
 
     public function purgeCompleted(int $olderThanHours = 24): int {
         $olderThanHours = max(1, min(8760, $olderThanHours));
-        $this->db->query("DELETE FROM `" . DB_PREFIX . "codecart_queue` WHERE status = 'done' AND date_modified < DATE_SUB(NOW(), INTERVAL " . (int)$olderThanHours . " HOUR)");
+        $this->db->query("DELETE FROM `" . DB_PREFIX . "codecart_queue` WHERE status = 'done' AND date_modified < DATE_SUB(NOW(), INTERVAL " . (int)$olderThanHours . " HOUR) LIMIT 500");
         return (int)$this->db->countAffected();
     }
 

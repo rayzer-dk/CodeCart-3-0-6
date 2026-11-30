@@ -1,4 +1,8 @@
 <?php
+// Only one marker check on ordinary requests.
+if (defined('DIR_LOGS') && ($ccMarkerTime = @filemtime(rtrim(DIR_LOGS, '/\\') . '/codecart-profiler.enabled')) !== false && $ccMarkerTime >= time()-900) {
+    \CodeCart\Core\RequestProfiler::begin();
+}
 // Registry
 $registry = new Registry();
 
@@ -11,7 +15,7 @@ $registry->set('config', $config);
 \CodeCart\Core\MailAudit::bind($registry);
 
 // Log
-$log = new Log($config->get('error_filename'));
+$log = new Log($config->get('error_filename'), true);
 $registry->set('log', $log);
 
 date_default_timezone_set($config->get('date_timezone'));
@@ -320,6 +324,8 @@ if (!defined('DIR_CATALOG') && !defined('DIR_OPENCART') && PHP_SAPI !== 'cli' &&
     catch (\Throwable $e) { if ($log) { $log->write('CodeCart lost URL report: ' . get_class($e)); } }
 }
 $response->output();
+if (class_exists('CodeCart\\Core\\RequestProfiler', false)) { \CodeCart\Core\RequestProfiler::finishRequest(); }
+if (!defined('DIR_OPENCART') && defined('DIR_LOGS')) { \CodeCart\Core\RuntimeDiagnostics::observePeriodically($config); }
 
 // Lightweight traffic heartbeat. Register it for shutdown so normal page output
 // is prepared first. On PHP-FPM, fastcgi_finish_request() flushes the response to

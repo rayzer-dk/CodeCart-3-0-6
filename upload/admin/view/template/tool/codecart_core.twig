@@ -8,6 +8,7 @@
       <ul class="nav nav-tabs" id="core-tabs">
         <li{% if active_tab == 'runtime' %} class="active"{% endif %}><a href="#tab-runtime" data-toggle="tab" aria-expanded="{{ active_tab == 'runtime' ? 'true' : 'false' }}"><i class="fa fa-heartbeat"></i> {{ text_runtime }}</a></li>
         <li{% if active_tab == 'performance' %} class="active"{% endif %}><a href="#tab-performance" data-toggle="tab" aria-expanded="{{ active_tab == 'performance' ? 'true' : 'false' }}"><i class="fa fa-tachometer"></i> {{ text_performance }}</a></li>
+        <li{% if active_tab == 'maintenance' %} class="active"{% endif %}><a href="#tab-maintenance" data-toggle="tab"><i class="fa fa-database"></i> {{ text_maintenance }}</a></li>
         <li{% if active_tab == 'architecture' %} class="active"{% endif %}><a href="#tab-architecture" data-toggle="tab" aria-expanded="{{ active_tab == 'architecture' ? 'true' : 'false' }}"><i class="fa fa-cubes"></i> {{ text_architecture }}</a></li>
         <li{% if active_tab == 'security' %} class="active"{% endif %}><a href="#tab-security" data-toggle="tab" aria-expanded="{{ active_tab == 'security' ? 'true' : 'false' }}"><i class="fa fa-shield"></i> {{ text_security }}</a></li>
         <li{% if active_tab == 'privacy' %} class="active"{% endif %}><a href="#tab-privacy" data-toggle="tab" aria-expanded="{{ active_tab == 'privacy' ? 'true' : 'false' }}"><i class="fa fa-user-secret"></i> {{ text_privacy }}</a></li>
@@ -20,6 +21,19 @@
         <div class="tab-pane{% if active_tab == 'runtime' %} active{% endif %}" id="tab-runtime"><p class="help-block">{{ text_runtime_help }}</p><p class="help-block">{{ text_preflight_help }}</p><div class="table-responsive"><table class="table table-bordered table-hover"><thead><tr><td>{{ column_component }}</td><td>{{ column_value }}</td><td style="width:120px;">{{ column_state }}</td><td>{{ column_details }}</td></tr></thead><tbody>{% for row in runtime %}<tr><td>{{ row.component }}</td><td>{{ row.value }}</td><td>{% if row.state == 'ok' %}<span class="label label-success">{{ text_ok }}</span>{% elseif row.state == 'error' or row.state == 'missing' %}<span class="label label-danger">{{ text_error }}</span>{% elseif row.state == 'warning' %}<span class="label label-warning">{{ text_warning }}</span>{% else %}<span class="label label-default">{{ text_info }}</span>{% endif %}</td><td>{{ row.message }}</td></tr>{% endfor %}</tbody></table></div><p><a href="{{ notification_link }}" class="btn btn-default"><i class="fa fa-bell"></i> {{ text_system_notifications }}</a> <a href="{{ scheduler_link }}" class="btn btn-default"><i class="fa fa-clock-o"></i> {{ text_scheduler }}</a> <button type="button" class="btn btn-default" id="button-phpinfo" data-url="{{ phpinfo_link }}"><i class="fa fa-info-circle"></i> {{ button_phpinfo }}</button></p><div id="modal-phpinfo" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true"></div></div>
         <div class="tab-pane{% if active_tab == 'performance' %} active{% endif %}" id="tab-performance">
           <p class="help-block">{{ text_performance_help }}</p>
+          <fieldset><legend>{{ text_profiler_title }}</legend>
+          <p class="help-block">{{ text_profiler_help }}</p>
+          <form action="{{ action }}" method="post" class="form-inline">
+            <input type="hidden" name="return_tab" value="performance">
+            {% if profiler_until %}<span class="label label-warning">{{ text_profiler_running }} — {{ profiler_until|date('H:i:s') }}</span>
+            <button class="btn btn-default" name="requested_action" value="profiler_stop" type="submit">{{ button_profiler_stop }}</button>
+            {% else %}<span class="label label-default">{{ text_profiler_stopped }}</span>
+            <button class="btn btn-primary" name="requested_action" value="profiler_start" type="submit">{{ button_profiler_start }}</button>
+            <button class="btn btn-default" name="requested_action" value="profiler_clear" type="submit">{{ button_profiler_clear }}</button>{% endif %}
+          </form>
+          {% if profiler_recent %}<div class="table-responsive"><table class="table table-bordered table-hover"><thead><tr><td>{{ column_date }}</td><td>PHP SAPI</td><td>{{ text_profiler_time }}</td><td>{{ text_profiler_memory }}</td><td>{{ text_profiler_sql }}</td><td>{{ text_profiler_operations }}</td></tr></thead><tbody>
+          {% for sample in profiler_recent %}<tr><td>{{ sample.at|date('Y-m-d H:i:s') }}</td><td>{{ sample.area|escape }}</td><td>{{ sample.ms }} ms</td><td>{{ sample.peak_mb }} MB</td><td>{{ sample.sql_count }} / {{ sample.sql_ms }} ms / {{ sample.slow_sql }} ≥ 50 ms</td><td><details><summary>{{ text_profiler_operations }}</summary><table class="table table-condensed"><thead><tr><th>{{ column_component }}</th><th>{{ text_profiler_calls }}</th><th>{{ text_profiler_self }}</th><th>{{ text_profiler_total }}</th><th>{{ text_profiler_max }}</th></tr></thead><tbody>{% for op in sample.operations %}<tr><td>{{ op.name|escape }}</td><td>{{ op.calls }}</td><td>{{ op.self }} ms</td><td>{{ op.total }} ms</td><td>{{ op.max }} ms</td></tr>{% endfor %}</tbody></table></details></td></tr>{% endfor %}
+          </tbody></table></div>{% else %}<p class="help-block">{{ text_profiler_empty }}</p>{% endif %}</fieldset><hr>
           <div class="alert alert-info"><i class="fa fa-info-circle"></i> {{ text_safe_minify_note }}</div>
           <div class="well well-sm"><strong><i class="fa fa-bar-chart"></i> {{ text_minify_diagnostics }}:</strong> {{ text_minify_available }}: <span class="label label-success">{{ minify_stats.available }}</span> &nbsp; {{ text_minify_stale }}: <span class="label {% if minify_stats.stale %}label-warning{% else %}label-success{% endif %}">{{ minify_stats.stale }}</span> &nbsp; {{ text_minify_active }}: <span class="label label-info">{{ minify_stats.active }}</span></div>
           <form action="{{ action }}" method="post" class="form-horizontal"><input type="hidden" name="core_action" value="save_performance"><input type="hidden" name="return_tab" value="performance">
@@ -28,6 +42,39 @@
             <div class="form-group"><label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_admin_minify_css }}">{{ entry_admin_minify_css }}</span></label><div class="col-sm-9"><label class="radio-inline"><input type="radio" name="codecart_admin_minify_css_status" value="1" {% if codecart_admin_minify_css_status %}checked{% endif %}> {{ text_enabled }}</label><label class="radio-inline"><input type="radio" name="codecart_admin_minify_css_status" value="0" {% if not codecart_admin_minify_css_status %}checked{% endif %}> {{ text_disabled }}</label><p class="help-block">{{ help_admin_minify_css }}</p></div></div>
             <div class="form-group"><label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_admin_minify_js }}">{{ entry_admin_minify_js }}</span></label><div class="col-sm-9"><label class="radio-inline"><input type="radio" name="codecart_admin_minify_js_status" value="1" {% if codecart_admin_minify_js_status %}checked{% endif %}> {{ text_enabled }}</label><label class="radio-inline"><input type="radio" name="codecart_admin_minify_js_status" value="0" {% if not codecart_admin_minify_js_status %}checked{% endif %}> {{ text_disabled }}</label><p class="help-block">{{ help_admin_minify_js }}</p></div></div>
             <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {{ button_save_performance }}</button>
+          </form>
+        </div>
+        <div class="tab-pane{% if active_tab == 'maintenance' %} active{% endif %}" id="tab-maintenance">
+          <p class="help-block">{{ text_maintenance_help }}</p>
+          <h4>{{ text_maintenance_policy }}</h4>
+          <div class="table-responsive"><table class="table table-bordered table-condensed"><tbody>
+            <tr><td>{{ text_maintenance_log }}</td><td>10 MiB / 3 {{ text_maintenance_copies }}</td></tr>
+            <tr><td>{{ text_maintenance_cron_success }}</td><td>14 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_cron_error }}</td><td>90 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_mail }}</td><td>30 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_activity }}</td><td>90 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_search }}</td><td>90 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_notices }}</td><td>62 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_failed_queue }}</td><td>30 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_security }}</td><td>{{ maintenance_security_days }} {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_backup }}</td><td>7 {{ text_maintenance_copies }}</td></tr>
+          </tbody></table></div>
+          <form action="{{ action }}" method="post" class="form-horizontal">
+            <input type="hidden" name="return_tab" value="maintenance"><input type="hidden" name="requested_action" value="maintenance_settings">
+            <div class="form-group"><label class="col-sm-4 control-label">{{ text_maintenance_legacy }}</label><div class="col-sm-8">
+              <label class="radio-inline"><input type="radio" name="codecart_legacy_search_detail_status" value="1" {% if legacy_search_detail %}checked{% endif %}> {{ text_enabled }}</label>
+              <label class="radio-inline"><input type="radio" name="codecart_legacy_search_detail_status" value="0" {% if not legacy_search_detail %}checked{% endif %}> {{ text_disabled }}</label>
+              <p class="help-block">{{ text_maintenance_legacy_help }}</p></div></div>
+            <button type="submit" class="btn btn-primary">{{ button_save }}</button>
+          </form><hr>
+          <p><a href="{{ maintenance_preview_link }}" class="btn btn-default">{{ text_maintenance_preview }}</a></p>
+          {% if maintenance_scan %}<div class="table-responsive"><table class="table table-bordered table-condensed"><thead><tr><th>{{ column_component }}</th><th>{{ text_maintenance_rows }}</th><th>{{ text_maintenance_bytes }}</th></tr></thead><tbody>
+          {% for row in maintenance_preview %}<tr><td>{{ row.name|escape }}</td><td>{{ row.rows_estimate }}</td><td>{{ (row.bytes / 1048576)|number_format(2,'.',' ') }} MiB</td></tr>{% endfor %}
+          </tbody></table></div>{% endif %}
+          <form action="{{ action }}" method="post">
+            <input type="hidden" name="return_tab" value="maintenance"><input type="hidden" name="requested_action" value="maintenance_run">
+            <div class="checkbox"><label><input type="checkbox" name="maintenance_confirm" value="1" required> {{ text_maintenance_confirm }}</label></div>
+            <button type="submit" class="btn btn-warning">{{ text_maintenance_run }}</button>
           </form>
         </div>
         <div class="tab-pane{% if active_tab == 'architecture' %} active{% endif %}" id="tab-architecture">

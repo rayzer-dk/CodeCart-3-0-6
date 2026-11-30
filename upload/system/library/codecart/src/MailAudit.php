@@ -142,8 +142,6 @@ final class MailAudit {
         $eventKey = $blocked ? hash('sha256', $ip . '|' . $values['source'] . '|' . $values['error_type'] . '|' . floor(time() / 300)) : '';
         $sql[] = 'event_key = ' . ($blocked ? "'" . $db->escape($eventKey) . "'" : 'NULL');
         $db->query("INSERT INTO " . DB_PREFIX . "codecart_mail_audit SET date_added = NOW(), " . implode(', ', $sql) . " ON DUPLICATE KEY UPDATE attempts = LEAST(attempts + 1, 4294967295), date_added = NOW()");
-        if (mt_rand(1, 100) === 1) {
-            $db->query("DELETE FROM " . DB_PREFIX . "codecart_mail_audit WHERE date_added < DATE_SUB(NOW(), INTERVAL 30 DAY)");
-        }
+        // Retention is handled by scheduled storage maintenance.
     }
 }

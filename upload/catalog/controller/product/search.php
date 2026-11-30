@@ -463,7 +463,7 @@ class ControllerProductSearch extends Controller {
 
 			$data['results'] = sprintf($this->language->get('text_pagination'), ($product_total) ? (($page - 1) * $limit) + 1 : 0, ((($page - 1) * $limit) > ($product_total - $limit)) ? $product_total : ((($page - 1) * $limit) + $limit), $product_total, ceil($product_total / $limit));
 
-			if (isset($this->request->get['search']) && $this->config->get('config_customer_search')) {
+			if ($page === 1 && trim((string)$search) !== '' && isset($this->request->get['search']) && $this->config->get('config_customer_search') && $this->config->get('codecart_legacy_search_detail_status') && !preg_match('/bot|crawl|spider|slurp|headless|preview/i', (string)($this->request->server['HTTP_USER_AGENT'] ?? ''))) {
 				$this->load->model('account/search');
 
 				if ($this->customer->isLogged()) {

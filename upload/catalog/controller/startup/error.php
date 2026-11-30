@@ -2,7 +2,7 @@
 class ControllerStartupError extends Controller {
 	public function index() {
 		$filename = $this->config->get('config_error_filename') ? $this->config->get('config_error_filename') : $this->config->get('error_filename');
-		$this->registry->set('log', new Log($filename ? $filename : 'error.log'));
+		$this->registry->set('log', new Log($filename ? $filename : 'error.log', true));
 		
 		set_error_handler(array($this, 'handler'));	
 	}

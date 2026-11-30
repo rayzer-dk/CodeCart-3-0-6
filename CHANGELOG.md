@@ -1,3 +1,10 @@
+# CodeCart 3.0.6.1 — Build 2.4.5 (2026-11-29)
+
+- PHP diagnostics: actual admin WEB/FPM, storefront WEB/FPM and CLI snapshots; separate display_errors, display_startup_errors, log_errors, OpenCart settings and effective resource limits. No shell execution from web; missing/stale samples are explicitly marked.
+- PHP performance: opt-in 15-minute, 10% sampled request profiler; nested controller, model, event, Twig and SQL timings; SQL count, slow count, total time and peak memory; protected bounded report and localized controls. No raw SQL or request arguments in the new profiler.
+- Storage maintenance: 10 MiB application error logs with three archives and streaming downloads; coalesce exact repeated PHP warnings within each request. Daily bounded retention for successful/failed Cron (14/90 days), mail (30), activity/search (90), closed notices (62), final failed queue jobs (30), security (90 default), expired authorizations, DB sessions and native file cache. No request-time search/mail/online mass deletes; legacy detailed search is opt-in. Admin maintenance overview, on-demand table size estimates and confirmed manual cleanup. Scheduled backup default remains seven verified copies.
+- UniShop2 gallery and independent modules remain unchanged.
+
 # CodeCart 3.0.6.1 — Build 2.4.4 (2026-11-29)
 
 - Admin: normalize keyboard-accessible help buttons in ordinary labels and control labels.
