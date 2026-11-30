@@ -4,8 +4,6 @@ on:
     branches: [fix/runtime-profiler-245]
     paths:
       - '.github/workflows/runtime-profiler-245-qa.yml'
-      - 'tests/runtime_profiler_smoke.php'
-      - 'upload/**'
 permissions:
   contents: write
 jobs:

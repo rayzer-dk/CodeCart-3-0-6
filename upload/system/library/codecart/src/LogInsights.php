@@ -40,11 +40,16 @@ final class LogInsights {
         $grouped = array();
         foreach (self::records($content) as $order => $record) {
             // Only the log timestamp is ignored; type, message, file and line stay significant.
+            $repetitions=1;
+            if (preg_match('/ \[CodeCart repeated=(\d+); first=\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}; last=\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\]$/D',$record,$m)) {
+                $repetitions=max(1,(int)$m[1]);
+                $record=substr($record,0,-strlen($m[0]));
+            }
             $fingerprint = hash('sha256', self::normalize($record));
             if (!isset($grouped[$fingerprint])) {
                 $grouped[$fingerprint] = array('id' => $fingerprint, 'text' => $record, 'count' => 0, 'order' => $order);
             }
-            $grouped[$fingerprint]['count']++;
+            $grouped[$fingerprint]['count'] += $repetitions;
             $grouped[$fingerprint]['text'] = $record; // Most recent occurrence for copying
             $grouped[$fingerprint]['order'] = $order;
         }

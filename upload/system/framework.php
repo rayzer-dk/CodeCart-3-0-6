@@ -15,7 +15,7 @@ $registry->set('config', $config);
 \CodeCart\Core\MailAudit::bind($registry);
 
 // Log
-$log = new Log($config->get('error_filename'));
+$log = new Log($config->get('error_filename'), true);
 $registry->set('log', $log);
 
 date_default_timezone_set($config->get('date_timezone'));

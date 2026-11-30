@@ -16,6 +16,13 @@ class ControllerToolLog extends Controller {
         $data['breadcrumbs'][] = array('text' => $this->language->get('heading_title'), 'href' => $this->url->link('tool/log', 'user_token=' . $this->session->data['user_token'], true));
         $data['clear'] = $this->url->link('tool/log/clear', 'user_token=' . $this->session->data['user_token'], true);
         $data['download'] = $this->url->link('tool/log/download', 'user_token=' . $this->session->data['user_token'], true);
+        $data['archives']=array();
+        for ($i=1;$i<=\CodeCart\Core\StorageMaintenance::LOG_ARCHIVES;$i++) {
+            $archive=$this->getErrorLogFile().'.'.$i;
+            if (is_file($archive) && !is_link($archive)) {
+                $data['archives'][]=array('name'=>basename($archive),'size'=>$this->formatBytes((int)filesize($archive)),'href'=>$this->url->link('tool/log/download','user_token='.$this->session->data['user_token'].'&archive='.$i,true));
+            }
+        }
         $data['button_copy'] = $this->language->get('button_copy');
         $data['unique_mode'] = isset($this->request->get['unique']) && (string)$this->request->get['unique'] === '1';
         $data['unique_url'] = $this->url->link('tool/log', 'user_token=' . $this->session->data['user_token'] . '&unique=1', true);
@@ -51,13 +58,15 @@ class ControllerToolLog extends Controller {
     public function download() {
         $this->load->language('tool/log');
         $file = $this->getErrorLogFile();
-        if (is_file($file) && is_readable($file)) {
-            $this->response->addHeader('Pragma: public');
+        $archive=$this->request->get['archive'] ?? '';
+        if (is_string($archive) && in_array($archive,array('1','2','3'),true)) { $file.='.'.$archive; }
+        if (is_file($file) && is_readable($file) && !is_link($file)) {
+            $this->response->addHeader('Cache-Control: private, no-store');
             $this->response->addHeader('Expires: 0');
             $this->response->addHeader('Content-Description: File Transfer');
             $this->response->addHeader('Content-Type: text/plain; charset=utf-8');
             $this->response->addHeader('Content-Disposition: attachment; filename="error_' . date('Y-m-d_H-i-s') . '.log"');
-            $this->response->setOutput((string)file_get_contents($file));
+            $this->response->setFile($file);
             return;
         }
         $this->session->data['error'] = $this->language->get('error_file_missing');
@@ -70,9 +79,7 @@ class ControllerToolLog extends Controller {
             $this->session->data['error'] = $this->language->get('error_permission');
         } else {
             $file = $this->getErrorLogFile();
-            $handle = @fopen($file, 'wb');
-            if ($handle) {
-                fclose($handle);
+            if (\CodeCart\Core\ErrorLogRetention::clear($file)) {
                 \CodeCart\Core\LogInsights::invalidate($this->config);
                 $this->session->data['success'] = $this->language->get('text_success');
             } else {
