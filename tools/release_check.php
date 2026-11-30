@@ -187,6 +187,7 @@ $gates = [
     ['qa_unishop2_ocmod.php'],
     ['tests/fontawesome_request_cache_smoke.php'],
     ['tests/runtime_profiler_smoke.php'],
+    ['tests/storage_maintenance_smoke.php'],
     ['tests/unishop_settings_startup_smoke.php'],
     ['i18n-check.php'],
     ['i18n-coverage-check.php'],

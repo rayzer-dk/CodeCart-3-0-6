@@ -44,8 +44,14 @@ final class StorageMaintenance {
     }
     private function deleteBatch(string $table,string $where): int {
         if (!$this->exists($table)) { return 0; }
-        $this->db->query("DELETE FROM ".chr(96).DB_PREFIX.$table.chr(96)." WHERE ".$where." LIMIT ".self::BATCH);
-        return (int)$this->db->countAffected();
+        $deleted=0;
+        for ($batch=0;$batch<4;$batch++) {
+            $this->db->query("DELETE FROM ".chr(96).DB_PREFIX.$table.chr(96)." WHERE ".$where." LIMIT ".self::BATCH);
+            $count=(int)$this->db->countAffected();
+            $deleted+=$count;
+            if ($count<self::BATCH) { break; }
+        }
+        return $deleted;
     }
     private function failedQueue(): int {
         if (!$this->exists('codecart_queue')) { return 0; }

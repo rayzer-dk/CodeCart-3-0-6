@@ -8,6 +8,7 @@
       <ul class="nav nav-tabs" id="core-tabs">
         <li{% if active_tab == 'runtime' %} class="active"{% endif %}><a href="#tab-runtime" data-toggle="tab" aria-expanded="{{ active_tab == 'runtime' ? 'true' : 'false' }}"><i class="fa fa-heartbeat"></i> {{ text_runtime }}</a></li>
         <li{% if active_tab == 'performance' %} class="active"{% endif %}><a href="#tab-performance" data-toggle="tab" aria-expanded="{{ active_tab == 'performance' ? 'true' : 'false' }}"><i class="fa fa-tachometer"></i> {{ text_performance }}</a></li>
+        <li{% if active_tab == 'maintenance' %} class="active"{% endif %}><a href="#tab-maintenance" data-toggle="tab"><i class="fa fa-database"></i> {{ text_maintenance }}</a></li>
         <li{% if active_tab == 'architecture' %} class="active"{% endif %}><a href="#tab-architecture" data-toggle="tab" aria-expanded="{{ active_tab == 'architecture' ? 'true' : 'false' }}"><i class="fa fa-cubes"></i> {{ text_architecture }}</a></li>
         <li{% if active_tab == 'security' %} class="active"{% endif %}><a href="#tab-security" data-toggle="tab" aria-expanded="{{ active_tab == 'security' ? 'true' : 'false' }}"><i class="fa fa-shield"></i> {{ text_security }}</a></li>
         <li{% if active_tab == 'privacy' %} class="active"{% endif %}><a href="#tab-privacy" data-toggle="tab" aria-expanded="{{ active_tab == 'privacy' ? 'true' : 'false' }}"><i class="fa fa-user-secret"></i> {{ text_privacy }}</a></li>
@@ -41,6 +42,39 @@
             <div class="form-group"><label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_admin_minify_css }}">{{ entry_admin_minify_css }}</span></label><div class="col-sm-9"><label class="radio-inline"><input type="radio" name="codecart_admin_minify_css_status" value="1" {% if codecart_admin_minify_css_status %}checked{% endif %}> {{ text_enabled }}</label><label class="radio-inline"><input type="radio" name="codecart_admin_minify_css_status" value="0" {% if not codecart_admin_minify_css_status %}checked{% endif %}> {{ text_disabled }}</label><p class="help-block">{{ help_admin_minify_css }}</p></div></div>
             <div class="form-group"><label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ help_admin_minify_js }}">{{ entry_admin_minify_js }}</span></label><div class="col-sm-9"><label class="radio-inline"><input type="radio" name="codecart_admin_minify_js_status" value="1" {% if codecart_admin_minify_js_status %}checked{% endif %}> {{ text_enabled }}</label><label class="radio-inline"><input type="radio" name="codecart_admin_minify_js_status" value="0" {% if not codecart_admin_minify_js_status %}checked{% endif %}> {{ text_disabled }}</label><p class="help-block">{{ help_admin_minify_js }}</p></div></div>
             <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> {{ button_save_performance }}</button>
+          </form>
+        </div>
+        <div class="tab-pane{% if active_tab == 'maintenance' %} active{% endif %}" id="tab-maintenance">
+          <p class="help-block">{{ text_maintenance_help }}</p>
+          <h4>{{ text_maintenance_policy }}</h4>
+          <div class="table-responsive"><table class="table table-bordered table-condensed"><tbody>
+            <tr><td>{{ text_maintenance_log }}</td><td>10 MiB / 3 {{ text_maintenance_copies }}</td></tr>
+            <tr><td>{{ text_maintenance_cron_success }}</td><td>14 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_cron_error }}</td><td>90 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_mail }}</td><td>30 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_activity }}</td><td>90 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_search }}</td><td>90 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_notices }}</td><td>62 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_failed_queue }}</td><td>30 {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_security }}</td><td>{{ maintenance_security_days }} {{ text_maintenance_days }}</td></tr>
+            <tr><td>{{ text_maintenance_backup }}</td><td>7 {{ text_maintenance_copies }}</td></tr>
+          </tbody></table></div>
+          <form action="{{ action }}" method="post" class="form-horizontal">
+            <input type="hidden" name="return_tab" value="maintenance"><input type="hidden" name="requested_action" value="maintenance_settings">
+            <div class="form-group"><label class="col-sm-4 control-label">{{ text_maintenance_legacy }}</label><div class="col-sm-8">
+              <label class="radio-inline"><input type="radio" name="codecart_legacy_search_detail_status" value="1" {% if legacy_search_detail %}checked{% endif %}> {{ text_enabled }}</label>
+              <label class="radio-inline"><input type="radio" name="codecart_legacy_search_detail_status" value="0" {% if not legacy_search_detail %}checked{% endif %}> {{ text_disabled }}</label>
+              <p class="help-block">{{ text_maintenance_legacy_help }}</p></div></div>
+            <button type="submit" class="btn btn-primary">{{ button_save }}</button>
+          </form><hr>
+          <p><a href="{{ maintenance_preview_link }}" class="btn btn-default">{{ text_maintenance_preview }}</a></p>
+          {% if maintenance_scan %}<div class="table-responsive"><table class="table table-bordered table-condensed"><thead><tr><th>{{ column_component }}</th><th>{{ text_maintenance_rows }}</th><th>{{ text_maintenance_bytes }}</th></tr></thead><tbody>
+          {% for row in maintenance_preview %}<tr><td>{{ row.name|escape }}</td><td>{{ row.rows_estimate }}</td><td>{{ (row.bytes / 1048576)|number_format(2,'.',' ') }} MiB</td></tr>{% endfor %}
+          </tbody></table></div>{% endif %}
+          <form action="{{ action }}" method="post">
+            <input type="hidden" name="return_tab" value="maintenance"><input type="hidden" name="requested_action" value="maintenance_run">
+            <div class="checkbox"><label><input type="checkbox" name="maintenance_confirm" value="1" required> {{ text_maintenance_confirm }}</label></div>
+            <button type="submit" class="btn btn-warning">{{ text_maintenance_run }}</button>
           </form>
         </div>
         <div class="tab-pane{% if active_tab == 'architecture' %} active{% endif %}" id="tab-architecture">

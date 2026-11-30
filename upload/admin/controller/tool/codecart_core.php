@@ -48,7 +48,7 @@ class ControllerToolCodeCartCore extends Controller {
         $data['cookie_settings_link'] = $this->url->link('setting/setting','user_token='.$this->session->data['user_token'].'&tab=option',true) . '#ccp-cookie-settings';
         $data['user_token'] = $this->session->data['user_token'];
         $tab = $this->request->get['tab'] ?? '';
-        $data['active_tab'] = in_array($tab, array('runtime', 'performance', 'architecture', 'security', 'privacy', 'schema', 'extensions', 'icons', 'about'), true) ? $tab : 'runtime';
+        $data['active_tab'] = in_array($tab, array('runtime', 'performance', 'maintenance', 'architecture', 'security', 'privacy', 'schema', 'extensions', 'icons', 'about'), true) ? $tab : 'runtime';
 
         $data['success'] = isset($this->session->data['success']) ? $this->session->data['success'] : '';
         unset($this->session->data['success']);
@@ -65,6 +65,18 @@ class ControllerToolCodeCartCore extends Controller {
         $data['codecart_admin_minify_js_status'] = (int)$this->config->get('codecart_admin_minify_js_status');
         $data['minify_stats'] = $this->assetMinificationStats();
         foreach (array('text_profiler_title','text_profiler_help','text_profiler_running','text_profiler_stopped','button_profiler_start','button_profiler_stop','button_profiler_clear','text_profiler_failed','text_profiler_empty','text_profiler_time','text_profiler_memory','text_profiler_sql','text_profiler_operations','text_profiler_self','text_profiler_total','text_profiler_calls','text_profiler_max') as $key) { $data[$key]=$this->language->get($key); }
+        foreach (array('text_maintenance','text_maintenance_help','text_maintenance_preview','text_maintenance_rows','text_maintenance_bytes','text_maintenance_run','text_maintenance_confirm','text_maintenance_done','text_maintenance_failed','text_maintenance_legacy','text_maintenance_legacy_help','text_maintenance_policy','text_maintenance_log','text_maintenance_cron_success','text_maintenance_cron_error','text_maintenance_mail','text_maintenance_activity','text_maintenance_search','text_maintenance_notices','text_maintenance_failed_queue','text_maintenance_security','text_maintenance_backup','text_maintenance_days','text_maintenance_copies') as $key) { $data[$key]=$this->language->get($key); }
+        $data['maintenance_preview_link']=$this->url->link('tool/codecart_core','user_token='.$this->session->data['user_token'].'&tab=maintenance&maintenance_scan=1',true);
+        $data['maintenance_preview']=array();
+        $data['maintenance_scan']=false;
+        $data['legacy_search_detail']=(bool)$this->config->get('codecart_legacy_search_detail_status');
+        $data['maintenance_security_days']=max(7,min(730,(int)$this->config->get('codecart_security_audit_retention_days') ?: 90));
+        if ($data['active_tab']==='maintenance' && !empty($this->request->get['maintenance_scan'])) {
+            $data['maintenance_scan']=true;
+            try {
+                $data['maintenance_preview']=(new \CodeCart\Core\StorageMaintenance($this->registry))->preview();
+            } catch (\Throwable $e) { $data['error_warning']=$this->language->get('text_maintenance_failed'); }
+        }
         $data['profiler_until']=\CodeCart\Core\RequestProfiler::expiration();
         $data['profiler_recent']=$data['active_tab']==='performance' ? \CodeCart\Core\RequestProfiler::recent() : array();
 
@@ -248,6 +260,18 @@ class ControllerToolCodeCartCore extends Controller {
                 throw new \RuntimeException($this->language->get('text_profiler_failed'));
             }
             $this->session->data['success']=$this->language->get('text_settings_saved');
+            return;
+        }
+        if ($action === 'maintenance_settings') {
+            $this->upsertSetting('codecart_core','codecart_legacy_search_detail_status',!empty($this->request->post['codecart_legacy_search_detail_status'])?'1':'0');
+            $this->session->data['success']=$this->language->get('text_settings_saved');
+            return;
+        }
+        if ($action === 'maintenance_run') {
+            if (($this->request->post['maintenance_confirm'] ?? '')!=='1') { throw new \RuntimeException($this->language->get('text_maintenance_confirm')); }
+            $result=(new \CodeCart\Core\StorageMaintenance($this->registry))->run();
+            if (!$result['success']) { throw new \RuntimeException($this->language->get('text_maintenance_failed').' ('.(int)$result['errors'].')'); }
+            $this->session->data['success']=sprintf($this->language->get('text_maintenance_done'),(int)$result['deleted']);
             return;
         }
         if ($action === 'save_performance') {
