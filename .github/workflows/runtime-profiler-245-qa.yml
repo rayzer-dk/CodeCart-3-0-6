@@ -1,4 +1,4 @@
-name: Runtime diagnostics and PHP profiler QA
+name: Runtime diagnostics, profiler and storage maintenance QA
 on:
   push:
     branches: [fix/runtime-profiler-245]
@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -23,11 +25,65 @@ jobs:
         run: |
           for f in upload/system/library/codecart/src/RuntimeDiagnostics.php upload/system/library/codecart/src/RequestProfiler.php upload/system/library/codecart/src/Preflight.php upload/system/framework.php upload/system/engine/action.php upload/system/engine/event.php upload/system/engine/loader.php upload/system/library/db.php upload/admin/controller/tool/codecart_core.php upload/catalog/controller/cron/codecart.php upload/catalog/controller/cron/health.php upload/cli.php; do php -l "$f" || exit 1; done
           php tests/runtime_profiler_smoke.php
+          php tests/storage_maintenance_smoke.php
+          php tests/scheduler_history_retention_smoke.php
+          php tests/log_insights_smoke.php
+          php tests/search_stats_repair_smoke.php
+          php tools/qa_notification_diagnostics.php
+          git diff --name-only 7c3dd45e80e36732b478e6e57ab5342ca35cf92c HEAD | grep '\.php
+  mariadb:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root_test
+          MARIADB_DATABASE: cc_maintenance_test
+          MARIADB_USER: cc_test
+          MARIADB_PASSWORD: cc_test
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - run: php tests/storage_maintenance_mariadb.php
+        env:
+          CC_MAINT_TEST_HOST: 127.0.0.1
+  manifest:
+    needs: [smoke, mariadb]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - run: php tools/refresh_integrity.php
+      - name: Commit integrity manifest
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add upload/system/config/codecart_integrity.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh 2.4.5 runtime diagnostics integrity manifest"
+            git push origin HEAD:refs/heads/fix/runtime-profiler-245
+          fi
+ | while read -r f; do if [ -f "$f" ]; then php -l "$f" || exit 1; fi; done
   manifest:
     needs: smoke
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'

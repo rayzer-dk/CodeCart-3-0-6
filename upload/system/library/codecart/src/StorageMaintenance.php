@@ -84,7 +84,7 @@ final class StorageMaintenance {
             $name=$file->getFilename();
             // Only native cache entries with an explicit expired timestamp. Do not touch images,
             // module caches, lock files, active entries, or generated styles.
-            if (!preg_match('/^cache\.[A-Za-z0-9_.-]+\.(\d{9,12})$/D',$name,$m) || (int)$m[1] >= time()) { continue; }
+            if (strpos($name,'cache.tmp.')===0 || !preg_match('/^cache\.[A-Za-z0-9_.-]+\.(\d{9,12})$/D',$name,$m) || (int)$m[1] >= time()) { continue; }
             if (@unlink($file->getPathname())) { $count++; }
         }
         return $count;
