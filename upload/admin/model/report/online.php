@@ -20,9 +20,7 @@ class ModelReportOnline extends Model {
 			elseif ($data['filter_type'] === 'guest') { $implode[] = "co.customer_id = 0 AND NOT (" . $bot_sql . ")"; }
 		}
 
-		if ($implode) {
-			$sql .= " WHERE " . implode(" AND ", $implode);
-		}
+		$sql .= " WHERE " . implode(" AND ", $implode);
 
 		$sql .= " ORDER BY co.date_added DESC";
 
@@ -63,9 +61,7 @@ class ModelReportOnline extends Model {
 			elseif ($data['filter_type'] === 'guest') { $implode[] = "co.customer_id = 0 AND NOT (" . $bot_sql . ")"; }
 		}
 
-		if ($implode) {
-			$sql .= " WHERE " . implode(" AND ", $implode);
-		}
+		$sql .= " WHERE " . implode(" AND ", $implode);
 
 		$query = $this->db->query($sql);
 
