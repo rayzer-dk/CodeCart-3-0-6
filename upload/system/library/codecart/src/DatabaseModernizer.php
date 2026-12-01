@@ -156,6 +156,47 @@ class DatabaseModernizer {
         return $result;
     }
 
+    /** Conservative guard for the explicit, backup-confirmed core repair action. */
+    public function coreRepairRisk(string $table): string {
+        $name=$this->identifier($table);
+        $q=$this->db->query("SELECT ENGINE, DATA_LENGTH, INDEX_LENGTH FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE' AND TABLE_NAME='".$this->db->escape($name)."' LIMIT 1");
+        if (!$q->num_rows) { return 'Table unavailable'; }
+        $row=$q->row;
+        if (!in_array(strtoupper((string)$row['ENGINE']),array('INNODB','MYISAM','ARIA'),true)) { return 'Unsupported engine'; }
+        if ((int)$row['DATA_LENGTH']+(int)$row['INDEX_LENGTH']>=67108864 && PHP_SAPI!=='cli') { return 'Large table; use supervised CLI migration'; }
+        if ($this->foreignKeyCount($name)>0) { return 'Foreign keys require coordinated migration'; }
+        return '';
+    }
+
+    /** Normalize only a known core table. Never rewrite custom text columns implicitly. */
+    public function normalizeCoreTable(string $table,array $spec): array {
+        $name=$this->identifier($table);
+        $out=array('changed'=>false,'reason'=>$this->coreRepairRisk($name));
+        if ($out['reason']!=='') { return $out; }
+        if (($spec['engine']??'')!=='InnoDB' || ($spec['charset']??'')!=='utf8mb4' || ($spec['collation']??'utf8mb4_unicode_ci')!==$this->collation) { $out['reason']='Unsupported target schema'; return $out; }
+        $q=$this->db->query("SELECT ENGINE,TABLE_COLLATION FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$this->db->escape($name)."' LIMIT 1");
+        $needsEngine=strtoupper((string)$q->row['ENGINE'])!=='INNODB';
+        $needsCharset=strtolower((string)$q->row['TABLE_COLLATION'])!==$this->collation || count($this->legacyTextColumns($name))>0;
+        if (!$needsEngine && !$needsCharset) { $out['reason']='already current'; return $out; }
+        if ($needsCharset) {
+            $cols=$this->db->query("SELECT COLUMN_NAME,COLLATION_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$this->db->escape($name)."' AND CHARACTER_SET_NAME IS NOT NULL");
+            foreach ($cols->rows as $col) {
+                if (!isset($spec['columns'][$col['COLUMN_NAME']]) && strtolower((string)$col['COLLATION_NAME'])!==$this->collation) {
+                    $out['reason']='Custom text column requires explicit modernization: '.$col['COLUMN_NAME'];
+                    return $out;
+                }
+            }
+        }
+        $risks=$this->conversionRisks($name,$this->hasFulltext($name),0,$this->capabilities($this->serverInfo()));
+        if ($risks) { $out['reason']=implode('; ',$risks); return $out; }
+        $clauses=array();
+        if ($needsEngine) { $clauses[]='ENGINE=InnoDB'; }
+        $clauses[]='ROW_FORMAT=DYNAMIC';
+        if ($needsCharset) { $clauses[]='CONVERT TO CHARACTER SET utf8mb4 COLLATE '.$this->collation; }
+        $this->db->query("ALTER TABLE ".chr(96).$name.chr(96)." ".implode(', ',$clauses));
+        return array('changed'=>true,'reason'=>'');
+    }
+
     private function tables($includeThirdParty = true) {
         $q = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, ROW_FORMAT, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' ORDER BY TABLE_NAME ASC");
         if ($includeThirdParty) {

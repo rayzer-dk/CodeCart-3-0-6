@@ -142,7 +142,42 @@ final class SchemaRegistry {
     public function repairSafe(int $limit = 300): array {
         $limit = max(1, min(1000, $limit));
         $result = array('fixed'=>0, 'skipped'=>0, 'errors'=>0, 'messages'=>array());
+        $lock='codecart_db_modernizer_'.substr(hash('sha256',DB_DATABASE.'|'.DB_PREFIX),0,32);
+        $lockEsc=$this->db->escape($lock);
+        $acquired=false;
+        $session=null;
+        try {
+            $acquired=!empty($this->db->query("SELECT GET_LOCK('".$lockEsc."',0) AS acquired")->row['acquired']);
+            if (!$acquired) {
+                $result['errors']=1;
+                $result['messages'][]='Database schema maintenance is already running.';
+                return $result;
+            }
+            $session=$this->db->query("SELECT @@SESSION.lock_wait_timeout AS lock_timeout, @@SESSION.sql_mode AS sql_mode")->row;
+            $this->db->query("SET SESSION lock_wait_timeout=5");
+            $modes=array_filter(explode(',',(string)$session['sql_mode']));
+            $modes[]='STRICT_ALL_TABLES';
+            $modes[]='NO_ENGINE_SUBSTITUTION';
+            $this->db->query("SET SESSION sql_mode='".$this->db->escape(implode(',',array_unique($modes)))."'");
+            return $this->repairUnderLock($limit);
+        } finally {
+            if ($session!==null) {
+                try { $this->db->query("SET SESSION lock_wait_timeout=".(int)$session['lock_timeout']); } catch (\Throwable $e) {}
+                try { $this->db->query("SET SESSION sql_mode='".$this->db->escape((string)$session['sql_mode'])."'"); } catch (\Throwable $e) {}
+            }
+            if ($acquired) { try { $this->db->query("SELECT RELEASE_LOCK('".$lockEsc."')"); } catch (\Throwable $e) {} }
+        }
+    }
+
+    private function repairUnderLock(int $limit): array {
+        $result=array('fixed'=>0,'skipped'=>0,'errors'=>0,'messages'=>array());
         $diff = $this->diff($limit);
+        $blocked=array();
+        $normalized=array();
+        $attempts=0;
+        // Limit DDL per web request, not simply the number of diagnostic rows.
+        $maxAttempts=PHP_SAPI==='cli'?100:5;
+        $modernizer=new DatabaseModernizer($this->registry);
         $tables = isset($this->expected['tables']) && is_array($this->expected['tables']) ? $this->expected['tables'] : array();
 
         foreach (($diff['issues'] ?? array()) as $issue) {
@@ -178,22 +213,25 @@ final class SchemaRegistry {
             $table = DB_PREFIX . $base;
             $spec = $tables[$base];
             try {
-                if ($issue['type'] === 'engine') {
-                    $engine = isset($spec['engine']) ? (string)$spec['engine'] : '';
-                    if (!$this->safeIdentifier($engine)) { throw new \RuntimeException('Invalid expected engine.'); }
-                    $this->db->query("ALTER TABLE `" . $table . "` ENGINE=" . $engine);
-                    $result['fixed']++;
+                if (isset($blocked[$base])) { $result['skipped']++; continue; }
+                if ($attempts >= $maxAttempts) { $result['skipped']++; continue; }
+                if (in_array($issue['type'],array('engine','charset','column_collation'),true)) {
+                    if (isset($normalized[$base])) { continue; }
+                    $attempts++;
+                    $outcome=$modernizer->normalizeCoreTable($table,$spec);
+                    if ($outcome['changed']) { $normalized[$base]=true; $result['fixed']++; }
+                    elseif ($outcome['reason']!=='already current') {
+                        $blocked[$base]=true;
+                        $result['skipped']++;
+                        $result['messages'][]=$base.': '.$outcome['reason'];
+                    }
                     continue;
                 }
 
-                if ($issue['type'] === 'charset') {
-                    $charset = isset($spec['charset']) ? (string)$spec['charset'] : '';
-                    $collation = isset($spec['collation']) ? (string)$spec['collation'] : ($charset !== '' ? $charset . '_unicode_ci' : '');
-                    if (!$this->safeIdentifier($charset) || !$this->safeIdentifier($collation)) { throw new \RuntimeException('Invalid expected charset/collation.'); }
-                    $this->db->query("ALTER TABLE `" . $table . "` CONVERT TO CHARACTER SET " . $charset . " COLLATE " . $collation);
-                    $result['fixed']++;
-                    continue;
-                }
+                // Re-read table metadata before each type or index change. Large tables
+                // require the dedicated CLI maintenance procedure; never force DDL on web.
+                $risk=$modernizer->coreRepairRisk($table);
+                if ($risk!=='') { $blocked[$base]=true; $result['skipped']++; $result['messages'][]=$base.': '.$risk; continue; }
 
                 if ($issue['type'] === 'type') {
                     $column = isset($issue['column']) ? (string)$issue['column'] : '';
@@ -209,8 +247,17 @@ final class SchemaRegistry {
                     $nullSql = strtoupper((string)$meta['IS_NULLABLE']) === 'NO' ? ' NOT NULL' : ' NULL';
                     $defaultSql = $this->buildColumnDefaultSql($meta);
                     if ($defaultSql === null) { $result['skipped']++; continue; }
-                    $extraSql = trim((string)$meta['EXTRA']) !== '' ? ' ' . trim((string)$meta['EXTRA']) : '';
-                    $this->db->query("ALTER TABLE `" . $table . "` MODIFY `" . $column . "` " . $definition . $nullSql . $defaultSql . $extraSql);
+                    $extra=trim((string)$meta['EXTRA']);
+                    if ($extra!=='' && strtolower($extra)!=='auto_increment') { $result['skipped']++; continue; }
+                    $extraSql=$extra!==''?' '.$extra:'';
+                    $charsetSql='';
+                    if (!empty($meta['COLLATION_NAME'])) {
+                        if (!$this->safeIdentifier((string)$meta['CHARACTER_SET_NAME']) || !$this->safeIdentifier((string)$meta['COLLATION_NAME'])) { $result['skipped']++; continue; }
+                        $charsetSql=' CHARACTER SET '.$meta['CHARACTER_SET_NAME'].' COLLATE '.$meta['COLLATION_NAME'];
+                    }
+                    $commentSql=" COMMENT '".$this->db->escape((string)($meta['COLUMN_COMMENT'] ?? ''))."'";
+                    $attempts++;
+                    $this->db->query("ALTER TABLE `" . $table . "` MODIFY `" . $column . "` " . $definition . $charsetSql . $nullSql . $defaultSql . $extraSql . $commentSql);
                     $result['fixed']++;
                     continue;
                 }
@@ -230,6 +277,7 @@ final class SchemaRegistry {
                     $baseName = preg_replace('/[^A-Za-z0-9_]+/', '_', implode('_', $columns));
                     $indexName = 'ccp_' . substr($baseName, 0, 38) . '_' . substr(sha1($base . ':' . implode(',', $columns)), 0, 8);
                     $quoted = array(); foreach ($columns as $column) { $quoted[] = '`' . $column . '`'; }
+                    $attempts++;
                     $this->db->query("ALTER TABLE `" . $table . "` ADD INDEX `" . $indexName . "` (" . implode(',', $quoted) . ")");
                     $result['fixed']++;
                     continue;
@@ -237,11 +285,13 @@ final class SchemaRegistry {
 
                 $result['skipped']++;
             } catch (\Throwable $e) {
+                $blocked[$base]=true;
                 $result['errors']++;
                 $result['messages'][] = $base . ': ' . $e->getMessage();
             }
         }
 
+        $result['remaining']=$this->diff($limit)['summary'];
         return $result;
     }
 
@@ -277,13 +327,21 @@ final class SchemaRegistry {
         if (preg_match('/^varchar\((\d+)\)(.*)$/',$e,$em) && preg_match('/^varchar\((\d+)\)(.*)$/',$a,$am)) {
             return $am[2] === $em[2] && (int)$em[1] > (int)$am[1];
         }
+        $rank=array('tinyint'=>1,'smallint'=>2,'mediumint'=>3,'int'=>4,'bigint'=>5);
+        if (preg_match('/^(tinyint|smallint|mediumint|int|bigint)(?:\(\d+\))?(unsigned)?$/',$e,$em) && preg_match('/^(tinyint|smallint|mediumint|int|bigint)(?:\(\d+\))?(unsigned)?$/',$a,$am)) {
+            return ($em[2]??'')===($am[2]??'') && $rank[$em[1]]>$rank[$am[1]];
+        }
+        if (preg_match('/^decimal\((\d+),(\d+)\)(unsigned)?$/',$e,$em) && preg_match('/^decimal\((\d+),(\d+)\)(unsigned)?$/',$a,$am)) {
+            return ($em[3]??'')===($am[3]??'') && (int)$em[2]>=(int)$am[2] && ((int)$em[1]-(int)$em[2])>=((int)$am[1]-(int)$am[2]);
+        }
         $textRank=array('tinytext'=>1,'text'=>2,'mediumtext'=>3,'longtext'=>4);
         return isset($textRank[$e],$textRank[$a]) && $textRank[$e] > $textRank[$a];
     }
 
     private function safeTypeDefinition(string $expected): string {
         $normalized=strtolower(preg_replace('/\s+/', '', $expected));
-        if (preg_match('/^(varchar\(\d+\)|tinytext|text|mediumtext|longtext)(.*)$/',$normalized,$m)) return strtoupper($m[1]).$m[2];
+        if (preg_match('/^(varchar\(\d+\)|tinytext|text|mediumtext|longtext)$/D',$normalized)) return strtoupper($normalized);
+        if (preg_match('/^((?:tinyint|smallint|mediumint|int|bigint)(?:\(\d+\))?|decimal\(\d+,\d+\))(unsigned)?$/D',$normalized,$m)) return strtoupper($m[1]).(!empty($m[2])?' UNSIGNED':'');
         return '';
     }
 
@@ -297,7 +355,7 @@ final class SchemaRegistry {
     private function getColumnMeta(string $table,string $column): array {
         if (!$this->safeIdentifier($table) || !$this->safeIdentifier($column)) return array();
         $dbName=defined('DB_DATABASE') ? DB_DATABASE : '';
-        $q=$this->db->query("SELECT COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, COLUMN_DEFAULT IS NULL AS DEFAULT_IS_NULL, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='".$this->db->escape($dbName)."' AND TABLE_NAME='".$this->db->escape($table)."' AND COLUMN_NAME='".$this->db->escape($column)."' LIMIT 1");
+        $q=$this->db->query("SELECT COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, COLUMN_DEFAULT IS NULL AS DEFAULT_IS_NULL, EXTRA, CHARACTER_SET_NAME, COLLATION_NAME, COLUMN_COMMENT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='".$this->db->escape($dbName)."' AND TABLE_NAME='".$this->db->escape($table)."' AND COLUMN_NAME='".$this->db->escape($column)."' LIMIT 1");
         return $q->num_rows ? $q->row : array();
     }
 
@@ -320,6 +378,7 @@ final class SchemaRegistry {
                 return " DEFAULT '" . $this->db->escape($value) . "'";
             }
 
+            if (preg_match('/^-?[0-9]+(?:\.[0-9]+)?$/D',$raw)) { return ' DEFAULT '.$raw; }
             // Expressions/default functions are intentionally not reconstructed by the safe fixer.
             return null;
         }
