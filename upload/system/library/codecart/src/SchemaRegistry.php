@@ -5,8 +5,11 @@ final class SchemaRegistry {
     private $db;
     private $expected;
     private $mariaDb = null;
+    private array $severityCounts = array();
+    private $registry;
 
     public function __construct($registry) {
+        $this->registry = $registry;
         $this->db = $registry->get('db');
         $file = DIR_SYSTEM . 'config/codecart_schema.json';
         $json = is_file($file) ? json_decode((string)file_get_contents($file), true) : array();
@@ -20,7 +23,8 @@ final class SchemaRegistry {
     public function diff(int $limit = 300): array {
         $limit = max(1, min(1000, $limit));
         $issues = array();
-        $summary = array('tables_present'=>0,'missing_tables'=>0,'missing_columns'=>0,'type_mismatches'=>0,'engine_mismatches'=>0,'charset_mismatches'=>0,'missing_indexes'=>0,'external_tables'=>0,'external_columns'=>0,'external_indexes'=>0,'blocking_issues'=>0,'warnings'=>0,'informational'=>0);
+        $this->severityCounts = array('error'=>0,'warning'=>0,'info'=>0);
+        $summary = array('tables_present'=>0,'missing_tables'=>0,'missing_columns'=>0,'type_mismatches'=>0,'engine_mismatches'=>0,'charset_mismatches'=>0,'column_collation_mismatches'=>0,'missing_indexes'=>0,'external_tables'=>0,'external_columns'=>0,'external_indexes'=>0,'blocking_issues'=>0,'warnings'=>0,'informational'=>0);
         $tables = isset($this->expected['tables']) && is_array($this->expected['tables']) ? $this->expected['tables'] : array();
         $summary['tables_expected'] = count($tables);
         $dbName = defined('DB_DATABASE') ? DB_DATABASE : '';
@@ -42,21 +46,21 @@ final class SchemaRegistry {
         }
 
         $actualTables = array();
-        $q = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA = '" . $this->db->escape($dbName) . "'");
+        $q = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, DATA_LENGTH, INDEX_LENGTH FROM information_schema.TABLES WHERE TABLE_SCHEMA = '" . $this->db->escape($dbName) . "'");
         foreach ($q->rows as $row) { $actualTables[(string)$row['TABLE_NAME']] = $row; }
         $expectedPhysical=array(); foreach(array_keys($tables) as $base){$expectedPhysical[DB_PREFIX.$base]=true;}
-        foreach($actualTables as $physical=>$row){if(!isset($expectedPhysical[$physical])){$summary['external_tables']++;$this->issue($issues,$limit,'external_table',$physical,'','Additional table (third-party/custom); informational only','info','external');}}
 
         $columns = array();
-        $q = $this->db->query("SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '" . $this->db->escape($dbName) . "'");
+        $q = $this->db->query("SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, CHARACTER_SET_NAME, COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '" . $this->db->escape($dbName) . "'");
         foreach ($q->rows as $row) { $columns[(string)$row['TABLE_NAME']][(string)$row['COLUMN_NAME']] = $row; }
 
         $indexes = array();
-        $q = $this->db->query("SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME, SUB_PART FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = '" . $this->db->escape($dbName) . "' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX");
+        $q = $this->db->query("SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME, SUB_PART, INDEX_TYPE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = '" . $this->db->escape($dbName) . "' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX");
         foreach ($q->rows as $row) {
             $t=(string)$row['TABLE_NAME']; $n=(string)$row['INDEX_NAME'];
-            if (!isset($indexes[$t][$n])) { $indexes[$t][$n]=array('unique'=>(int)$row['NON_UNIQUE']===0,'columns'=>array()); }
+            if (!isset($indexes[$t][$n])) { $indexes[$t][$n]=array('unique'=>(int)$row['NON_UNIQUE']===0,'columns'=>array(),'prefixes'=>array(),'type'=>strtoupper((string)($row['INDEX_TYPE'] ?? 'BTREE'))); }
             $indexes[$t][$n]['columns'][]=(string)$row['COLUMN_NAME'];
+            $indexes[$t][$n]['prefixes'][]=$row['SUB_PART'] ?? null;
         }
 
         foreach ($tables as $base => $spec) {
@@ -73,17 +77,23 @@ final class SchemaRegistry {
                 $this->issue($issues,$limit,'engine',$base,'',(string)$actual['ENGINE'].' != '.$spec['engine'],'warning','core',true);
             }
             $collation = strtolower((string)$actual['TABLE_COLLATION']);
-            if (!empty($spec['charset']) && strpos($collation, strtolower((string)$spec['charset']).'_') !== 0) {
+            if (!empty($spec['charset']) && $collation !== strtolower((string)($spec['collation'] ?? $spec['charset'].'_unicode_ci'))) {
                 $summary['charset_mismatches']++;
                 $this->issue($issues,$limit,'charset',$base,'',$collation.' != '.$spec['charset'],'warning','core',true);
             }
+            $targetCollation = strtolower((string)($spec['collation'] ?? ($spec['charset'] ?? 'utf8mb4').'_unicode_ci'));
             foreach (($spec['columns'] ?? array()) as $name => $columnSpec) {
                 if (!isset($columns[$table][$name])) {
                     $summary['missing_columns']++;
                     $this->issue($issues,$limit,'missing_column',$base,$name,'Missing column','error','core');
                     continue;
                 }
-                $actualType=(string)$columns[$table][$name]['COLUMN_TYPE'];
+                $meta = $columns[$table][$name];
+                if (!empty($meta['COLLATION_NAME']) && strtolower((string)$meta['COLLATION_NAME']) !== $targetCollation) {
+                    $summary['column_collation_mismatches']++;
+                    $this->issue($issues,$limit,'column_collation',$base,$name,$meta['COLLATION_NAME'].' != '.$targetCollation,'warning','core',true);
+                }
+                $actualType=(string)$meta['COLUMN_TYPE'];
                 $expectedType=(string)$columnSpec['type'];
                 if (!$this->compatibleType($expectedType,$actualType)) {
                     $summary['type_mismatches']++;
@@ -98,6 +108,7 @@ final class SchemaRegistry {
                 }
             }
         }
+        foreach($actualTables as $physical=>$row){if(!isset($expectedPhysical[$physical])){$summary['external_tables']++;$this->issue($issues,$limit,'external_table',$physical,'','Additional table (third-party/custom); informational only','info','external');}}
         foreach ($tables as $base => $spec) {
             $table = DB_PREFIX . $base;
             if (!isset($actualTables[$table])) { continue; }
@@ -122,12 +133,10 @@ final class SchemaRegistry {
             }
         }
 
-        foreach ($issues as $issue) {
-            if (($issue['severity'] ?? '') === 'error') { $summary['blocking_issues']++; }
-            elseif (($issue['severity'] ?? '') === 'warning') { $summary['warnings']++; }
-            else { $summary['informational']++; }
-        }
-        return array('version'=>$this->expectedVersion(),'summary'=>$summary,'issues'=>$issues,'truncated'=>count($issues)>=$limit);
+        $summary['blocking_issues']=$this->severityCounts['error'];
+        $summary['warnings']=$this->severityCounts['warning'];
+        $summary['informational']=$this->severityCounts['info'];
+        return array('version'=>$this->expectedVersion(),'summary'=>$summary,'issues'=>$issues,'truncated'=>array_sum($this->severityCounts)>count($issues));
     }
 
     public function repairSafe(int $limit = 300): array {
@@ -237,6 +246,7 @@ final class SchemaRegistry {
     }
 
     private function issue(array &$issues,int $limit,string $type,string $table,string $column,string $message,string $severity='warning',string $source='core',bool $fixable=false): void {
+        $this->severityCounts[$severity]++;
         if (count($issues) < $limit) { $issues[]=array('type'=>$type,'table'=>$table,'column'=>$column,'message'=>$message,'severity'=>$severity,'source'=>$source,'fixable'=>$fixable); }
     }
 
@@ -255,7 +265,7 @@ final class SchemaRegistry {
             return (int)$am[1] >= (int)$em[1] && $am[2] === $em[2];
         }
         if (preg_match('/^decimal\((\d+),(\d+)\)(.*)$/',$e,$em) && preg_match('/^decimal\((\d+),(\d+)\)(.*)$/',$a,$am)) {
-            return (int)$am[1] >= (int)$em[1] && (int)$am[2] >= (int)$em[2] && $am[3] === $em[3];
+            return ((int)$am[1]-(int)$am[2]) >= ((int)$em[1]-(int)$em[2]) && (int)$am[2] >= (int)$em[2] && $am[3] === $em[3];
         }
         $textRank=array('tinytext'=>1,'text'=>2,'mediumtext'=>3,'longtext'=>4);
         return isset($textRank[$e],$textRank[$a]) && $textRank[$a] >= $textRank[$e];
@@ -333,8 +343,13 @@ final class SchemaRegistry {
         $cols=array_values($expected['columns'] ?? array());
         $unique=!empty($expected['unique']);
         foreach ($actualIndexes as $actual) {
-            if ($unique && empty($actual['unique'])) continue;
-            if (array_values($actual['columns']) === $cols) return true;
+            if (($actual['type'] ?? 'BTREE') !== 'BTREE') continue;
+            $actualCols=array_values($actual['columns']);
+            if ($unique && (empty($actual['unique']) || $actualCols !== $cols)) continue;
+            if (array_slice($actualCols,0,count($cols)) !== $cols) continue;
+            $prefixes=array_slice($actual['prefixes'] ?? array(),0,count($cols));
+            if (array_filter($prefixes,static function($part){return $part!==null && (int)$part>0;})) continue;
+            return true;
         }
         return false;
     }

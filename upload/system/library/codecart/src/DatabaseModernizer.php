@@ -26,7 +26,7 @@ class DatabaseModernizer {
             $bytes = (int)$row['DATA_LENGTH'] + (int)$row['INDEX_LENGTH'];
             $needsEngine = $engine !== 'INNODB';
             $legacyColumns = $this->legacyTextColumns((string)$row['TABLE_NAME']);
-            $needsCharset = ($collation !== '' && strpos($collation, 'utf8mb4_') !== 0) || count($legacyColumns) > 0;
+            $needsCharset = ($collation !== '' && $collation !== $this->collation) || count($legacyColumns) > 0;
             $supported = in_array($engine, array('INNODB', 'MYISAM', 'ARIA'), true);
             $fulltext = $this->hasFulltext((string)$row['TABLE_NAME']);
             $foreignKeys = $this->foreignKeyCount((string)$row['TABLE_NAME']);
@@ -97,7 +97,7 @@ class DatabaseModernizer {
                 $bytes = (int)$row['DATA_LENGTH'] + (int)$row['INDEX_LENGTH'];
                 $supported = in_array($engine, array('INNODB', 'MYISAM', 'ARIA'), true);
                 $needsEngine = $engine !== 'INNODB';
-                $needsCharset = ($collation !== '' && strpos($collation, 'utf8mb4_') !== 0) || count($this->legacyTextColumns($table)) > 0;
+                $needsCharset = ($collation !== '' && $collation !== $this->collation) || count($this->legacyTextColumns($table)) > 0;
 
                 if (!$needsEngine && !$needsCharset) {
                     continue;
@@ -171,9 +171,9 @@ class DatabaseModernizer {
 
     private function legacyTextColumns($table) {
         $name = $this->identifier($table);
-        $q = $this->db->query("SELECT COLUMN_NAME, CHARACTER_SET_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $this->db->escape($name) . "' AND CHARACTER_SET_NAME IS NOT NULL AND CHARACTER_SET_NAME <> 'utf8mb4' ORDER BY ORDINAL_POSITION");
+        $q = $this->db->query("SELECT COLUMN_NAME, CHARACTER_SET_NAME, COLLATION_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $this->db->escape($name) . "' AND CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR COLLATION_NAME <> 'utf8mb4_unicode_ci') ORDER BY ORDINAL_POSITION");
         return array_map(static function ($row) {
-            return array('column' => (string)$row['COLUMN_NAME'], 'charset' => (string)$row['CHARACTER_SET_NAME']);
+            return array('column' => (string)$row['COLUMN_NAME'], 'charset' => (string)$row['CHARACTER_SET_NAME'], 'collation' => (string)$row['COLLATION_NAME']);
         }, $q->rows);
     }
 

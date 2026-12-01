@@ -486,7 +486,7 @@ class ControllerToolCodeCartCore extends Controller {
     private function legacyDatabaseTables($includeThirdParty = true) {
         try {
             $query = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, (DATA_LENGTH + INDEX_LENGTH) AS bytes FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' ORDER BY TABLE_NAME ASC");
-            $columnQuery = $this->db->query("SELECT TABLE_NAME, COUNT(*) AS total FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' AND CHARACTER_SET_NAME IS NOT NULL AND CHARACTER_SET_NAME <> 'utf8mb4' GROUP BY TABLE_NAME");
+            $columnQuery = $this->db->query("SELECT TABLE_NAME, COUNT(*) AS total FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' AND CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR COLLATION_NAME <> 'utf8mb4_unicode_ci') GROUP BY TABLE_NAME");
             $legacyColumns = array();
             foreach ($columnQuery->rows as $item) {
                 $legacyColumns[(string)$item['TABLE_NAME']] = (int)$item['total'];
@@ -510,7 +510,7 @@ class ControllerToolCodeCartCore extends Controller {
             }
             $columnCount = isset($legacyColumns[$table]) ? $legacyColumns[$table] : 0;
             $needsEngine = strtoupper((string)$row['ENGINE']) !== 'INNODB';
-            $needsCharset = stripos((string)$row['TABLE_COLLATION'], 'utf8mb4_') !== 0;
+            $needsCharset = strcasecmp((string)$row['TABLE_COLLATION'], 'utf8mb4_unicode_ci') !== 0;
             if (!$needsEngine && !$needsCharset && $columnCount === 0) {
                 continue;
             }
@@ -655,12 +655,12 @@ class ControllerToolCodeCartCore extends Controller {
 
     private function localizeSchemaResult(array $result) {
         if (!$result) { return $result; }
-        $summaryMap = array('tables_expected'=>'schema_tables_expected','tables_present'=>'schema_tables_present','missing_tables'=>'schema_missing_tables','missing_columns'=>'schema_missing_columns','type_mismatches'=>'schema_type_mismatches','engine_mismatches'=>'schema_engine_mismatches','charset_mismatches'=>'schema_charset_mismatches','missing_indexes'=>'schema_missing_indexes','external_tables'=>'schema_external_tables','external_columns'=>'schema_external_columns','external_indexes'=>'schema_external_indexes','blocking_issues'=>'schema_blocking_issues','warnings'=>'schema_warnings','informational'=>'schema_informational');
+        $summaryMap = array('tables_expected'=>'schema_tables_expected','tables_present'=>'schema_tables_present','missing_tables'=>'schema_missing_tables','missing_columns'=>'schema_missing_columns','type_mismatches'=>'schema_type_mismatches','engine_mismatches'=>'schema_engine_mismatches','charset_mismatches'=>'schema_charset_mismatches','column_collation_mismatches'=>'schema_column_collation_mismatches','missing_indexes'=>'schema_missing_indexes','external_tables'=>'schema_external_tables','external_columns'=>'schema_external_columns','external_indexes'=>'schema_external_indexes','blocking_issues'=>'schema_blocking_issues','warnings'=>'schema_warnings','informational'=>'schema_informational');
         $localized = array();
         foreach (($result['summary'] ?? array()) as $key=>$value) { $localized[$this->language->get($summaryMap[$key] ?? $key)] = $value; }
         $result['summary'] = $localized;
-        $typeMap = array('missing_table'=>'schema_type_missing_table','missing_column'=>'schema_type_missing_column','type'=>'schema_type_type','engine'=>'schema_type_engine','charset'=>'schema_type_charset','database_default'=>'schema_type_database_default','missing_index'=>'schema_type_missing_index','external_table'=>'schema_type_external_table','external_column'=>'schema_type_external_column','external_index'=>'schema_type_external_index');
-        foreach (($result['issues'] ?? array()) as &$issue) {
+        $typeMap = array('missing_table'=>'schema_type_missing_table','missing_column'=>'schema_type_missing_column','type'=>'schema_type_type','engine'=>'schema_type_engine','charset'=>'schema_type_charset','column_collation'=>'schema_type_column_collation','database_default'=>'schema_type_database_default','missing_index'=>'schema_type_missing_index','external_table'=>'schema_type_external_table','external_column'=>'schema_type_external_column','external_index'=>'schema_type_external_index');
+        foreach ($result['issues'] as &$issue) {
             $rawType = isset($issue['type']) ? (string)$issue['type'] : '';
             $isExternal = isset($issue['source']) && $issue['source'] === 'external';
             $meaningKey = $isExternal ? 'schema_meaning_external' : 'schema_meaning_' . $rawType;
