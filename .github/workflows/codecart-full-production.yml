@@ -1,7 +1,7 @@
 name: CodeCart Full Production (main)
 on:
   push:
-    branches: [main, perf/catalog-247]
+    branches: [main, perf/catalog-247, fix/package-schema-extra-tab]
     paths:
       - 'upload/index.php'
       - 'upload/admin/index.php'

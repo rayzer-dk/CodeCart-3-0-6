@@ -1,3 +1,9 @@
+# CodeCart 3.0.6.1 — Build 2.4.8 (2026-12-01)
+
+- Repair a missing first-party product extra-tab table during normal UPDATE and explicit Repair even when stored schema markers are current; preserve existing tab data.
+- Increase safe schema repair web batches from 5 to 20 operations with a cooperative time budget; preserve the 64 MiB threshold, backup requirement and DDL lock safeguards.
+- Test already-migrated stores with a deliberately missing extra-tab table on PHP 8.2 and 8.6.
+
 # CodeCart 3.0.6.1 — Build 2.4.7 (2026-12-01)
 
 - PHP: extend the core, Composer platform constraint, installer and compatibility checks to PHP 8.6 while retaining PHP 8.2–8.5. Require clean runtime installation, checkout and HTTP tests on PHP 8.4 and 8.6 for both database engines before release.

@@ -44,7 +44,8 @@ class ModelUpgrade3052 extends Model {
 
         require_once(DIR_SYSTEM . 'library/codecart/migration.php');
         $migration = new \CodeCart\Migration($migrationRegistry);
-        $migration->run();
+        // UPDATE must reconcile missing core feature tables even when both schema markers and vendor build are current.
+        $migration->run(true);
 
         // Package releases and database schema revisions advance independently.
         $expected = \CodeCart\Migration::VERSION;

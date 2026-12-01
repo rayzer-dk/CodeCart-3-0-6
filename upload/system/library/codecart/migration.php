@@ -16,7 +16,7 @@ class Migration {
         $this->log = $registry->get('log');
     }
 
-    public function run() {
+    public function run(bool $explicitUpgrade = false) {
         // Database schema and package filesystem state have separate versions. A maintenance
         // package can refresh Composer/vendor without changing the DB schema version.
         $schemaCurrent = (string)$this->config->get('codecart_core_schema_version') === self::VERSION
@@ -25,7 +25,7 @@ class Migration {
         $filesystemPending = $forceRepair || $this->hasPendingFilesystemUpdate();
 
         // Zero-work steady state: no advisory lock or DB reconciliation when both are current.
-        if ($schemaCurrent && !$filesystemPending) {
+        if ($schemaCurrent && !$filesystemPending && !$explicitUpgrade) {
             return;
         }
 

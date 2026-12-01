@@ -197,7 +197,7 @@ jobs:
           mysql -h127.0.0.1 -uroot -proot codecart_upgrade -e "DROP TABLE oc_product_extra_tab"
           test "$(mysql -h127.0.0.1 -uroot -proot -N codecart_upgrade -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='codecart_upgrade' AND table_name='oc_product_extra_tab'")" = "0"
 
-      - name: Re-run explicit Repair for missing table and idempotency
+      - name: Re-run normal UPDATE for missing table and idempotency
         shell: bash
         run: |
           set -euo pipefail
@@ -208,7 +208,7 @@ jobs:
           LOGIN_TOKEN="$(grep -o 'name="login_token" value="[^"]*"' /tmp/upgrade2-page.html | cut -d'"' -f4)"
           test -n "$LOGIN_TOKEN"
           curl -fsS -c "$COOKIE" -b "$COOKIE" -X POST --data-urlencode "login_token=$LOGIN_TOKEN" -d 'username=admin' --data-urlencode 'password=Admin123!QA' "$BASE/login" >/dev/null
-          url="$BASE/next&step=1&backup=1&repair=1"
+          url="$BASE/next&step=1&backup=1"
           for i in {1..20}; do
             curl -fsS -c "$COOKIE" -b "$COOKIE" "$url" >/tmp/upgrade2-next.json
             if jq -e '.error' /tmp/upgrade2-next.json >/dev/null 2>&1; then
