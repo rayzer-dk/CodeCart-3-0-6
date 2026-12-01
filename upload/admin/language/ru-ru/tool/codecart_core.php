@@ -572,3 +572,8 @@ $_['schema_column_collation_mismatches'] = 'Несовпадения collation �
 $_['schema_type_column_collation'] = 'Collation колонки';
 $_['schema_meaning_column_collation'] = 'Кодировка или сопоставление текстовой колонки отличается от эталона.';
 $_['schema_action_column_collation'] = 'Проверьте резервную копию; безопасное исправление пропустит рискованные таблицы.';
+
+$_['schema_redundant_index_candidates'] = 'Потенциально избыточные индексы';
+$_['schema_type_redundant_index'] = 'Избыточный индекс';
+$_['schema_meaning_redundant_index'] = 'Индекс перекрывается другим B-tree индексом.';
+$_['schema_action_redundant_index'] = 'Только рекомендация: проверьте запросы и зависимости модулей.';

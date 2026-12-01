@@ -599,3 +599,8 @@ $_['schema_column_collation_mismatches'] = 'Несумісні зіставле�
 $_['schema_type_column_collation'] = 'Зіставлення колонки';
 $_['schema_meaning_column_collation'] = 'Кодування або зіставлення текстової колонки відрізняється від еталона.';
 $_['schema_action_column_collation'] = 'Перевірте резервну копію; безпечне виправлення пропустить ризиковані таблиці.';
+
+$_['schema_redundant_index_candidates'] = 'Потенційно надлишкові індекси';
+$_['schema_type_redundant_index'] = 'Надлишковий індекс';
+$_['schema_meaning_redundant_index'] = 'Індекс перекривається іншим B-tree індексом.';
+$_['schema_action_redundant_index'] = 'Лише рекомендація: перевірте запити та залежності модулів.';

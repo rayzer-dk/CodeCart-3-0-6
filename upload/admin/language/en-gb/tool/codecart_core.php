@@ -599,3 +599,8 @@ $_['schema_column_collation_mismatches'] = 'Column collation mismatches';
 $_['schema_type_column_collation'] = 'Column collation';
 $_['schema_meaning_column_collation'] = 'The text column charset or collation differs from the schema contract.';
 $_['schema_action_column_collation'] = 'Verify a backup; safe repair skips risky tables.';
+
+$_['schema_redundant_index_candidates'] = 'Potentially redundant indexes';
+$_['schema_type_redundant_index'] = 'Redundant index';
+$_['schema_meaning_redundant_index'] = 'The key is covered by another B-tree index.';
+$_['schema_action_redundant_index'] = 'Advisory only: check queries and extension dependencies.';

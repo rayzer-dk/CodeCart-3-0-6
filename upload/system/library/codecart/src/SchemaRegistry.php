@@ -24,7 +24,7 @@ final class SchemaRegistry {
         $limit = max(1, min(1000, $limit));
         $issues = array();
         $this->severityCounts = array('error'=>0,'warning'=>0,'info'=>0);
-        $summary = array('tables_present'=>0,'missing_tables'=>0,'missing_columns'=>0,'type_mismatches'=>0,'engine_mismatches'=>0,'charset_mismatches'=>0,'column_collation_mismatches'=>0,'missing_indexes'=>0,'external_tables'=>0,'external_columns'=>0,'external_indexes'=>0,'blocking_issues'=>0,'warnings'=>0,'informational'=>0);
+        $summary = array('tables_present'=>0,'missing_tables'=>0,'missing_columns'=>0,'type_mismatches'=>0,'engine_mismatches'=>0,'charset_mismatches'=>0,'column_collation_mismatches'=>0,'missing_indexes'=>0,'external_tables'=>0,'external_columns'=>0,'external_indexes'=>0,'redundant_index_candidates'=>0,'blocking_issues'=>0,'warnings'=>0,'informational'=>0);
         $tables = isset($this->expected['tables']) && is_array($this->expected['tables']) ? $this->expected['tables'] : array();
         $summary['tables_expected'] = count($tables);
         $dbName = defined('DB_DATABASE') ? DB_DATABASE : '';
@@ -125,6 +125,18 @@ final class SchemaRegistry {
             }
             foreach (($indexes[$table] ?? array()) as $indexName => $indexData) {
                 if ($indexName === 'PRIMARY') { continue; }
+                // Redundant B-tree keys are advisory only: extensions may FORCE INDEX by name.
+                if (empty($indexData['unique']) && ($indexData['usable']??true) && ($indexData['type']??'BTREE')==='BTREE' && !array_filter($indexData['prefixes']??array())) {
+                    foreach (($indexes[$table]??array()) as $otherName=>$otherIndex) {
+                        if ($otherName===$indexName) { continue; }
+                        if (count($otherIndex['columns'])===count($indexData['columns']) && empty($otherIndex['unique']) && strcmp($otherName,$indexName)>0) { continue; }
+                        if ($this->hasCompatibleIndex(array($otherIndex),array('unique'=>false,'columns'=>$indexData['columns']))) {
+                            $summary['redundant_index_candidates']++;
+                            $this->issue($issues,$limit,'redundant_index',$base,implode(',',$indexData['columns']),'Index '.$indexName.' is covered by '.$otherName.'; review before removing','info','core');
+                            break;
+                        }
+                    }
+                }
                 $signature = (!empty($indexData['unique']) ? 'U:' : 'N:') . implode(',', $indexData['columns']);
                 if (!in_array($signature, $expectedIndexSignatures, true)) {
                     $summary['external_indexes']++;
