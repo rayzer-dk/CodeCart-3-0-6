@@ -3,7 +3,7 @@
     <description>Check production PHP across the supported runtime range.</description>
     <file>upload</file>
     <arg name="extensions" value="php"/>
-    <config name="testVersion" value="8.2-8.5"/>
+    <config name="testVersion" value="8.2-8.6"/>
     <exclude-pattern>*/vendor/*</exclude-pattern>
     <exclude-pattern>*/storage/*</exclude-pattern>
     <!-- Empty installer placeholders and generated settings contain no application PHP. -->
