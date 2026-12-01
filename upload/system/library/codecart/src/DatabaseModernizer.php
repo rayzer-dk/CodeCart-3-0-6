@@ -26,7 +26,7 @@ class DatabaseModernizer {
             $bytes = (int)$row['DATA_LENGTH'] + (int)$row['INDEX_LENGTH'];
             $needsEngine = $engine !== 'INNODB';
             $legacyColumns = $this->legacyTextColumns((string)$row['TABLE_NAME']);
-            $needsCharset = ($collation !== '' && strpos($collation, 'utf8mb4_') !== 0) || count($legacyColumns) > 0;
+            $needsCharset = ($collation !== '' && $collation !== $this->collation) || count($legacyColumns) > 0;
             $supported = in_array($engine, array('INNODB', 'MYISAM', 'ARIA'), true);
             $fulltext = $this->hasFulltext((string)$row['TABLE_NAME']);
             $foreignKeys = $this->foreignKeyCount((string)$row['TABLE_NAME']);
@@ -97,7 +97,7 @@ class DatabaseModernizer {
                 $bytes = (int)$row['DATA_LENGTH'] + (int)$row['INDEX_LENGTH'];
                 $supported = in_array($engine, array('INNODB', 'MYISAM', 'ARIA'), true);
                 $needsEngine = $engine !== 'INNODB';
-                $needsCharset = ($collation !== '' && strpos($collation, 'utf8mb4_') !== 0) || count($this->legacyTextColumns($table)) > 0;
+                $needsCharset = ($collation !== '' && $collation !== $this->collation) || count($this->legacyTextColumns($table)) > 0;
 
                 if (!$needsEngine && !$needsCharset) {
                     continue;
@@ -156,6 +156,47 @@ class DatabaseModernizer {
         return $result;
     }
 
+    /** Conservative guard for the explicit, backup-confirmed core repair action. */
+    public function coreRepairRisk(string $table,bool $allowLarge=false): string {
+        $name=$this->identifier($table);
+        $q=$this->db->query("SELECT ENGINE, DATA_LENGTH, INDEX_LENGTH FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE' AND TABLE_NAME='".$this->db->escape($name)."' LIMIT 1");
+        if (!$q->num_rows) { return 'Table unavailable'; }
+        $row=$q->row;
+        if (!in_array(strtoupper((string)$row['ENGINE']),array('INNODB','MYISAM','ARIA'),true)) { return 'Unsupported engine'; }
+        if ((int)$row['DATA_LENGTH']+(int)$row['INDEX_LENGTH'] >=67108864 && !($allowLarge && PHP_SAPI==='cli')) { return 'Large table; use supervised CLI migration'; }
+        if ($this->foreignKeyCount($name)>0) { return 'Foreign keys require coordinated migration'; }
+        return '';
+    }
+
+    /** Normalize only a known core table. Never rewrite custom text columns implicitly. */
+    public function normalizeCoreTable(string $table,array $spec,bool $allowLarge=false): array {
+        $name=$this->identifier($table);
+        $out=array('changed'=>false,'reason'=>$this->coreRepairRisk($name,$allowLarge));
+        if ($out['reason']!=='') { return $out; }
+        if (($spec['engine']??'')!=='InnoDB' || ($spec['charset']??'')!=='utf8mb4' || ($spec['collation']??'utf8mb4_unicode_ci')!==$this->collation) { $out['reason']='Unsupported target schema'; return $out; }
+        $q=$this->db->query("SELECT ENGINE,TABLE_COLLATION FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$this->db->escape($name)."' LIMIT 1");
+        $needsEngine=strtoupper((string)$q->row['ENGINE'])!=='INNODB';
+        $needsCharset=strtolower((string)$q->row['TABLE_COLLATION'])!==$this->collation || count($this->legacyTextColumns($name))>0;
+        if (!$needsEngine && !$needsCharset) { $out['reason']='already current'; return $out; }
+        if ($needsCharset) {
+            $cols=$this->db->query("SELECT COLUMN_NAME,COLLATION_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$this->db->escape($name)."' AND CHARACTER_SET_NAME IS NOT NULL");
+            foreach ($cols->rows as $col) {
+                if (!isset($spec['columns'][$col['COLUMN_NAME']]) && strtolower((string)$col['COLLATION_NAME'])!==$this->collation) {
+                    $out['reason']='Custom text column requires explicit modernization: '.$col['COLUMN_NAME'];
+                    return $out;
+                }
+            }
+        }
+        $risks=$this->conversionRisks($name,$this->hasFulltext($name),0,$this->capabilities($this->serverInfo()));
+        if ($risks) { $out['reason']=implode('; ',$risks); return $out; }
+        $clauses=array();
+        if ($needsEngine) { $clauses[]='ENGINE=InnoDB'; }
+        $clauses[]='ROW_FORMAT=DYNAMIC';
+        if ($needsCharset) { $clauses[]='CONVERT TO CHARACTER SET utf8mb4 COLLATE '.$this->collation; }
+        $this->db->query("ALTER TABLE ".chr(96).$name.chr(96)." ".implode(', ',$clauses));
+        return array('changed'=>true,'reason'=>'');
+    }
+
     private function tables($includeThirdParty = true) {
         $q = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, ROW_FORMAT, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' ORDER BY TABLE_NAME ASC");
         if ($includeThirdParty) {
@@ -171,9 +212,9 @@ class DatabaseModernizer {
 
     private function legacyTextColumns($table) {
         $name = $this->identifier($table);
-        $q = $this->db->query("SELECT COLUMN_NAME, CHARACTER_SET_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $this->db->escape($name) . "' AND CHARACTER_SET_NAME IS NOT NULL AND CHARACTER_SET_NAME <> 'utf8mb4' ORDER BY ORDINAL_POSITION");
+        $q = $this->db->query("SELECT COLUMN_NAME, CHARACTER_SET_NAME, COLLATION_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $this->db->escape($name) . "' AND CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR COLLATION_NAME <> 'utf8mb4_unicode_ci') ORDER BY ORDINAL_POSITION");
         return array_map(static function ($row) {
-            return array('column' => (string)$row['COLUMN_NAME'], 'charset' => (string)$row['CHARACTER_SET_NAME']);
+            return array('column' => (string)$row['COLUMN_NAME'], 'charset' => (string)$row['CHARACTER_SET_NAME'], 'collation' => (string)$row['COLLATION_NAME']);
         }, $q->rows);
     }
 

@@ -1,0 +1,75 @@
+name: Catalog performance 2.4.7 QA
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [perf/catalog-247]
+  pull_request:
+    paths:
+      - 'upload/catalog/model/catalog/product.php'
+      - 'upload/catalog/controller/checkout/cart.php'
+      - 'tests/cart_minimum_quantity_smoke.php'
+      - 'tests/catalog_batch_hydration_integration.php'
+      - 'tests/sql_backup_roundtrip_integration.php'
+      - 'tests/php_runtime_range_smoke.php'
+      - '.github/workflows/catalog-performance-247-qa.yml'
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5', '8.6']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: |
+          php -l upload/catalog/model/catalog/product.php
+          php -l tests/catalog_batch_hydration_integration.php
+          php -l upload/catalog/controller/checkout/cart.php
+          php tests/cart_minimum_quantity_smoke.php
+          php tests/php_runtime_range_smoke.php
+  database:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: MariaDB 11.4
+            image: mariadb:11.4
+            health: healthcheck.sh --connect --innodb_initialized
+          - engine: MySQL 8.4
+            image: mysql:8.4
+            health: mysqladmin ping -h localhost -uroot -proot_test
+    services:
+      db:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: root_test
+          MYSQL_DATABASE: cc_schema_test
+          MYSQL_USER: cc_test
+          MYSQL_PASSWORD: cc_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="${{ matrix.health }}"
+          --health-interval=10s --health-timeout=5s --health-retries=15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          extensions: pdo_mysql
+          coverage: none
+      - run: php tests/catalog_batch_hydration_integration.php
+        env:
+          CC_SCHEMA_TEST_HOST: 127.0.0.1
+
+      - name: SQL backup round-trip on disposable database
+        run: php tests/sql_backup_roundtrip_integration.php
+        env:
+          CC_SCHEMA_TEST_HOST: 127.0.0.1

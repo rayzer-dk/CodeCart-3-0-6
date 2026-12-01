@@ -71,14 +71,9 @@ class ControllerCheckoutCart extends Controller {
 
 			$products = $this->cart->getProducts();
 
+			$product_quantities = $this->getProductQuantities($products);
 			foreach ($products as $product) {
-				$product_total = 0;
-
-				foreach ($products as $product_2) {
-					if ($product_2['product_id'] == $product['product_id']) {
-						$product_total += $product_2['quantity'];
-					}
-				}
+				$product_total = $product_quantities[(int)$product['product_id']];
 
 				if ($product['minimum'] > $product_total) {
 					$data['error_warning'] = sprintf($this->language->get('error_minimum'), $product['name'], $product['minimum']);
@@ -543,14 +538,20 @@ class ControllerCheckoutCart extends Controller {
 		return (string)$this->config->get('theme_default_commerce_style') === 'modern' && (bool)$this->config->get('config_quick_checkout_status');
 	}
 
+	private function getProductQuantities(array $products): array {
+		$quantities = array();
+		foreach ($products as $product) {
+			$id = (int)$product['product_id'];
+			$quantities[$id] = ($quantities[$id] ?? 0) + (int)$product['quantity'];
+		}
+		return $quantities;
+	}
+
 	private function minimumQuantitiesValid() {
 		$products = $this->cart->getProducts();
+		$quantities = $this->getProductQuantities($products);
 		foreach ($products as $product) {
-			$total = 0;
-			foreach ($products as $candidate) {
-				if ((int)$candidate['product_id'] === (int)$product['product_id']) { $total += (int)$candidate['quantity']; }
-			}
-			if ((int)$product['minimum'] > $total) { return false; }
+			if ((int)$product['minimum'] > $quantities[(int)$product['product_id']]) { return false; }
 		}
 		return true;
 	}

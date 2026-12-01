@@ -80,7 +80,7 @@ final class RuntimeDiagnostics {
                 continue;
             }
             $source = $profile === $current['profile'] ? 'Current request' : 'Snapshot: '.gmdate('Y-m-d H:i:s', $data['at']).' UTC';
-            $supported = version_compare($data['php'],'8.2.0','>=') && version_compare($data['php'],'8.6.0','<');
+            $supported = version_compare($data['php'],'8.2.0','>=') && version_compare($data['php'],'8.7.0','<');
             $add('version','PHP',$data['php'].' / '.$data['sapi'],$supported?'ok':'error',$source);
             foreach (array('display_errors','display_startup_errors','log_errors','opcache') as $key) {
                 $on = $data['ini'][$key];

@@ -3668,12 +3668,16 @@ class Migration {
         foreach ($query->rows as $row) {
             $engine = strtoupper((string)$row['ENGINE']);
             $collation = strtolower((string)$row['TABLE_COLLATION']);
-            if ($engine !== 'INNODB' || ($collation !== '' && strpos($collation, 'utf8mb4_') !== 0)) {
+            if ($engine !== 'INNODB' || ($collation !== '' && $collation !== 'utf8mb4_unicode_ci')) {
                 $required = 1;
                 break;
             }
         }
 
+        if (!$required) {
+            $columns=$this->db->query("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND LEFT(TABLE_NAME,".(int)strlen(DB_PREFIX).")='".$this->db->escape(DB_PREFIX)."' AND CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME<>'utf8mb4' OR COLLATION_NAME<>'utf8mb4_unicode_ci') LIMIT 1");
+            $required=$columns->num_rows?1:0;
+        }
         $existing = $this->db->query("SELECT setting_id FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = 'codecart_db_modernization_required' LIMIT 1");
         if ($existing->num_rows) {
             $this->db->query("UPDATE `" . DB_PREFIX . "setting` SET code = 'codecart_core', value = '" . (int)$required . "', serialized = '0' WHERE setting_id = '" . (int)$existing->row['setting_id'] . "'");

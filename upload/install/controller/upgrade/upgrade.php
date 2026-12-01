@@ -200,10 +200,10 @@ class ControllerUpgradeUpgrade extends Controller {
             $rows[] = array('component'=>$component,'current'=>$current,'state'=>$state,'message'=>$message);
         };
 
-        $phpOk = version_compare(PHP_VERSION, '8.2.0', '>=') && version_compare(PHP_VERSION, '8.6.0', '<');
+        $phpOk = version_compare(PHP_VERSION, '8.2.0', '>=') && version_compare(PHP_VERSION, '8.7.0', '<');
         $add('PHP', PHP_VERSION, $phpOk ? 'ok' : 'blocker', $this->language->get('preflight_php'));
 
-        // Third-party compatibility notices are informative only. CodeCart itself supports PHP 8.2–8.5;
+        // Third-party compatibility notices are informative only. CodeCart itself supports PHP 8.2–8.6;
         // the administrator may intentionally run a legacy theme/payment on a lower PHP version.
         $uniDetected = is_file(DIR_OPENCART . 'admin/controller/extension/module/uni_settings.php') || is_dir(DIR_OPENCART . 'catalog/view/theme/unishop2');
         if ($uniDetected && version_compare(PHP_VERSION, '8.4.0', '>=')) {

@@ -64,7 +64,7 @@ class ControllerInstallStep2 extends Controller {
         $data['extension_install_writable'] = !in_array(false, $data['extension_write_paths'], true);
 
         $data['php_version'] = PHP_VERSION;
-        $data['php_version_supported'] = version_compare(PHP_VERSION, '8.2.0', '>=') && version_compare(PHP_VERSION, '8.6.0', '<');
+        $data['php_version_supported'] = version_compare(PHP_VERSION, '8.2.0', '>=') && version_compare(PHP_VERSION, '8.7.0', '<');
         $data['file_uploads'] = (bool)ini_get('file_uploads');
         $data['session_auto_start'] = (bool)ini_get('session.auto_start');
         $data['db'] = extension_loaded('mysqli') || extension_loaded('pdo_mysql');
@@ -110,7 +110,7 @@ class ControllerInstallStep2 extends Controller {
     private function validate() {
         $warnings = array();
         $checks = array(
-            array(!(version_compare(PHP_VERSION, '8.2.0', '>=') && version_compare(PHP_VERSION, '8.6.0', '<')), 'error_version'),
+            array(!(version_compare(PHP_VERSION, '8.2.0', '>=') && version_compare(PHP_VERSION, '8.7.0', '<')), 'error_version'),
             array(!ini_get('file_uploads'), 'error_file_upload'),
             array((bool)ini_get('session.auto_start'), 'error_session'),
             array(!(extension_loaded('mysqli') || extension_loaded('pdo_mysql')), 'error_db'),

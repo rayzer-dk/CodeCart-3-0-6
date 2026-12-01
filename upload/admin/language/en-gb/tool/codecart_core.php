@@ -133,7 +133,7 @@ $_['diag_unknown'] = 'unknown';
 $_['diag_never'] = 'never';
 $_['diag_not_configured'] = 'not configured';
 $_['diag_check_failed'] = 'check failed';
-$_['diag_msg_php'] = 'Supported: PHP 8.2–8.5 in the WEB/FPM profile.';
+$_['diag_msg_php'] = 'Supported: PHP 8.2–8.6 in the WEB/FPM profile.';
 $_['diag_msg_required_ext'] = 'Required WEB/FPM extension.';
 $_['diag_msg_required_image'] = 'Required image format.';
 $_['diag_msg_avif'] = 'Recommended for native AVIF support.';
@@ -435,7 +435,7 @@ $_['about_v_password_sha1'] = 'salted SHA-1';
 $_['about_v_tls_strict'] = 'TLS 1.2–1.3, certificate check';
 $_['about_v_tls_starttls'] = 'STARTTLS, no minimum version';
 $_['about_advantages'] = array(
-    'Runs on PHP 8.2–8.5. ocStore 3.0.3.7 declares PHP 5.4+, OpenCart 3.0.4.1 PHP 7.3+.',
+    'Runs on PHP 8.2–8.6. ocStore 3.0.3.7 declares PHP 5.4+, OpenCart 3.0.4.1 PHP 7.3+.',
     'Newer libraries than every base: Twig 3.31 vs 2.14 / 3.8 / 3.24, Guzzle 8.6.0 vs 5.3 / 6.5 / 7.10.',
     'Admin passwords use password_hash() instead of salted SHA-1, and two-factor sign-in is built in. None of the three base versions has either.',
     'Existing OpenCart 3 extensions keep working: Twig 2 class aliases, jQuery Migrate, Font Awesome 4 class names, OCMOD and events.',
@@ -454,7 +454,7 @@ $_['about_added_items'] = array(
     'Read-only REST API v1 (off by default), Redis/APCu/Memcached cache, WebP/AVIF images.'
 );
 $_['about_updated_items'] = array(
-    'PHP 8.2–8.5; Twig 3.31, Guzzle 8.6.0, scssphp 2.1.',
+    'PHP 8.2–8.6; Twig 3.31, Guzzle 8.6.0, scssphp 2.1.',
     'jQuery 3.8.0, jQuery Migrate 3.6.0; Guzzle Promises 3.2.0, PSR-7 3.6.0.',
     'Font Awesome 7.3.1 Free; Font Awesome 4 class names and font-family FontAwesome keep working through the bundled compatibility layer.',
     'Summernote 0.9.1, HTML Purifier 4.19.1, PhotoSwipe 5.4.4 as an alternative gallery.',
@@ -585,3 +585,22 @@ $_['text_maintenance_security'] = 'Security audit (security settings)';
 $_['text_maintenance_backup'] = 'Backups (default)';
 $_['text_maintenance_days'] = 'days';
 $_['text_maintenance_copies'] = 'copies';
+
+$_['text_schema_batch'] = 'Up to five ALTER operations per run. Tables from 64 MiB require supervised CLI migration with --large. Recheck the schema after each batch.';
+$_['text_schema_repair_details'] = 'Skipped operations or errors';
+$_['text_schema_explain'] = 'Catalog query plans';
+$_['text_schema_explain_help'] = 'EXPLAIN estimates plans for representative core queries, not actual latency. Enter existing product and category IDs. Data and indexes are not changed.';
+$_['text_schema_product_id'] = 'Product ID';
+$_['text_schema_category_id'] = 'Category ID';
+$_['text_schema_explain_rows'] = 'Rows (estimated)';
+$_['text_schema_truncated'] = 'Only a limited number of differences are shown. Totals include all entries.';
+$_['text_schema_explain_empty'] = 'No plan rows';
+$_['schema_column_collation_mismatches'] = 'Column collation mismatches';
+$_['schema_type_column_collation'] = 'Column collation';
+$_['schema_meaning_column_collation'] = 'The text column charset or collation differs from the schema contract.';
+$_['schema_action_column_collation'] = 'Verify a backup; safe repair skips risky tables.';
+
+$_['schema_redundant_index_candidates'] = 'Potentially redundant indexes';
+$_['schema_type_redundant_index'] = 'Redundant index';
+$_['schema_meaning_redundant_index'] = 'The key is covered by another B-tree index.';
+$_['schema_action_redundant_index'] = 'Advisory only: check queries and extension dependencies.';

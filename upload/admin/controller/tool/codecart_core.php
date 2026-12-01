@@ -113,6 +113,15 @@ class ControllerToolCodeCartCore extends Controller {
         $data['db_legacy_tables'] = $this->legacyDatabaseTables(true);
         $data['db_modernize_url'] = str_replace('&amp;', '&', $this->url->link('tool/codecart_core/dbModernize', 'user_token=' . $this->session->data['user_token'], true));
         foreach (array('text_db_modernize','text_db_modernize_help','text_db_modernize_ok','text_db_modernize_running','text_db_modernize_done','text_db_modernize_large','text_db_include_external','text_db_include_external_help','text_db_legacy_columns','button_db_modernize','column_engine','column_collation','column_size') as $dbKey) { $data[$dbKey] = $this->language->get($dbKey); }
+        foreach (array('text_schema_batch','text_schema_repair_details','text_schema_explain','text_schema_explain_help','text_schema_product_id','text_schema_category_id','text_schema_explain_rows','text_schema_truncated','text_schema_explain_empty') as $key) { $data[$key]=$this->language->get($key); }
+        $data['schema_repair_messages']=$this->session->data['schema_repair_messages'] ?? array();
+        unset($this->session->data['schema_repair_messages']);
+        $data['schema_explain_product']=max(1,(int)($this->request->get['product_id']??1));
+        $data['schema_explain_category']=max(1,(int)($this->request->get['category_id']??1));
+        $data['schema_explain']=array();
+        if ($data['active_tab']==='schema' && !empty($this->request->get['explain'])) {
+            $data['schema_explain']=(new \CodeCart\Core\CatalogQueryDiagnostics($this->registry))->inspect($data['schema_explain_product'],$data['schema_explain_category']);
+        }
         $data['schema_result'] = array();
         if (!empty($this->request->get['schema'])) {
             $data['schema_result'] = $this->localizeSchemaResult((new \CodeCart\Core\SchemaRegistry($this->registry))->diff(300));
@@ -407,6 +416,7 @@ class ControllerToolCodeCartCore extends Controller {
             }
             $repair = (new \CodeCart\Core\SchemaRegistry($this->registry))->repairSafe(300);
             $this->refreshDatabaseModernizationFlag();
+            $this->session->data['schema_repair_messages']=array_slice($repair['messages'],0,30);
             $this->session->data['success'] = sprintf($this->language->get('text_schema_fix_result'), (int)$repair['fixed'], (int)$repair['skipped']);
             if (!empty($repair['errors'])) {
                 $this->session->data['error_warning'] = sprintf($this->language->get('text_schema_fix_errors'), (int)$repair['errors']);
@@ -486,7 +496,7 @@ class ControllerToolCodeCartCore extends Controller {
     private function legacyDatabaseTables($includeThirdParty = true) {
         try {
             $query = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, (DATA_LENGTH + INDEX_LENGTH) AS bytes FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' ORDER BY TABLE_NAME ASC");
-            $columnQuery = $this->db->query("SELECT TABLE_NAME, COUNT(*) AS total FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' AND CHARACTER_SET_NAME IS NOT NULL AND CHARACTER_SET_NAME <> 'utf8mb4' GROUP BY TABLE_NAME");
+            $columnQuery = $this->db->query("SELECT TABLE_NAME, COUNT(*) AS total FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' AND CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR COLLATION_NAME <> 'utf8mb4_unicode_ci') GROUP BY TABLE_NAME");
             $legacyColumns = array();
             foreach ($columnQuery->rows as $item) {
                 $legacyColumns[(string)$item['TABLE_NAME']] = (int)$item['total'];
@@ -510,7 +520,7 @@ class ControllerToolCodeCartCore extends Controller {
             }
             $columnCount = isset($legacyColumns[$table]) ? $legacyColumns[$table] : 0;
             $needsEngine = strtoupper((string)$row['ENGINE']) !== 'INNODB';
-            $needsCharset = stripos((string)$row['TABLE_COLLATION'], 'utf8mb4_') !== 0;
+            $needsCharset = strcasecmp((string)$row['TABLE_COLLATION'], 'utf8mb4_unicode_ci') !== 0;
             if (!$needsEngine && !$needsCharset && $columnCount === 0) {
                 continue;
             }
@@ -586,9 +596,9 @@ class ControllerToolCodeCartCore extends Controller {
     }
 
     private function serverRequirements() {
-        $phpOk = version_compare(PHP_VERSION, '8.2.0', '>=') && version_compare(PHP_VERSION, '8.6.0', '<');
+        $phpOk = version_compare(PHP_VERSION, '8.2.0', '>=') && version_compare(PHP_VERSION, '8.7.0', '<');
         $required = array(
-            array('name'=>'PHP 8.2–8.5','value'=>PHP_VERSION . ' / ' . PHP_SAPI,'required'=>true,'ok'=>$phpOk),
+            array('name'=>'PHP 8.2–8.6','value'=>PHP_VERSION . ' / ' . PHP_SAPI,'required'=>true,'ok'=>$phpOk),
             array('name'=>'mysqli / pdo_mysql','value'=>(extension_loaded('mysqli') ? 'mysqli ' : '') . (extension_loaded('pdo_mysql') ? 'pdo_mysql' : ''),'required'=>true,'ok'=>extension_loaded('mysqli') || extension_loaded('pdo_mysql')),
             array('name'=>'pdo_mysql','value'=>extension_loaded('pdo_mysql') ? 'loaded' : 'recommended','required'=>false,'ok'=>extension_loaded('pdo_mysql')),
             array('name'=>'GD','value'=>extension_loaded('gd') ? 'loaded' : 'missing','required'=>true,'ok'=>extension_loaded('gd')),
@@ -623,7 +633,7 @@ class ControllerToolCodeCartCore extends Controller {
             'loaded'=>'diag_loaded','missing'=>'diag_missing','supported'=>'diag_supported','not supported'=>'diag_not_supported','enabled'=>'diag_enabled','disabled'=>'diag_disabled','recommended'=>'diag_recommended','optional'=>'diag_optional','active'=>'diag_active','not active'=>'diag_not_active','writable'=>'diag_writable','inside document root'=>'diag_inside_root','outside document root'=>'diag_outside_root','unknown'=>'diag_unknown','never'=>'diag_never','not configured'=>'diag_not_configured','check failed'=>'diag_check_failed','On'=>'diag_enabled','Off'=>'diag_disabled'
         );
         $messageMap = array(
-            'Supported: PHP 8.2–8.5 in the WEB/FPM profile.'=>'diag_msg_php','Required WEB/FPM extension.'=>'diag_msg_required_ext','Required image format.'=>'diag_msg_required_image','Recommended for native AVIF support.'=>'diag_msg_avif','Recommended for production.'=>'diag_msg_production','Current WEB/FPM value.'=>'diag_msg_current_web','Applied to customer/admin generic file uploads in addition to PHP limits.'=>'diag_msg_upload_limit','Compressed .ocmod.zip limit; extracted archives also have entry/path safety limits.'=>'diag_msg_extension_limit','Production should use Off with log_errors On.'=>'diag_msg_display_errors','Required for production checkout and secure cookies.'=>'diag_msg_https','Writable.'=>'diag_msg_writable','Directory must exist and be writable.'=>'diag_msg_not_writable','Prefer storage outside the public web root.'=>'diag_msg_storage','Core is running with a strict SQL mode.'=>'diag_msg_strict_ok','Compatibility SQL mode is active. Use strict SQL mode after the compatibility check reports no blockers.'=>'diag_msg_strict_warn','Use Database Modernizer only after a full backup.'=>'diag_msg_db_modernize','Schema version matches this build.'=>'diag_msg_schema_ok','Core schema version differs from this build. Run the migration check.'=>'diag_msg_schema_warn','Latest recorded Core migration.'=>'diag_msg_migration_latest','No CodeCart PRO Core migration records are available yet.'=>'diag_msg_migration_none','Review Scheduler / Queue.'=>'diag_msg_queue','Configuration check only; delivery still requires a send-test.'=>'diag_msg_smtp','Current OpenCart mail engine.'=>'diag_msg_mail','Low disk space can break cache, image generation, logs and updates.'=>'diag_msg_disk','OpenCart-compatible SQL mode (default for OpenCart/ocStore modules).'=>'diag_msg_sql_compat','Large XLSX imports use streaming XMLReader mode.'=>'diag_msg_xlsx_stream','Regular XLSX import remains available through SimpleXML, but very large workbooks can require significantly more memory.'=>'diag_msg_xlsx_simplexml'
+            'Supported: PHP 8.2–8.6 in the WEB/FPM profile.'=>'diag_msg_php','Required WEB/FPM extension.'=>'diag_msg_required_ext','Required image format.'=>'diag_msg_required_image','Recommended for native AVIF support.'=>'diag_msg_avif','Recommended for production.'=>'diag_msg_production','Current WEB/FPM value.'=>'diag_msg_current_web','Applied to customer/admin generic file uploads in addition to PHP limits.'=>'diag_msg_upload_limit','Compressed .ocmod.zip limit; extracted archives also have entry/path safety limits.'=>'diag_msg_extension_limit','Production should use Off with log_errors On.'=>'diag_msg_display_errors','Required for production checkout and secure cookies.'=>'diag_msg_https','Writable.'=>'diag_msg_writable','Directory must exist and be writable.'=>'diag_msg_not_writable','Prefer storage outside the public web root.'=>'diag_msg_storage','Core is running with a strict SQL mode.'=>'diag_msg_strict_ok','Compatibility SQL mode is active. Use strict SQL mode after the compatibility check reports no blockers.'=>'diag_msg_strict_warn','Use Database Modernizer only after a full backup.'=>'diag_msg_db_modernize','Schema version matches this build.'=>'diag_msg_schema_ok','Core schema version differs from this build. Run the migration check.'=>'diag_msg_schema_warn','Latest recorded Core migration.'=>'diag_msg_migration_latest','No CodeCart PRO Core migration records are available yet.'=>'diag_msg_migration_none','Review Scheduler / Queue.'=>'diag_msg_queue','Configuration check only; delivery still requires a send-test.'=>'diag_msg_smtp','Current OpenCart mail engine.'=>'diag_msg_mail','Low disk space can break cache, image generation, logs and updates.'=>'diag_msg_disk','OpenCart-compatible SQL mode (default for OpenCart/ocStore modules).'=>'diag_msg_sql_compat','Large XLSX imports use streaming XMLReader mode.'=>'diag_msg_xlsx_stream','Regular XLSX import remains available through SimpleXML, but very large workbooks can require significantly more memory.'=>'diag_msg_xlsx_simplexml'
         );
         foreach ($rows as &$row) {
             $value = isset($row['value']) ? (string)$row['value'] : '';
@@ -655,12 +665,12 @@ class ControllerToolCodeCartCore extends Controller {
 
     private function localizeSchemaResult(array $result) {
         if (!$result) { return $result; }
-        $summaryMap = array('tables_expected'=>'schema_tables_expected','tables_present'=>'schema_tables_present','missing_tables'=>'schema_missing_tables','missing_columns'=>'schema_missing_columns','type_mismatches'=>'schema_type_mismatches','engine_mismatches'=>'schema_engine_mismatches','charset_mismatches'=>'schema_charset_mismatches','missing_indexes'=>'schema_missing_indexes','external_tables'=>'schema_external_tables','external_columns'=>'schema_external_columns','external_indexes'=>'schema_external_indexes','blocking_issues'=>'schema_blocking_issues','warnings'=>'schema_warnings','informational'=>'schema_informational');
+        $summaryMap = array('tables_expected'=>'schema_tables_expected','tables_present'=>'schema_tables_present','missing_tables'=>'schema_missing_tables','missing_columns'=>'schema_missing_columns','type_mismatches'=>'schema_type_mismatches','engine_mismatches'=>'schema_engine_mismatches','charset_mismatches'=>'schema_charset_mismatches','column_collation_mismatches'=>'schema_column_collation_mismatches','missing_indexes'=>'schema_missing_indexes','external_tables'=>'schema_external_tables','external_columns'=>'schema_external_columns','external_indexes'=>'schema_external_indexes','redundant_index_candidates'=>'schema_redundant_index_candidates','blocking_issues'=>'schema_blocking_issues','warnings'=>'schema_warnings','informational'=>'schema_informational');
         $localized = array();
         foreach (($result['summary'] ?? array()) as $key=>$value) { $localized[$this->language->get($summaryMap[$key] ?? $key)] = $value; }
         $result['summary'] = $localized;
-        $typeMap = array('missing_table'=>'schema_type_missing_table','missing_column'=>'schema_type_missing_column','type'=>'schema_type_type','engine'=>'schema_type_engine','charset'=>'schema_type_charset','database_default'=>'schema_type_database_default','missing_index'=>'schema_type_missing_index','external_table'=>'schema_type_external_table','external_column'=>'schema_type_external_column','external_index'=>'schema_type_external_index');
-        foreach (($result['issues'] ?? array()) as &$issue) {
+        $typeMap = array('missing_table'=>'schema_type_missing_table','missing_column'=>'schema_type_missing_column','type'=>'schema_type_type','engine'=>'schema_type_engine','charset'=>'schema_type_charset','column_collation'=>'schema_type_column_collation','database_default'=>'schema_type_database_default','missing_index'=>'schema_type_missing_index','redundant_index'=>'schema_type_redundant_index','external_table'=>'schema_type_external_table','external_column'=>'schema_type_external_column','external_index'=>'schema_type_external_index');
+        foreach ($result['issues'] as &$issue) {
             $rawType = isset($issue['type']) ? (string)$issue['type'] : '';
             $isExternal = isset($issue['source']) && $issue['source'] === 'external';
             $meaningKey = $isExternal ? 'schema_meaning_external' : 'schema_meaning_' . $rawType;
@@ -704,7 +714,7 @@ class ControllerToolCodeCartCore extends Controller {
 
     private function comparisonRows() {
         $rows = array(
-            array('component'=>'PHP','opencart'=>'PHP 8.0–8.4','ocstore'=>'PHP 8.0–8.5','codecart'=>'PHP 8.2–8.5','status'=>'updated'),
+            array('component'=>'PHP','opencart'=>'PHP 8.0–8.4','ocstore'=>'PHP 8.0–8.5','codecart'=>'PHP 8.2–8.6','status'=>'updated'),
             array('component'=>'Guzzle','opencart'=>'7.10.0','ocstore'=>'7.9.3','codecart'=>'8.6.0','status'=>'updated'),
             array('component'=>'Twig','opencart'=>'3.24.0','ocstore'=>'3.21.1','codecart'=>'3.31.1','status'=>'updated'),
             array('component'=>'Guzzle Promises','opencart'=>'2.3.0','ocstore'=>'2.2.0','codecart'=>'3.2.0','status'=>'updated'),

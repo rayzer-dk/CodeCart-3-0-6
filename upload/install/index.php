@@ -5,15 +5,15 @@ define('VERSION_CORE', 'CodeCart PRO');
 define('VERSION_BUILD', '0013');
 define('VERSION_LANGPACK', 'UK-EN');
 define('CODECART_BUILD', '3.0.6.1');
-define('CODECART_PACKAGE_BUILD', '2.4.5');
+define('CODECART_PACKAGE_BUILD', '2.4.7');
 define('CODECART_CHANNEL', '');
 define('CODECART_BASE', 'CodeCart PRO 3.0.6.1');
 define('CODECART_UPSTREAM', 'OpenCart 3.0.5.1');
 
 // Check the runtime before loading Composer or installer dependencies.
-if (PHP_VERSION_ID < 80200 || PHP_VERSION_ID >= 80600) {
+if (PHP_VERSION_ID < 80200 || PHP_VERSION_ID >= 80700) {
     http_response_code(503);
-    exit('CodeCart PRO requires PHP 8.2, 8.3, 8.4 or 8.5.');
+    exit('CodeCart PRO requires PHP 8.2, 8.3, 8.4, 8.5 or 8.6.');
 }
 
 error_reporting(E_ALL);

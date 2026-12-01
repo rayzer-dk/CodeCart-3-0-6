@@ -127,7 +127,7 @@ $_['diag_unknown'] = 'неизвестно';
 $_['diag_never'] = 'никогда';
 $_['diag_not_configured'] = 'не настроено';
 $_['diag_check_failed'] = 'ошибка проверки';
-$_['diag_msg_php'] = 'Поддерживается PHP 8.2–8.5 в WEB/FPM-профиле.';
+$_['diag_msg_php'] = 'Поддерживается PHP 8.2–8.6 в WEB/FPM-профиле.';
 $_['diag_msg_required_ext'] = 'Обязательное PHP-расширение для WEB/FPM.';
 $_['diag_msg_required_image'] = 'Обязательный формат изображений.';
 $_['diag_msg_avif'] = 'Рекомендуется для нативной поддержки AVIF.';
@@ -408,7 +408,7 @@ $_['about_v_password_sha1'] = 'SHA-1 с солью';
 $_['about_v_tls_strict'] = 'TLS 1.2–1.3, проверка сертификата';
 $_['about_v_tls_starttls'] = 'STARTTLS, без минимальной версии';
 $_['about_advantages'] = array(
-    'Работает на PHP 8.2–8.5. ocStore 3.0.3.7 заявляет PHP 5.4+, OpenCart 3.0.4.1 — PHP 7.3+.',
+    'Работает на PHP 8.2–8.6. ocStore 3.0.3.7 заявляет PHP 5.4+, OpenCart 3.0.4.1 — PHP 7.3+.',
     'Библиотеки новее, чем в любой из основ: Twig 3.31 против 2.14 / 3.8 / 3.24, Guzzle 8.6.0 против 5.3 / 6.5 / 7.10.',
     'Пароли администраторов хешируются password_hash() вместо SHA-1 с солью, двухфакторный вход встроен. Ни в одной из трёх основ этого нет.',
     'Существующие расширения OpenCart 3 продолжают работать: алиасы классов Twig 2, jQuery Migrate, классы Font Awesome 4, OCMOD и события.',
@@ -427,7 +427,7 @@ $_['about_added_items'] = array(
     'REST API v1 только для чтения (выключен по умолчанию), кеш Redis/APCu/Memcached, изображения WebP/AVIF.'
 );
 $_['about_updated_items'] = array(
-    'PHP 8.2–8.5; Twig 3.31, Guzzle 8.6.0, scssphp 2.1.',
+    'PHP 8.2–8.6; Twig 3.31, Guzzle 8.6.0, scssphp 2.1.',
     'jQuery 3.8.0, jQuery Migrate 3.6.0; Guzzle Promises 3.2.0, PSR-7 3.6.0.',
     'Font Awesome 7.3.1 Free; классы Font Awesome 4 и font-family FontAwesome работают через встроенный слой совместимости.',
     'Summernote 0.9.1, HTML Purifier 4.19.1, PhotoSwipe 5.4.4 как альтернативная галерея.',
@@ -558,3 +558,22 @@ $_['text_maintenance_security'] = 'Аудит безопасности (наст
 $_['text_maintenance_backup'] = 'Резервные копии (по умолчанию)';
 $_['text_maintenance_days'] = 'дней';
 $_['text_maintenance_copies'] = 'копии';
+
+$_['text_schema_batch'] = 'До 5 операций ALTER за запуск. Таблицы от 64 MiB требуют контролируемой CLI-миграции с --large. Повторно проверьте схему после каждой порции.';
+$_['text_schema_repair_details'] = 'Причины пропусков или ошибок';
+$_['text_schema_explain'] = 'Планы запросов каталога';
+$_['text_schema_explain_help'] = 'EXPLAIN показывает оценку плана типовых запросов ядра, а не фактическое время. Используйте реальные ID товара и категории. Данные и индексы не изменяются.';
+$_['text_schema_product_id'] = 'ID товара';
+$_['text_schema_category_id'] = 'ID категории';
+$_['text_schema_explain_rows'] = 'Строки (оценка)';
+$_['text_schema_truncated'] = 'Показано ограниченное число расхождений. Итоги учитывают все записи.';
+$_['text_schema_explain_empty'] = 'Нет строк плана';
+$_['schema_column_collation_mismatches'] = 'Несовпадения collation колонок';
+$_['schema_type_column_collation'] = 'Collation колонки';
+$_['schema_meaning_column_collation'] = 'Кодировка или сопоставление текстовой колонки отличается от эталона.';
+$_['schema_action_column_collation'] = 'Проверьте резервную копию; безопасное исправление пропустит рискованные таблицы.';
+
+$_['schema_redundant_index_candidates'] = 'Потенциально избыточные индексы';
+$_['schema_type_redundant_index'] = 'Избыточный индекс';
+$_['schema_meaning_redundant_index'] = 'Индекс перекрывается другим B-tree индексом.';
+$_['schema_action_redundant_index'] = 'Только рекомендация: проверьте запросы и зависимости модулей.';

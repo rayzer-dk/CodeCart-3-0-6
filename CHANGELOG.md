@@ -1,3 +1,18 @@
+# CodeCart 3.0.6.1 — Build 2.4.7 (2026-12-01)
+
+- PHP: extend the core, Composer platform constraint, installer and compatibility checks to PHP 8.6 while retaining PHP 8.2–8.5. Require clean runtime installation, checkout and HTTP tests on PHP 8.4 and 8.6 for both database engines before release.
+- QA: check PHP range consistency across all runtime gates, verify displayed component and compressor versions against locked sources, and exercise SQL backup/restore round-trip on both database engines.
+- Catalog: aggregate approved review ratings and counts together for the selected product IDs; bound hydration to batches of 500 IDs while preserving order, store, language and customer-group price selection.
+- Integration QA: compare full catalog rows with legacy review queries, including fixture EXPLAIN on both database engines.
+- Cart: aggregate quantities by product ID once for minimum-quantity checks, including different options of the same product.
+- QA: compare a fixture-only ranked price query with indexed scalar lookups for active discount and special selection; retain existing production pricing until measured.
+- No new production indexes or database configuration changes; benchmark on a staging copy before further query-plan changes.
+
+# CodeCart 3.0.6.1 — Build 2.4.6 (2026-12-01)
+
+- Schema maintenance: exact table and column collation checks, full summary counts, B-tree prefix coverage, advisory redundant index detection, serialized strict bounded repair, metadata-preserving numeric and text widening, and protected custom columns/foreign keys/large tables. Supervised CLI schema-check and schema-repair, explicit backup confirmation and read-only catalog EXPLAIN diagnostics.
+- No automatic destructive index removals or speculative production indexes; query-plan measurement precedes further optimization.
+
 # CodeCart 3.0.6.1 — Build 2.4.5 (2026-11-29)
 
 - PHP diagnostics: actual admin WEB/FPM, storefront WEB/FPM and CLI snapshots; separate display_errors, display_startup_errors, log_errors, OpenCart settings and effective resource limits. No shell execution from web; missing/stale samples are explicitly marked.

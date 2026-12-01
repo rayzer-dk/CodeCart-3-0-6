@@ -5,7 +5,7 @@ define('VERSION_CORE', 'CodeCart PRO');
 define('VERSION_BUILD', '0013');
 define('VERSION_LANGPACK', 'UK-EN');
 define('CODECART_BUILD', '3.0.6.0');
-define('CODECART_PACKAGE_BUILD', '2.4.5');
+define('CODECART_PACKAGE_BUILD', '2.4.7');
 define('CODECART_CHANNEL', '');
 define('CODECART_BASE', 'CodeCart PRO 3.0.6.0');
 define('CODECART_UPSTREAM', 'OpenCart 3.0.5.1');
@@ -31,12 +31,15 @@ $modes = array(
     'cron:list'     => 'scheduler_list',
     'cron:key'      => 'key',
     'db:preflight'  => 'db_preflight',
+    'db:performance' => 'db_performance',
+    'db:schema-check' => 'db_schema_check',
+    'db:schema-repair' => 'db_schema_repair',
     'db:migrate'    => 'db_migrate',
     'styles:rebuild' => 'styles_rebuild'
 );
 
 if (!isset($modes[$command])) {
-    fwrite(STDERR, "Usage: php cli.php cron:run|scheduler:run|queue:run|queue:work|queue:purge|cron:list|cron:key|db:preflight|db:migrate --backup-confirmed [--large]|styles:rebuild|runtime:check\n");
+    fwrite(STDERR, "Usage: php cli.php cron:run|scheduler:run|queue:run|queue:work|queue:purge|cron:list|cron:key|db:preflight|db:performance|db:migrate --backup-confirmed [--large]|db:schema-check|db:schema-repair --backup-confirmed [--large]|styles:rebuild|runtime:check\n");
     exit(2);
 }
 
@@ -48,7 +51,7 @@ $_GET['mode'] = $modes[$command];
 if ($command === 'queue:purge' && isset($argv[2])) {
     $_GET['hours'] = max(1, (int)$argv[2]);
 }
-if ($command === 'db:migrate') {
+if (in_array($command, array('db:migrate','db:schema-repair'), true)) {
     if (!in_array('--backup-confirmed', $argv, true)) {
         fwrite(STDERR, "Refusing database modernization: create and verify a full database backup, then rerun with --backup-confirmed\n");
         exit(3);

@@ -1,0 +1,84 @@
+name: Schema performance 2.4.6 QA
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [fix/schema-performance-246]
+    paths:
+      - '.github/workflows/schema-performance-246-qa.yml'
+      - 'tests/schema_*'
+      - 'tests/database_performance_snapshot_smoke.php'
+      - 'upload/**'
+      - '!upload/system/config/codecart_integrity.json'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2','8.3','8.4','8.5','8.6']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Syntax and existing schema contract
+        run: |
+          set -euo pipefail
+          git diff --name-only c560c2fb1f9f0f42835a1def01869e89210ee4a1 HEAD -- '*.php' | while IFS= read -r f; do if [ -f "$f" ]; then php -l "$f"; fi; done
+          php tools/qa_schema_upgrade.php
+          php tests/schema_diagnostics_smoke.php
+          php tests/database_performance_snapshot_smoke.php
+  mariadb:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root_test
+          MARIADB_DATABASE: cc_schema_test
+          MARIADB_USER: cc_test
+          MARIADB_PASSWORD: cc_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - run: php tests/schema_repair_integration.php
+        env:
+          CC_SCHEMA_TEST_HOST: 127.0.0.1
+  mysql:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root_test
+          MYSQL_DATABASE: cc_schema_test
+          MYSQL_USER: cc_test
+          MYSQL_PASSWORD: cc_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -proot_test"
+          --health-interval=10s --health-timeout=5s --health-retries=15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - run: php tests/schema_repair_integration.php
+        env:
+          CC_SCHEMA_TEST_HOST: 127.0.0.1

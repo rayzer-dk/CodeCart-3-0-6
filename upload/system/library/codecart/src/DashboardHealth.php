@@ -137,7 +137,7 @@ final class DashboardHealth {
         $expectedSchema = (new SchemaRegistry($this->registry))->expectedVersion();
 
         return array(
-            'php' => array('value'=>PHP_VERSION, 'state'=>version_compare(PHP_VERSION,'8.1.0','>=') && version_compare(PHP_VERSION,'8.6.0','<') ? 'ok':'error'),
+            'php' => array('value'=>PHP_VERSION, 'state'=>version_compare(PHP_VERSION,'8.2.0','>=') && version_compare(PHP_VERSION,'8.7.0','<') ? 'ok':'error'),
             'database' => array('value'=>$db['version'], 'state'=>$db['state']),
             'innodb' => array('value'=>$db['innodb_tables'] . '/' . $db['total_tables'], 'state'=>$db['innodb_tables']===$db['total_tables']?'ok':'warning'),
             'utf8mb4' => array('value'=>$db['utf8mb4_tables'] . '/' . $db['total_tables'], 'state'=>$db['utf8mb4_tables']===$db['total_tables']?'ok':'warning'),

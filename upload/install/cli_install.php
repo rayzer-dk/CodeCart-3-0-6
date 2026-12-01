@@ -5,8 +5,8 @@ if (PHP_SAPI !== 'cli') {
 	exit;
 }
 
-if (PHP_VERSION_ID < 80200 || PHP_VERSION_ID >= 80600) {
-    fwrite(STDERR, "CodeCart PRO requires PHP 8.2, 8.3, 8.4 or 8.5.\n");
+if (PHP_VERSION_ID < 80200 || PHP_VERSION_ID >= 80700) {
+    fwrite(STDERR, "CodeCart PRO requires PHP 8.2, 8.3, 8.4, 8.5 or 8.6.\n");
     exit(1);
 }
 
@@ -217,8 +217,8 @@ function install($options) {
 function check_requirements() {
 	$errors = array();
 
-	if (version_compare(PHP_VERSION, '8.2.0', '<') || version_compare(PHP_VERSION, '8.6.0', '>=')) {
-		$errors[] = 'Use one supported PHP version: 8.2, 8.3, 8.4 or 8.5.';
+	if (version_compare(PHP_VERSION, '8.2.0', '<') || version_compare(PHP_VERSION, '8.7.0', '>=')) {
+		$errors[] = 'Use one supported PHP version: 8.2, 8.3, 8.4, 8.5 or 8.6.';
 	}
 
 	if (!ini_get('file_uploads')) {

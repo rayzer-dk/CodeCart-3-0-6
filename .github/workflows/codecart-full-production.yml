@@ -1,7 +1,7 @@
 name: CodeCart Full Production (main)
 on:
   push:
-    branches: [main]
+    branches: [main, perf/catalog-247]
     paths:
       - 'upload/index.php'
       - 'upload/admin/index.php'
@@ -11,6 +11,14 @@ on:
       - 'tools/normalize_admin_actions.py'
       - 'tools/build_theme_css.sh'
       - 'tests/build_compressor_versions_smoke.php'
+      - 'tests/sql_backup_roundtrip_integration.php'
+      - 'tests/php_runtime_range_smoke.php'
+      - 'tests/core_about_component_versions_smoke.php'
+      - 'upload/system/library/codecart/src/SqlBackup.php'
+      - '.github/workflows/catalog-performance-247-qa.yml'
+      - '.github/workflows/schema-performance-246-qa.yml'
+      - '.github/workflows/upgrade-runtime-qa.yml'
+      - '.github/workflows/runtime-production-qa.yml'
       - 'upload/admin/view/stylesheet/codecart-category-tree.css'
       - 'upload/admin/language/uk-ua/**'
       - 'upload/admin/view/template/catalog/category_list.twig'
@@ -89,8 +97,14 @@ jobs:
     uses: ./.github/workflows/upgrade-runtime-qa.yml
   dependencies:
     uses: ./.github/workflows/dependency-audit.yml
+  catalog-performance:
+    uses: ./.github/workflows/catalog-performance-247-qa.yml
+  runtime-production:
+    uses: ./.github/workflows/runtime-production-qa.yml
+  schema-performance:
+    uses: ./.github/workflows/schema-performance-246-qa.yml
   full-build:
-    needs: [browser, production, installer, upgrade, dependencies]
+    needs: [browser, production, installer, upgrade, dependencies, catalog-performance, schema-performance, runtime-production]
     name: Validated one-upload archive
     runs-on: ubuntu-latest
     steps:
@@ -346,6 +360,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish immutable release tag and GitHub Release
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -371,5 +386,5 @@ jobs:
           gh release create "$RELEASE_TAG" "$RELEASE_ARCHIVE" "$RELEASE_ARCHIVE.sha256" "$RELEASE_ARCHIVE.manifest.json" "artifacts/CodeCart_PRO_2.3.32_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.39_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.42_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.47_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.50_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.1_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.2_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.3_to_${RELEASE_BUILD}_changed_files.zip" \
             --target "$current" \
             --title "CodeCart PRO 3.0.6.1 — Build $RELEASE_BUILD" \
-            --notes "Validated full production archive from main at commit $current. PHP 8.2–8.5, installer, upgrade, dependency audit and four browser projects passed. Includes verified Vite assets, SHA-256 checksum and per-file manifest." \
+            --notes "Validated full production archive from main at commit $current. PHP 8.2–8.6, installer, upgrade, dependency audit, schema and catalog performance tests and four browser projects passed. Includes verified Vite assets, SHA-256 checksum and per-file manifest." \
             --latest
