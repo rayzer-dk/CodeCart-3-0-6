@@ -162,6 +162,27 @@ jobs:
           node --check upload/admin/view/javascript/common.min.js
           node --check upload/catalog/view/javascript/common.min.js
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify actual shipped Core voice-control glyphs
+        run: |
+          python -m pip install 'fonttools[woff]>=4.55,<5' brotli
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fontTools.ttLib import TTFont
+          base = Path('upload/catalog/view/javascript/font-awesome')
+          manifest = json.loads(Path('upload/system/config/codecart_fontawesome_core_manifest.json').read_text())
+          assert {'microphone', 'stop'} <= set(manifest['core_supported_names'])
+          assert {0xf130, 0xf04d} <= set(TTFont(base / 'webfonts/fa-solid-900-core.woff2').getBestCmap())
+          assert 'fa-solid-900-core.woff2?v=cc248' in (base / 'css/font-awesome-core.min.css').read_text()
+          print('Verified actual shipped microphone and stop glyphs')
+          PY
+          php tests/file_integrity_locale_flags_smoke.php
+          php tests/fontawesome_request_cache_smoke.php
+
       - name: Refresh integrity hashes in the candidate checkout
         run: php tools/refresh_integrity.php
 
