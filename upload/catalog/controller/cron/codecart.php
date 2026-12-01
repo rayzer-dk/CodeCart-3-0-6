@@ -55,6 +55,8 @@ class ControllerCronCodeCart extends Controller {
         } elseif ($mode === 'db_preflight' && (PHP_SAPI === 'cli' || (defined('CODECART_CLI') && CODECART_CLI))) {
             $modernizer = new \CodeCart\Core\DatabaseModernizer($this->registry);
             $result = array('database' => $modernizer->preflight());
+        } elseif ($mode === 'db_performance' && PHP_SAPI === 'cli') {
+            $result=array('performance'=>(new \CodeCart\Core\DatabasePerformanceSnapshot($this->registry))->capture());
         } elseif ($mode === 'db_schema_check' && PHP_SAPI === 'cli') {
             $result=array('schema'=>(new \CodeCart\Core\SchemaRegistry($this->registry))->diff(1000));
         } elseif ($mode === 'db_schema_repair' && PHP_SAPI === 'cli') {

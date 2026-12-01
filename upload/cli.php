@@ -31,6 +31,7 @@ $modes = array(
     'cron:list'     => 'scheduler_list',
     'cron:key'      => 'key',
     'db:preflight'  => 'db_preflight',
+    'db:performance' => 'db_performance',
     'db:schema-check' => 'db_schema_check',
     'db:schema-repair' => 'db_schema_repair',
     'db:migrate'    => 'db_migrate',
@@ -38,7 +39,7 @@ $modes = array(
 );
 
 if (!isset($modes[$command])) {
-    fwrite(STDERR, "Usage: php cli.php cron:run|scheduler:run|queue:run|queue:work|queue:purge|cron:list|cron:key|db:preflight|db:migrate --backup-confirmed [--large]|db:schema-check|db:schema-repair --backup-confirmed [--large]|styles:rebuild|runtime:check\n");
+    fwrite(STDERR, "Usage: php cli.php cron:run|scheduler:run|queue:run|queue:work|queue:purge|cron:list|cron:key|db:preflight|db:performance|db:migrate --backup-confirmed [--large]|db:schema-check|db:schema-repair --backup-confirmed [--large]|styles:rebuild|runtime:check\n");
     exit(2);
 }
 

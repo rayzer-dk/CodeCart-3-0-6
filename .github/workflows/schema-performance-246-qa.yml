@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/schema-performance-246-qa.yml'
       - 'tests/schema_*'
+      - 'tests/database_performance_snapshot_smoke.php'
       - 'upload/**'
       - '!upload/system/config/codecart_integrity.json'
 permissions:
@@ -30,6 +31,7 @@ jobs:
           git diff --name-only c560c2fb1f9f0f42835a1def01869e89210ee4a1 HEAD -- '*.php' | while IFS= read -r f; do if [ -f "$f" ]; then php -l "$f"; fi; done
           php tools/qa_schema_upgrade.php
           php tests/schema_diagnostics_smoke.php
+          php tests/database_performance_snapshot_smoke.php
   mariadb:
     runs-on: ubuntu-latest
     services:
