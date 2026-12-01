@@ -1,3 +1,8 @@
+# CodeCart 3.0.6.1 — Build 2.4.7 (2026-12-01)
+
+- Catalog: aggregate approved review ratings and counts together for the selected product IDs; bound hydration to batches of 500 IDs while preserving order, store, language and customer-group price selection.
+- No new production indexes or database configuration changes; benchmark on a staging copy before further query-plan changes.
+
 # CodeCart 3.0.6.1 — Build 2.4.6 (2026-12-01)
 
 - Schema maintenance: exact table and column collation checks, full summary counts, B-tree prefix coverage, advisory redundant index detection, serialized strict bounded repair, metadata-preserving numeric and text widening, and protected custom columns/foreign keys/large tables. Supervised CLI schema-check and schema-repair, explicit backup confirmation and read-only catalog EXPLAIN diagnostics.

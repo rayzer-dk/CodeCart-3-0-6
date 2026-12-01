@@ -1,0 +1,72 @@
+<?php
+declare(strict_types=1);
+// Only disposable CI services; all fixture tables are temporary.
+if (getenv('CC_SCHEMA_TEST_HOST') !== '127.0.0.1') {
+    throw new RuntimeException('Isolated catalog fixture required');
+}
+define('DB_PREFIX', 'qa_');
+$root = dirname(__DIR__);
+require $root . '/upload/system/engine/model.php';
+require $root . '/upload/system/engine/registry.php';
+require $root . '/upload/system/library/codecart/src/SeoUrlIndex.php';
+require $root . '/upload/catalog/model/catalog/product.php';
+$pdo = new PDO('mysql:host=127.0.0.1;port=3306;dbname=cc_schema_test;charset=utf8mb4', 'cc_test', 'cc_test', array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_STRINGIFY_FETCHES => true));
+$schema = file_get_contents($root . '/upload/install/opencart.sql');
+foreach (array('product', 'product_description', 'product_to_store', 'manufacturer', 'product_discount', 'product_special', 'product_reward', 'stock_status', 'review') as $table) {
+    if (!preg_match('/CREATE TABLE `oc_' . $table . '`\s*\([\s\S]*?;/i', $schema, $match)) {
+        throw new RuntimeException('Missing installer schema: ' . $table);
+    }
+    $pdo->exec(str_replace('CREATE TABLE `oc_', 'CREATE TEMPORARY TABLE `qa_', $match[0]));
+}
+$db = new class($pdo) {
+    public $queries = array();
+    private $pdo;
+    public function __construct(PDO $pdo) { $this->pdo = $pdo; }
+    public function query($sql) {
+        $this->queries[] = $sql;
+        $rows = $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        return (object)array('rows' => $rows, 'row' => $rows[0] ?? array(), 'num_rows' => count($rows));
+    }
+};
+$config = new class {
+    public $group = 1;
+    public function get($key) {
+        return array('config_customer_group_id' => $this->group, 'config_language_id' => 1, 'config_store_id' => 0, 'config_seo_url' => false)[$key] ?? null;
+    }
+};
+$registry = new Registry();
+$registry->set('db', $db);
+$registry->set('config', $config);
+$model = new ModelCatalogProduct($registry);
+$insert = $pdo->prepare("INSERT INTO qa_product(product_id,model,sku,upc,ean,jan,isbn,mpn,location,stock_status_id,manufacturer_id,price,status,date_available,date_added,date_modified) VALUES(?,'M','','','','','','','',1,0,100,?,'2020-01-01',NOW(),NOW())");
+$desc = $pdo->prepare("INSERT INTO qa_product_description(product_id,language_id,name,description,tag,meta_title,meta_description,meta_keyword,meta_h1) VALUES(?,?,?,'','','','','','')");
+$store = $pdo->prepare("INSERT INTO qa_product_to_store(product_id,store_id) VALUES(?,?)");
+for ($i = 1; $i <= 504; $i++) {
+    $insert->execute(array($i, $i === 502 ? 0 : 1));
+    $desc->execute(array($i, $i === 504 ? 2 : 1, 'P' . $i));
+    $store->execute(array($i, $i === 503 ? 1 : 0));
+}
+$pdo->exec("INSERT INTO qa_stock_status(stock_status_id,language_id,name) VALUES(1,1,'In stock'),(1,2,'Other language')");
+$pdo->exec("INSERT INTO qa_review(product_id,customer_id,author,text,rating,status,date_added,date_modified) VALUES(1,1,'A','',4,1,NOW(),NOW()),(1,1,'B','',5,1,NOW(),NOW()),(1,1,'C','',1,0,NOW(),NOW()),(500,1,'D','',2,1,NOW(),NOW()),(501,1,'E','',3,1,NOW(),NOW()),(502,1,'F','',5,1,NOW(),NOW())");
+$pdo->exec("INSERT INTO qa_product_discount(product_id,customer_group_id,quantity,priority,price,date_start,date_end) VALUES(1,1,1,1,80,'2020-01-01','9999-12-31'),(1,1,1,1,70,'2020-01-01','9999-12-31'),(1,1,1,2,40,'2020-01-01','9999-12-31'),(1,1,2,0,1,'2020-01-01','9999-12-31'),(1,1,1,0,1,'9999-01-01','9999-12-31'),(1,2,1,1,60,'2020-01-01','9999-12-31'),(2,1,1,1,0,'2020-01-01','9999-12-31')");
+$pdo->exec("INSERT INTO qa_product_special(product_id,customer_group_id,priority,price,date_start,date_end) VALUES(1,1,1,50,'2020-01-01','9999-12-31'),(1,1,2,30,'2020-01-01','9999-12-31'),(1,1,0,1,'2020-01-01','2021-01-01'),(1,2,1,45,'2020-01-01','9999-12-31')");
+$pdo->exec("INSERT INTO qa_product_reward(product_id,customer_group_id,points) VALUES(1,1,12),(1,2,15)");
+function checkCatalog($condition, string $message): void {
+    if (!$condition) { throw new RuntimeException($message); }
+}
+checkCatalog($model->getProductCardsByIds(array()) === array() && count($db->queries) === 0, 'empty IDs do not query');
+$ids = array_merge(range(501, 1), array(501, 0, -1, 502, 503, 504, 999));
+$cards = $model->getProductCardsByIds($ids);
+checkCatalog(array_column($cards, 'product_id') === range(501, 1), 'order, duplicate, store, language and status filtering');
+checkCatalog(count($db->queries) === 2, 'two bounded hydration queries for over 500 IDs');
+$byId = array_column($cards, null, 'product_id');
+checkCatalog($byId[1]['rating'] === 5.0 && $byId[1]['reviews'] === 2, 'approved reviews only');
+checkCatalog($byId[2]['rating'] === 0.0 && $byId[2]['reviews'] === 0, 'missing reviews');
+checkCatalog($byId[500]['rating'] === 2.0 && $byId[501]['rating'] === 3.0, 'reviews across batches');
+checkCatalog($byId[1]['price'] === 70.0 && $byId[1]['special'] === 50.0 && (int)$byId[1]['reward'] === 12, 'active group price, priority, tie, reward');
+checkCatalog($byId[2]['price'] === 0.0 && $byId[2]['special'] === null, 'zero discount and absent special');
+checkCatalog($byId[1]['stock_status'] === 'In stock', 'localized stock');
+$config->group = 2;
+$other = $model->getProductCardsByIds(array(1))[0];
+checkCatalog($other['price'] === 60.0 && $other['special'] === 45.0 && (int)$other['reward'] === 15, 'customer group isolation');
+echo "Catalog batch hydration integration PASS\n";
