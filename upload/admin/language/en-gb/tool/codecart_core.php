@@ -585,3 +585,17 @@ $_['text_maintenance_security'] = 'Security audit (security settings)';
 $_['text_maintenance_backup'] = 'Backups (default)';
 $_['text_maintenance_days'] = 'days';
 $_['text_maintenance_copies'] = 'copies';
+
+$_['text_schema_batch'] = 'Up to five ALTER operations per run. Tables from 64 MiB require supervised CLI migration with --large. Recheck the schema after each batch.';
+$_['text_schema_repair_details'] = 'Skipped operations or errors';
+$_['text_schema_explain'] = 'Catalog query plans';
+$_['text_schema_explain_help'] = 'EXPLAIN estimates plans for representative core queries, not actual latency. Enter existing product and category IDs. Data and indexes are not changed.';
+$_['text_schema_product_id'] = 'Product ID';
+$_['text_schema_category_id'] = 'Category ID';
+$_['text_schema_explain_rows'] = 'Rows (estimated)';
+$_['text_schema_truncated'] = 'Only a limited number of differences are shown. Totals include all entries.';
+$_['text_schema_explain_empty'] = 'No plan rows';
+$_['schema_column_collation_mismatches'] = 'Column collation mismatches';
+$_['schema_type_column_collation'] = 'Column collation';
+$_['schema_meaning_column_collation'] = 'The text column charset or collation differs from the schema contract.';
+$_['schema_action_column_collation'] = 'Verify a backup; safe repair skips risky tables.';

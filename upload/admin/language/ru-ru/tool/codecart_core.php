@@ -558,3 +558,17 @@ $_['text_maintenance_security'] = 'Аудит безопасности (наст
 $_['text_maintenance_backup'] = 'Резервные копии (по умолчанию)';
 $_['text_maintenance_days'] = 'дней';
 $_['text_maintenance_copies'] = 'копии';
+
+$_['text_schema_batch'] = 'До 5 операций ALTER за запуск. Таблицы от 64 MiB требуют контролируемой CLI-миграции с --large. Повторно проверьте схему после каждой порции.';
+$_['text_schema_repair_details'] = 'Причины пропусков или ошибок';
+$_['text_schema_explain'] = 'Планы запросов каталога';
+$_['text_schema_explain_help'] = 'EXPLAIN показывает оценку плана типовых запросов ядра, а не фактическое время. Используйте реальные ID товара и категории. Данные и индексы не изменяются.';
+$_['text_schema_product_id'] = 'ID товара';
+$_['text_schema_category_id'] = 'ID категории';
+$_['text_schema_explain_rows'] = 'Строки (оценка)';
+$_['text_schema_truncated'] = 'Показано ограниченное число расхождений. Итоги учитывают все записи.';
+$_['text_schema_explain_empty'] = 'Нет строк плана';
+$_['schema_column_collation_mismatches'] = 'Несовпадения collation колонок';
+$_['schema_type_column_collation'] = 'Collation колонки';
+$_['schema_meaning_column_collation'] = 'Кодировка или сопоставление текстовой колонки отличается от эталона.';
+$_['schema_action_column_collation'] = 'Проверьте резервную копию; безопасное исправление пропустит рискованные таблицы.';

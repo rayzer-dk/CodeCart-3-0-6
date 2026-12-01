@@ -585,3 +585,17 @@ $_['text_maintenance_security'] = 'Аудит безпеки (налаштува
 $_['text_maintenance_backup'] = 'Резервні копії (типово)';
 $_['text_maintenance_days'] = 'днів';
 $_['text_maintenance_copies'] = 'копії';
+
+$_['text_schema_batch'] = 'До 5 операцій ALTER за один запуск. Таблиці від 64 MiB потребують контрольованої CLI-міграції з --large. Повторно перевірте схему після кожної порції.';
+$_['text_schema_repair_details'] = 'Причини пропусків або помилок';
+$_['text_schema_explain'] = 'Плани запитів каталогу';
+$_['text_schema_explain_help'] = 'EXPLAIN показує оцінку плану типових запитів ядра, а не фактичний час. Використайте реальні ID товару й категорії. Дані та індекси не змінюються.';
+$_['text_schema_product_id'] = 'ID товару';
+$_['text_schema_category_id'] = 'ID категорії';
+$_['text_schema_explain_rows'] = 'Рядки (оцінка)';
+$_['text_schema_truncated'] = 'Показано обмежену кількість розбіжностей. Підсумки враховують усі записи.';
+$_['text_schema_explain_empty'] = 'Немає рядків плану';
+$_['schema_column_collation_mismatches'] = 'Несумісні зіставлення колонок';
+$_['schema_type_column_collation'] = 'Зіставлення колонки';
+$_['schema_meaning_column_collation'] = 'Кодування або зіставлення текстової колонки відрізняється від еталона.';
+$_['schema_action_column_collation'] = 'Перевірте резервну копію; безпечне виправлення пропустить ризиковані таблиці.';

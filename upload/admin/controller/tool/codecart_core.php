@@ -113,6 +113,15 @@ class ControllerToolCodeCartCore extends Controller {
         $data['db_legacy_tables'] = $this->legacyDatabaseTables(true);
         $data['db_modernize_url'] = str_replace('&amp;', '&', $this->url->link('tool/codecart_core/dbModernize', 'user_token=' . $this->session->data['user_token'], true));
         foreach (array('text_db_modernize','text_db_modernize_help','text_db_modernize_ok','text_db_modernize_running','text_db_modernize_done','text_db_modernize_large','text_db_include_external','text_db_include_external_help','text_db_legacy_columns','button_db_modernize','column_engine','column_collation','column_size') as $dbKey) { $data[$dbKey] = $this->language->get($dbKey); }
+        foreach (array('text_schema_batch','text_schema_repair_details','text_schema_explain','text_schema_explain_help','text_schema_product_id','text_schema_category_id','text_schema_explain_rows','text_schema_truncated','text_schema_explain_empty') as $key) { $data[$key]=$this->language->get($key); }
+        $data['schema_repair_messages']=$this->session->data['schema_repair_messages'] ?? array();
+        unset($this->session->data['schema_repair_messages']);
+        $data['schema_explain_product']=max(1,(int)($this->request->get['product_id']??1));
+        $data['schema_explain_category']=max(1,(int)($this->request->get['category_id']??1));
+        $data['schema_explain']=array();
+        if ($data['active_tab']==='schema' && !empty($this->request->get['explain'])) {
+            $data['schema_explain']=(new \CodeCart\Core\CatalogQueryDiagnostics($this->registry))->inspect($data['schema_explain_product'],$data['schema_explain_category']);
+        }
         $data['schema_result'] = array();
         if (!empty($this->request->get['schema'])) {
             $data['schema_result'] = $this->localizeSchemaResult((new \CodeCart\Core\SchemaRegistry($this->registry))->diff(300));
@@ -407,6 +416,7 @@ class ControllerToolCodeCartCore extends Controller {
             }
             $repair = (new \CodeCart\Core\SchemaRegistry($this->registry))->repairSafe(300);
             $this->refreshDatabaseModernizationFlag();
+            $this->session->data['schema_repair_messages']=array_slice($repair['messages'],0,30);
             $this->session->data['success'] = sprintf($this->language->get('text_schema_fix_result'), (int)$repair['fixed'], (int)$repair['skipped']);
             if (!empty($repair['errors'])) {
                 $this->session->data['error_warning'] = sprintf($this->language->get('text_schema_fix_errors'), (int)$repair['errors']);
