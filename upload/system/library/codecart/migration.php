@@ -55,6 +55,10 @@ class Migration {
                 // Older package-only upgrades may have skipped optional feature tables.
                 $this->currentStep = 'search_statistics';
                 $this->ensureSearchStatsTable();
+                // A package-only update or explicit Repair must also restore a missing core extra-tab table.
+                // CREATE IF NOT EXISTS preserves all existing merchant tab content.
+                $this->currentStep = 'catalog.product_extra_tab';
+                $this->ensureProductExtraTabTable();
                 $this->currentStep = 'template_cache';
                 $this->clearTemplateCache();
                 $this->invalidateModificationCacheMarker($forceRepair ? 'core_repair' : 'core_updated');

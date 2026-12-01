@@ -190,7 +190,14 @@ jobs:
           critical_bad="$(mysql -h127.0.0.1 -uroot -proot -N codecart_upgrade -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='codecart_upgrade' AND table_name IN ('oc_setting','oc_product','oc_product_option_value','oc_order','oc_order_product','oc_order_option','oc_order_total','oc_order_history','oc_customer','oc_customer_reward','oc_coupon_history','oc_voucher_history') AND engine <> 'InnoDB'")"
           test "$critical_bad" = "0"
 
-      - name: Re-run upgrade for idempotency
+      - name: Simulate missing core extra-tab table on an already migrated fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mysql -h127.0.0.1 -uroot -proot codecart_upgrade -e "DROP TABLE oc_product_extra_tab"
+          test "$(mysql -h127.0.0.1 -uroot -proot -N codecart_upgrade -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='codecart_upgrade' AND table_name='oc_product_extra_tab'")" = "0"
+
+      - name: Re-run explicit Repair for missing table and idempotency
         shell: bash
         run: |
           set -euo pipefail
@@ -201,7 +208,7 @@ jobs:
           LOGIN_TOKEN="$(grep -o 'name="login_token" value="[^"]*"' /tmp/upgrade2-page.html | cut -d'"' -f4)"
           test -n "$LOGIN_TOKEN"
           curl -fsS -c "$COOKIE" -b "$COOKIE" -X POST --data-urlencode "login_token=$LOGIN_TOKEN" -d 'username=admin' --data-urlencode 'password=Admin123!QA' "$BASE/login" >/dev/null
-          url="$BASE/next&step=1&backup=1"
+          url="$BASE/next&step=1&backup=1&repair=1"
           for i in {1..20}; do
             curl -fsS -c "$COOKIE" -b "$COOKIE" "$url" >/tmp/upgrade2-next.json
             if jq -e '.error' /tmp/upgrade2-next.json >/dev/null 2>&1; then
@@ -217,6 +224,14 @@ jobs:
           product_hash="$(mysql -h127.0.0.1 -uroot -proot -N codecart_upgrade -e "SET SESSION group_concat_max_len=10000000; SELECT SHA2(GROUP_CONCAT(CONCAT_WS('#',product_id,model,quantity,price,status,date_added) ORDER BY product_id SEPARATOR '|'),256) FROM oc_product")"
           test "$marker" = "PRESERVE-ME"
           test "$product_hash" = "$(cat /tmp/base-product-hash)"
+
+      - name: Verify missing extra-tab table restored
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(mysql -h127.0.0.1 -uroot -proot -N codecart_upgrade -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='codecart_upgrade' AND table_name='oc_product_extra_tab' AND column_name IN ('product_id','language_id','mode','title','content')")" = "5"
+          mysql -h127.0.0.1 -uroot -proot codecart_upgrade -e "INSERT INTO oc_product_extra_tab(product_id,language_id,mode,title,content) VALUES (1,1,1,'QA preserved tab','QA content'); SELECT * FROM oc_product_extra_tab WHERE product_id=1 AND language_id=1;"
+          test "$(mysql -h127.0.0.1 -uroot -proot -N codecart_upgrade -e "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='codecart_upgrade' AND table_name='oc_product_extra_tab' AND index_name='PRIMARY'")" = "2"
 
       - name: Post-upgrade HTTP and admin login
         shell: bash
