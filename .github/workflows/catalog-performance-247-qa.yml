@@ -33,8 +33,10 @@ jobs:
         include:
           - engine: MariaDB 11.4
             image: mariadb:11.4
+            health: healthcheck.sh --connect --innodb_initialized
           - engine: MySQL 8.4
             image: mysql:8.4
+            health: mysqladmin ping -h localhost -uroot -proot_test
     services:
       db:
         image: ${{ matrix.image }}
@@ -45,7 +47,7 @@ jobs:
           MYSQL_PASSWORD: cc_test
         ports: ['3306:3306']
         options: >-
-          --health-cmd="mysqladmin ping -h localhost -uroot -proot_test"
+          --health-cmd="${{ matrix.health }}"
           --health-interval=10s --health-timeout=5s --health-retries=15
     steps:
       - uses: actions/checkout@v4
