@@ -248,6 +248,9 @@ jobs:
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
           (cd artifacts && sha256sum -c "$(basename "$archive.sha256")")
 
+      - name: Verify forced flag refresh in incremental updates
+        run: python3 tools/test_package_delta_flags.py
+
       - name: Package changed files since Build 2.3.32
         shell: bash
         env:
@@ -374,7 +377,31 @@ jobs:
           python3 tools/package_delta.py \
             --base baseline243/CodeCart_PRO_v3.0.6.1_Build-2.4.3_full.zip \
             --target "$RELEASE_ARCHIVE" \
-            --output "artifacts/CodeCart_PRO_2.4.3_to_${RELEASE_BUILD}_changed_files.zip"
+            --output "artifacts/CodeCart_PRO_2.4.3_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.7_to_${RELEASE_BUILD}_changed_files.zip"
+
+      # Retain verified packages even if publication is blocked by a newer main revision.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CodeCart-PRO-full-${{ steps.package.outputs.build }}
+          path: artifacts/
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Package changed files since Build 2.4.7
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_BUILD: ${{ steps.package.outputs.build }}
+          RELEASE_ARCHIVE: ${{ steps.package.outputs.archive }}
+        run: |
+          set -euo pipefail
+          mkdir -p baseline247
+          gh release download v2.4.7 --pattern "CodeCart_PRO_v3.0.6.1_Build-2.4.7_full.zip" --dir baseline247
+          test -s baseline247/CodeCart_PRO_v3.0.6.1_Build-2.4.7_full.zip
+          python3 tools/package_delta.py \
+            --base baseline247/CodeCart_PRO_v3.0.6.1_Build-2.4.7_full.zip \
+            --target "$RELEASE_ARCHIVE" \
+            --output "artifacts/CodeCart_PRO_2.4.7_to_${RELEASE_BUILD}_changed_files.zip"
 
       # Retain verified packages even if publication is blocked by a newer main revision.
       - uses: actions/upload-artifact@v4

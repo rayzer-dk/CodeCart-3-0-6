@@ -1,5 +1,7 @@
 # CodeCart 3.0.6.1 — Build 2.4.8 (2026-12-01)
 
+- Always refresh all nine stock language flag files in incremental archives, even when unchanged; add the direct 2.4.7 upgrade archive and verify forced refresh against target ZIP bytes.
+
 - Add microphone and stop to the Font Awesome Core scanner and generated solid WOFF2 subset; retain AUTO fallback for genuinely unsupported icons.
 - Keep stock language flags verified in release packaging but exclude the six replaceable locale PNGs from runtime Core integrity warnings.
 - Repair a missing first-party product extra-tab table during normal UPDATE and explicit Repair even when stored schema markers are current; preserve existing tab data.
