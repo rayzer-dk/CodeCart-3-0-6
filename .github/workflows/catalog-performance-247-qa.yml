@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - 'upload/catalog/model/catalog/product.php'
+      - 'upload/catalog/controller/checkout/cart.php'
+      - 'tests/cart_minimum_quantity_smoke.php'
       - 'tests/catalog_batch_hydration_integration.php'
       - '.github/workflows/catalog-performance-247-qa.yml'
 permissions:
@@ -25,6 +27,8 @@ jobs:
       - run: |
           php -l upload/catalog/model/catalog/product.php
           php -l tests/catalog_batch_hydration_integration.php
+          php -l upload/catalog/controller/checkout/cart.php
+          php tests/cart_minimum_quantity_smoke.php
   database:
     runs-on: ubuntu-latest
     strategy:

@@ -103,4 +103,18 @@ foreach (array('legacy' => $legacySql, 'batched' => $optimizedSql) as $label => 
     $plan = $pdo->query('EXPLAIN ' . $sql)->fetchAll(PDO::FETCH_ASSOC);
     echo $label . ' fixture EXPLAIN: ' . json_encode($plan, JSON_UNESCAPED_SLASHES) . PHP_EOL;
 }
+// Compare a set-based price candidate with indexed scalar price lookups.
+// This is a fixture-only query, not a production dependency on window functions.
+$priceIds = implode(',', range(1, 100));
+foreach (array(1, 2) as $group) {
+    $active = "date_start < NOW() AND (date_end < '1000-01-01' OR date_end > NOW())";
+    $discountWhere = "customer_group_id = " . $group . " AND quantity = 1 AND " . $active;
+    $specialWhere = "customer_group_id = " . $group . " AND " . $active;
+    $scalar = "SELECT p.product_id, (SELECT price FROM qa_product_discount d WHERE d.product_id = p.product_id AND " . $discountWhere . " ORDER BY priority, price LIMIT 1) AS discount, (SELECT price FROM qa_product_special s WHERE s.product_id = p.product_id AND " . $specialWhere . " ORDER BY priority, price LIMIT 1) AS special FROM qa_product p WHERE p.product_id IN (" . $priceIds . ") ORDER BY p.product_id";
+    $ranked = "SELECT p.product_id, d.price AS discount, s.price AS special FROM qa_product p LEFT JOIN (SELECT product_id, price, ROW_NUMBER() OVER (PARTITION BY product_id ORDER BY priority, price) AS rn FROM qa_product_discount WHERE product_id IN (" . $priceIds . ") AND " . $discountWhere . ") d ON d.product_id = p.product_id AND d.rn = 1 LEFT JOIN (SELECT product_id, price, ROW_NUMBER() OVER (PARTITION BY product_id ORDER BY priority, price) AS rn FROM qa_product_special WHERE product_id IN (" . $priceIds . ") AND " . $specialWhere . ") s ON s.product_id = p.product_id AND s.rn = 1 WHERE p.product_id IN (" . $priceIds . ") ORDER BY p.product_id";
+    checkCatalog($pdo->query($scalar)->fetchAll(PDO::FETCH_ASSOC) === $pdo->query($ranked)->fetchAll(PDO::FETCH_ASSOC), 'price candidate matches scalar priority, quantity, dates and customer group ' . $group);
+    foreach (array('scalar' => $scalar, 'ranked' => $ranked) as $label => $sql) {
+        echo 'price ' . $label . ' group ' . $group . ' fixture EXPLAIN: ' . json_encode($pdo->query('EXPLAIN ' . $sql)->fetchAll(PDO::FETCH_ASSOC), JSON_UNESCAPED_SLASHES) . PHP_EOL;
+    }
+}
 echo "Catalog batch hydration integration PASS\n";
