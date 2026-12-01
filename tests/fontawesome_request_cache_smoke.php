@@ -10,7 +10,7 @@ require DIR_SYSTEM . 'library/codecart/src/FontAwesomeManager.php';
 function expect($ok, $message) { if (!$ok) { throw new RuntimeException($message); } }
 try {
     $fa = new \CodeCart\Core\FontAwesomeManager('unishop2');
-    foreach (array('arrow-rotate-right','cogs','commenting','comments','headphones','moon-o','question-circle','sun-o','thumbs-o-down','thumbs-o-up','user-circle') as $icon) {
+    foreach (array('arrow-rotate-right','cogs','commenting','comments','headphones','microphone','stop','moon-o','question-circle','sun-o','thumbs-o-down','thumbs-o-up','user-circle') as $icon) {
         expect($fa->isSupported($icon), 'Missing Core alias: ' . $icon);
     }
     expect($fa->resolveCatalogMode('auto', false) === 'full', 'Cold cache safely falls back');
