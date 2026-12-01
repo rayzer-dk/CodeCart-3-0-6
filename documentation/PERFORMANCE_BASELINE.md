@@ -92,3 +92,7 @@ References:
 - https://docs.percona.com/percona-toolkit/pt-query-digest.html
 - https://grafana.com/docs/k6/latest/using-k6/thresholds/
 - https://github.com/NoiseByNorthwest/php-spx
+
+## Catalog hydration QA (2.4.7)
+
+The `catalog_batch_hydration_integration.php` test uses installer DDL and isolated temporary tables. It verifies approved review aggregates, catalog order and visibility, price priorities, customer-group isolation, and equivalence to the prior review queries. The fixture EXPLAIN is diagnostic only: it is not evidence of production speed, and it does not justify adding an index without representative staging measurements.

@@ -92,7 +92,7 @@ class ModelCatalogProduct extends Model {
 
 
 	public function getProductCardsByIds(array $product_ids) {
-		$ids = array_values(array_unique(array_filter(array_map('intval', $product_ids))));
+		$ids = array_values(array_unique(array_filter(array_map('intval', $product_ids), static function ($id) { return $id > 0; })));
 		if (!$ids) {
 			return array();
 		}
@@ -100,7 +100,7 @@ class ModelCatalogProduct extends Model {
 		// Product cards keep the historical OpenCart/ocStore getProduct() row contract
 		// (ean, isbn, mpn, date_available, manufacturer, weight, ...). Themes such as
 		// UniShop2 and third-party OCMOD modules read these keys from $result inside
-		// product-list loops. The rows are still hydrated in one batched query.
+		// product-list loops. Rows are hydrated in bounded batches.
 		$rows = $this->getProductsByIdsFull($ids);
 		$products = array();
 		foreach ($ids as $id) {

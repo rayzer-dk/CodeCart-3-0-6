@@ -1,6 +1,7 @@
 # CodeCart 3.0.6.1 — Build 2.4.7 (2026-12-01)
 
 - Catalog: aggregate approved review ratings and counts together for the selected product IDs; bound hydration to batches of 500 IDs while preserving order, store, language and customer-group price selection.
+- Integration QA: compare full catalog rows with legacy review queries, including fixture EXPLAIN on both database engines.
 - No new production indexes or database configuration changes; benchmark on a staging copy before further query-plan changes.
 
 # CodeCart 3.0.6.1 — Build 2.4.6 (2026-12-01)

@@ -38,7 +38,7 @@ $registry = new Registry();
 $registry->set('db', $db);
 $registry->set('config', $config);
 $model = new ModelCatalogProduct($registry);
-$insert = $pdo->prepare("INSERT INTO qa_product(product_id,model,sku,upc,ean,jan,isbn,mpn,location,stock_status_id,manufacturer_id,price,status,date_available,date_added,date_modified) VALUES(?,'M','','','','','','','',1,0,100,?,'2020-01-01',NOW(),NOW())");
+$insert = $pdo->prepare("INSERT INTO qa_product(product_id,model,sku,upc,ean,jan,isbn,mpn,location,stock_status_id,manufacturer_id,price,tax_class_id,status,date_available,date_added,date_modified) VALUES(?,'M','','','','','','','',1,0,100,0,?,'2020-01-01',NOW(),NOW())");
 $desc = $pdo->prepare("INSERT INTO qa_product_description(product_id,language_id,name,description,tag,meta_title,meta_description,meta_keyword,meta_h1) VALUES(?,?,?,'','','','','','')");
 $store = $pdo->prepare("INSERT INTO qa_product_to_store(product_id,store_id) VALUES(?,?)");
 for ($i = 1; $i <= 504; $i++) {
@@ -69,4 +69,38 @@ checkCatalog($byId[1]['stock_status'] === 'In stock', 'localized stock');
 $config->group = 2;
 $other = $model->getProductCardsByIds(array(1))[0];
 checkCatalog($other['price'] === 60.0 && $other['special'] === 45.0 && (int)$other['reward'] === 15, 'customer group isolation');
+// Compare the previous correlated review lookups with the new bounded aggregate.
+$config->group = 1;
+$model->getProductCardsByIds(range(1, 100));
+$optimizedSql = end($db->queries);
+$legacySql = str_replace(
+    'review_stats.rating AS rating, COALESCE(review_stats.reviews, 0) AS reviews',
+    "(SELECT AVG(r.rating) FROM qa_review r WHERE r.product_id = p.product_id AND r.status = '1') AS rating, (SELECT COUNT(*) FROM qa_review r2 WHERE r2.product_id = p.product_id AND r2.status = '1') AS reviews",
+    $optimizedSql
+);
+$joinStart = strpos($legacySql, ' LEFT JOIN (SELECT r.product_id, AVG(r.rating)');
+$joinEnd = strpos($legacySql, ' WHERE p.product_id IN (', $joinStart === false ? 0 : $joinStart);
+checkCatalog($joinStart !== false && $joinEnd !== false && $joinEnd > $joinStart, 'bounded review join');
+$legacySql = substr_replace($legacySql, '', $joinStart, $joinEnd - $joinStart);
+checkCatalog($legacySql !== $optimizedSql && strpos($legacySql, 'review_stats') === false, 'legacy comparison SQL');
+/* MySQL cannot reopen a temporary table under multiple aliases. Compare the
+ * correlated baseline with two independent copies of the review fixture. */
+$pdo->exec('CREATE TEMPORARY TABLE qa_review_copy LIKE qa_review');
+$pdo->exec('INSERT INTO qa_review_copy SELECT * FROM qa_review');
+$legacySql = str_replace('FROM qa_review r2 ', 'FROM qa_review_copy r2 ', $legacySql);
+$legacyRows = $pdo->query($legacySql)->fetchAll(PDO::FETCH_ASSOC);
+$optimizedRows = $pdo->query($optimizedSql)->fetchAll(PDO::FETCH_ASSOC);
+checkCatalog(count($legacyRows) === count($optimizedRows), 'baseline row count');
+foreach ($legacyRows as $i => $row) {
+    checkCatalog($row['product_id'] === $optimizedRows[$i]['product_id'], 'baseline ordering');
+    checkCatalog((float)$row['rating'] === (float)$optimizedRows[$i]['rating'] && (int)$row['reviews'] === (int)$optimizedRows[$i]['reviews'], 'baseline review values');
+    unset($row['rating'], $row['reviews']);
+    $candidate = $optimizedRows[$i];
+    unset($candidate['rating'], $candidate['reviews']);
+    checkCatalog($row === $candidate, 'baseline full product row');
+}
+foreach (array('legacy' => $legacySql, 'batched' => $optimizedSql) as $label => $sql) {
+    $plan = $pdo->query('EXPLAIN ' . $sql)->fetchAll(PDO::FETCH_ASSOC);
+    echo $label . ' fixture EXPLAIN: ' . json_encode($plan, JSON_UNESCAPED_SLASHES) . PHP_EOL;
+}
 echo "Catalog batch hydration integration PASS\n";
