@@ -241,6 +241,7 @@ $gates = [
     ['tests/event_diagnostics_smoke.php'],
     ['tests/log_insights_smoke.php'],
     ['tests/core_about_component_versions_smoke.php'],
+    ['tests/php_runtime_range_smoke.php'],
     ['tests/ui_first_paint_stability_smoke.php'],
     ['tests/upgrade_preflight_reporting_smoke.php'],
     ['tests/build_compressor_versions_smoke.php'],

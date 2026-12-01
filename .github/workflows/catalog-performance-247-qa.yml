@@ -10,6 +10,8 @@ on:
       - 'upload/catalog/controller/checkout/cart.php'
       - 'tests/cart_minimum_quantity_smoke.php'
       - 'tests/catalog_batch_hydration_integration.php'
+      - 'tests/sql_backup_roundtrip_integration.php'
+      - 'tests/php_runtime_range_smoke.php'
       - '.github/workflows/catalog-performance-247-qa.yml'
 permissions:
   contents: read
@@ -31,6 +33,7 @@ jobs:
           php -l tests/catalog_batch_hydration_integration.php
           php -l upload/catalog/controller/checkout/cart.php
           php tests/cart_minimum_quantity_smoke.php
+          php tests/php_runtime_range_smoke.php
   database:
     runs-on: ubuntu-latest
     strategy:
@@ -63,5 +66,10 @@ jobs:
           extensions: pdo_mysql
           coverage: none
       - run: php tests/catalog_batch_hydration_integration.php
+        env:
+          CC_SCHEMA_TEST_HOST: 127.0.0.1
+
+      - name: SQL backup round-trip on disposable database
+        run: php tests/sql_backup_roundtrip_integration.php
         env:
           CC_SCHEMA_TEST_HOST: 127.0.0.1

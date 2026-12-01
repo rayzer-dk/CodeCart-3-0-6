@@ -41,6 +41,50 @@ foreach ($rows as $component => $expected) {
         $issues[] = 'Stale Core About row: ' . $component;
     }
 }
+// Compare every displayed Composer library, not just the previously changed subset.
+$componentPackages = [
+    'Guzzle'=>'guzzlehttp/guzzle', 'Guzzle Promises'=>'guzzlehttp/promises',
+    'Guzzle PSR-7'=>'guzzlehttp/psr7', 'Twig'=>'twig/twig',
+    'League URI'=>'league/uri', 'League URI Interfaces'=>'league/uri-interfaces',
+    'PSR HTTP Client'=>'psr/http-client', 'PSR HTTP Factory'=>'psr/http-factory',
+    'PSR HTTP Message'=>'psr/http-message', 'getallheaders'=>'ralouphie/getallheaders',
+    'scssphp'=>'scssphp/scssphp', 'scssphp Source Span'=>'scssphp/source-span',
+    'Symfony Deprecation Contracts'=>'symfony/deprecation-contracts',
+    'Symfony Filesystem'=>'symfony/filesystem', 'Symfony Polyfill Ctype'=>'symfony/polyfill-ctype',
+    'Symfony Polyfill Mbstring'=>'symfony/polyfill-mbstring',
+    'Symfony Polyfill PHP 8.0'=>'symfony/polyfill-php80',
+    'Symfony Polyfill PHP 8.2'=>'symfony/polyfill-php82'
+];
+$listed = [];
+$metadata = json_decode((string)file_get_contents($root . '/THIRD_PARTY_DEPENDENCIES.json'), true);
+foreach ($metadata['packages'] ?? [] as $package) {
+    $listed[$package['name']] = ltrim((string)$package['version'], 'v');
+}
+ksort($listed);
+ksort($packages);
+if ($listed !== $packages) { $issues[] = 'Third-party inventory differs from Composer lock'; }
+foreach ($componentPackages as $component => $package) {
+    $expected = $packages[$package] ?? '';
+    if ($component === 'scssphp') { $expected .= ' manual / CLI only'; }
+    $re = "~array\\('component'=>'" . preg_quote($component, '~') . "',[^\\r\\n]*'codecart'=>'([^']+)'~";
+    if (!isset($packages[$package]) || !preg_match($re, $controller, $m) || $m[1] !== $expected) {
+        $issues[] = 'Composer/About version mismatch: ' . $component;
+    }
+}
+$frontend = json_decode((string)file_get_contents($root . '/package.json'), true)['devDependencies'] ?? [];
+$compressor = (string)file_get_contents($root . '/tools/build_theme_css.sh');
+$tools = ['Vite'=>$frontend['vite'] ?? '', 'Vitest'=>$frontend['vitest'] ?? '', 'Playwright'=>$frontend['@playwright/test'] ?? ''];
+foreach (['Terser'=>'terser', 'Lightning CSS CLI'=>'lightningcss-cli'] as $label => $binary) {
+    if (!preg_match('~npx --yes ' . preg_quote($binary, '~') . '@([0-9]+\\.[0-9]+\\.[0-9]+) ~', $compressor, $m)) {
+        $issues[] = 'Missing pinned compressor: ' . $label;
+    } else { $tools[$label] = $m[1]; }
+}
+foreach ($tools as $label => $version) {
+    $re = "~array\\('component'=>'" . preg_quote($label, '~') . "',[^\\r\\n]*'codecart'=>'([^']+)'~";
+    if ($version === '' || !preg_match($re, $controller, $m) || $m[1] !== $version . ' / ') {
+        $issues[] = 'Build tool/About version mismatch: ' . $label;
+    }
+}
 foreach (['admin','catalog'] as $side) {
     $base = $root . '/upload/' . $side . '/view/javascript/jquery/';
     $loader = (string)file_get_contents($base . 'jquery-2.1.1.min.js');
