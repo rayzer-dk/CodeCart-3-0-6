@@ -59,7 +59,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: '8.6'
           extensions: pdo_mysql
           coverage: none
       - run: php tests/catalog_batch_hydration_integration.php

@@ -1,6 +1,6 @@
 # CodeCart 3.0.6.1 — Build 2.4.7 (2026-12-01)
 
-- PHP: extend the core, Composer platform constraint, installer and compatibility checks to PHP 8.6 while retaining PHP 8.2–8.5.
+- PHP: extend the core, Composer platform constraint, installer and compatibility checks to PHP 8.6 while retaining PHP 8.2–8.5. Require clean runtime installation, checkout and HTTP tests on PHP 8.4 and 8.6 for both database engines before release.
 - Catalog: aggregate approved review ratings and counts together for the selected product IDs; bound hydration to batches of 500 IDs while preserving order, store, language and customer-group price selection.
 - Integration QA: compare full catalog rows with legacy review queries, including fixture EXPLAIN on both database engines.
 - Cart: aggregate quantities by product ID once for minimum-quantity checks, including different options of the same product.

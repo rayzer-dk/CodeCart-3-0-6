@@ -1,7 +1,7 @@
 name: CodeCart Full Production (main)
 on:
   push:
-    branches: [main]
+    branches: [main, perf/catalog-247]
     paths:
       - 'upload/index.php'
       - 'upload/admin/index.php'
@@ -91,10 +91,12 @@ jobs:
     uses: ./.github/workflows/dependency-audit.yml
   catalog-performance:
     uses: ./.github/workflows/catalog-performance-247-qa.yml
+  runtime-production:
+    uses: ./.github/workflows/runtime-production-qa.yml
   schema-performance:
     uses: ./.github/workflows/schema-performance-246-qa.yml
   full-build:
-    needs: [browser, production, installer, upgrade, dependencies, catalog-performance, schema-performance]
+    needs: [browser, production, installer, upgrade, dependencies, catalog-performance, schema-performance, runtime-production]
     name: Validated one-upload archive
     runs-on: ubuntu-latest
     steps:
@@ -350,6 +352,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish immutable release tag and GitHub Release
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
