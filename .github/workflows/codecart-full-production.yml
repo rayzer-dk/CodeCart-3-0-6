@@ -89,8 +89,12 @@ jobs:
     uses: ./.github/workflows/upgrade-runtime-qa.yml
   dependencies:
     uses: ./.github/workflows/dependency-audit.yml
+  catalog-performance:
+    uses: ./.github/workflows/catalog-performance-247-qa.yml
+  schema-performance:
+    uses: ./.github/workflows/schema-performance-246-qa.yml
   full-build:
-    needs: [browser, production, installer, upgrade, dependencies]
+    needs: [browser, production, installer, upgrade, dependencies, catalog-performance, schema-performance]
     name: Validated one-upload archive
     runs-on: ubuntu-latest
     steps:
@@ -371,5 +375,5 @@ jobs:
           gh release create "$RELEASE_TAG" "$RELEASE_ARCHIVE" "$RELEASE_ARCHIVE.sha256" "$RELEASE_ARCHIVE.manifest.json" "artifacts/CodeCart_PRO_2.3.32_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.39_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.42_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.47_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.50_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.1_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.2_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.3_to_${RELEASE_BUILD}_changed_files.zip" \
             --target "$current" \
             --title "CodeCart PRO 3.0.6.1 — Build $RELEASE_BUILD" \
-            --notes "Validated full production archive from main at commit $current. PHP 8.2–8.5, installer, upgrade, dependency audit and four browser projects passed. Includes verified Vite assets, SHA-256 checksum and per-file manifest." \
+            --notes "Validated full production archive from main at commit $current. PHP 8.2–8.6, installer, upgrade, dependency audit, schema and catalog performance tests and four browser projects passed. Includes verified Vite assets, SHA-256 checksum and per-file manifest." \
             --latest
