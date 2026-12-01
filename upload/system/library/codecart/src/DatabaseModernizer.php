@@ -157,21 +157,21 @@ class DatabaseModernizer {
     }
 
     /** Conservative guard for the explicit, backup-confirmed core repair action. */
-    public function coreRepairRisk(string $table): string {
+    public function coreRepairRisk(string $table,bool $allowLarge=false): string {
         $name=$this->identifier($table);
         $q=$this->db->query("SELECT ENGINE, DATA_LENGTH, INDEX_LENGTH FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE' AND TABLE_NAME='".$this->db->escape($name)."' LIMIT 1");
         if (!$q->num_rows) { return 'Table unavailable'; }
         $row=$q->row;
         if (!in_array(strtoupper((string)$row['ENGINE']),array('INNODB','MYISAM','ARIA'),true)) { return 'Unsupported engine'; }
-        if ((int)$row['DATA_LENGTH']+(int)$row['INDEX_LENGTH']>=67108864 && PHP_SAPI!=='cli') { return 'Large table; use supervised CLI migration'; }
+        if ((int)$row['DATA_LENGTH']+(int)$row['INDEX_LENGTH'] >=67108864 && !($allowLarge && PHP_SAPI==='cli')) { return 'Large table; use supervised CLI migration'; }
         if ($this->foreignKeyCount($name)>0) { return 'Foreign keys require coordinated migration'; }
         return '';
     }
 
     /** Normalize only a known core table. Never rewrite custom text columns implicitly. */
-    public function normalizeCoreTable(string $table,array $spec): array {
+    public function normalizeCoreTable(string $table,array $spec,bool $allowLarge=false): array {
         $name=$this->identifier($table);
-        $out=array('changed'=>false,'reason'=>$this->coreRepairRisk($name));
+        $out=array('changed'=>false,'reason'=>$this->coreRepairRisk($name,$allowLarge));
         if ($out['reason']!=='') { return $out; }
         if (($spec['engine']??'')!=='InnoDB' || ($spec['charset']??'')!=='utf8mb4' || ($spec['collation']??'utf8mb4_unicode_ci')!==$this->collation) { $out['reason']='Unsupported target schema'; return $out; }
         $q=$this->db->query("SELECT ENGINE,TABLE_COLLATION FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$this->db->escape($name)."' LIMIT 1");

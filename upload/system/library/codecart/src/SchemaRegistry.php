@@ -55,10 +55,10 @@ final class SchemaRegistry {
         foreach ($q->rows as $row) { $columns[(string)$row['TABLE_NAME']][(string)$row['COLUMN_NAME']] = $row; }
 
         $indexes = array();
-        $q = $this->db->query("SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME, SUB_PART, INDEX_TYPE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = '" . $this->db->escape($dbName) . "' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX");
+        $q = $this->db->query("SELECT * FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = '" . $this->db->escape($dbName) . "' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX");
         foreach ($q->rows as $row) {
             $t=(string)$row['TABLE_NAME']; $n=(string)$row['INDEX_NAME'];
-            if (!isset($indexes[$t][$n])) { $indexes[$t][$n]=array('unique'=>(int)$row['NON_UNIQUE']===0,'columns'=>array(),'prefixes'=>array(),'type'=>strtoupper((string)($row['INDEX_TYPE'] ?? 'BTREE'))); }
+            if (!isset($indexes[$t][$n])) { $indexes[$t][$n]=array('unique'=>(int)$row['NON_UNIQUE']===0,'columns'=>array(),'prefixes'=>array(),'type'=>strtoupper((string)($row['INDEX_TYPE'] ?? 'BTREE')),'usable'=>strtoupper((string)($row['IS_VISIBLE'] ?? 'YES'))!=='NO' && strtoupper((string)($row['IGNORED'] ?? 'NO'))!=='YES'); }
             $indexes[$t][$n]['columns'][]=(string)$row['COLUMN_NAME'];
             $indexes[$t][$n]['prefixes'][]=$row['SUB_PART'] ?? null;
         }
@@ -79,7 +79,7 @@ final class SchemaRegistry {
             $collation = strtolower((string)$actual['TABLE_COLLATION']);
             if (!empty($spec['charset']) && $collation !== strtolower((string)($spec['collation'] ?? $spec['charset'].'_unicode_ci'))) {
                 $summary['charset_mismatches']++;
-                $this->issue($issues,$limit,'charset',$base,'',$collation.' != '.$spec['charset'],'warning','core',true);
+                $this->issue($issues,$limit,'charset',$base,'',$collation.' != '.($spec['collation'] ?? $spec['charset'].'_unicode_ci'),'warning','core',true);
             }
             $targetCollation = strtolower((string)($spec['collation'] ?? ($spec['charset'] ?? 'utf8mb4').'_unicode_ci'));
             foreach (($spec['columns'] ?? array()) as $name => $columnSpec) {
@@ -139,7 +139,7 @@ final class SchemaRegistry {
         return array('version'=>$this->expectedVersion(),'summary'=>$summary,'issues'=>$issues,'truncated'=>array_sum($this->severityCounts)>count($issues));
     }
 
-    public function repairSafe(int $limit = 300): array {
+    public function repairSafe(int $limit = 300, bool $allowLarge = false): array {
         $limit = max(1, min(1000, $limit));
         $result = array('fixed'=>0, 'skipped'=>0, 'errors'=>0, 'messages'=>array());
         $lock='codecart_db_modernizer_'.substr(hash('sha256',DB_DATABASE.'|'.DB_PREFIX),0,32);
@@ -159,7 +159,7 @@ final class SchemaRegistry {
             $modes[]='STRICT_ALL_TABLES';
             $modes[]='NO_ENGINE_SUBSTITUTION';
             $this->db->query("SET SESSION sql_mode='".$this->db->escape(implode(',',array_unique($modes)))."'");
-            return $this->repairUnderLock($limit);
+            return $this->repairUnderLock($limit, $allowLarge && PHP_SAPI === 'cli');
         } finally {
             if ($session!==null) {
                 try { $this->db->query("SET SESSION lock_wait_timeout=".(int)$session['lock_timeout']); } catch (\Throwable $e) {}
@@ -169,7 +169,7 @@ final class SchemaRegistry {
         }
     }
 
-    private function repairUnderLock(int $limit): array {
+    private function repairUnderLock(int $limit, bool $allowLarge): array {
         $result=array('fixed'=>0,'skipped'=>0,'errors'=>0,'messages'=>array());
         $diff = $this->diff($limit);
         $blocked=array();
@@ -218,7 +218,7 @@ final class SchemaRegistry {
                 if (in_array($issue['type'],array('engine','charset','column_collation'),true)) {
                     if (isset($normalized[$base])) { continue; }
                     $attempts++;
-                    $outcome=$modernizer->normalizeCoreTable($table,$spec);
+                    $outcome=$modernizer->normalizeCoreTable($table,$spec,$allowLarge);
                     if ($outcome['changed']) { $normalized[$base]=true; $result['fixed']++; }
                     elseif ($outcome['reason']!=='already current') {
                         $blocked[$base]=true;
@@ -230,7 +230,7 @@ final class SchemaRegistry {
 
                 // Re-read table metadata before each type or index change. Large tables
                 // require the dedicated CLI maintenance procedure; never force DDL on web.
-                $risk=$modernizer->coreRepairRisk($table);
+                $risk=$modernizer->coreRepairRisk($table,$allowLarge);
                 if ($risk!=='') { $blocked[$base]=true; $result['skipped']++; $result['messages'][]=$base.': '.$risk; continue; }
 
                 if ($issue['type'] === 'type') {
@@ -273,6 +273,28 @@ final class SchemaRegistry {
                     if (!$matched) { $result['skipped']++; continue; }
                     foreach ($columns as $column) {
                         if (!$this->safeIdentifier($column) || !isset($spec['columns'][$column])) { throw new \RuntimeException('Invalid index column.'); }
+                    }
+                    $currentIndexes=array();
+                    foreach ($this->db->query("SHOW INDEX FROM ".chr(96).$table.chr(96))->rows as $row) {
+                        $n=(string)$row['Key_name'];
+                        $currentIndexes[$n]['unique']=(int)$row['Non_unique']===0;
+                        $currentIndexes[$n]['type']=strtoupper((string)$row['Index_type']);
+                        $currentIndexes[$n]['usable']=strtoupper((string)($row['Visible']??'YES'))!=='NO' && strtoupper((string)($row['Ignored']??'NO'))!=='YES';
+                        $currentIndexes[$n]['columns'][(int)$row['Seq_in_index']]=(string)$row['Column_name'];
+                        $currentIndexes[$n]['prefixes'][(int)$row['Seq_in_index']]=$row['Sub_part']??null;
+                    }
+                    foreach ($currentIndexes as &$idx) { ksort($idx['columns']); ksort($idx['prefixes']); $idx['columns']=array_values($idx['columns']); $idx['prefixes']=array_values($idx['prefixes']); }
+                    unset($idx);
+                    if ($this->hasCompatibleIndex($currentIndexes,$matched)) { $result['skipped']++; continue; }
+                    foreach ($currentIndexes as $idx) {
+                        if (!$idx['usable']) {
+                            $idx['usable']=true;
+                            if ($this->hasCompatibleIndex(array($idx),$matched)) {
+                                $result['skipped']++;
+                                $result['messages'][]=$base.': Existing invisible/ignored index requires review.';
+                                continue 2;
+                            }
+                        }
                     }
                     $baseName = preg_replace('/[^A-Za-z0-9_]+/', '_', implode('_', $columns));
                     $indexName = 'ccp_' . substr($baseName, 0, 38) . '_' . substr(sha1($base . ':' . implode(',', $columns)), 0, 8);
@@ -371,6 +393,8 @@ final class SchemaRegistry {
         if ($this->isMariaDb()) {
             if (strcasecmp($raw, 'NULL') === 0) return ' DEFAULT NULL';
 
+            // Do not guess the server's escaping of complex default literals.
+            if (strpos($raw, chr(92)) !== false) { return null; }
             $length = strlen($raw);
             if ($length >= 2 && $raw[0] === "'" && $raw[$length - 1] === "'") {
                 $value = substr($raw, 1, -1);
@@ -402,7 +426,7 @@ final class SchemaRegistry {
         $cols=array_values($expected['columns'] ?? array());
         $unique=!empty($expected['unique']);
         foreach ($actualIndexes as $actual) {
-            if (($actual['type'] ?? 'BTREE') !== 'BTREE') continue;
+            if (($actual['type'] ?? 'BTREE') !== 'BTREE' || !($actual['usable'] ?? true)) continue;
             $actualCols=array_values($actual['columns']);
             if ($unique && (empty($actual['unique']) || $actualCols !== $cols)) continue;
             if (array_slice($actualCols,0,count($cols)) !== $cols) continue;
