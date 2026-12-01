@@ -1,3 +1,8 @@
+# CodeCart 3.0.6.1 — Build 2.4.6 (2026-12-01)
+
+- Schema maintenance: exact table and column collation checks, full summary counts, B-tree prefix coverage, advisory redundant index detection, serialized strict bounded repair, metadata-preserving numeric and text widening, and protected custom columns/foreign keys/large tables. Supervised CLI schema-check and schema-repair, explicit backup confirmation and read-only catalog EXPLAIN diagnostics.
+- No automatic destructive index removals or speculative production indexes; query-plan measurement precedes further optimization.
+
 # CodeCart 3.0.6.1 — Build 2.4.5 (2026-11-29)
 
 - PHP diagnostics: actual admin WEB/FPM, storefront WEB/FPM and CLI snapshots; separate display_errors, display_startup_errors, log_errors, OpenCart settings and effective resource limits. No shell execution from web; missing/stale samples are explicitly marked.

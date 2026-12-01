@@ -193,6 +193,7 @@ $gates = [
     ['i18n-coverage-check.php'],
     ['integrity-manifest-check.php'],
     ['qa_schema_upgrade.php'],
+    ['tests/schema_diagnostics_smoke.php'],
     ['extension-sort-check.php'],
     ['checker-regression-check.php'],
     ['notification-check.php'],
