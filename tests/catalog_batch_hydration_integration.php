@@ -120,7 +120,7 @@ foreach (array(1, 2) as $group) {
     }
 }
 // Exercise the actual production listing methods, not just candidate SQL.
-$pdo->exec("INSERT INTO qa_product_special(product_id,customer_group_id,priority,price,date_start,date_end) VALUES(3,1,1,0,'2020-01-01','9999-12-31'),(4,1,1,45,'2020-01-01','9999-12-31'),(4,1,0,1,'9999-01-01','9999-12-31')");
+$pdo->exec("INSERT INTO qa_product_special(product_id,customer_group_id,priority,price,date_start,date_end) VALUES(3,1,1,0,'2020-01-01','9999-12-31'),(4,1,1,45,'2020-01-01','9999-12-31'),(4,1,0,1,'9999-01-01','9999-12-31'),(504,1,1,0,'2020-01-01','9999-12-31')");
 $pdo->exec('CREATE TEMPORARY TABLE qa_product_special_copy LIKE qa_product_special');
 $pdo->exec('INSERT INTO qa_product_special_copy SELECT * FROM qa_product_special');
 $config->group = 1;
@@ -140,6 +140,8 @@ foreach (array('ASC'=>array(3,4,1),'DESC'=>array(1,4,3)) as $direction=>$expecte
     checkCatalog(strpos($db->queries[0], ' AS rating') === false, 'promotion price sort does not calculate all reviews');
     checkCatalog(count($db->queries) === 2, 'promotion listing and one hydration query');
 }
+checkCatalog((int)$model->getTotalProductSpecials() === 3, 'promotion count uses the same language as listing');
+checkCatalog(array_keys($model->getProductSpecials(array('sort'=>'pd.name','order'=>'ASC','start'=>0,'limit'=>20))) === array(1,3,4), 'localized promotion name ordering');
 $db->queries = array();
 $model->getProductSpecials(array('sort'=>'rating','order'=>'DESC','start'=>0,'limit'=>20));
 checkCatalog(strpos($db->queries[0], ' AS rating') !== false, 'retain rating for rating sort');

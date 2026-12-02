@@ -343,7 +343,9 @@ class ModelCatalogProduct extends Model {
 	}
 
 	public function getProductSpecials($data = array()) {
-		$sql = "SELECT DISTINCT ps.product_id, (SELECT AVG(rating) FROM " . DB_PREFIX . "review r1 WHERE r1.product_id = ps.product_id AND r1.status = '1' GROUP BY r1.product_id) AS rating FROM " . DB_PREFIX . "product_special ps LEFT JOIN " . DB_PREFIX . "product p ON (ps.product_id = p.product_id) LEFT JOIN " . DB_PREFIX . "product_description pd ON (p.product_id = pd.product_id) LEFT JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' AND ps.customer_group_id = '" . (int)$this->config->get('config_customer_group_id') . "' AND ((ps.date_start < NOW()) AND (ps.date_end < '1000-01-01' OR ps.date_end > NOW())) GROUP BY ps.product_id";
+		// Deduplicate active offers before joining the uniquely keyed store and
+		// language rows. No arbitrary grouped columns or redundant outer DISTINCT.
+		$sql = "SELECT ps.product_id, (SELECT AVG(rating) FROM " . DB_PREFIX . "review r1 WHERE r1.product_id = ps.product_id AND r1.status = '1' GROUP BY r1.product_id) AS rating FROM (SELECT DISTINCT product_id FROM " . DB_PREFIX . "product_special WHERE customer_group_id = '" . (int)$this->config->get('config_customer_group_id') . "' AND date_start < NOW() AND (date_end < '1000-01-01' OR date_end > NOW())) ps INNER JOIN " . DB_PREFIX . "product p ON (ps.product_id = p.product_id) INNER JOIN " . DB_PREFIX . "product_description pd ON (p.product_id = pd.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "') INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "') WHERE p.status = '1' AND p.date_available <= NOW()";
 
 		$sort_data = array(
 			'pd.name',
@@ -357,7 +359,7 @@ class ModelCatalogProduct extends Model {
 			if ($data['sort'] == 'pd.name' || $data['sort'] == 'p.model') {
 				$sql .= " ORDER BY LCASE(" . $data['sort'] . ")";
 			} elseif ($data['sort'] == 'ps.price') {
-				// Grouped ps.price is arbitrary if multiple active offers exist.
+				// Multiple active offers can have different priorities.
 				// Select the same priority/price winner as product hydration.
 				$sql .= " ORDER BY (SELECT ps_selected.price FROM " . DB_PREFIX . "product_special ps_selected WHERE ps_selected.product_id = ps.product_id AND ps_selected.customer_group_id = '" . (int)$this->config->get('config_customer_group_id') . "' AND ps_selected.date_start < NOW() AND (ps_selected.date_end < '1000-01-01' OR ps_selected.date_end > NOW()) ORDER BY ps_selected.priority ASC, ps_selected.price ASC LIMIT 1)";
 			} else {
@@ -387,7 +389,7 @@ class ModelCatalogProduct extends Model {
 
 		// Hydration supplies ratings for the selected IDs. Avoid evaluating
 		// reviews across the entire promotions listing unless sorting needs them.
-		$rating_head = "SELECT DISTINCT ps.product_id, (SELECT AVG(rating) FROM " . DB_PREFIX . "review r1 WHERE r1.product_id = ps.product_id AND r1.status = '1' GROUP BY r1.product_id) AS rating";
+		$rating_head = "SELECT ps.product_id, (SELECT AVG(rating) FROM " . DB_PREFIX . "review r1 WHERE r1.product_id = ps.product_id AND r1.status = '1' GROUP BY r1.product_id) AS rating";
 		if (strpos($sql, $rating_head) === 0) {
 			$tail = substr($sql, strlen($rating_head));
 			if (!preg_match('/\brating\b/i', $tail)) {
@@ -1110,7 +1112,7 @@ class ModelCatalogProduct extends Model {
 	}
 
 	public function getTotalProductSpecials() {
-		$query = $this->db->query("SELECT COUNT(DISTINCT ps.product_id) AS total FROM " . DB_PREFIX . "product_special ps LEFT JOIN " . DB_PREFIX . "product p ON (ps.product_id = p.product_id) LEFT JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' AND ps.customer_group_id = '" . (int)$this->config->get('config_customer_group_id') . "' AND ((ps.date_start < NOW()) AND (ps.date_end < '1000-01-01' OR ps.date_end > NOW()))");
+		$query = $this->db->query("SELECT COUNT(DISTINCT ps.product_id) AS total FROM " . DB_PREFIX . "product_special ps LEFT JOIN " . DB_PREFIX . "product p ON (ps.product_id = p.product_id) INNER JOIN " . DB_PREFIX . "product_description pd ON (p.product_id = pd.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "') LEFT JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' AND ps.customer_group_id = '" . (int)$this->config->get('config_customer_group_id') . "' AND ((ps.date_start < NOW()) AND (ps.date_end < '1000-01-01' OR ps.date_end > NOW()))");
 
 		if (isset($query->row['total'])) {
 			return $query->row['total'];
