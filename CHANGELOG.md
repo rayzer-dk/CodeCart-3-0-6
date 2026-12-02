@@ -1,9 +1,9 @@
 # CodeCart 3.0.6.1 — Build 2.4.8 (2026-12-01)
 
-- Always refresh all nine stock language flag files in incremental archives, even when unchanged; add the direct 2.4.7 upgrade archive and verify forced refresh against target ZIP bytes.
+- Update archives now carry every shipped application file, including unchanged controllers, models, languages, images, CSS/JS, fonts and the entire Composer vendor tree. Verify every included file against the full release ZIP; exclude live configuration, merchant media and non-vendor storage. Keep historical archive names and direct 2.4.7 update.
 
 - Add microphone and stop to the Font Awesome Core scanner and generated solid WOFF2 subset; retain AUTO fallback for genuinely unsupported icons.
-- Keep stock language flags verified in release packaging but exclude the six replaceable locale PNGs from runtime Core integrity warnings.
+- Restore runtime SHA-256 integrity warnings for changed or missing stock admin/catalog language flags, with regression tests before and after restoring official files.
 - Repair a missing first-party product extra-tab table during normal UPDATE and explicit Repair even when stored schema markers are current; preserve existing tab data.
 - Increase safe schema repair web batches from 5 to 20 operations with a cooperative time budget; preserve the 64 MiB threshold, backup requirement and DDL lock safeguards.
 - Test already-migrated stores with a deliberately missing extra-tab table on PHP 8.2 and 8.6.

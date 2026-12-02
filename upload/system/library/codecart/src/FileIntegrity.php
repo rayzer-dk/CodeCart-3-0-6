@@ -37,11 +37,6 @@ final class FileIntegrity {
             if (strpos($relative, 'install/') === 0 || preg_match('#(?:^|/)(?:LICENSE|LICENSE\.txt|COPYING)(?:$|\.)#i', $relative)) {
                 continue;
             }
-            // Language flags are replaceable decorative locale assets (not executable Core).
-            // Release packaging still validates their original bytes; never rebaseline on a live store.
-            if (preg_match('#^(?:admin|catalog)/language/(en-gb|ru-ru|uk-ua)/\\1\\.png$#D', $relative)) {
-                continue;
-            }
             $checked++;
             $file = $root . str_replace(array('/', '\\'), DIRECTORY_SEPARATOR, $relative);
             if (!is_file($file)) {

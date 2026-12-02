@@ -248,7 +248,7 @@ jobs:
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
           (cd artifacts && sha256sum -c "$(basename "$archive.sha256")")
 
-      - name: Verify forced flag refresh in incremental updates
+      - name: Verify complete Core overlay and protected merchant files
         run: python3 tools/test_package_delta_flags.py
 
       - name: Package changed files since Build 2.3.32

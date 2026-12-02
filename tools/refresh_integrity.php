@@ -14,6 +14,12 @@ $uploadRoot = realpath($root . '/upload');
 foreach (glob($root . '/upload/system/library/codecart/src/*.php') ?: array() as $libraryFile) {
     $data['files'] += array('system/library/codecart/src/' . basename($libraryFile) => '');
 }
+// Standard language flags must not disappear from runtime integrity monitoring.
+foreach (array('en-gb', 'ru-ru', 'uk-ua') as $locale) {
+    foreach (array('admin', 'catalog') as $area) {
+        $data['files'] += array($area . '/language/' . $locale . '/' . $locale . '.png' => '');
+    }
+}
 foreach ($data['files'] as $relative => $hash) {
     if (!is_string($relative) || !preg_match('#^(?!/)(?!.*(?:^|/)\.\.(?:/|$))[A-Za-z0-9_./-]+$#D', $relative)) {
         fwrite(STDERR, 'Invalid manifest path.' . PHP_EOL);
