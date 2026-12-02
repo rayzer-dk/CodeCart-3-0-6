@@ -1,7 +1,7 @@
 name: CodeCart Full Production (main)
 on:
   push:
-    branches: [main, perf/catalog-247]
+    branches: [main, perf/catalog-247, fix/package-schema-extra-tab]
     paths:
       - 'upload/index.php'
       - 'upload/admin/index.php'
@@ -10,6 +10,10 @@ on:
       - 'upload/admin/view/javascript/codecart/category-tree.js'
       - 'tools/normalize_admin_actions.py'
       - 'tools/build_theme_css.sh'
+      - 'upload/catalog/view/javascript/font-awesome/webfonts/fa-*-core.woff2'
+      - 'upload/system/config/codecart_fontawesome_core_manifest.json'
+      - 'upload/system/library/codecart/src/FontAwesomeManager.php'
+      - 'upload/system/library/codecart/src/FileIntegrity.php'
       - 'tests/build_compressor_versions_smoke.php'
       - 'tests/sql_backup_roundtrip_integration.php'
       - 'tests/php_runtime_range_smoke.php'
@@ -158,6 +162,27 @@ jobs:
           node --check upload/admin/view/javascript/common.min.js
           node --check upload/catalog/view/javascript/common.min.js
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify actual shipped Core voice-control glyphs
+        run: |
+          python -m pip install 'fonttools[woff]>=4.55,<5' brotli
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fontTools.ttLib import TTFont
+          base = Path('upload/catalog/view/javascript/font-awesome')
+          manifest = json.loads(Path('upload/system/config/codecart_fontawesome_core_manifest.json').read_text())
+          assert {'microphone', 'stop'} <= set(manifest['core_supported_names'])
+          assert {0xf130, 0xf04d} <= set(TTFont(base / 'webfonts/fa-solid-900-core.woff2').getBestCmap())
+          assert 'fa-solid-900-core.woff2?v=cc248' in (base / 'css/font-awesome-core.min.css').read_text()
+          print('Verified actual shipped microphone and stop glyphs')
+          PY
+          php tests/file_integrity_locale_flags_smoke.php
+          php tests/fontawesome_request_cache_smoke.php
+
       - name: Refresh integrity hashes in the candidate checkout
         run: php tools/refresh_integrity.php
 
@@ -222,6 +247,9 @@ jobs:
           echo "tag=v$build" >> "$GITHUB_OUTPUT"
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
           (cd artifacts && sha256sum -c "$(basename "$archive.sha256")")
+
+      - name: Verify complete Core overlay and protected merchant files
+        run: python3 tools/test_package_delta_flags.py
 
       - name: Package changed files since Build 2.3.32
         shell: bash
@@ -351,6 +379,22 @@ jobs:
             --target "$RELEASE_ARCHIVE" \
             --output "artifacts/CodeCart_PRO_2.4.3_to_${RELEASE_BUILD}_changed_files.zip"
 
+      - name: Package changed files since Build 2.4.7
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_BUILD: ${{ steps.package.outputs.build }}
+          RELEASE_ARCHIVE: ${{ steps.package.outputs.archive }}
+        run: |
+          set -euo pipefail
+          mkdir -p baseline247
+          gh release download v2.4.7 --pattern "CodeCart_PRO_v3.0.6.1_Build-2.4.7_full.zip" --dir baseline247
+          test -s baseline247/CodeCart_PRO_v3.0.6.1_Build-2.4.7_full.zip
+          python3 tools/package_delta.py \
+            --base baseline247/CodeCart_PRO_v3.0.6.1_Build-2.4.7_full.zip \
+            --target "$RELEASE_ARCHIVE" \
+            --output "artifacts/CodeCart_PRO_2.4.7_to_${RELEASE_BUILD}_changed_files.zip"
+
       # Retain verified packages even if publication is blocked by a newer main revision.
       - uses: actions/upload-artifact@v4
         with:
@@ -358,6 +402,7 @@ jobs:
           path: artifacts/
           retention-days: 90
           if-no-files-found: error
+          overwrite: true
 
       - name: Publish immutable release tag and GitHub Release
         if: github.ref == 'refs/heads/main'
@@ -383,7 +428,7 @@ jobs:
             echo "Tag already exists; refusing to overwrite a published version." >&2
             exit 1
           fi
-          gh release create "$RELEASE_TAG" "$RELEASE_ARCHIVE" "$RELEASE_ARCHIVE.sha256" "$RELEASE_ARCHIVE.manifest.json" "artifacts/CodeCart_PRO_2.3.32_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.39_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.42_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.47_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.50_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.1_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.2_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.3_to_${RELEASE_BUILD}_changed_files.zip" \
+          gh release create "$RELEASE_TAG" "$RELEASE_ARCHIVE" "$RELEASE_ARCHIVE.sha256" "$RELEASE_ARCHIVE.manifest.json" "artifacts/CodeCart_PRO_2.3.32_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.39_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.42_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.47_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.50_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.1_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.2_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.3_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.7_to_${RELEASE_BUILD}_changed_files.zip" \
             --target "$current" \
             --title "CodeCart PRO 3.0.6.1 — Build $RELEASE_BUILD" \
             --notes "Validated full production archive from main at commit $current. PHP 8.2–8.6, installer, upgrade, dependency audit, schema and catalog performance tests and four browser projects passed. Includes verified Vite assets, SHA-256 checksum and per-file manifest." \

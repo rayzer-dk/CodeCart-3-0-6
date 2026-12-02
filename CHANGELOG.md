@@ -1,3 +1,13 @@
+# CodeCart 3.0.6.1 — Build 2.4.8 (2026-12-01)
+
+- Update archives now carry every shipped application file, including unchanged controllers, models, languages, images, CSS/JS, fonts and the entire Composer vendor tree. Verify every included file against the full release ZIP; exclude live configuration, merchant media and non-vendor storage. Keep historical archive names and direct 2.4.7 update.
+
+- Add microphone and stop to the Font Awesome Core scanner and generated solid WOFF2 subset; retain AUTO fallback for genuinely unsupported icons.
+- Restore runtime SHA-256 integrity warnings for changed or missing stock admin/catalog language flags, with regression tests before and after restoring official files.
+- Repair a missing first-party product extra-tab table during normal UPDATE and explicit Repair even when stored schema markers are current; preserve existing tab data.
+- Increase safe schema repair web batches from 5 to 20 operations with a cooperative time budget; preserve the 64 MiB threshold, backup requirement and DDL lock safeguards.
+- Test already-migrated stores with a deliberately missing extra-tab table on PHP 8.2 and 8.6.
+
 # CodeCart 3.0.6.1 — Build 2.4.7 (2026-12-01)
 
 - PHP: extend the core, Composer platform constraint, installer and compatibility checks to PHP 8.6 while retaining PHP 8.2–8.5. Require clean runtime installation, checkout and HTTP tests on PHP 8.4 and 8.6 for both database engines before release.

@@ -586,7 +586,7 @@ $_['text_maintenance_backup'] = 'Backups (default)';
 $_['text_maintenance_days'] = 'days';
 $_['text_maintenance_copies'] = 'copies';
 
-$_['text_schema_batch'] = 'Up to five ALTER operations per run. Tables from 64 MiB require supervised CLI migration with --large. Recheck the schema after each batch.';
+$_['text_schema_batch'] = 'Up to 20 ALTER operations per run, with a web time budget of up to 20 seconds before starting another operation. Tables from 64 MiB require supervised CLI migration with --large. Recheck the schema after each batch.';
 $_['text_schema_repair_details'] = 'Skipped operations or errors';
 $_['text_schema_explain'] = 'Catalog query plans';
 $_['text_schema_explain_help'] = 'EXPLAIN estimates plans for representative core queries, not actual latency. Enter existing product and category IDs. Data and indexes are not changed.';

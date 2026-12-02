@@ -188,7 +188,11 @@ final class SchemaRegistry {
         $normalized=array();
         $attempts=0;
         // Limit DDL per web request, not simply the number of diagnostic rows.
-        $maxAttempts=PHP_SAPI==='cli'?100:5;
+        $maxAttempts=PHP_SAPI==='cli'?100:20;
+        // Stop scheduling new web DDL before the PHP time budget is exhausted.
+        // A running ALTER cannot be interrupted safely by this cooperative deadline.
+        $maxExecution=(int)ini_get('max_execution_time');
+        $deadline=PHP_SAPI==='cli'?INF:microtime(true)+($maxExecution>0?max(1,min(20,$maxExecution-10)):20);
         $modernizer=new DatabaseModernizer($this->registry);
         $tables = isset($this->expected['tables']) && is_array($this->expected['tables']) ? $this->expected['tables'] : array();
 
@@ -226,7 +230,7 @@ final class SchemaRegistry {
             $spec = $tables[$base];
             try {
                 if (isset($blocked[$base])) { $result['skipped']++; continue; }
-                if ($attempts >= $maxAttempts) { $result['skipped']++; continue; }
+                if ($attempts >= $maxAttempts || microtime(true) >= $deadline) { $result['skipped']++; continue; }
                 if (in_array($issue['type'],array('engine','charset','column_collation'),true)) {
                     if (isset($normalized[$base])) { continue; }
                     $attempts++;

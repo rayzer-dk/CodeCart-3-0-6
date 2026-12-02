@@ -85,6 +85,9 @@ $required = array(
     'catalog/controller/startup/seo_url.php'
 );
 foreach (array('en-gb', 'ru-ru', 'uk-ua') as $locale) {
+    foreach (array('admin', 'catalog') as $area) {
+        $required[] = $area . '/language/' . $locale . '/' . $locale . '.png';
+    }
     $required[] = 'admin/language/' . $locale . '/extension/dashboard/codecart_health.php';
 }
 foreach (glob($uploadRoot . '/system/library/codecart/src/*.php') ?: array() as $libraryFile) {

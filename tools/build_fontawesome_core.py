@@ -35,7 +35,7 @@ def build():
     names = set(manifest["core_supported_names"]) | set(manifest["core_icons"]) | set(manifest["manual_extra_icons"])
     codepoints = icon_codes(css, names)
     # UniShop2 bundles and legacy delivery spinners must render in Core.
-    required_solid = {0xf1ce, 0x003d, 0xf01e, 0xf085, 0xf086, 0xf025, 0xf059, 0xf2bd}
+    required_solid = {0xf130, 0xf04d, 0xf1ce, 0x003d, 0xf01e, 0xf085, 0xf086, 0xf025, 0xf059, 0xf2bd}
     required_regular = {0xf4ad, 0xf186, 0xf185, 0xf165, 0xf164}
     codepoints.update(required_solid | required_regular)
     # Retain code points used by older OpenCart HTML entities and legacy components.
@@ -75,7 +75,7 @@ def build():
     # Keep these mappings intact, replacing ONLY their webfont URLs.
     core_css = css
     for style in ("solid-900", "regular-400", "brands-400"):
-        core_css = core_css.replace("fa-" + style + ".woff2", "fa-" + style + "-core.woff2?v=cc244")
+        core_css = core_css.replace("fa-" + style + ".woff2", "fa-" + style + "-core.woff2?v=cc248")
     CORE_CSS.write_text("/*! CodeCart PRO Font Awesome Core 7.3.1: subset WOFF2, official Free v4 mappings. */\n" + core_css, "utf-8")
     # Build a fresh scanner inventory from the actual CSS, not stale 6.7.2 metadata.
     all_names = sorted(set(re.findall(r"\.fa-([a-z0-9][a-z0-9-]*)", css)))

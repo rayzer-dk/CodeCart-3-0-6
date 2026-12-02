@@ -97,6 +97,7 @@
     "lock",
     "magnifying-glass",
     "map-marker",
+    "microphone",
     "minus",
     "money",
     "money-bill",
@@ -138,6 +139,7 @@
     "spinner",
     "star",
     "star-o",
+    "stop",
     "store",
     "sun",
     "sun-o",
@@ -5127,7 +5129,9 @@
     "sun-o": "regular",
     "thumbs-o-down": "regular",
     "thumbs-o-up": "regular",
-    "user-circle": "solid"
+    "user-circle": "solid",
+    "microphone": "solid",
+    "stop": "solid"
   },
   "core_icon_preview_names": {
     "address-book": "address-book",
@@ -5299,7 +5303,9 @@
     "sun-o": "sun",
     "thumbs-o-down": "thumbs-down",
     "thumbs-o-up": "thumbs-up",
-    "user-circle": "circle-user"
+    "user-circle": "circle-user",
+    "microphone": "microphone",
+    "stop": "stop"
   },
   "core_supported_names": [
     "address-book",
@@ -5404,6 +5410,7 @@
     "lock",
     "magnifying-glass",
     "map-marker",
+    "microphone",
     "minus",
     "money-bill",
     "moon",
@@ -5449,6 +5456,7 @@
     "spinner",
     "star",
     "star-o",
+    "stop",
     "store",
     "sun",
     "sun-o",

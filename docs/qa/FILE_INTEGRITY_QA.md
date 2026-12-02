@@ -10,3 +10,6 @@ The Store Health dashboard compares a **curated set** of first-party Core files 
 For release QA, run `php tools/integrity-manifest-check.php` from the repository root. It checks all expected SHA-256 values, missing paths, and required Core components. A failure must block release publication.
 
 When an upgraded store reports changed files, compare that path to the official release ZIP. A hash mismatch alone does not establish malicious modification: mixed-version FTP uploads, locally edited files, older versions, and external modifications can also cause it. Restoring matching release files is a deployment operation, not a reason to accept every difference automatically. Use backups, compare actual bytes, and refresh the relevant caches after deployment.
+
+
+The six stock admin/catalog language flags remain monitored by runtime SHA-256 integrity. The update overlay contains every shipped application file, including unchanged flags, and is verified against the full release ZIP. The installer flags are checked at packaging time; removed installer files are not runtime warnings.
