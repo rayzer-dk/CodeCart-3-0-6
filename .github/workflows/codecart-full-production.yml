@@ -379,14 +379,6 @@ jobs:
             --target "$RELEASE_ARCHIVE" \
             --output "artifacts/CodeCart_PRO_2.4.3_to_${RELEASE_BUILD}_changed_files.zip"
 
-      # Retain verified packages even if publication is blocked by a newer main revision.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: CodeCart-PRO-full-${{ steps.package.outputs.build }}
-          path: artifacts/
-          retention-days: 90
-          if-no-files-found: error
-
       - name: Package changed files since Build 2.4.7
         shell: bash
         env:
@@ -410,6 +402,7 @@ jobs:
           path: artifacts/
           retention-days: 90
           if-no-files-found: error
+          overwrite: true
 
       - name: Publish immutable release tag and GitHub Release
         if: github.ref == 'refs/heads/main'
