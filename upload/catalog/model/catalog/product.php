@@ -319,6 +319,19 @@ class ModelCatalogProduct extends Model {
 		}
 
 		$tail = substr($sql, strlen($head));
+		// Native price sorting needs only the effective price. Keep the special
+		// lookup first; COALESCE does not need to evaluate the discount when an
+		// active special exists. Preserve zero prices and modified OCMOD queries.
+		$price_order = ' ORDER BY (CASE WHEN special IS NOT NULL THEN special WHEN discount IS NOT NULL THEN discount ELSE p.price END)';
+		if (strpos($tail, $price_order) !== false) {
+			$other = str_replace($price_order, '', $tail);
+			if (!preg_match('/\b(?:discount|special)\b/i', $other)) {
+				$special = substr($columns['special'], 2, -strlen(' AS special'));
+				$discount = substr($columns['discount'], 2, -strlen(' AS discount'));
+				$tail = str_replace($price_order, ' ORDER BY COALESCE(' . $special . ', ' . $discount . ', p.price)', $tail);
+				unset($columns['special'], $columns['discount']);
+			}
+		}
 		$keep = '';
 		foreach ($columns as $alias => $expression) {
 			if (preg_match('/\b' . $alias . '\b/', $tail)) {
@@ -343,6 +356,10 @@ class ModelCatalogProduct extends Model {
 		if (isset($data['sort']) && in_array($data['sort'], $sort_data)) {
 			if ($data['sort'] == 'pd.name' || $data['sort'] == 'p.model') {
 				$sql .= " ORDER BY LCASE(" . $data['sort'] . ")";
+			} elseif ($data['sort'] == 'ps.price') {
+				// Grouped ps.price is arbitrary if multiple active offers exist.
+				// Select the same priority/price winner as product hydration.
+				$sql .= " ORDER BY (SELECT ps_selected.price FROM " . DB_PREFIX . "product_special ps_selected WHERE ps_selected.product_id = ps.product_id AND ps_selected.customer_group_id = '" . (int)$this->config->get('config_customer_group_id') . "' AND ps_selected.date_start < NOW() AND (ps_selected.date_end < '1000-01-01' OR ps_selected.date_end > NOW()) ORDER BY ps_selected.priority ASC, ps_selected.price ASC LIMIT 1)";
 			} else {
 				$sql .= " ORDER BY " . $data['sort'];
 			}
@@ -366,6 +383,16 @@ class ModelCatalogProduct extends Model {
 			}
 
 			$sql .= " LIMIT " . (int)$data['start'] . "," . (int)$data['limit'];
+		}
+
+		// Hydration supplies ratings for the selected IDs. Avoid evaluating
+		// reviews across the entire promotions listing unless sorting needs them.
+		$rating_head = "SELECT DISTINCT ps.product_id, (SELECT AVG(rating) FROM " . DB_PREFIX . "review r1 WHERE r1.product_id = ps.product_id AND r1.status = '1' GROUP BY r1.product_id) AS rating";
+		if (strpos($sql, $rating_head) === 0) {
+			$tail = substr($sql, strlen($rating_head));
+			if (!preg_match('/\brating\b/i', $tail)) {
+				$sql = 'SELECT ps.product_id' . $tail;
+			}
 		}
 
 		$query = $this->db->query($sql);

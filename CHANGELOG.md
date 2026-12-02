@@ -10,6 +10,7 @@
 - Preserve source ZIP entry metadata during update packaging; retain byte-level verification.
 - Fetch mini-cart content once after adding a product; avoid duplicate daily commerce queries in attention notices, skip disabled dashboard sections and use index-friendly date ranges for daily totals.
 - Pause queued catalog quality requests in hidden tabs and throttle fallback scroll/resize checks.
+- Sort by effective price with special-first short-circuit lookup, preserve zero prices and customer-group/date rules; sort promotions by the actual priority-winning price and skip unused rating queries. Verify real listing methods on both database engines.
 
 # CodeCart 3.0.6.1 — Build 2.4.7 (2026-12-01)
 

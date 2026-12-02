@@ -24,7 +24,9 @@ $db = new class($pdo) {
     public function __construct(PDO $pdo) { $this->pdo = $pdo; }
     public function query($sql) {
         $this->queries[] = $sql;
-        $rows = $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        // MySQL cannot open one temporary table twice in one statement.
+        $fixtureSql = str_replace('FROM qa_product_special ps_selected ', 'FROM qa_product_special_copy ps_selected ', $sql);
+        $rows = $this->pdo->query($fixtureSql)->fetchAll(PDO::FETCH_ASSOC);
         return (object)array('rows' => $rows, 'row' => $rows[0] ?? array(), 'num_rows' => count($rows));
     }
 };
@@ -117,4 +119,30 @@ foreach (array(1, 2) as $group) {
         echo 'price ' . $label . ' group ' . $group . ' fixture EXPLAIN: ' . json_encode($pdo->query('EXPLAIN ' . $sql)->fetchAll(PDO::FETCH_ASSOC), JSON_UNESCAPED_SLASHES) . PHP_EOL;
     }
 }
+// Exercise the actual production listing methods, not just candidate SQL.
+$pdo->exec("INSERT INTO qa_product_special(product_id,customer_group_id,priority,price,date_start,date_end) VALUES(3,1,1,0,'2020-01-01','9999-12-31'),(4,1,1,45,'2020-01-01','9999-12-31'),(4,1,0,1,'9999-01-01','9999-12-31')");
+$pdo->exec('CREATE TEMPORARY TABLE qa_product_special_copy LIKE qa_product_special');
+$pdo->exec('INSERT INTO qa_product_special_copy SELECT * FROM qa_product_special');
+$config->group = 1;
+$db->queries = array();
+$listing = $model->getProducts(array('sort'=>'p.price','order'=>'ASC','start'=>0,'limit'=>4));
+checkCatalog(array_keys($listing) === array(2,3,4,1), 'effective price ASC including zero, priority and future special');
+checkCatalog(count($db->queries) === 2, 'price listing and one hydration query');
+checkCatalog(strpos($db->queries[0], 'ORDER BY COALESCE(') !== false && strpos($db->queries[0], ' AS discount') === false && strpos($db->queries[0], ' AS special') === false, 'no eager price aliases in native sort');
+$plan = $pdo->query('EXPLAIN ' . $db->queries[0])->fetchAll(PDO::FETCH_ASSOC);
+echo 'effective price sort fixture EXPLAIN: ' . json_encode($plan, JSON_UNESCAPED_SLASHES) . PHP_EOL;
+$page = $model->getProducts(array('sort'=>'p.price','order'=>'ASC','start'=>2,'limit'=>2));
+checkCatalog(array_keys($page) === array(4,1), 'effective price pagination');
+foreach (array('ASC'=>array(3,4,1),'DESC'=>array(1,4,3)) as $direction=>$expected) {
+    $db->queries = array();
+    $offers = $model->getProductSpecials(array('sort'=>'ps.price','order'=>$direction,'start'=>0,'limit'=>20));
+    checkCatalog(array_keys($offers) === $expected, 'promotion sort uses displayed price ' . $direction);
+    checkCatalog(strpos($db->queries[0], ' AS rating') === false, 'promotion price sort does not calculate all reviews');
+    checkCatalog(count($db->queries) === 2, 'promotion listing and one hydration query');
+}
+$db->queries = array();
+$model->getProductSpecials(array('sort'=>'rating','order'=>'DESC','start'=>0,'limit'=>20));
+checkCatalog(strpos($db->queries[0], ' AS rating') !== false, 'retain rating for rating sort');
+$config->group = 2;
+checkCatalog(array_keys($model->getProductSpecials(array('sort'=>'ps.price','order'=>'ASC','start'=>0,'limit'=>20))) === array(1), 'promotion group isolation');
 echo "Catalog batch hydration integration PASS\n";
