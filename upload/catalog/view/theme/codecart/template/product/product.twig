@@ -556,11 +556,15 @@ $('#button-cart').on('click', function() {
 				if (window.CodeCartCartUI) { window.CodeCartCartUI.markButton($('#button-cart')); }
 				if (window.CodeCartUI) { window.CodeCartUI.toast('success', json['success'], {cart:true, duration:2000}); }
 
-				if (window.CodeCartCartUI) { window.CodeCartCartUI.updateTotal(json['total']); window.CodeCartCartUI.reloadDropdown(); } else { $('#cart-total').html('<i class="fa fa-shopping-cart"></i> ' + json['total']); }
+				if (window.CodeCartCartUI) {
+					window.CodeCartCartUI.updateTotal(json['total']);
+					window.CodeCartCartUI.reloadDropdown();
+				} else {
+					$('#cart-total').html('<i class="fa fa-shopping-cart"></i> ' + json['total']);
+					$('#cart > ul').load('index.php?route=common/cart/info ul li');
+				}
 
 				$('html, body').animate({ scrollTop: 0 }, 'slow');
-
-				$('#cart > ul').load('index.php?route=common/cart/info ul li');
 			}
 		},
         error: function(xhr, ajaxOptions, thrownError) {
