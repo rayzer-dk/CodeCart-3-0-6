@@ -1,5 +1,31 @@
 const { test, expect } = require('@playwright/test');
 
+async function addToCartAndAssertSingleInfo(page, action) {
+  const isRoute = (request, route, method) =>
+    new URL(request.url()).searchParams.get('route') === route && request.method() === method;
+  await page.waitForFunction(() => window.jQuery && window.jQuery.active === 0);
+  let infoRequests = 0;
+  const onRequest = request => {
+    if (isRoute(request, 'common/cart/info', 'GET')) infoRequests++;
+  };
+  page.on('request', onRequest);
+  try {
+    const [add, info] = await Promise.all([
+      page.waitForResponse(response => isRoute(response.request(), 'checkout/cart/add', 'POST')),
+      page.waitForResponse(response => isRoute(response.request(), 'common/cart/info', 'GET')),
+      action(),
+    ]);
+    expect(add.ok()).toBe(true);
+    const result = await add.json();
+    expect(result.success, JSON.stringify(result)).toBeTruthy();
+    expect(info.ok()).toBe(true);
+    await page.waitForFunction(() => window.jQuery.active === 0);
+    expect(infoRequests).toBe(1);
+  } finally {
+    page.off('request', onRequest);
+  }
+}
+
 test('storefront renders the CodeCart home page', async ({ page }) => {
   const response = await page.goto('/');
   expect(response).not.toBeNull();
@@ -42,19 +68,24 @@ test('a purchasable product can be added to the guest cart', async ({ page }) =>
   await expect(page.locator('#product-product h1')).toBeVisible();
   await expect(page.locator('#button-cart')).toBeVisible();
 
-  const addResponse = page.waitForResponse(
-    res => res.url().includes('route=checkout/cart/add') && res.request().method() === 'POST'
-  );
-  await page.locator('#button-cart').click();
-  const result = await addResponse;
-  expect(result.ok()).toBe(true);
-  const cartResult = await result.json();
-  expect(cartResult.success, JSON.stringify(cartResult)).toBeTruthy();
+  await addToCartAndAssertSingleInfo(page, () => page.locator('#button-cart').click());
 
   const cartPage = await page.goto('/index.php?route=checkout/cart');
   expect(cartPage).not.toBeNull();
   expect(cartPage.ok()).toBe(true);
   await expect(page.locator('#content input[name^="quantity"]')).toHaveCount(1);
+});
+
+test('catalog cart add fetches mini-cart content only once', async ({ page }) => {
+  const id = process.env.E2E_PRODUCT_ID;
+  if (!id || !/^\d+$/.test(id)) {
+    throw new Error('E2E_PRODUCT_ID must identify a seeded, in-stock QA product.');
+  }
+  await page.goto('/');
+  await expect(page.locator('#cart')).toBeVisible();
+  await addToCartAndAssertSingleInfo(page, () =>
+    page.evaluate(productId => window.cart.add(productId, 1), id)
+  );
 });
 
 test('slideshow finishes a slide change with a single transition', async ({ page }) => {

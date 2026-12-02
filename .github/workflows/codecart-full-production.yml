@@ -53,6 +53,7 @@ on:
       - 'tests/custom_field_translation_smoke.php'
       - 'upload/admin/view/javascript/codecart-help-tooltips.js'
       - 'tools/package_delta.py'
+      - 'tests/E2E/**'
       - 'upload/catalog/view/javascript/common.js'
       - 'upload/catalog/view/javascript/common.min.js'
       - 'upload/catalog/view/theme/*/template/product/product.twig'
