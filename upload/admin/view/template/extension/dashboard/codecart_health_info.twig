@@ -30,6 +30,7 @@
   function showModal(title,body,href,label){modal.find('.modal-title').text(title||'');modal.find('.modal-body').html(body||'');var action=modal.find('.ccp-modal-action');if(href){action.attr('href',href).text(label||'{{ text_open|e('js') }}').show();}else{action.hide().attr('href','#');}modal.modal('show');}
   function loadSection(section){
     var box=root.find('[data-section="'+section+'"] .ccp-dashboard-section-body');
+    if(!box.length)return;
     $.ajax({url:'index.php?route=extension/dashboard/codecart_health/section&section='+encodeURIComponent(section)+'&user_token={{ user_token }}',dataType:'html',cache:false,success:function(html){box.html(html);},error:function(xhr){box.html('<div class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i> '+xhr.status+' '+xhr.statusText+'</div>');}});
   }
   var loaded={};

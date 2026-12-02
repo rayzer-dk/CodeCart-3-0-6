@@ -47,14 +47,18 @@
         if (!/^[1-9][0-9]*$/.test(chip.getAttribute('data-quality-id'))) { return; }
         chip.dataset.qualityQueued = '1';
         pending.push(chip);
-        if (!scheduled) {
-          scheduled = window.setTimeout(next, 60);
+        schedule(60);
+      }
+
+      function schedule(delay) {
+        if (enabled && !document.hidden && !busy && pending.length && scheduled === null) {
+          scheduled = window.setTimeout(next, delay);
         }
       }
 
       function next() {
         scheduled = null;
-        if (!enabled || busy || !pending.length) { return; }
+        if (!enabled || document.hidden || busy || !pending.length) { return; }
         var batch = pending.splice(0, 40);
         batch.forEach(function (chip) { chip.dataset.qualityQueued = '2'; });
         var ids = batch.map(function (chip) { return chip.getAttribute('data-quality-id'); });
@@ -115,11 +119,12 @@
           });
         }).then(function () {
           busy = false;
-          if (pending.length && enabled) { scheduled = window.setTimeout(next, 80); }
+          schedule(80);
         });
       }
 
       function queueVisible() {
+        if (!enabled || document.hidden) { return; }
         Array.prototype.forEach.call(chips, function (chip) {
           if (chip.dataset.qualityLoaded === '1') { return; }
           var rect = chip.getBoundingClientRect();
@@ -127,8 +132,17 @@
             add(chip);
           }
         });
+        schedule(60);
       }
       table.ccQualityQueueVisible = queueVisible;
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden && scheduled !== null) {
+          window.clearTimeout(scheduled);
+          scheduled = null;
+        } else if (!document.hidden) {
+          queueVisible();
+        }
+      });
 
       if ('IntersectionObserver' in window) {
         observer = new IntersectionObserver(function (entries) {
@@ -139,8 +153,16 @@
         Array.prototype.forEach.call(chips, function (chip) { observer.observe(chip); });
       } else {
         // On older browsers only the rows visible in the viewport are fetched.
-        window.addEventListener('scroll', queueVisible, {passive: true});
-        window.addEventListener('resize', queueVisible);
+        var visibilityTimer = null;
+        function scheduleVisible() {
+          if (document.hidden || visibilityTimer !== null) { return; }
+          visibilityTimer = window.setTimeout(function () {
+            visibilityTimer = null;
+            queueVisible();
+          }, 100);
+        }
+        window.addEventListener('scroll', scheduleVisible, {passive: true});
+        window.addEventListener('resize', scheduleVisible);
       }
       var toggle = table.closest('.panel').querySelector('.cc-quality-toggle');
       if (toggle) { toggle.remove(); }

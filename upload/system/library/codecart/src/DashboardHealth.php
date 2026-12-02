@@ -23,22 +23,17 @@ final class DashboardHealth {
         $abandoned = 0;
 
         try {
-            $q = $this->db->query("SELECT COUNT(*) AS orders, COALESCE(SUM(total),0) AS sales, COALESCE(AVG(total),0) AS average FROM `" . DB_PREFIX . "order` WHERE order_status_id > 0 AND DATE(date_added)=CURDATE()");
+            $q = $this->db->query("SELECT COUNT(*) AS orders, COALESCE(SUM(total),0) AS sales, COALESCE(AVG(total),0) AS average FROM `" . DB_PREFIX . "order` WHERE order_status_id > 0 AND date_added >= CURDATE() AND date_added < DATE_ADD(CURDATE(), INTERVAL 1 DAY)");
             if ($q->num_rows) {
                 $orders = (int)$q->row['orders'];
                 $sales = (float)$q->row['sales'];
                 $average = (float)$q->row['average'];
             }
-            $q = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "customer` WHERE DATE(date_added)=CURDATE()");
+            $q = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "customer` WHERE date_added >= CURDATE() AND date_added < DATE_ADD(CURDATE(), INTERVAL 1 DAY)");
             $customers = (int)($q->row['total'] ?? 0);
-            $q = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "product` WHERE status='1' AND quantity <= '" . (int)$lowStockLimit . "'");
-            $lowStock = (int)($q->row['total'] ?? 0);
-
-            $pendingStatus = (int)$this->config->get('config_order_status_id');
-            if ($pendingStatus > 0) {
-                $q = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "order` WHERE order_status_id='" . $pendingStatus . "' AND date_added < DATE_SUB(NOW(), INTERVAL 24 HOUR)");
-                $pendingOld = (int)($q->row['total'] ?? 0);
-            }
+            $attention = $this->stockAttention($lowStockLimit);
+            $lowStock = $attention['low_stock'];
+            $pendingOld = $attention['pending_old'];
 
             if ($this->tableExists('cart')) {
                 $q = $this->db->query("SELECT COUNT(DISTINCT CONCAT(customer_id,':',session_id)) AS total FROM `" . DB_PREFIX . "cart` WHERE date_added < DATE_SUB(NOW(), INTERVAL 1 HOUR) AND date_added >= DATE_SUB(NOW(), INTERVAL 7 DAY)");
@@ -57,9 +52,26 @@ final class DashboardHealth {
         );
     }
 
+    private function stockAttention(int $lowStockLimit): array {
+        $lowStockLimit = max(0, min(1000000, $lowStockLimit));
+        $lowStock = 0;
+        $pendingOld = 0;
+        try {
+            $q = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "product` WHERE status='1' AND quantity <= '" . (int)$lowStockLimit . "'");
+            $lowStock = (int)($q->row['total'] ?? 0);
+
+            $pendingStatus = (int)$this->config->get('config_order_status_id');
+            if ($pendingStatus > 0) {
+                $q = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "order` WHERE order_status_id='" . $pendingStatus . "' AND date_added < DATE_SUB(NOW(), INTERVAL 24 HOUR)");
+                $pendingOld = (int)($q->row['total'] ?? 0);
+            }
+        } catch (\Throwable $e) { $this->logFailure('stock and pending orders', $e); }
+        return array('low_stock' => $lowStock, 'pending_old' => $pendingOld);
+    }
+
     public function attention(int $lowStockLimit = 5): array {
         $items = array();
-        $commerce = $this->commerce($lowStockLimit);
+        $commerce = $this->stockAttention($lowStockLimit);
         if ($commerce['low_stock'] > 0) { $items[] = $this->notice('low_stock', 'warning', $commerce['low_stock']); }
         if ($commerce['pending_old'] > 0) { $items[] = $this->notice('pending_orders', 'warning', $commerce['pending_old']); }
 

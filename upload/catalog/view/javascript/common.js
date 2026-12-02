@@ -831,7 +831,7 @@ var cart = {
 				if (json['success']) {
 					if (window.CodeCartCartUI) { window.CodeCartCartUI.markProduct(product_id); }
 					window.CodeCartUI.toast('success', json['success'], {cart:true, duration:2000});
-				if (window.CodeCartCartUI) { window.CodeCartCartUI.updateTotal(json['total']); window.CodeCartCartUI.refreshHeaderCart(); }
+				if (window.CodeCartCartUI) { window.CodeCartCartUI.updateTotal(json['total']); }
 
 
 					if (window.CodeCartCartUI) { window.CodeCartCartUI.reloadDropdown(); } else { $('#cart > ul').load('index.php?route=common/cart/info ul li'); }

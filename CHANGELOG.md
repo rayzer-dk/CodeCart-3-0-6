@@ -8,6 +8,8 @@
 - Increase safe schema repair web batches from 5 to 20 operations with a cooperative time budget; preserve the 64 MiB threshold, backup requirement and DDL lock safeguards.
 - Test already-migrated stores with a deliberately missing extra-tab table on PHP 8.2 and 8.6.
 - Preserve source ZIP entry metadata during update packaging; retain byte-level verification.
+- Fetch mini-cart content once after adding a product; avoid duplicate daily commerce queries in attention notices, skip disabled dashboard sections and use index-friendly date ranges for daily totals.
+- Pause queued catalog quality requests in hidden tabs and throttle fallback scroll/resize checks.
 
 # CodeCart 3.0.6.1 — Build 2.4.7 (2026-12-01)
 
