@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from copy import copy
 import hashlib
 import zipfile
 from pathlib import Path
@@ -74,7 +75,8 @@ def main() -> None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(args.output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=8) as patch:
             for name in sorted(changed):
-                patch.writestr(new[name], release.read(name))
+                # Writing a ZipInfo mutates its offsets and CRC metadata.
+                patch.writestr(copy(new[name]), release.read(name))
             info = (
                 "CodeCart PRO complete Core update overlay (historical changed_files filename)\n"
                 f"Base: {args.base.name}\n"

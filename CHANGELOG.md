@@ -7,6 +7,7 @@
 - Repair a missing first-party product extra-tab table during normal UPDATE and explicit Repair even when stored schema markers are current; preserve existing tab data.
 - Increase safe schema repair web batches from 5 to 20 operations with a cooperative time budget; preserve the 64 MiB threshold, backup requirement and DDL lock safeguards.
 - Test already-migrated stores with a deliberately missing extra-tab table on PHP 8.2 and 8.6.
+- Preserve source ZIP entry metadata during update packaging; retain byte-level verification.
 
 # CodeCart 3.0.6.1 — Build 2.4.7 (2026-12-01)
 
@@ -28,7 +29,7 @@
 - PHP diagnostics: actual admin WEB/FPM, storefront WEB/FPM and CLI snapshots; separate display_errors, display_startup_errors, log_errors, OpenCart settings and effective resource limits. No shell execution from web; missing/stale samples are explicitly marked.
 - PHP performance: opt-in 15-minute, 10% sampled request profiler; nested controller, model, event, Twig and SQL timings; SQL count, slow count, total time and peak memory; protected bounded report and localized controls. No raw SQL or request arguments in the new profiler.
 - Storage maintenance: 10 MiB application error logs with three archives and streaming downloads; coalesce exact repeated PHP warnings within each request. Daily bounded retention for successful/failed Cron (14/90 days), mail (30), activity/search (90), closed notices (62), final failed queue jobs (30), security (90 default), expired authorizations, DB sessions and native file cache. No request-time search/mail/online mass deletes; legacy detailed search is opt-in. Admin maintenance overview, on-demand table size estimates and confirmed manual cleanup. Scheduled backup default remains seven verified copies.
-- UniShop2 gallery and independent modules remain unchanged.
+- Third-party galleries and independent modules remain unchanged.
 
 # CodeCart 3.0.6.1 — Build 2.4.4 (2026-11-29)
 
@@ -40,7 +41,7 @@
 
 # CodeCart 3.0.6.1 — Build 2.4.3 (2026-11-29)
 
-- UniShop2: recover settings for the active theme after catalog startup when the vendor OCMOD did not initialize them; preserve existing settings and avoid duplicate calls, disabled themes and cron requests.
+- Compatibility: recover settings for the active theme after catalog startup when the vendor OCMOD did not initialize them; preserve existing settings and avoid duplicate calls, disabled themes and cron requests.
 - OCMOD: classify skipped operations, rollbacks and neutral messages correctly; report zero applied operations without equivalent contracts as not applied.
 - Release: provide a changed-file archive from build 2.4.2.
 
