@@ -202,7 +202,7 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 }
 #content table.table td.ccp-table-ellipsis-cell:has(.cc-quality) > .ccp-table-ellipsis,
 #content table.table td.ccp-table-ellipsis-cell:has(.cc-quality) > a.ccp-table-ellipsis {
-  max-width:calc(100% - 48px);
+  max-width:calc(100% - 85px);
 }
 @media(max-width:1199px) {
   #header .navbar-right > li.ccp-palette-menu > a {
@@ -238,7 +238,7 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 #header .navbar-right > li.ccp-palette-menu {flex-shrink:0;}
 
 /* Compact icon controls belong to explicit native action cells, not every extension table. */
-#content :is(.ccp-col-action,.ccp-blog-actions) > :is(a,button).btn {
+#content .table .ccp-icon-action.btn {
   box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;
   justify-content:center!important;vertical-align:middle!important;
   width:35px!important;height:35px!important;min-width:35px!important;min-height:35px!important;
