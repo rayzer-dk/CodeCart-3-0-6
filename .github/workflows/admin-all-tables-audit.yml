@@ -35,7 +35,10 @@ jobs:
         run: |
           php tools/audit_admin_tables.php > admin-table-audit.json
           python3 -c 'import json; d=json.load(open("admin-table-audit.json")); print(json.dumps(d[0]["totals"])); [print(f["file"],f["result"]["issues"]) for f in d[0]["findings"] if f["result"]["issues"]]'
+      - name: Reject native table column mismatches
+        run: python3 -c 'import json,sys; d=json.load(open("admin-table-audit.json")); sys.exit(1 if any(x["totals"]["issues"] for x in d) else 0)'
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: admin-table-audit
           path: admin-table-audit.json
