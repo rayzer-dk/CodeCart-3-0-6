@@ -2,11 +2,14 @@ name: Commerce Release Gate
 
 on:
   workflow_dispatch:
+  workflow_call:
   pull_request:
     paths:
       - 'upload/**'
       - 'tools/**'
       - 'composer.lock'
+      - 'bonus-source/monobank_payment/**'
+      - 'tests/monobank_intent_db.php'
       - '.github/workflows/commerce-release-gate.yml'
   push:
     branches: [ main ]
@@ -15,6 +18,8 @@ on:
       - 'upload/**'
       - 'tools/**'
       - 'composer.lock'
+      - 'bonus-source/monobank_payment/**'
+      - 'tests/monobank_intent_db.php'
 
 permissions:
   actions: read
@@ -219,6 +224,12 @@ jobs:
           curl -fsS -X POST -d 'order_status_id=7' -d 'notify=0' -d 'override=0' -d 'comment=QA cancel repeat'             "$BASE/index.php?route=api/order/history&api_token=$API_TOKEN&order_id=$ORDER_ID" >/tmp/cancel-repeat.json
           jq -e '.success' /tmp/cancel-repeat.json >/dev/null
           test "$(mysql -h127.0.0.1 -uroot -proot -N codecart -e "SELECT quantity FROM oc_product WHERE product_id=$PID")" = "1"
+
+      - name: Identical successive purchases in one session
+        run: bash tools/qa_checkout_attempts.sh
+
+      - name: Monobank durable intent and reconciliation (mock bank)
+        run: php tests/monobank_intent_db.php
 
       - name: PayPal financial action guard audit
         shell: bash
