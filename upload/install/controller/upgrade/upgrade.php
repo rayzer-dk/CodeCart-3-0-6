@@ -15,7 +15,7 @@ class ControllerUpgradeUpgrade extends Controller {
         foreach (array(
             'heading_title','text_upgrade','text_server','text_steps','text_error','text_clear','text_admin','text_user','text_setting','text_store','text_backup',
             'text_preflight','text_preflight_help','text_component','text_current','text_status','text_ok','text_warning','text_blocker','text_backup_confirm',
-            'text_preflight_ready','text_preflight_blocked','text_repair_mode','text_repair_help','error_ajax','entry_progress','button_continue'
+            'text_preflight_ready','text_preflight_blocked','text_warnings_nonblocking','text_backup_unlock','text_repair_mode','text_repair_help','error_ajax','entry_progress','button_continue'
         ) as $key) {
             $data[$key] = $this->language->get($key);
         }
