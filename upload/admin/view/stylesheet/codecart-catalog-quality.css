@@ -15,6 +15,9 @@
   --cc-quality-tone: #98a2b3;
   --cc-quality-track: #dce3ed;
   --cc-quality-center: #fff;
+  --cc-quality-cap: transparent;
+  --cc-quality-end-x: 50%;
+  --cc-quality-end-y: 6%;
   display: inline-grid;
   place-items: center;
   vertical-align: middle;
@@ -26,12 +29,15 @@
   border-radius: 50%;
   color: #344054;
   background: radial-gradient(circle closest-side, var(--cc-quality-center) 76%, transparent 77%),
+    radial-gradient(circle 1.8px at 50% 6%, var(--cc-quality-cap) 85%, transparent 100%),
+    radial-gradient(circle 1.8px at var(--cc-quality-end-x) var(--cc-quality-end-y), var(--cc-quality-cap) 85%, transparent 100%),
     conic-gradient(var(--cc-quality-tone) var(--cc-quality-percent), var(--cc-quality-track) 0);
   font-size: 10px;
   line-height: 1;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.cc-quality-score.is-partial { --cc-quality-cap: var(--cc-quality-tone); }
 .cc-quality-score.is-low { --cc-quality-tone: #d92d20; }
 .cc-quality-score.is-medium { --cc-quality-tone: #e5a02d; }
 .cc-quality-score.is-good { --cc-quality-tone: #2b80ba; }
