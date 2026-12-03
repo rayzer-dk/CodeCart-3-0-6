@@ -2341,6 +2341,7 @@ html.ccp-admin-dark #footer .ccp-footer-runtime { color: #a8b8cb; }
 .ccp-palette-backdrop{position:absolute;inset:0;background:rgba(9,17,28,.5)}
 .ccp-palette-dialog{position:relative;width:560px;max-width:calc(100vw - 24px);margin:12vh auto 0;padding:10px;border:1px solid #d8dee6;border-radius:10px;background:#fff;box-shadow:0 22px 70px rgba(0,0,0,.35)}
 .ccp-palette-input{height:42px;font-size:15px}
+.ccp-palette-tools:not(:has(button[hidden])){display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px}
 .ccp-palette-list{list-style:none;margin:8px 0 0;padding:0;max-height:50vh;overflow-y:auto}
 .ccp-palette-list li{display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:6px;cursor:pointer}
 .ccp-palette-list li.is-active{background:#e8f1fc}

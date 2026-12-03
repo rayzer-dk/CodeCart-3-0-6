@@ -8,6 +8,7 @@ $_['heading_title']          = 'Products';
 // Text
 $_['text_success']           = 'Success: You have modified products!';
 $_['text_list']              = 'Product List';
+$_['button_copy_and_edit'] = 'Copy and open';
 $_['text_products_per_page'] = 'Per page';
 $_['text_add']               = 'Add Product';
 $_['text_edit']              = 'Edit Product';
@@ -115,6 +116,7 @@ $_['help_main_category']     = 'Select main category';
 $_['help_noindex']           = 'Indexing in the search engines Google,  Bing and others';
 
 // Error
+$_['error_copy_product'] = 'The product could not be copied. Check whether the original still exists.';
 $_['error_warning']          = 'Warning: Please check the form carefully for errors!';
 $_['error_permission']       = 'Warning: You do not have permission to modify products!';
 $_['error_name']             = 'Product Name must be greater than 1 and less than 255 characters!';

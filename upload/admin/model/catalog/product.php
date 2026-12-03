@@ -462,8 +462,10 @@ class ModelCatalogProduct extends Model {
 			$data['purchase_block_mode'] = $purchase_blocks['mode'];
 			$data['purchase_blocks_json'] = $purchase_blocks['languages'];
 
-			$this->addProduct($data);
+			return $this->addProduct($data);
 		}
+
+		return null;
 	}
 
 	public function deleteProduct($product_id) {

@@ -199,17 +199,18 @@ class ControllerSaleOrder extends Controller {
 	/** Shared applied filters for list, count, links and CSV. */
 	private function orderFilters(): array {
 		$data = array();
-		foreach (array('filter_order_id', 'filter_customer', 'filter_order_status', 'filter_order_status_id', 'filter_total', 'filter_date_added', 'filter_date_start', 'filter_date_end', 'filter_date_modified', 'filter_email', 'filter_phone', 'filter_product', 'filter_shipping_method', 'filter_payment_method', 'filter_total_min', 'filter_total_max') as $key) {
+		foreach (array('filter_order_id', 'filter_customer', 'filter_order_status', 'filter_order_status_id', 'filter_total', 'filter_date_added', 'filter_date_start', 'filter_date_end', 'filter_older_than_day', 'filter_date_modified', 'filter_email', 'filter_phone', 'filter_product', 'filter_shipping_method', 'filter_payment_method', 'filter_total_min', 'filter_total_max') as $key) {
 			$value = $this->request->get[$key] ?? '';
 			$data[$key] = is_scalar($value) ? trim((string)$value) : '';
 		}
+		$data['filter_customer_id'] = \CodeCart\Core\OrderAdminSearch::customerFilterId($this->request->get['filter_customer_id'] ?? '');
 		return $data;
 	}
 
-	private function orderFilterUrl(): string {
+	private function orderFilterUrl(string $exclude = ''): string {
 		$url = '';
 		foreach ($this->orderFilters() as $key => $value) {
-			if ($value !== '') {
+			if ($key !== $exclude && $value !== '') {
 				$url .= '&' . $key . '=' . rawurlencode(html_entity_decode($value, ENT_QUOTES, 'UTF-8'));
 			}
 		}
@@ -429,6 +430,12 @@ class ControllerSaleOrder extends Controller {
 
 		$data['filter_order_id'] = $filter_order_id;
 		$data['filter_customer'] = $filter_customer;
+		$data['filter_customer_id'] = $applied['filter_customer_id'];
+		if ($applied['filter_customer_id'] !== '') {
+			$data['without_customer_filter'] = $this->url->link(
+				'sale/order', 'user_token=' . $this->session->data['user_token'] . $this->orderFilterUrl('filter_customer_id'), true
+			);
+		}
 		$data['filter_order_status'] = $filter_order_status;
 		$data['filter_order_status_id'] = $filter_order_status_id;
 		$data['filter_total'] = $filter_total;
@@ -453,6 +460,8 @@ class ControllerSaleOrder extends Controller {
 		$data['filter_date_added'] = $filter_date_added;
 		$data['filter_date_start'] = $filter_date_start;
 		$data['filter_date_end'] = $filter_date_end;
+		$data['filter_older_than_day'] = $applied['filter_older_than_day'] === '1';
+		$data['entry_order_older_than_day'] = $this->language->get('entry_order_older_than_day');
 		$data['export'] = $this->url->link('sale/order/export', 'user_token=' . $this->session->data['user_token'] . $this->orderFilterUrl(), true);
 		$data['export_count'] = $order_total;
 		$data['filter_date_modified'] = $filter_date_modified;

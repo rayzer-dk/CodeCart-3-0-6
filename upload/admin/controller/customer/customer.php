@@ -369,6 +369,7 @@ class ControllerCustomerCustomer extends Controller {
 
 		$results = $this->model_customer_customer->getCustomers($filter_data);
 		$login_attempts = $this->model_customer_customer->getLoginAttemptsByEmails(array_column($results, 'email'));
+		$canAccessOrders = $this->user->hasPermission('access', 'sale/order');
 
 		foreach ($results as $result) {
 			$login_key = utf8_strtolower((string)$result['email']);
@@ -404,6 +405,7 @@ class ControllerCustomerCustomer extends Controller {
 				'date_added'     => date($this->language->get('date_format_short'), strtotime($result['date_added'])),
 				'unlock'         => $unlock,
 				'store'          => $store_data,
+				'orders'         => $canAccessOrders ? $this->url->link('sale/order', 'user_token=' . $this->session->data['user_token'] . '&filter_customer_id=' . (int)$result['customer_id'], true) : '',
 				'edit'           => $this->url->link('customer/customer/edit', 'user_token=' . $this->session->data['user_token'] . '&customer_id=' . $result['customer_id'] . $url, true)
 			);
 		}

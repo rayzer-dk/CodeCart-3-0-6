@@ -4,6 +4,13 @@ require dirname(__DIR__) . '/upload/system/library/codecart/src/OrderAdminSearch
 function checkOrder($ok,$why) { if (!$ok) { throw new RuntimeException($why); } }
 class FakeOrderDb { public function escape($v) { return addslashes((string)$v); } }
 $db=new FakeOrderDb();
+$forCustomer = \CodeCart\Core\OrderAdminSearch::where($db, array('filter_customer_id' => '42'));
+checkOrder($forCustomer === " AND o.customer_id = '42'", 'customer shortcut restricts orders by exact account ID');
+checkOrder(\CodeCart\Core\OrderAdminSearch::where($db, array('filter_customer_id' => '')) === '', 'no account filter in ordinary order views');
+foreach (array('0', '-1', '42x', '2147483648', array('42')) as $invalidId) {
+    checkOrder(\CodeCart\Core\OrderAdminSearch::where($db, array('filter_customer_id' => $invalidId)) === ' AND 1 = 0',
+        'invalid account IDs must not fall through to unfiltered orders or guests');
+}
 $filters=array('filter_phone'=>'+38 (095) 899-39-86','filter_email'=>'Test@example.com',
  'filter_product'=>'FTH-105','filter_total_min'=>'100,50','filter_total_max'=>'200.75',
  'filter_payment_method'=>"Credit's card",'filter_shipping_method'=>'Nova Poshta');

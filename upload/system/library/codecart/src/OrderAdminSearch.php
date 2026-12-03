@@ -37,9 +37,20 @@ final class OrderAdminSearch {
         return '(' . implode(' OR ', $terms) . ')';
     }
 
+    public static function customerFilterId($value): string {
+        if ($value === '') { return ''; }
+        if (!is_int($value) && !is_string($value)) { return '0'; }
+        $id = filter_var($value, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1, 'max_range' => 2147483647)));
+        return $id === false ? '0' : (string)$id;
+    }
+
     public static function where($db, array $data): string {
         $sql = '';
         if (!empty($data['filter_order_id'])) { $sql .= " AND o.order_id = '" . (int)$data['filter_order_id'] . "'"; }
+        $customerId = self::customerFilterId($data['filter_customer_id'] ?? '');
+        if ($customerId !== '') {
+            $sql .= $customerId === '0' ? ' AND 1 = 0' : " AND o.customer_id = '" . $customerId . "'";
+        }
         if (!empty($data['filter_customer'])) {
             $sql .= " AND CONCAT(o.firstname, ' ', o.lastname) LIKE '%" . $db->escape($data['filter_customer']) . "%'";
         }
@@ -52,6 +63,9 @@ final class OrderAdminSearch {
         }
         if (!empty($data['filter_date_end'])) {
             $sql .= " AND o.date_added < DATE_ADD('" . $db->escape($data['filter_date_end'] . ' 00:00:00') . "', INTERVAL 1 DAY)";
+        }
+        if (($data['filter_older_than_day'] ?? '') === '1') {
+            $sql .= ' AND o.date_added < DATE_SUB(NOW(), INTERVAL 24 HOUR)';
         }
         if (!empty($data['filter_date_modified'])) {
             $sql .= " AND DATE(o.date_modified) = DATE('" . $db->escape($data['filter_date_modified']) . "')";

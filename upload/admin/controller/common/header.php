@@ -26,7 +26,7 @@ class ControllerCommonHeader extends Controller {
         $data['description'] = $this->document->getDescription();
         $data['keywords'] = $this->document->getKeywords();
         $data['links'] = $this->document->getLinks();
-        $data['core_stylesheet'] = 'view/stylesheet/stylesheet.css?v=' . $data['package_build'] . '-order-ui3';
+        $data['core_stylesheet'] = 'view/stylesheet/stylesheet.css?v=' . $data['package_build'] . '-order-ui4';
         $data['core_script'] = 'view/javascript/common.js?v=' . $data['package_build'];
         $data['codecart_admin_motion'] = in_array((string)$this->config->get('config_codecart_admin_motion'), array('0', 'off'), true) ? 'off' : 'balanced';
 
@@ -80,7 +80,7 @@ class ControllerCommonHeader extends Controller {
                 $data['codecart_ui_i18n'][$ui_key] = $this->language->get($ui_key);
             }
         }
-        foreach (array('ui_request_failed','ui_session_expired','ui_quick_nav','ui_quick_nav_placeholder','ui_quick_nav_empty','ui_save','ui_image_spacing','ui_image_spacing_horizontal','ui_image_spacing_vertical') as $ui_key) {
+        foreach (array('ui_request_failed','ui_session_expired','ui_quick_nav','ui_quick_nav_placeholder','ui_quick_nav_empty','ui_view_pin','ui_view_unpin','ui_view_pinned','ui_view_limit','ui_view_unavailable','ui_view_status','ui_view_index','ui_view_qty_min','ui_view_qty_max','ui_view_category','ui_view_manufacturer','ui_view_older','ui_view_from','ui_view_to','ui_view_page','ui_view_yes','ui_view_no','ui_view_sort','ui_view_name','ui_view_model','ui_view_price','ui_view_quantity','ui_view_sequence','ui_view_number','ui_view_added','ui_view_modified','ui_view_total','ui_view_customer','ui_save','ui_image_spacing','ui_image_spacing_horizontal','ui_image_spacing_vertical') as $ui_key) {
             $data['codecart_ui_i18n'][$ui_key] = $this->language->get($ui_key);
         }
         $data['text_refresh_modifications'] = $this->language->get('text_refresh_modifications');
@@ -108,6 +108,7 @@ class ControllerCommonHeader extends Controller {
             $data['home'] = $this->url->link('common/login', '', true);
         } else {
             $data['logged'] = true;
+            $data['workspace_user_id'] = (int)$this->user->getId();
             $data['home'] = $this->url->link('common/dashboard', 'user_token=' . $this->session->data['user_token'], true);
             $data['logout'] = $this->url->link('common/logout', 'user_token=' . $this->session->data['user_token'], true);
             $data['profile'] = $this->url->link('common/profile', 'user_token=' . $this->session->data['user_token'], true);

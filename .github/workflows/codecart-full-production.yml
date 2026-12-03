@@ -84,12 +84,15 @@ on:
       - 'upload/catalog/view/theme/*/template/product/product.twig'
       - 'upload/system/library/codecart/src/DashboardHealth.php'
       - 'upload/admin/view/template/extension/dashboard/codecart_health_info.twig'
+      - 'upload/admin/controller/extension/dashboard/codecart_health.php'
+      - 'upload/admin/view/template/extension/dashboard/codecart_health_section.twig'
       - 'upload/admin/view/javascript/codecart/catalog-quality.js'
       - 'tools/package_production.py'
       - 'tools/audit_retired_assets.py'
       - 'composer.lock'
       - 'upload/install/**'
       - 'tests/order_admin_smoke.php'
+      - 'tests/dashboard_health_navigation_smoke.php'
       - 'tests/admin_category_tree_smoke.php'
       - 'tests/catalog_quality_smoke.php'
       - 'upload/system/library/codecart/src/CatalogQuality.php'
@@ -236,6 +239,7 @@ jobs:
           php tests/scheduler_crud_smoke.php
           php tests/scheduler_runtime_smoke.php
           php tests/order_admin_smoke.php
+          php tests/dashboard_health_navigation_smoke.php
           php tests/product_condition_smoke.php
           php tests/admin_category_tree_smoke.php
           python3 tools/normalize_admin_actions.py --check
