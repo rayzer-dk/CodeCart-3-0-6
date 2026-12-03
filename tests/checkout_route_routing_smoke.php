@@ -21,6 +21,17 @@ try {
     assertCheckoutRoute(['config_theme' => 'codecart'], $app, 'checkout/checkout', true);
     file_put_contents($folder . '/uni_checkout.php', '<?php');
     assertCheckoutRoute(['config_theme' => 'unishop2'], $app, 'checkout/uni_checkout');
+    assertCheckoutRoute(['config_theme' => 'unishop2', 'config_codecart_checkout_route' => 'checkout/checkout'], $app, 'checkout/checkout');
+    if (!\CodeCart\Core\CheckoutRouteResolver::isValidRoute('checkout/checkout') || \CodeCart\Core\CheckoutRouteResolver::isValidRoute('checkout/checkout?x=1')) {
+        throw new RuntimeException('Invalid native route validation');
+    }
+    $settings = file_get_contents(dirname(__DIR__) . '/upload/admin/controller/setting/setting.php');
+    $guestRender = strpos($settings, "if (isset(\$this->request->post['config_checkout_guest']))");
+    $routeRender = strpos($settings, "\$data['config_codecart_checkout_route'] =");
+    $routeError = strpos($settings, "\$data['error_codecart_checkout_route'] = \$this->error['checkout_route'] ?? '';");
+    if ($guestRender === false || $routeRender === false || $routeError === false || $routeRender < $guestRender || $routeError < $routeRender) {
+        throw new RuntimeException('Checkout route data must render outside the successful POST block');
+    }
     assertCheckoutRoute(['config_theme' => 'default', 'config_template' => 'unishop2'], $app, 'checkout/uni_checkout');
     assertCheckoutRoute(['config_theme' => 'default', 'config_unishop2' => ['checkout' => []]], $app, 'checkout/uni_checkout');
     assertCheckoutRoute(['config_theme' => 'codecart'], $app, 'checkout/checkout');
