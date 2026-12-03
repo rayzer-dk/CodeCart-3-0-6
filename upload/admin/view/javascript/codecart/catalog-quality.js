@@ -84,10 +84,16 @@
             if (badge) {
               badge.textContent = String(percentage);
               badge.style.setProperty('--cc-quality-percent', percentage + '%');
+              // The track centerline sits at 88% of the radius; round caps
+              // follow the exact end of the clockwise arc, not a second gauge.
+              var angle = percentage * Math.PI / 50;
+              badge.style.setProperty('--cc-quality-end-x', (50 + 44 * Math.sin(angle)).toFixed(3) + '%');
+              badge.style.setProperty('--cc-quality-end-y', (50 - 44 * Math.cos(angle)).toFixed(3) + '%');
               badge.className = 'cc-quality-score ' + (
                 percentage >= 90 ? 'is-complete' :
                 percentage >= 70 ? 'is-good' :
-                percentage >= 40 ? 'is-medium' : 'is-low');
+                percentage >= 50 ? 'is-medium' : 'is-low') +
+                (percentage > 0 && percentage < 100 ? ' is-partial' : '');
             }
             var missing = Array.isArray(info.missing) ? info.missing : [];
             var message = percentage + '% (' + info.complete + '/' + info.total + ')';
