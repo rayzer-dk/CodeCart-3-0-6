@@ -67,8 +67,10 @@ try {
         $db->query("INSERT INTO `" . DB_PREFIX . "order` (" . implode(',', $fields) . ") VALUES (" . implode(',', $data) . ")");
         return (int)$db->getLastId();
     };
-    $first = $insertOrder(array());
+    $customerId = random_int(1000000000, 1999999999);
+    $first = $insertOrder(array('customer_id' => $customerId));
     $second = $insertOrder(array(
+        'customer_id' => $customerId + 1,
         'email'=>'partial-qa@example.test', 'telephone'=>"095\u{2011}899\u{00A0}39 86",
         'payment_method'=>'Card', 'payment_code'=>'card',
         'shipping_method'=>'Courier', 'shipping_code'=>'courier', 'total'=>'100.0000'
@@ -106,9 +108,28 @@ try {
         sort($listIds); sort($exportIds);
         assertDb($listIds === $exportIds && count($listIds) === $model->getTotalOrders($filter), 'Export/list/count filter parity');
     }
+    $dbTime = $db->query("SELECT DATE_SUB(NOW(), INTERVAL 25 HOUR) AS old_order, DATE_SUB(NOW(), INTERVAL 23 HOUR) AS new_order")->row;
+    $pending = array('email'=>'dashboard-nav@example.test','order_status_id'=>1);
+    $oldPending = $insertOrder($pending + array('date_added'=>$dbTime['old_order']));
+    $insertOrder($pending + array('date_added'=>$dbTime['new_order']));
+    $insertOrder(array('order_status_id'=>2) + $pending + array('date_added'=>$dbTime['old_order']));
+    $pendingFilter = array('filter_email'=>$pending['email'],'filter_order_status_id'=>'1','filter_older_than_day'=>'1');
+    assertDb(array_map('intval', array_column($model->getOrders($pendingFilter), 'order_id')) === array($oldPending),
+        'Pending dashboard list must exclude recent orders and other statuses');
+    assertDb(array_map('intval', array_column($model->getOrdersForExport($pendingFilter), 'order_id')) === array($oldPending)
+        && $model->getTotalOrders($pendingFilter) === 1, 'Pending dashboard list/count/CSV filter parity');
     $methods = $model->getOrderMethodChoices('shipping_method');
     assertDb(in_array('Nova Poshta', $methods, true) && in_array('Courier', $methods, true), 'Shipping choices from database');
     $preview = $model->getOrderPreview($first);
+    $insertOrder(array('customer_id' => 0));
+    $customerFilter = array('filter_customer_id' => (string)$customerId);
+    assertDb(array_map('intval', array_column($model->getOrders($customerFilter), 'order_id')) === array($first),
+        'Customer list must exclude other customers and guest orders sharing the name');
+    assertDb(array_map('intval', array_column($model->getOrdersForExport($customerFilter), 'order_id')) === array($first),
+        'CSV must not disclose orders outside the customer filter');
+    assertDb($model->getTotalOrders($customerFilter) === 1, 'Customer-filtered order count must match');
+    assertDb($model->getTotalOrders(array('filter_customer_id' => (string)($customerId + 2))) === 0,
+        'A customer without orders must yield an empty result');
     assertDb(count($preview['products']) === 2, 'Preview must load both product snapshots');
     assertDb($preview['products'][0]['product_image'] !== null, 'Existing catalog photo was not joined');
     assertDb($preview['products'][1]['product_image'] === null, 'Deleted product must use a placeholder');

@@ -9,9 +9,12 @@ on:
       - 'upload/admin/view/javascript/codecart/catalog-quality.js'
       - 'upload/admin/view/stylesheet/codecart-catalog-quality.css'
       - 'upload/admin/controller/catalog/category.php'
+      - 'upload/admin/controller/catalog/product.php'
+      - 'upload/admin/model/catalog/product.php'
       - 'upload/catalog/view/theme/*/template/product/category.twig'
       - 'upload/system/cli/restore_ocstore_demo_category_photos.php'
       - 'tests/catalog_quality_smoke.php'
+      - 'tests/admin_product_copy_edit_smoke.php'
       - 'tests/admin_layout_demo_images_smoke.php'
       - '.github/workflows/admin-catalog-layout-qa.yml'
   pull_request:
@@ -21,8 +24,11 @@ on:
       - 'upload/admin/view/javascript/codecart/catalog-quality.js'
       - 'upload/admin/view/stylesheet/codecart-catalog-quality.css'
       - 'upload/admin/controller/catalog/category.php'
+      - 'upload/admin/controller/catalog/product.php'
+      - 'upload/admin/model/catalog/product.php'
       - 'upload/system/cli/restore_ocstore_demo_category_photos.php'
       - 'tests/catalog_quality_smoke.php'
+      - 'tests/admin_product_copy_edit_smoke.php'
       - 'tests/admin_layout_demo_images_smoke.php'
   workflow_dispatch:
 
@@ -49,7 +55,9 @@ jobs:
           php -l upload/system/cli/restore_ocstore_demo_category_photos.php
           php -l tests/admin_layout_demo_images_smoke.php
           php -l tests/catalog_quality_smoke.php
+          php -l tests/admin_product_copy_edit_smoke.php
       - name: Static layout, images and quality regressions
         run: |
           php tests/admin_layout_demo_images_smoke.php
           php tests/catalog_quality_smoke.php
+          php tests/admin_product_copy_edit_smoke.php

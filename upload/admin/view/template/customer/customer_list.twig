@@ -131,6 +131,9 @@
                         <button type="button" data-toggle="dropdown" class="btn btn-primary dropdown-toggle"><span class="caret"></span></button>
                         <ul class="dropdown-menu dropdown-menu-right">
                           <li class="dropdown-header">{{ text_option }}</li>
+                          {% if customer.orders %}
+                          <li><a href="{{ customer.orders }}"><i class="fa fa-shopping-cart" aria-hidden="true"></i> {{ text_customer_orders }}</a></li>
+                          {% endif %}
                           {% if customer.unlock %}
                           <li><a href="{{ customer.unlock }}"><i class="fa fa-unlock"></i> {{ text_unlock }}</a></li>
                           {% else %}

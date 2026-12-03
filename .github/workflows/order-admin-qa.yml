@@ -8,9 +8,14 @@ on:
       - 'upload/admin/model/sale/order.php'
       - 'upload/admin/view/template/sale/order_*.twig'
       - 'upload/admin/language/*/sale/order.php'
+      - 'upload/admin/controller/customer/customer.php'
+      - 'upload/admin/view/template/customer/customer_list.twig'
+      - 'upload/admin/language/*/customer/customer.php'
       - 'upload/system/library/codecart/src/OrderAdminSearch.php'
       - 'tests/order_admin_smoke.php'
+      - 'tests/customer_order_navigation_smoke.php'
       - 'tests/order_product_count_smoke.php'
+      - 'tests/order_row_actions_smoke.cjs'
       - '.github/workflows/order-admin-qa.yml'
 permissions:
   contents: read
@@ -36,5 +41,7 @@ jobs:
           php -l upload/system/library/codecart/src/OrderAdminSearch.php
           php -l tests/order_admin_smoke.php
           php tests/order_admin_smoke.php
+          php tests/customer_order_navigation_smoke.php
           php -l tests/order_product_count_smoke.php
           php tests/order_product_count_smoke.php
+          node tests/order_row_actions_smoke.cjs

@@ -33,7 +33,7 @@
 <script src="view/javascript/editor/opencart.js?v={{ package_build }}" type="text/javascript"></script>
 <script>window.CodeCartI18n={{ codecart_ui_i18n|json_encode|raw }};</script>
 <script src="{{ core_script|e('html_attr') }}" type="text/javascript"></script>
-<script src="view/javascript/codecart-admin-ui.js?v={{ package_build }}-ui4" type="text/javascript"></script>
+<script src="view/javascript/codecart-admin-ui.js?v={{ package_build }}-ui5" type="text/javascript"></script>
 <script src="view/javascript/codecart-admin-motion.js?v={{ package_build }}" defer></script>
 <script src="view/javascript/codecart-header-overflow.js?v={{ package_build }}-hdr4" type="text/javascript" defer></script>
 {% for asset in modern_assets %}
@@ -56,7 +56,7 @@
 </head>
 <body>
 <div id="container">
-<header id="header" class="navbar navbar-static-top">
+<header id="header" class="navbar navbar-static-top"{% if workspace_user_id is defined %} data-ccp-workspace-user="{{ workspace_user_id }}"{% endif %}>
   <div class="container-fluid">
     <div id="header-logo" class="navbar-header"><a href="{{ home }}" class="navbar-brand"><img src="view/image/logo.webp?v={{ package_build }}" alt="{{ heading_title }}" title="{{ heading_title }}" /></a></div>
     {% if logged %}<a href="#" id="button-menu" class="hidden-md hidden-lg"><span class="fa fa-bars"></span></a>

@@ -27,6 +27,7 @@ $_['text_reward']               = 'Бонусні бали';
 $_['text_reward_add']           = 'Додати бонусні бали';
 $_['text_ip']                   = 'IP-адреси';
 $_['text_option']               = 'Опції';
+$_['text_customer_orders']      = 'Замовлення клієнта';
 $_['text_filter']               = 'Фільтр';
 $_['text_login']                = 'Увійти в магазин';
 $_['text_unlock']               = 'Розблокувати';

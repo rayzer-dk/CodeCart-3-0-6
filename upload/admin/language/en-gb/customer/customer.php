@@ -25,6 +25,7 @@ $_['text_reward']               = 'Reward Points';
 $_['text_reward_add']           = 'Add Reward Points';
 $_['text_ip']                   = 'IP';
 $_['text_option']               = 'Options';
+$_['text_customer_orders']      = 'Customer orders';
 $_['text_login']                = 'Login into Store';
 $_['text_unlock']               = 'Unlock Account';
 

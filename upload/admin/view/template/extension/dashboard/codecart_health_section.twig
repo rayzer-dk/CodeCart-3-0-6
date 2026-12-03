@@ -1,9 +1,22 @@
 {% if section == 'commerce' %}
 <div class="ccp-kpi-grid ccp-kpi-grid-commerce">
-  {% for item in items %}<a class="ccp-dash-kpi state-{{ item.state }}" href="{{ item.href }}"><i class="fa {{ item.icon }}"></i><span>{{ item.label }}</span><strong>{{ item.value }}</strong></a>{% endfor %}
+  {% for item in items %}
+    {% if item.href %}<a class="ccp-dash-kpi state-{{ item.state }}" href="{{ item.href }}">{% else %}<div class="ccp-dash-kpi state-{{ item.state }}">{% endif %}
+      <i class="fa {{ item.icon }}" aria-hidden="true"></i><span>{{ item.label }}</span><strong>{{ item.value }}</strong>
+    {% if item.href %}</a>{% else %}</div>{% endif %}
+  {% endfor %}
 </div>
 {% elseif section == 'attention' %}
-  {% if items %}<div class="ccp-attention-list">{% for item in items %}<a class="ccp-attention-item state-{{ item.state }}" href="{{ item.href }}"><i class="fa {% if item.state == 'error' %}fa-times-circle{% else %}fa-exclamation-triangle{% endif %}"></i><div><strong>{{ item.title }}</strong><small>{{ item.detail }}</small></div><i class="fa fa-chevron-right"></i></a>{% endfor %}</div>{% else %}<div class="ccp-empty-ok"><i class="fa fa-check-circle"></i> {{ empty }}</div>{% endif %}
+  {% if items %}
+    <div class="ccp-attention-list">
+      {% for item in items %}
+        {% if item.href %}<a class="ccp-attention-item state-{{ item.state }}" href="{{ item.href }}">{% else %}<div class="ccp-attention-item state-{{ item.state }}">{% endif %}
+          <i class="fa {% if item.state == 'error' %}fa-times-circle{% else %}fa-exclamation-triangle{% endif %}" aria-hidden="true"></i>
+          <div><strong>{{ item.title }}</strong><small>{{ item.detail }}</small></div>
+        {% if item.href %}<i class="fa fa-chevron-right" aria-hidden="true"></i></a>{% else %}</div>{% endif %}
+      {% endfor %}
+    </div>
+  {% else %}<div class="ccp-empty-ok"><i class="fa fa-check-circle"></i> {{ empty }}</div>{% endif %}
 {% elseif section == 'system' or section == 'security' %}
 <div class="ccp-status-grid">
   {% for item in items %}

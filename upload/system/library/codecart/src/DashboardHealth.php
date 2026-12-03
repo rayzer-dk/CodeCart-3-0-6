@@ -13,7 +13,6 @@ final class DashboardHealth {
     }
 
     public function commerce(int $lowStockLimit = 5): array {
-        $lowStockLimit = max(0, min(1000000, $lowStockLimit));
         $sales = 0.0;
         $orders = 0;
         $average = 0.0;
@@ -52,18 +51,29 @@ final class DashboardHealth {
         );
     }
 
+    public function stockAttentionFilters(int $lowStockLimit): array {
+        $pendingStatus = (int)$this->config->get('config_order_status_id');
+
+        return array(
+            'low_stock' => array('filter_status' => '1', 'filter_quantity_max' => (string)max(0, min(1000000, $lowStockLimit))),
+            'pending_orders' => $pendingStatus > 0
+                ? array('filter_order_status_id' => (string)$pendingStatus, 'filter_older_than_day' => '1')
+                : array()
+        );
+    }
+
     private function stockAttention(int $lowStockLimit): array {
-        $lowStockLimit = max(0, min(1000000, $lowStockLimit));
+        $filters = $this->stockAttentionFilters($lowStockLimit);
         $lowStock = 0;
         $pendingOld = 0;
         try {
-            $q = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "product` WHERE status='1' AND quantity <= '" . (int)$lowStockLimit . "'");
-            $lowStock = (int)($q->row['total'] ?? 0);
+            $load = $this->registry->get('load');
+            $load->model('catalog/product');
+            $lowStock = $this->registry->get('model_catalog_product')->getTotalProducts($filters['low_stock']);
 
-            $pendingStatus = (int)$this->config->get('config_order_status_id');
-            if ($pendingStatus > 0) {
-                $q = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "order` WHERE order_status_id='" . $pendingStatus . "' AND date_added < DATE_SUB(NOW(), INTERVAL 24 HOUR)");
-                $pendingOld = (int)($q->row['total'] ?? 0);
+            if ($filters['pending_orders']) {
+                $load->model('sale/order');
+                $pendingOld = $this->registry->get('model_sale_order')->getTotalOrders($filters['pending_orders']);
             }
         } catch (\Throwable $e) { $this->logFailure('stock and pending orders', $e); }
         return array('low_stock' => $lowStock, 'pending_old' => $pendingOld);

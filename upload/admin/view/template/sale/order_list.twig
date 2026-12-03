@@ -3,6 +3,8 @@
 <style>
 #ccp-order-list .ccp-order-id { white-space: nowrap; font-variant-numeric:tabular-nums; }
 #ccp-order-list .ccp-order-number { display:flex;align-items:center;justify-content:flex-end;gap:7px;white-space:nowrap; }
+#ccp-order-list .ccp-order-copy-number { min-width:28px; min-height:28px; padding:2px 5px; }
+#ccp-order-list .ccp-order-status-link { text-decoration:underline; text-underline-offset:2px; }
 #ccp-order-list .ccp-order-telephone { white-space:nowrap; }
 #ccp-order-list .ccp-order-telephone a { white-space:nowrap; }
 #ccp-order-list .ccp-order-unit-count {
@@ -85,6 +87,16 @@
             <label class="control-label" for="input-customer">{{ entry_customer }}</label>
             <input type="text" name="filter_customer" value="{{ filter_customer }}" placeholder="{{ entry_customer }}" id="input-customer" class="form-control" />
           </div>
+          {% if filter_customer_id is not same as('') %}
+          <div class="form-group">
+            <span class="control-label">{{ entry_filter_customer_id }}</span>
+            <p class="form-control-static">
+              <input type="hidden" name="filter_customer_id" value="{{ filter_customer_id }}" />
+              {{ filter_customer_id == '0' ? text_invalid_customer_filter : '#' ~ filter_customer_id }}
+              <a href="{{ without_customer_filter }}">{{ text_remove_customer_filter }}</a>
+            </p>
+          </div>
+          {% endif %}
           <div class="form-group">
             <label class="control-label" for="input-filter-email">{{ entry_filter_email }}</label>
             <input type="email" name="filter_email" value="{{ filter_email }}" id="input-filter-email" class="form-control" autocomplete="off" />
@@ -160,6 +172,12 @@
               <span class="input-group-btn"><button type="button" class="btn btn-default" title="{{ entry_date_end }}"><i class="fa fa-calendar"></i></button></span> </div>
           </div>
 
+          {% if filter_older_than_day %}
+          <div class="checkbox">
+            <label><input type="checkbox" name="filter_older_than_day" value="1" checked="checked" /> {{ entry_order_older_than_day }}</label>
+          </div>
+          {% endif %}
+
           <div class="form-group text-right">
             <button type="button" id="button-filter" class="btn btn-default"><i class="fa fa-filter"></i> {{ button_filter }}</button>
             <a href="index.php?route=sale/order&user_token={{ user_token|url_encode }}" id="button-reset-filter" class="btn btn-default" title="{{ text_reset_filter }}"><i class="fa fa-rotate-left" aria-hidden="true"></i> {{ text_reset_filter }}</a>
@@ -173,7 +191,7 @@
           <h3 class="panel-title"><i class="fa fa-list"></i> {{ text_list }}</h3>
         </div>
         <div class="panel-body">
-          <form method="post" action="" enctype="multipart/form-data" id="form-order">
+          <form method="post" action="" enctype="multipart/form-data" id="form-order" data-copy-success="{{ text_copied|e('html_attr') }}" data-copy-error="{{ text_order_copy_error|e('html_attr') }}">
             <div class="table-responsive">
               <table class="table table-bordered table-hover ccp-order-list-table" id="ccp-order-list">
                 <thead>
@@ -200,10 +218,10 @@
                     <input type="checkbox" name="selected[]" value="{{ order.order_id }}" />
                     {% endif %}
                     <input type="hidden" name="shipping_code[]" value="{{ order.shipping_code }}" /></td>
-                  <td class="text-right"><span class="ccp-order-number"><span class="ccp-order-id">{{ order.order_id }}</span><span class="ccp-order-unit-count{% if not order.product_units %} is-empty{% endif %}" title="{{ order.product_count_tooltip }}" aria-label="{{ order.product_count_tooltip }}" data-toggle="tooltip" data-container="body">{{ order.product_units }} <small>{{ text_order_units_label }}</small></span></span></td>
+                  <td class="text-right"><span class="ccp-order-number"><span class="ccp-order-id">{{ order.order_id }}</span><button type="button" class="btn btn-link ccp-order-copy-number" data-order-number="{{ order.order_id }}" title="{{ text_copy_order_number|e('html_attr') }}" aria-label="{{ text_copy_order_number|e('html_attr') }}"><i class="fa fa-copy" aria-hidden="true"></i></button><span class="ccp-order-unit-count{% if not order.product_units %} is-empty{% endif %}" title="{{ order.product_count_tooltip }}" aria-label="{{ order.product_count_tooltip }}" data-toggle="tooltip" data-container="body">{{ order.product_units }} <small>{{ text_order_units_label }}</small></span></span></td>
                   <td class="text-left">{{ order.customer }}</td>
                    <td class="text-left ccp-order-telephone">{% if order.telephone %}<a href="tel:{{ order.telephone|replace({' ': '', '-': '', '(': '', ')': ''})|e('html_attr') }}" title="{{ order.telephone|e('html_attr') }}">{{ order.telephone|e }}</a>{% else %}—{% endif %}</td>
-                  <td class="text-left">{{ order.order_status }}</td>
+                  <td class="text-left"><a class="ccp-order-status-link" title="{{ tab_history|e('html_attr') }}" href="{{ order.view }}#tab-history">{{ order.order_status|e }}</a></td>
                   <td class="text-right">{{ order.total }}</td>
                   <td class="text-center">{{ order.date_added }}</td>
                   <td class="text-center">{{ order.date_modified }}</td>
@@ -255,7 +273,7 @@ $('#button-filter').on('click', function() {
 		url += '&filter_order_status_id=' + encodeURIComponent(filter_order_status_id);
 	}
 
-	['filter_email','filter_phone','filter_product','filter_shipping_method',
+	['filter_customer_id','filter_email','filter_phone','filter_product','filter_shipping_method',
 	 'filter_payment_method','filter_total_min','filter_total_max'].forEach(function(key) {
 		var value = $('#filter-order [name="' + key + '"]').val();
 		if (key === 'filter_phone') { value = (value || '').replace(/\D/g, ''); }
@@ -272,6 +290,9 @@ $('#button-filter').on('click', function() {
 	var filter_date_end = $('input[name=\'filter_date_end\']').val();
 	if (filter_date_start) { url += '&filter_date_start=' + encodeURIComponent(filter_date_start); }
 	if (filter_date_end) { url += '&filter_date_end=' + encodeURIComponent(filter_date_end); }
+	if ($('input[name="filter_older_than_day"]').is(':checked')) {
+		url += '&filter_older_than_day=1';
+	}
 
 	var filter_date_modified = $('input[name=\'filter_date_modified\']').val();
 
@@ -428,5 +449,47 @@ $('#button-export-orders').on('click', function() {
     }).fail(function(xhr, status) { if (status !== 'abort' && details.parent().length) { holder.text(captions.error); } });
   });
 })(jQuery);
+</script>
+<script id="ccp-order-row-actions">
+(function() {
+  const form = document.getElementById('form-order');
+
+  function fallbackCopy(number, button) {
+    const field = document.createElement('textarea');
+    field.value = number;
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.appendChild(field);
+    try {
+      field.select();
+      return document.execCommand('copy');
+    } catch (error) {
+      return false;
+    } finally {
+      field.remove();
+      button.focus({ preventScroll: true });
+    }
+  }
+
+  form.addEventListener('click', async function(event) {
+    const button = event.target.closest('.ccp-order-copy-number');
+    if (!button) return;
+
+    const number = button.dataset.orderNumber;
+    let copied = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(number);
+        copied = true;
+      } catch (error) {
+        copied = fallbackCopy(number, button);
+      }
+    } else {
+      copied = fallbackCopy(number, button);
+    }
+    CodeCartAdmin.toast(copied ? 'success' : 'warning', copied ? form.dataset.copySuccess : form.dataset.copyError);
+  });
+})();
 </script>
 {{ footer }} 

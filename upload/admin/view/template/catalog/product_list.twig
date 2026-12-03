@@ -338,6 +338,7 @@
 					<td class="text-center ccp-qpf-switch-cell">{% if quick_price_edit_enabled %}<button type="button" class="ccp-qpf-toggle{% if product.noindex_value %} is-on{% endif %}" role="switch" data-field="noindex" data-label="{{ column_noindex }}" data-value="{{ product.noindex_value }}" aria-checked="{{ product.noindex_value ? 'true' : 'false' }}" aria-label="{{ column_noindex }}: {{ product.noindex_value ? text_quick_on : text_quick_off }}" title="{{ text_quick_index_tooltip }}"><span class="ccp-qpf-toggle-track" aria-hidden="true"><span class="ccp-qpf-toggle-knob"></span></span></button>{% else %}{{ product.noindex }}{% endif %}</td>
                     <td class="text-right">
 						<a target="_blank" href="{{ product.href_shop }}" data-toggle="tooltip" title="{{ button_shop }}" class="btn btn-success"><i class="fa fa-eye"></i></a>
+						{% if copy_and_edit %}<button type="submit" form="form-product-copy-row" name="copy_product_id" value="{{ product.product_id }}" data-toggle="tooltip" title="{{ button_copy_and_edit }}" aria-label="{{ button_copy_and_edit }}" class="btn btn-default"><i class="fa fa-copy" aria-hidden="true"></i></button>{% endif %}
 						<a href="{{ product.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary"><i class="fa fa-pencil"></i></a>
 					</td>
                   </tr>
@@ -352,6 +353,7 @@
                 </table>
               </div>
             </form>
+            {% if copy_and_edit %}<form id="form-product-copy-row" action="{{ copy_and_edit }}" method="post"></form>{% endif %}
             <div class="row">
               <div class="col-sm-6 text-left">{{ pagination }}</div>
               <div class="col-sm-6 text-right">{{ results }}</div>
