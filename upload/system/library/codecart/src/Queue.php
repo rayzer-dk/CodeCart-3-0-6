@@ -23,6 +23,20 @@ final class Queue {
         return (int)$this->db->getLastId();
     }
 
+    /** Serialize the legacy content-based deduplication check and insert. */
+    public function enqueueUniqueMail(string $code, array $payload): bool {
+        $lock = 'cc_mail_' . substr(hash('sha256', DB_DATABASE . '|' . DB_PREFIX . '|' . $code), 0, 48);
+        $q = $this->db->query("SELECT GET_LOCK('" . $this->db->escape($lock) . "', 5) AS acquired");
+        if (empty($q->row['acquired'])) { return false; }
+        try {
+            $existing = $this->db->query("SELECT queue_id FROM `" . DB_PREFIX . "codecart_queue` WHERE code = '" . $this->db->escape($code) . "' AND status IN ('pending','processing','done') AND date_added >= DATE_SUB(NOW(), INTERVAL 1 DAY) ORDER BY queue_id DESC LIMIT 1");
+            if (!$existing->num_rows) { $this->enqueue($code, 'cron/mail_delivery', $payload, 20, null, 5); }
+            return true;
+        } finally {
+            $this->releaseJobLock($lock);
+        }
+    }
+
     public function run(int $limit = 25): array {
         $limit = max(1, min(100, $limit));
         $processed = 0;

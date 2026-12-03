@@ -536,8 +536,20 @@ class ControllerMailOrder extends Controller {
 		}
 	}
 
+	/** Invoked only by the protected queue worker, never from a storefront request. */
+	public function queued(array $event = array()) {
+		if ($this->registry->get('codecart_order_mail_render') !== true) { return false; }
+		$route = 'mail/order';
+		$args = array((int)$event['order_id']);
+		$this->load->model('checkout/order');
+		if (!empty($event['customer'])) { $this->index($route, $args); }
+		if (!empty($event['alert'])) { $this->alert($route, $args); }
+		return true;
+	}
+
 	private function resolveCommittedTransition(array $args, $output) {
 		$context = $this->registry->get('codecart_order_transition');
+		if (is_array($context) && (!empty($context['mail_queued']) || !empty($context['skip_mail']))) { return false; }
 
 		if (is_array($context) && isset($context['order_id'], $context['old_order_status_id'], $context['new_order_status_id']) && (!isset($args[0]) || (int)$context['order_id'] === (int)$args[0])) {
 			return array(

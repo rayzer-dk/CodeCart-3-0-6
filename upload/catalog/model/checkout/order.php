@@ -402,7 +402,8 @@ class ModelCheckoutOrder extends Model {
 			$idempotency = new \CodeCart\Core\Idempotency($this->registry);
 			$state = $idempotency->begin($idempotency_scope, $idempotency_key, $fingerprint, isset($idempotency_context['ttl']) ? (int)$idempotency_context['ttl'] : 604800, 300);
 			if (!$state['acquired']) {
-				// Completed or concurrently processing callbacks are safe no-ops.
+				// A no-op must not replay the previous history row's native mail events.
+				$this->registry->set('codecart_order_transition', array('skip_mail'=>true));
 				return;
 			}
 			$idempotency_owner = isset($state['owner_token']) ? (string)$state['owner_token'] : '';
@@ -528,6 +529,7 @@ class ModelCheckoutOrder extends Model {
 
 			$this->db->query("UPDATE `" . DB_PREFIX . "order` SET order_status_id = '" . (int)$order_status_id . "', date_modified = NOW() WHERE order_id = '" . (int)$order_id . "'");
 			$this->db->query("INSERT INTO `" . DB_PREFIX . "order_history` SET order_id = '" . (int)$order_id . "', order_status_id = '" . (int)$order_status_id . "', notify = '" . (int)$notify . "', comment = '" . $this->db->escape($comment) . "', date_added = NOW()");
+			$history_id = (int)$this->db->getLastId();
 
 			$will_process = in_array((int)$order_status_id, $processing_statuses, true);
 
@@ -552,8 +554,26 @@ class ModelCheckoutOrder extends Model {
 				}
 			}
 
-			if ($idempotency) {
-				$idempotency->complete($idempotency_scope, $idempotency_key, array('order_id' => (int)$order_id, 'order_status_id' => (int)$order_status_id), $idempotency_owner);
+			// Persist native mail intent in the same transaction as the history row.
+			// No SMTP or template rendering is performed under the order lock.
+			$mail_queued = false;
+			if ($order_status_id && (!$old_order_status_id || $notify) && $this->tableExists('codecart_queue')) {
+				$events = $this->db->query("SELECT action FROM `" . DB_PREFIX . "event` WHERE status='1' AND `trigger`='catalog/model/checkout/order/addOrderHistory/after' AND action IN ('mail/order','mail/order/alert')");
+				$actions = array_column($events->rows, 'action');
+				$customer = in_array('mail/order', $actions, true);
+				$alert = !$old_order_status_id && in_array('mail/order/alert', $actions, true);
+				if ($customer || $alert) {
+					$event = array(
+						'order_id'=>(int)$order_id, 'history_id'=>$history_id, 'store_id'=>(int)$order_info['store_id'],
+						'old_order_status_id'=>$old_order_status_id, 'new_order_status_id'=>(int)$order_status_id,
+						'comment'=>(string)$comment, 'notify'=>(bool)$notify, 'customer'=>$customer, 'alert'=>$alert
+					);
+					(new \CodeCart\Core\Queue($this->registry))->enqueue('mail.order.' . $event['store_id'] . '.' . $history_id, 'cron/order_mail', $event, 20, null, 5);
+					$mail_queued = true;
+				}
+			}
+			if ($idempotency && !$idempotency->complete($idempotency_scope, $idempotency_key, array('order_id' => (int)$order_id, 'order_status_id' => (int)$order_status_id), $idempotency_owner)) {
+				throw new \RuntimeException('Order history idempotency ownership changed.');
 			}
 			$this->db->commit();
 		} catch (\Throwable $e) {
@@ -579,6 +599,7 @@ class ModelCheckoutOrder extends Model {
 			'new_order_status_id' => (int)$order_status_id,
 			'comment'             => (string)$comment,
 			'notify'              => (bool)$notify,
+			'mail_queued'         => $mail_queued,
 			'override'            => (bool)$override,
 			'was_processing'      => (bool)$was_processing,
 			'is_processing'       => (bool)$will_process

@@ -172,6 +172,19 @@ jobs:
           test "$(mysql -h127.0.0.1 -uroot -proot -N codecart -e "SELECT COUNT(*) FROM oc_coupon_history WHERE order_id=$ORDER_ID")" = "1"
           test "$(mysql -h127.0.0.1 -uroot -proot -N codecart -e "SELECT COUNT(*) FROM oc_voucher_history WHERE order_id=$ORDER_ID")" = "1"
 
+      - name: Verify committed mail intent without SMTP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ORDER_ID="$(cat /tmp/order-id)"
+          MAIL_JOB="$(mysql -h127.0.0.1 -uroot -proot -N codecart -e "SELECT queue_id FROM oc_codecart_queue WHERE route='cron/order_mail' AND JSON_UNQUOTE(JSON_EXTRACT(args,'$.order_id'))='$ORDER_ID' ORDER BY queue_id LIMIT 1")"
+          test -n "$MAIL_JOB"
+          KEY="$(mysql -h127.0.0.1 -uroot -proot -N codecart -e "SELECT value FROM oc_setting WHERE \`key\`='codecart_scheduler_key' LIMIT 1")"
+          test -n "$KEY"
+          curl -fsS -G --data-urlencode "key=$KEY" --data-urlencode "mode=queue_one" --data-urlencode "queue_id=$MAIL_JOB" 'http://127.0.0.1:8080/index.php?route=cron/codecart' >/tmp/mail-render.json
+          jq -e '.queue_one.status == "ok"' /tmp/mail-render.json
+          test "$(mysql -h127.0.0.1 -uroot -proot -N codecart -e "SELECT COUNT(*) FROM oc_codecart_queue WHERE route='cron/mail_delivery' AND JSON_UNQUOTE(JSON_EXTRACT(args,'$.context')) LIKE 'order:$ORDER_ID:history:%' AND status='pending'")" -ge 1
+
       - name: Verify one-use coupon enforcement
         shell: bash
         run: |
