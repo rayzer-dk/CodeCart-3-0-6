@@ -5,7 +5,7 @@ const view = path.resolve(__dirname, '../../upload/admin/view');
 test('shared quality gauge paints the actual percentage with rounded caps', async ({page}) => {
   const values = [0,25,45,50,70,90,100];
   await page.setViewportSize({width:1024,height:700});
-  await page.setContent('<div class="panel"><table class="cc-quality-table" data-quality-url="/quality"><tbody>' +
+  await page.setContent('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><div class="panel"><table class="cc-quality-table" data-quality-url="/quality"><tbody>' +
     values.map((value,i) => '<tr><td><span class="cc-quality" data-quality-id="'+(i+1)+'"><span class="cc-quality-score">···</span></span></td></tr>').join('') +
     '</tbody></table></div>');
   await page.evaluate(values => {
@@ -41,6 +41,7 @@ test('shared quality gauge paints the actual percentage with rounded caps', asyn
   expect(await page.evaluate(()=>window.qualityRequests)).toBe(1);
   await page.evaluate(()=>document.documentElement.classList.add('ccp-admin-dark'));
   await page.setViewportSize({width:390,height:700});
+  await expect.poll(() => page.evaluate(() => matchMedia('(max-width: 767px)').matches)).toBe(true);
   await expect(badges.first()).toHaveCSS('width','28px');
   await expect(badges.last()).toHaveCSS('height','28px');
   await expect(badges.last()).toHaveCSS('color','rgb(242, 244, 247)');
