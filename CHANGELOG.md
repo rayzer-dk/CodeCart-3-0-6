@@ -1,3 +1,12 @@
+# CodeCart 3.0.6.1 — Build 2.5.1 (2026-12-03) — candidate
+
+- Limit square action buttons to explicitly marked native icon-only actions; preserve text in third-party SEO and image tools.
+- Stabilize category switches, product title cells, action widths and blog layout. Skip positional enhancement on mismatched OCMOD rows; refresh shared asset cache keys.
+- Copy customer telephone numbers from the order list using clipboard feedback in all supported admin languages.
+- Restore checkout-route field values and actual validation errors on normal settings renders; distinguish auto-selection from an explicit native route.
+- Keep the expected database schema version visible before scanning; never report successful modernization after a failed metadata query. Potential redundant indexes remain advisory.
+- Add browser and clipboard regression coverage. Third-party generated checkout warnings and asymmetric OCMOD column insertions require their exact extension sources for final verification.
+
 # CodeCart 3.0.6.1 — Build 2.5.0 (2026-12-03)
 
 - Avoid duplicate date/time widgets on product pages when the active third-party theme already provides its own picker; keep native fallback when required theme files are missing.
