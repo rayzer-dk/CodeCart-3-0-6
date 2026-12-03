@@ -138,7 +138,7 @@
 <script src="view/javascript/codecart/project-support.js?v=3.0.6.0-qr3" type="text/javascript"></script>
 {% endif %}
 
-{% for asset_id, asset in modern_assets %}
+{% for asset in modern_assets %}
 {% if asset.preload %}<link rel="preload" href="{{ asset.url }}" as="{% if asset.type == 'style' %}style{% else %}script{% endif %}" />{% endif %}
 {% if asset.type == 'style' %}<link rel="stylesheet" href="{{ asset.url }}" media="{{ asset.media }}" />{% elseif asset.type == 'script' %}<script src="{{ asset.url }}"{% if asset.module %} type="module"{% else %} type="text/javascript"{% endif %}{% if asset.defer %} defer{% endif %}{% if asset.async %} async{% endif %}></script>{% endif %}
 {% endfor %}

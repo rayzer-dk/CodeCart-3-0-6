@@ -2430,7 +2430,6 @@ class ControllerExtensionPaymentPayPal extends Controller {
 			$environment = $this->config->get('payment_paypal_environment');
 			$partner_id = $setting['partner'][$environment]['partner_id'];
 			$partner_attribution_id = $setting['partner'][$environment]['partner_attribution_id'];
-			$vault_status = $setting['general']['vault_status'];
 			$transaction_method = $setting['general']['transaction_method'];
 			
 			$decimal_place = $setting['currency'][$paypal_order_info['currency_code']]['decimal_place'];

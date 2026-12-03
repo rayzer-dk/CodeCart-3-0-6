@@ -12,7 +12,7 @@ require $root . '/upload/system/library/codecart/src/SeoUrlIndex.php';
 require $root . '/upload/catalog/model/catalog/product.php';
 $pdo = new PDO('mysql:host=127.0.0.1;port=3306;dbname=cc_schema_test;charset=utf8mb4', 'cc_test', 'cc_test', array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_STRINGIFY_FETCHES => true));
 $schema = file_get_contents($root . '/upload/install/opencart.sql');
-foreach (array('product', 'product_description', 'product_to_store', 'manufacturer', 'product_discount', 'product_special', 'product_reward', 'stock_status', 'review') as $table) {
+foreach (array('product', 'product_description', 'product_to_store', 'manufacturer', 'product_discount', 'product_special', 'product_reward', 'stock_status', 'review', 'category_path', 'product_to_category') as $table) {
     if (!preg_match('/CREATE TABLE `oc_' . $table . '`\s*\([\s\S]*?;/i', $schema, $match)) {
         throw new RuntimeException('Missing installer schema: ' . $table);
     }
@@ -32,8 +32,9 @@ $db = new class($pdo) {
 };
 $config = new class {
     public $group = 1;
+    public $language = 1;
     public function get($key) {
-        return array('config_customer_group_id' => $this->group, 'config_language_id' => 1, 'config_store_id' => 0, 'config_seo_url' => false)[$key] ?? null;
+        return array('config_customer_group_id' => $this->group, 'config_language_id' => $this->language, 'config_store_id' => 0, 'config_seo_url' => false)[$key] ?? null;
     }
 };
 $registry = new Registry();
@@ -147,4 +148,42 @@ $model->getProductSpecials(array('sort'=>'rating','order'=>'DESC','start'=>0,'li
 checkCatalog(strpos($db->queries[0], ' AS rating') !== false, 'retain rating for rating sort');
 $config->group = 2;
 checkCatalog(array_keys($model->getProductSpecials(array('sort'=>'ps.price','order'=>'ASC','start'=>0,'limit'=>20))) === array(1), 'promotion group isolation');
+// Missing translations must not consume the limit in any native or legacy collection.
+$pdo->exec("UPDATE qa_product SET date_added='2020-01-01', viewed=0, sort_order=100");
+$pdo->exec("UPDATE qa_product SET date_added='2025-01-01', viewed=100, sort_order=0 WHERE product_id=504");
+$pdo->exec("UPDATE qa_product SET date_added='2024-01-01', viewed=90, sort_order=1 WHERE product_id=1");
+$pdo->exec("UPDATE qa_product SET sort_order=2 WHERE product_id=2");
+$pdo->exec("INSERT INTO qa_category_path(category_id,path_id,level) VALUES(10,10,0),(11,10,0),(11,11,1)");
+$pdo->exec("INSERT INTO qa_product_to_category(product_id,category_id) VALUES(504,10),(1,10),(504,11),(1,11)");
+$pdo->exec("CREATE TEMPORARY TABLE qa_order (order_id INT PRIMARY KEY, order_status_id INT NOT NULL)");
+$pdo->exec("CREATE TEMPORARY TABLE qa_order_product (order_id INT, product_id INT, quantity INT)");
+$pdo->exec("INSERT INTO qa_order VALUES(1,1)");
+$pdo->exec("INSERT INTO qa_order_product VALUES(1,504,100),(1,1,90)");
+$registry->set('cache', new class {
+    public function get($key) { return false; }
+    public function set($key, $value) {}
+});
+$config->group = 1;
+foreach (array(1=>1, 2=>504) as $language=>$expected) {
+    $config->language = $language;
+    foreach (array('getLatestProductCards','getPopularProductCards','getBestSellerProductCards','getLatestProducts','getPopularProducts','getBestSellerProducts') as $method) {
+        checkCatalog(array_column($model->$method(1), 'product_id') === array($expected), $method . ' language before limit');
+    }
+    checkCatalog($model->getProductIdsByCategory(10, true, 1) === array($expected), 'subcategory language before limit');
+    checkCatalog($model->getProductIdsByCategory(10, false, 1) === array($expected), 'category language before limit');
+    $pdo->exec("UPDATE qa_product SET manufacturer_id=1 WHERE product_id IN (1,504)");
+    checkCatalog($model->getProductIdsByManufacturer(1,1) === array($expected), 'manufacturer language before limit');
+}
+// Equal priorities: a lower-priority cheap offer must not win the collection.
+$pdo->exec("UPDATE qa_product SET sort_order=0 WHERE product_id IN (1,4,504)");
+$pdo->exec("DELETE FROM qa_product_special WHERE product_id IN (1,4)");
+$pdo->exec("INSERT INTO qa_product_special(product_id,customer_group_id,priority,price,date_start,date_end) VALUES(1,1,1,100,'2020-01-01','9999-12-31'),(1,1,2,10,'2020-01-01','9999-12-31'),(4,1,1,50,'2020-01-01','9999-12-31'),(4,1,1,50,'2020-01-01','9999-12-31')");
+$pdo->exec('DELETE FROM qa_product_special_copy');
+$pdo->exec('INSERT INTO qa_product_special_copy SELECT * FROM qa_product_special');
+$config->language = 1;
+$offers = $model->getSpecialProductCards(2);
+checkCatalog(array_column($offers,'product_id') === array(4,1), 'special collection ranks winning offers without duplicates');
+checkCatalog(array_column($offers,'special') === array(50.0,100.0), 'special collection price matches hydration');
+$config->language = 2;
+checkCatalog(array_column($model->getSpecialProductCards(1),'product_id') === array(504), 'special collection filters language before limit');
 echo "Catalog batch hydration integration PASS\n";

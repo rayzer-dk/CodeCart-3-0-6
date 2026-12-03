@@ -1,3 +1,10 @@
+# CodeCart 3.0.6.1 — Build 2.4.9 (2026-12-03)
+
+- Filter localized product collections before LIMIT; rank promotions by the actual active priority-winning offer and cover both languages and legacy collection APIs in database QA.
+- Wrap installer requirement/status cells on small screens; report database version check failures explicitly and replace unrestricted PHP environment dumps with an allowlisted diagnostic report.
+- Remove unused PayPal assignment and Twig loop keys.
+- Align the installer seed articles with the supported PHP 8.2–8.6 runtime; do not lower dependency platform constraints.
+
 # CodeCart 3.0.6.1 — Build 2.4.8 (2026-12-01)
 
 - Update archives now carry every shipped application file, including unchanged controllers, models, languages, images, CSS/JS, fonts and the entire Composer vendor tree. Verify every included file against the full release ZIP; exclude live configuration, merchant media and non-vendor storage. Keep historical archive names and direct 2.4.7 update.

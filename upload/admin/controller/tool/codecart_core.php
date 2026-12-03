@@ -566,15 +566,13 @@ class ControllerToolCodeCartCore extends Controller {
             $this->response->setOutput('Forbidden');
             return;
         }
-        ob_start();
-        phpinfo();
+        $this->response->addHeader('Cache-Control: no-store');
         $data = array();
         $data['heading_title'] = $this->language->get('button_phpinfo');
         $data['phpinfo_download_link'] = $this->url->link('tool/codecart_core/phpinfoDownload', 'user_token=' . $this->session->data['user_token'], true);
         $data['phpinfo_download_text'] = $this->language->get('button_phpinfo_download');
         $data['button_close'] = $this->language->get('button_close');
-        $data['phpinfo'] = (string)ob_get_clean();
-        $data['phpinfo'] = preg_replace('@<style[^>]*?>.*?</style>@si', '', $data['phpinfo']);
+        $data['phpinfo'] = $this->safePhpReport();
         $this->response->setOutput($this->load->view('extension/dashboard/phpinfo', $data));
     }
 
@@ -585,14 +583,29 @@ class ControllerToolCodeCartCore extends Controller {
             $this->response->setOutput('Forbidden');
             return;
         }
-        ob_start();
-        phpinfo();
-        $html = (string)ob_get_clean();
+        $this->response->addHeader('Cache-Control: no-store');
+        $html = $this->safePhpReport();
         $filename = 'phpinfo-' . date('Ymd-His') . '.html';
         $this->response->addHeader('Content-Type: text/html; charset=UTF-8');
         $this->response->addHeader('Content-Disposition: attachment; filename="' . $filename . '"');
         $this->response->addHeader('X-Content-Type-Options: nosniff');
         $this->response->setOutput($html);
+    }
+
+    // Never expose environment variables, request headers, cookies or arbitrary ini values.
+    private function safePhpReport(): string {
+        $rows = array('PHP' => PHP_VERSION, 'SAPI' => PHP_SAPI);
+        foreach (array('memory_limit', 'max_execution_time', 'max_input_vars', 'upload_max_filesize', 'post_max_size', 'file_uploads', 'display_errors', 'log_errors') as $key) {
+            $rows[$key] = (string)ini_get($key);
+        }
+        foreach (array('mysqli', 'pdo_mysql', 'gd', 'curl', 'openssl', 'zip', 'mbstring', 'dom', 'simplexml', 'intl', 'Zend OPcache') as $extension) {
+            $rows[$extension] = extension_loaded($extension) ? ((string)phpversion($extension) ?: 'loaded') : 'missing';
+        }
+        $html = '<table class="table table-bordered"><tbody>';
+        foreach ($rows as $name => $value) {
+            $html .= '<tr><th>' . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . '</th><td>' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '</td></tr>';
+        }
+        return $html . '</tbody></table>';
     }
 
     private function serverRequirements() {
@@ -624,7 +637,10 @@ class ControllerToolCodeCartCore extends Controller {
         try {
             $version = $this->db->query('SELECT VERSION() AS version');
             array_splice($required, 1, 0, array(array('name'=>'MySQL / MariaDB','value'=>$version->num_rows ? (string)$version->row['version'] : 'connected','required'=>true,'ok'=>true)));
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+            array_splice($required, 1, 0, array(array('name'=>'MySQL / MariaDB','value'=>'check failed','required'=>true,'ok'=>false)));
+            $this->log->write('CodeCart server requirements: database version check failed.');
+        }
         return $required;
     }
 
