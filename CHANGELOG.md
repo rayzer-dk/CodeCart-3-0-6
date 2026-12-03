@@ -1,5 +1,7 @@
 # CodeCart 3.0.6.1 — Build 2.4.9 (2026-12-03)
 
+- Replace image-picker polling with change/cancel events. Snapshot WebP candidates once per session-owned job, persist the cursor and totals per file, cancel or resume without rescanning; expire abandoned manifests. Check all installer cells for overflow.
+
 - Harden administrator password recovery: invalid links cannot disable recovery, tokens are stored as digests and consumed conditionally, and credential changes invalidate existing admin sessions.
 - Guard administrator account and group mutations in models and controllers; preserve the migration-defined root group, reject privilege escalation and serialize role changes.
 - Verify complete SQL backup writes and delete failed temporary exports; prevent caching of sensitive downloads.

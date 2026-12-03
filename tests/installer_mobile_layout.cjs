@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
         const container = table.parentElement;
         const bounds = container.getBoundingClientRect();
         return {
-          overflows: container.scrollWidth > container.clientWidth + 2,
+          overflows: container.scrollWidth > container.clientWidth + 2 || Array.from(table.querySelectorAll('th,td')).some(cell => cell.scrollWidth > cell.clientWidth + 2),
           cells: Array.from(table.querySelectorAll('tbody tr td:last-child')).every(cell => {
             const rect = cell.getBoundingClientRect();
             const state = cell.querySelector('.cc-state');

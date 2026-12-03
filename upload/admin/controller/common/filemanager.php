@@ -566,28 +566,21 @@ class ControllerCommonFileManager extends Controller {
 		}
 
 		$mode = isset($this->request->post['mode']) ? (string)$this->request->post['mode'] : 'selected';
-		$offset = max(0, isset($this->request->post['offset']) ? (int)$this->request->post['offset'] : 0);
-		$limit = 25;
 		$files = array();
 
 		if (!isset($json['error'])) {
-			if ($mode === 'all') {
-				$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
-				foreach ($iterator as $file_info) {
-					if (!$file_info->isFile() || $file_info->isLink()) {
-						continue;
-					}
-					$extension = strtolower($file_info->getExtension());
-					if (in_array($extension, array('jpg', 'jpeg', 'png'), true)) {
-						$files[] = $file_info->getPathname();
-					}
+			if ($mode === 'all' || $mode === 'cancel') {
+				try {
+					$batch = new \CodeCart\Core\WebpBatch(DIR_CACHE, (int)$this->user->getId() . ':' . $this->session->getId());
+					$json = $batch->step($root, function ($file) { return $this->convertFileToWebp($file); }, $mode === 'cancel');
+					$json['success'] = sprintf($this->language->get('text_webp_result'), $json['converted'], $json['skipped'], $json['failed']);
+				} catch (\Throwable $e) {
+					$this->log->write('WebP batch: ' . $e->getMessage());
+					$json['error'] = $this->language->get('error_webp_batch');
 				}
-				sort($files, SORT_NATURAL | SORT_FLAG_CASE);
-				$total = count($files);
-				$files = array_slice($files, $offset, $limit);
-				$json['total'] = $total;
-				$json['next_offset'] = min($total, $offset + count($files));
-				$json['done'] = $json['next_offset'] >= $total;
+				$this->response->addHeader('Content-Type: application/json');
+				$this->response->setOutput(json_encode($json));
+				return;
 			} else {
 				$paths = isset($this->request->post['path']) ? $this->request->post['path'] : array();
 				if (!is_array($paths)) {
@@ -650,11 +643,6 @@ class ControllerCommonFileManager extends Controller {
 				if (is_file($temp)) {
 					unlink($temp);
 				}
-				return false;
-			}
-
-			if (is_file($destination) && !unlink($destination)) {
-				unlink($temp);
 				return false;
 			}
 

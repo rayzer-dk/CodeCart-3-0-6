@@ -82,6 +82,10 @@ final class StorageMaintenance {
             if (microtime(true)>$deadline || $count >= $limit) { break; }
             if (!$file->isFile() || $file->isLink()) { continue; }
             $name=$file->getFilename();
+            if (strpos($name, 'cc-webp-') === 0) {
+                if (WebpBatch::expired($file->getPathname())) { $count++; }
+                continue;
+            }
             // Only native cache entries with an explicit expired timestamp. Do not touch images,
             // module caches, lock files, active entries, or generated styles.
             if (strpos($name,'cache.tmp.')===0 || !preg_match('/^cache\.[A-Za-z0-9_.-]+\.(\d{9,12})$/D',$name,$m) || (int)$m[1] >= time()) { continue; }

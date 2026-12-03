@@ -59,6 +59,7 @@
         </div>
       </div>
       <div id="webp-progress" class="alert alert-info" style="display:none; margin-top:15px;"></div>
+      {% if webp_supported %}<button type="button" class="btn btn-default" id="button-webp-cancel" style="display:none">{{ button_webp_cancel }}</button>{% endif %}
       <div class="ccp-files-scroll">
       {% if not images %}
       <p class="text-center text-muted">{{ text_no_results }}</p>
@@ -228,8 +229,8 @@ $('#button-select-multiple').on('click', function() {
 //--></script>
 <script type="text/javascript"><!--
 {% if webp_supported %}
-function codecartWebpRequest(data, onSuccess) {
-	$.ajax({
+function codecartWebpRequest(data, onSuccess, onFailure) {
+	return $.ajax({
 		url: 'index.php?route=common/filemanager/convertWebp&user_token={{ user_token }}',
 		type: 'post',
 		dataType: 'json',
@@ -237,12 +238,14 @@ function codecartWebpRequest(data, onSuccess) {
 		success: function(json) {
 			if (json.error) {
 				CodeCartAdmin.toast('danger', json.error);
+				if (onFailure) onFailure();
 				return;
 			}
 			onSuccess(json);
 		},
 		error: function(xhr, ajaxOptions, thrownError) {
 			CodeCartAdmin.ajaxError(xhr, thrownError);
+			if (onFailure) onFailure();
 		}
 	});
 }
@@ -263,57 +266,60 @@ $('#button-webp-selected').on('click', function() {
 		$button.prop('disabled', false);
 		CodeCartAdmin.toast('success', json.success);
 		$('#button-refresh').trigger('click');
-	});
+	}, function() { $button.prop('disabled', false); });
 });
 
-$('#button-webp-all').on('click', function() {
-	if (!confirm('{{ text_webp_confirm_all|escape('js') }}')) {
-		return;
+(function() {
+	var $button = $('#button-webp-all'), $cancel = $('#button-webp-cancel'), $progress = $('#webp-progress');
+	var running = false, stopping = false;
+	function reset() { running = false; $button.prop('disabled', false); }
+	function alive() { return $button[0] && document.documentElement.contains($button[0]) && $('#modal-image').hasClass('in'); }
+	function stop() {
+		codecartWebpRequest({mode:'cancel'}, function() {
+			reset(); stopping = false; $cancel.hide(); $progress.hide();
+		}, function() { reset(); stopping = false; $cancel.prop('disabled', false); });
 	}
-	var $button = $(this).prop('disabled', true);
-	var converted = 0, skipped = 0, failed = 0;
-	var $progress = $('#webp-progress').show();
-	function run(offset) {
-		codecartWebpRequest({mode: 'all', offset: offset}, function(json) {
-			converted += parseInt(json.converted || 0, 10);
-			skipped += parseInt(json.skipped || 0, 10);
-			failed += parseInt(json.failed || 0, 10);
-			$progress.text('{{ text_webp_progress|escape('js') }}'.replace('%d', json.next_offset || 0).replace('%d', json.total || 0));
-			if (!json.done) {
-				run(json.next_offset || 0);
-			} else {
-				$button.prop('disabled', false);
-				$progress.text('{{ text_webp_result|escape('js') }}'.replace('%d', converted).replace('%d', skipped).replace('%d', failed));
-				$('#button-refresh').trigger('click');
+	function run() {
+		if (stopping) { stop(); return; }
+		if (!alive()) { reset(); return; }
+		codecartWebpRequest({mode:'all'}, function(json) {
+			if (stopping) { stop(); return; }
+			$progress.text('{{ text_webp_progress|escape('js') }}'.replace('%d', json.next_offset).replace('%d', json.total));
+			if (!json.done) { run(); }
+			else {
+				reset(); $cancel.hide();
+				$progress.text(json.success);
+				if (alive()) $('#button-refresh').trigger('click');
 			}
-		});
+		}, function() { reset(); if (stopping) stop(); });
 	}
-	run(0);
-});
+	$button.on('click', function() {
+		if (running || !confirm('{{ text_webp_confirm_all|escape('js') }}')) return;
+		running = true; stopping = false; $button.prop('disabled', true); $cancel.show().prop('disabled', false);
+		$progress.show(); run();
+	});
+	$cancel.on('click', function() {
+		stopping = true; $cancel.prop('disabled', true);
+		if (!running) stop();
+	});
+})();
 {% endif %}
 //--></script>
 
 <script type="text/javascript"><!--
 $('#button-upload').on('click', function() {
 	$('#form-upload').remove();
-
-	$('body').prepend('<form enctype="multipart/form-data" id="form-upload" style="display: none;"><input type="file" name="file[]" value="" multiple="multiple" accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.svg,image/*" /></form>');
-
-	$('#form-upload input[name=\'file[]\']').trigger('click');
-
-	if (typeof timer != 'undefined') {
-    	clearInterval(timer);
-	}
-
-	timer = setInterval(function() {
-		if ($('#form-upload input[name=\'file[]\']').val() != '') {
-			clearInterval(timer);
-
+	var $form = $('<form enctype="multipart/form-data" id="form-upload" style="display:none"><input type="file" name="file[]" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.svg,image/*"></form>').prependTo('body');
+	var $input = $form.find('input');
+	$('#modal-image').off('hidden.bs.modal.ccpUpload').one('hidden.bs.modal.ccpUpload', function() { $form.remove(); });
+	$input.one('cancel', function() { $form.remove(); });
+	$input.one('change', function() {
+		if (!this.files || !this.files.length) { $form.remove(); return; }
 			$.ajax({
 				url: 'index.php?route=common/filemanager/upload&user_token={{ user_token }}&directory={{ directory }}',
 				type: 'post',
 				dataType: 'json',
-				data: new FormData($('#form-upload')[0]),
+				data: new FormData($form[0]),
 				cache: false,
 				contentType: false,
 				processData: false,
@@ -322,6 +328,7 @@ $('#button-upload').on('click', function() {
 					$('#button-upload').prop('disabled', true);
 				},
 				complete: function() {
+					$form.remove();
 					$('#button-upload i').replaceWith('<i class="fa fa-upload"></i>');
 					$('#button-upload').prop('disabled', false);
 				},
@@ -340,8 +347,8 @@ $('#button-upload').on('click', function() {
 					CodeCartAdmin.ajaxError(xhr, thrownError);
 				}
 			});
-		}
-	}, 500);
+	});
+	$input[0].click();
 });
 
 $('#button-folder').popover({

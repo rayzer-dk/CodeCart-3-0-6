@@ -174,7 +174,7 @@
         "admin/view/template/common/codecart_purchase_blocks.twig": "e6d9eb67454232acdf9427c6af76e1ca8fab097d8bea9ff22e1c5f7f6c8088e6",
         "admin/view/template/common/dashboard.twig": "cf65c9500d5971ce5878133d650930c9c80bddc07fab56e26966051a13d8f5f2",
         "admin/view/template/common/developer.twig": "5b92ec8e43c3f54e09177d2287b1cf4fc27f28c2fa31373fcb3614d55789a78e",
-        "admin/view/template/common/filemanager.twig": "3f106321f047aa586cf814cf4a666af16ef61afd0b2aa2a2e1817679ac0fcbce",
+        "admin/view/template/common/filemanager.twig": "55f7d3cd815ef8efe65e1625a4d1e9709ab00d772edfd8a35dafea7b6b28723f",
         "admin/view/template/common/footer.twig": "f988c0f4147611d92156d52da0747c54ad2a36faad67d1d97f10fc867a20a920",
         "admin/view/template/common/header.twig": "129d9405ccb68f03dc779f55922b0b602280582f51e2cce6b31e47b84cbd0652",
         "admin/view/template/design/form_form.twig": "cb569fe509342a1c7e9bd4c60177f79b9e82671030eb8964cd3974e442939d08",
@@ -565,11 +565,12 @@
         "system/startup.php": "ca4d6eda40000d2c401a6d8e125e88fa5536a046d6e4119279b089df3e0df8fc",
         "system/library/codecart/src/RequestProfiler.php": "4d74b139ad59e8a1127a90a53673d62457159c0c04b97718083c494688cce88a",
         "system/library/codecart/src/RuntimeDiagnostics.php": "767328b08e6b78c03902db398885c7ee431d83c613a35115a198e37cdb07e6ba",
-        "system/library/codecart/src/StorageMaintenance.php": "85c5f857f73eb71bfbb89136cce8393734181f50901a7b26e9a074b0e91a2741",
+        "system/library/codecart/src/StorageMaintenance.php": "96f8ac0e7b2eb2af540f0ad8ca4fe0fcf5718d73dbf181d112fc15e28cb0ac73",
         "system/library/codecart/src/ErrorLogRetention.php": "c19b8753e6fa8857ea7c11b1e0f2a99e3252cbf00a4910cba79adc16048a73a1",
         "system/library/codecart/src/CatalogQueryDiagnostics.php": "625329795c38a56b01992e083708d9b6de44ecf2e3071da6fc3e1ae073d7f1a1",
         "system/library/codecart/src/DatabasePerformanceSnapshot.php": "ffa0cf742feef0203431249e2c11fd5860b8dd242d70a253129fd98c275265da",
-        "system/library/codecart/src/AdminRolePolicy.php": "75ba87cce66d477cc31b11ecb08d3fe9834fb2f374f0aaa5ce787e5da4d75fc2"
+        "system/library/codecart/src/AdminRolePolicy.php": "75ba87cce66d477cc31b11ecb08d3fe9834fb2f374f0aaa5ce787e5da4d75fc2",
+        "system/library/codecart/src/WebpBatch.php": "03554bff28786476ce062b7506d49adf876b4e7a9cfc1aa2c752a4f60bb2f5c4"
     },
     "version": "3.0.6.0",
     "package_build": "2.4.9"
