@@ -1,3 +1,11 @@
+# CodeCart 3.0.6.1 — Build 2.5.3 (2026-12-03)
+
+- Audit the full native admin table inventory and correct seven empty-state column spans, Marketplace header grouping and Developer table body grouping.
+- Attribute newly introduced simple-table width mismatches to the responsible OCMOD modification during cache refresh. Report complex conditional layouts separately rather than guessing their structure or disabling modules.
+- Render shared completeness badges with percentage-accurate circular arcs, rounded ends, red below 50%, amber 50–69%, blue 70–89%, green 90–100%, compact mobile dimensions and dark-theme support.
+- Refresh the shared completeness CSS and JavaScript for the six catalog/blog list types; add browser regression coverage and native structural release checks.
+- Exact deployed third-party OCMOD combinations and conditional tables still require real rendered fixtures.
+
 # CodeCart 3.0.6.1 — Build 2.5.2 (2026-12-03)
 
 - Remove stray Twig delimiters in Installer 2.0 UPDATE; restore translated warning and backup messages, and consistent section spacing.
