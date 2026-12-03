@@ -73,8 +73,8 @@
                   <td class="text-right"><span class="cc-category-sort-wrap"><input type="text" inputmode="numeric" pattern="-?[0-9]*" class="cc-category-sort" data-cc-sort-id="{{ category.category_id }}" data-cc-sort-expected="{{ category.sort_order }}" value="{{ category.sort_order }}" min="-999999" max="999999" step="1" aria-label="{{ tree_sort }} — {{ category.name|striptags }}" title="{{ tree_sort }}"  readonly="readonly" /><button type="button" class="cc-category-sort-pencil" aria-label="{{ tree_sort }}" title="{{ tree_sort }}"><i class="fa fa-pencil" aria-hidden="true"></i></button></span></td>
 				  <td class="text-right"><label class="cc-category-index-switch" title="{{ column_noindex|e('html_attr') }}"><input type="checkbox" class="cc-category-index-toggle" data-cc-index-id="{{ category.category_id }}" data-cc-index-expected="{{ category.noindex }}" aria-label="{{ column_noindex|e('html_attr') }}: {{ category.name|striptags|e('html_attr') }}" {% if category.noindex == 1 %}checked="checked"{% endif %}/><span class="cc-category-index-track" aria-hidden="true"></span></label></td>
                   <td class="text-right">
-					<a target="_blank" href="{{ category.href_shop }}" data-toggle="tooltip" title="{{ button_shop }}" class="btn btn-success"><i class="fa fa-eye"></i></a>
-					<a href="{{ category.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary"><i class="fa fa-pencil"></i></a>
+					<a target="_blank" href="{{ category.href_shop }}" data-toggle="tooltip" title="{{ button_shop }}" class="btn btn-success ccp-icon-action"><i class="fa fa-eye"></i></a>
+					<a href="{{ category.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary ccp-icon-action"><i class="fa fa-pencil"></i></a>
 				  </td>
                 </tr>
                 {% endfor %}
