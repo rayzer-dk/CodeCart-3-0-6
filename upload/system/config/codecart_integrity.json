@@ -576,5 +576,5 @@
         "catalog/controller/cron/order_mail.php": "2c7940a0a7f005094b3f5c1379b976d2f7f3c355b54bebf84953ba9cacfadeba"
     },
     "version": "3.0.6.0",
-    "package_build": "2.4.9"
+    "package_build": "2.5.0"
 }
