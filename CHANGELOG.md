@@ -11,7 +11,7 @@
 - Remove stray Twig delimiters in Installer 2.0 UPDATE; restore translated warning and backup messages, and consistent section spacing.
 - Restore legacy product-list and blog-list OCMOD anchor markup for photo and views column insertion.
 - Render installer in three languages and preflight states; render catalog and blog tables with simulated third-party insertions in the release gate.
-- Exact installed extension XML and UniShop2 news layout remain to be verified on the merchant's test store.
+- Exact installed third-party extension XML and news layouts remain to be verified in deployed environments.
 
 # CodeCart 3.0.6.1 — Build 2.5.1 (2026-12-03)
 
