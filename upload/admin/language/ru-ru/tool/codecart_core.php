@@ -319,6 +319,7 @@ $_['text_minify_active'] = 'Доступны при текущих настро�
 $_['text_db_modernize'] = 'Модернизация таблиц БД (InnoDB + utf8mb4)';
 $_['text_db_modernize_help'] = 'Конвертирует все таблицы магазина, включая таблицы сторонних модулей, в InnoDB/utf8mb4 по одной таблице за запрос — подходит для хостинга без SSH. Таблицы от 256 MB пропускаются: для них используйте php cli.php db:migrate --backup-confirmed --large.';
 $_['text_db_modernize_ok'] = 'Все таблицы уже используют InnoDB и utf8mb4.';
+$_['text_db_modernize_scan_error'] = 'Не удалось проверить структуру таблиц. Состояние модернизации не подтверждено. Подробности в журнале ошибок.';
 $_['text_db_modernize_running'] = 'Сконвертировано таблиц: %s, осталось: %s…';
 $_['text_db_modernize_done'] = 'Готово. Сконвертировано таблиц: %s, осталось: %s.';
 $_['text_db_modernize_large'] = 'большая — только CLI';
