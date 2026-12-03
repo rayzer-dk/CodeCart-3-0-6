@@ -8,6 +8,7 @@ class ControllerExtensionPaymentMonobankModern extends Controller {
         $this->document->setTitle($this->language->get('heading_title'));
         $this->load->model('setting/setting');
         if (($this->request->server['REQUEST_METHOD'] === 'POST') && $this->validate()) {
+            \CodeCart\Extension\MonobankPayment\Schema::ensure($this->db);
             $post = $this->request->post;
             $post['payment_monobank_modern_status'] = !empty($post['payment_monobank_modern_status']) ? 1 : 0;
             $post['payment_monobank_modern_debug'] = !empty($post['payment_monobank_modern_debug']) ? 1 : 0;
@@ -19,6 +20,18 @@ class ControllerExtensionPaymentMonobankModern extends Controller {
             $this->response->redirect($this->url->link('extension/payment/monobank_modern', 'user_token=' . $this->session->data['user_token'], true));
         }
         $data['error_warning'] = isset($this->error['warning']) ? $this->error['warning'] : '';
+        $data['reconciliation_warning'] = '';
+        $data['reconciliation_rows'] = array();
+        try {
+            $unknown = $this->db->query("SELECT COUNT(*) AS total FROM " . DB_PREFIX . "monobank_modern_invoice WHERE status IN ('creating','unknown')");
+            $unmatched = $this->db->query("SELECT COUNT(*) AS total FROM " . DB_PREFIX . "monobank_modern_webhook_pending WHERE resolved=0");
+            if ($unknown->row['total'] || $unmatched->row['total']) {
+                $data['reconciliation_warning'] = sprintf($this->language->get('text_reconciliation'), $unknown->row['total'], $unmatched->row['total']);
+                $data['reconciliation_rows'] = $this->db->query("SELECT order_id, reference,status FROM " . DB_PREFIX . "monobank_modern_invoice WHERE status IN ('creating','unknown') ORDER BY monobank_invoice_id DESC LIMIT 20")->rows;
+            }
+        } catch (\Throwable $e) {
+            $data['reconciliation_warning'] = $this->language->get('text_schema_upgrade');
+        }
         $data['heading_title'] = $this->language->get('heading_title');
         $data['text_edit'] = $this->language->get('text_edit');
         $data['text_enabled'] = $this->language->get('text_enabled');
@@ -50,7 +63,7 @@ class ControllerExtensionPaymentMonobankModern extends Controller {
     public function install() {
         if (!$this->user->hasPermission('modify','extension/extension/payment')) { return; }
         $this->bootstrapModern(true);
-        $this->db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "monobank_modern_invoice` (`monobank_invoice_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `order_id` INT UNSIGNED NOT NULL, `invoice_id` VARCHAR(128) NOT NULL, `page_url` VARCHAR(2048) NOT NULL DEFAULT '', `reference` VARCHAR(128) NOT NULL, `amount` BIGINT UNSIGNED NOT NULL, `currency` CHAR(3) NOT NULL DEFAULT 'UAH', `status` VARCHAR(32) NOT NULL DEFAULT 'created', `modified_date` VARCHAR(40) NOT NULL DEFAULT '', `date_added` DATETIME NOT NULL, `date_modified` DATETIME NOT NULL, PRIMARY KEY (`monobank_invoice_id`), UNIQUE KEY `uq_invoice_id` (`invoice_id`), UNIQUE KEY `uq_order_id` (`order_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        \CodeCart\Extension\MonobankPayment\Schema::ensure($this->db);
         $this->load->model('setting/setting');
         if ($this->config->get('payment_monobank_modern_status') === null) { $this->model_setting_setting->editSetting('payment_monobank_modern', array('payment_monobank_modern_status'=>0,'payment_monobank_modern_total'=>0,'payment_monobank_modern_geo_zone_id'=>0,'payment_monobank_modern_sort_order'=>0,'payment_monobank_modern_debug'=>0)); }
     }

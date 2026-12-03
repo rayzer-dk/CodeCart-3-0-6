@@ -1,10 +1,10 @@
-Monobank Payment Modern v1.1.2
+Monobank Payment Modern v1.1.3
 
 Bonus demonstration extension for CodeCart PRO 3.0.6.
 
 Installation:
 1. Make a full backup of files and database.
-2. In Extensions -> Installer upload Monobank_Payment_Modern_Pro_v1.1.2.ocmod.zip.
+2. In Extensions -> Installer upload Monobank_Payment_Modern_Pro_v1.1.3.ocmod.zip.
 3. Refresh Modern Extensions registry if needed.
 4. Open Extensions -> Extensions -> Payments.
 5. Install Monobank Payment Modern. It is OFF after installation.
@@ -25,3 +25,5 @@ Version 1.1.2 reuses an existing invoice only while its amount matches the order
 
 
 Security/commerce hardening in v1.1.0: one invoice per order, advisory lock against double Confirm, currency_value-aware UAH amount, and secrets are never rendered back into admin HTML.
+
+Version 1.1.3 preserves invoice attempts and records creation intent before contacting the bank. After updating, save existing payment settings to migrate invoice indexes and create the pending-webhook table. Unknown outcomes never permit a blind new invoice. Check the merchant statement and invoice status before resolving them; an empty statement is not proof of non-creation. Unknown signed events are retained for review. Existing invoice IDs and settings are preserved. Validate in the merchant test environment before enabling real payments.
