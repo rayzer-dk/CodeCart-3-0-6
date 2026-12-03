@@ -252,6 +252,7 @@ $gates = [
     ['tests/cart_workflow_smoke.php'],
     ['tests/cart_minimum_quantity_smoke.php'],
     ['tests/checkout_contact_bridge_smoke.php'],
+    ['tests/checkout_attempt_smoke.php'],
     ['tests/checkout_contact_data_mock.php'],
     ['tests/codecart_external_http_smoke.php'],
     ['tests/scheduler_cart_admin_ui_smoke.php'],

@@ -36,7 +36,7 @@ final class Idempotency {
             $this->owners[$ownerKey] = $owner;
             return array('acquired' => true, 'status' => 'processing', 'result' => null, 'owner_token' => $owner, 'attempt_count' => 1);
         } catch (\Throwable $insertError) {
-            $query = $this->db->query("SELECT status,fingerprint,result,owner_token,attempt_count,date_modified,date_expire FROM `" . DB_PREFIX . "codecart_idempotency` WHERE scope='" . $this->db->escape($scope) . "' AND idempotency_key='" . $this->db->escape($hash) . "' LIMIT 1");
+            $query = $this->db->query("SELECT status,fingerprint,result,owner_token,attempt_count,date_modified,date_expire,(date_expire <= NOW()) AS expired FROM `" . DB_PREFIX . "codecart_idempotency` WHERE scope='" . $this->db->escape($scope) . "' AND idempotency_key='" . $this->db->escape($hash) . "' LIMIT 1");
             if (!$query->num_rows) {
                 throw $insertError;
             }
@@ -47,6 +47,11 @@ final class Idempotency {
             }
 
             $status = (string)$row['status'];
+            // Do not return an expired checkout result or recreate it from a stale request.
+            // Other scopes retain their historical callback semantics until separately migrated.
+            if ($scope === 'checkout.order' && $status === 'completed' && !empty($row['expired'])) {
+                return array('acquired'=>false, 'status'=>'expired', 'result'=>null, 'owner_token'=>'', 'attempt_count'=>(int)$row['attempt_count']);
+            }
             if ($status === 'completed') {
                 return array('acquired' => false, 'status' => 'completed', 'result' => $this->decode((string)$row['result']), 'owner_token' => '', 'attempt_count' => (int)$row['attempt_count']);
             }

@@ -1,5 +1,7 @@
 # CodeCart 3.0.6.1 — Build 2.4.9 (2026-12-03)
 
+- Distinguish checkout generations by persisted cart row and voucher identities; ignore generated voucher redemption codes in retry fingerprints, reject expired checkout results, and roll back order creation if idempotency ownership is lost.
+
 - Publish a separate complete protected Core upgrade overlay, independent of the baseline ZIP name, with SHA-256 and exact payload validation. Full ZIP remains for new installations; the protected overlay does not replace merchant files or remove unknown files.
 
 - Replace image-picker polling with change/cancel events. Snapshot WebP candidates once per session-owned job, persist the cursor and totals per file, cancel or resume without rescanning; expire abandoned manifests. Check all installer cells for overflow.

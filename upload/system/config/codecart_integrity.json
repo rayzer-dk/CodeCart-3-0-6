@@ -229,7 +229,7 @@
         "catalog/controller/blog/latest.php": "5ff71092840fcc0ea4f37e7b99ae15f18cea6c91573bea99737526b586c70928",
         "catalog/controller/blog/menu.php": "1c2b8f87396b729c502dede1364d5bb3af039dfc5df1da237db446d0728ceb6d",
         "catalog/controller/checkout/checkout.php": "ee3423dc933dee156a137c2dc8372eb20a3cf615afed279591add39222a759a9",
-        "catalog/controller/checkout/confirm.php": "1aed03c44d86f01370a8147c328faddce086159e4ecb3efca7c7c4e59758ebad",
+        "catalog/controller/checkout/confirm.php": "9f5b7b4c82cdf5c6cb62edad0f067cb971ca42d7c9012b85e4cf08803ab6c34e",
         "catalog/controller/checkout/guest.php": "eb5934854ca1e9712cebd17e497309233b51349d010bb464875522ae167b28e5",
         "catalog/controller/common/codecart_form.php": "2c789207e6f722fcab94b203b9d49e0820b3a69f8b4b79d068e790dfd7a4d6b1",
         "catalog/controller/common/header.php": "afc3c486ca672645bc3417769cc179bbaf9e8565766a1540cd0cd07ea5041cf2",
@@ -309,7 +309,7 @@
         "catalog/model/catalog/manufacturer.php": "0fc6e9328a01b95881939391651c26abe28a3d364ea69290c9ca34425f4564e8",
         "catalog/model/catalog/product.php": "9dcde70e4029d1e077436f91e590358a30279e75e2f08b3258e2b0c79a12d655",
         "catalog/model/catalog/public_document.php": "2ad0ca64690cf9414247647f29e411e3c515a108572eca9ae6aa27b11da941e0",
-        "catalog/model/checkout/order.php": "f924578e93559aa6319eefceedf9361a8d3162e59e460e7a33cfc9a24a84370f",
+        "catalog/model/checkout/order.php": "f917e04a7b4ef2577263b5872a9cb2f2a82611672c584fc7217d664fc6e46312",
         "catalog/model/design/form.php": "e21eab93c55b719372e400d427da9e2cad611b0467fa6c44a15ec64448505230",
         "catalog/model/extension/currency/nbu.php": "90721448da6122bd9cc90951c44ab329500f918375a43413eb8e62d11c73c434",
         "catalog/model/extension/feed/google_base.php": "1b425f30936285c72569f7e93fe4b1f34a4a843ec6ba6084b7834498fb55a61c",
@@ -490,7 +490,7 @@
         "system/library/codecart/src/GdprManager.php": "f154b9f8591b4c549ca7b8c7e6d1d95b6a12f5c1dd4bae1be278e634002f861a",
         "system/library/codecart/src/GuestCartContact.php": "7814a75b2af508300c5d479dc0dc7d49b03ba87e35c215af7b6f47cd3dec8f7f",
         "system/library/codecart/src/Heartbeat.php": "722f65ee0f96cdedf8ed2904d7b0756a55c606785f3a15db1bdb64f0e4593a92",
-        "system/library/codecart/src/Idempotency.php": "adef67b75c2b5c51e60f3883cd3c50f582c3533a02a6c6b54595b16bb5745875",
+        "system/library/codecart/src/Idempotency.php": "9f91e32f541a81d4240042c02da114d740732a41814cc749b45945c6bf958f9b",
         "system/library/codecart/src/InternalLinking.php": "6a7ead799a66a7aa85e31ee1d6c5bc8edf6e3a802a1f85e68d598ccf57e75bf6",
         "system/library/codecart/src/LanguagePrefixConflict.php": "36456e90bb2e44126d4bb3cc930c240b7a85ad49661f0472d66e9a6a8afbb447",
         "system/library/codecart/src/LogInsights.php": "90aab9de10195fdbfa8100043c800416003d97d5064deabf07206a11fdf75aab",
@@ -570,7 +570,9 @@
         "system/library/codecart/src/CatalogQueryDiagnostics.php": "625329795c38a56b01992e083708d9b6de44ecf2e3071da6fc3e1ae073d7f1a1",
         "system/library/codecart/src/DatabasePerformanceSnapshot.php": "ffa0cf742feef0203431249e2c11fd5860b8dd242d70a253129fd98c275265da",
         "system/library/codecart/src/AdminRolePolicy.php": "75ba87cce66d477cc31b11ecb08d3fe9834fb2f374f0aaa5ce787e5da4d75fc2",
-        "system/library/codecart/src/WebpBatch.php": "03554bff28786476ce062b7506d49adf876b4e7a9cfc1aa2c752a4f60bb2f5c4"
+        "system/library/codecart/src/WebpBatch.php": "03554bff28786476ce062b7506d49adf876b4e7a9cfc1aa2c752a4f60bb2f5c4",
+        "system/library/codecart/src/CheckoutAttempt.php": "312698684157d3e003a04121c889b5b9671d8b5e82657f86c24670bad49f76ef",
+        "system/library/codecart/src/OrderCreationPending.php": "57714d791b882cd9f7d89417e54d8436fdf6d6f2999f84ee6c1b67de01c76fc1"
     },
     "version": "3.0.6.0",
     "package_build": "2.4.9"

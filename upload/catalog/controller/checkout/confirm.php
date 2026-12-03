@@ -330,22 +330,17 @@ class ControllerCheckoutConfirm extends Controller {
 
 			$this->load->model('checkout/order');
 
-			// The key is deterministic for this session + exact order payload. A repeated
-			// Confirm cannot create a second order, while a changed cart/address/payment
-			// naturally receives a different key and fingerprint.
-			$idempotency_payload = $order_data;
-			$idempotency_json = json_encode($idempotency_payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-			if ($idempotency_json !== false) {
-				$idempotency_fingerprint = hash('sha256', $idempotency_json);
-				$order_data['_idempotency'] = array(
-					'scope' => 'checkout.order',
-					'key' => hash('sha256', $this->session->getId() . '|' . $idempotency_fingerprint),
-					'fingerprint' => $idempotency_fingerprint,
-					'ttl' => 86400
-				);
+			$order_data['_idempotency'] = \CodeCart\Core\CheckoutAttempt::context(
+				$this->session->getId(), $products, (array)($this->session->data['vouchers'] ?? array()), $order_data
+			);
+			try {
+				$this->session->data['order_id'] = $this->model_checkout_order->addOrder($order_data);
+			} catch (\CodeCart\Core\OrderCreationPending $e) {
+				$this->response->addHeader('Cache-Control: no-store');
+				$this->response->setOutput('<div class="alert alert-info" role="status">' .
+					htmlspecialchars($this->language->get('text_order_creation_pending'), ENT_QUOTES, 'UTF-8') . '</div>');
+				return;
 			}
-
-			$this->session->data['order_id'] = $this->model_checkout_order->addOrder($order_data);
 
 			$this->load->model('tool/upload');
 

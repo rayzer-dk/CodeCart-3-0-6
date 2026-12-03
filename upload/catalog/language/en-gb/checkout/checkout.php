@@ -122,3 +122,5 @@ $_['text_ccp_cart_recovery_saved'] = 'Reminder consent and contact details have 
 
 $_['text_ccp_registered_cart_consent'] = 'I agree to receive one reminder about my unfinished order.';
 $_['error_rate_limit'] = 'Too many attempts. Please try again a little later.';
+
+$_['text_order_creation_pending'] = 'Your order is being processed or the previous attempt has expired. Please check your orders before trying again.';

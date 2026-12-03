@@ -20,7 +20,7 @@ class ModelCheckoutOrder extends Model {
 					if ($state['status'] === 'completed' && is_array($state['result']) && !empty($state['result']['order_id'])) {
 						return (int)$state['result']['order_id'];
 					}
-					throw new \RuntimeException('Order creation is already being processed.');
+					throw new \CodeCart\Core\OrderCreationPending('Order creation is pending or the attempt has expired.');
 				}
 				$idempotency_owner = isset($state['owner_token']) ? (string)$state['owner_token'] : '';
 			}
@@ -78,7 +78,9 @@ class ModelCheckoutOrder extends Model {
 
 	
 			if ($idempotency) {
-				$idempotency->complete($idempotency_scope, $idempotency_key, array('order_id' => (int)$order_id), $idempotency_owner);
+				if (!$idempotency->complete($idempotency_scope, $idempotency_key, array('order_id' => (int)$order_id), $idempotency_owner)) {
+					throw new \CodeCart\Core\OrderCreationPending('Order creation ownership changed.');
+				}
 			}
 			$this->db->commit();
 			return (int)$order_id;
