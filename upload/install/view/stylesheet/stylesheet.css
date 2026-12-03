@@ -142,6 +142,26 @@ textarea.form-control { height: auto; }
 .cc-backup-confirm { display: block; margin: 18px 0 22px; padding: 12px 14px; border: 1px solid #f2d18a; border-radius: 8px; background: #fff8e8; color: #76510a; font-weight: 600; }
 .cc-backup-confirm input { margin-right: 8px; vertical-align: -1px; }
 
+/* UPDATE layout: one spacing system for sections, messages and options. */
+.cc-upgrade-body { display: grid; gap: 24px; }
+.cc-upgrade-section { display: grid; gap: 12px; min-width: 0; }
+.cc-upgrade-body > .alert,
+.cc-upgrade-section > .alert,
+.cc-upgrade-section > .cc-section-title,
+.cc-upgrade-section > .help-block,
+.cc-upgrade-section > .table-responsive,
+.cc-upgrade-section > .cc-form-section,
+.cc-upgrade-section > .cc-backup-confirm { margin: 0; }
+.cc-upgrade-section > .alert p { margin: 8px 0 0; }
+.cc-upgrade-notes { margin: 0; padding-left: 22px; }
+.cc-upgrade-section .cc-backup-confirm { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; cursor: pointer; }
+.cc-upgrade-section .cc-backup-confirm input { margin: 3px 0 0; }
+.cc-upgrade-section .cc-backup-confirm small { display: block; margin-top: 5px; font-weight: 400; line-height: 1.5; }
+@media (max-width: 767px) {
+  .cc-upgrade-body { gap: 20px; }
+  .cc-upgrade-section { gap: 10px; }
+}
+
 /* CodeCart PRO Installer 2.0 language selector */
 .cc-language__label{margin-bottom:8px;color:var(--cc-muted);font-size:12px;font-weight:650}.cc-language__options{display:grid;gap:6px}.cc-language__option{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:7px 9px;border:1px solid #dce3eb;border-radius:8px;background:#fff;color:#344054;text-align:left;text-decoration:none;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}.cc-language__option:hover,.cc-language__option:focus{border-color:#9fc5ed;background:#f7fbff;color:#1d2939;text-decoration:none}.cc-language__option.active{border-color:#0b6fd3;background:#eef6ff;box-shadow:0 0 0 2px rgba(11,111,211,.10)}.cc-language__option img{display:block;flex:0 0 auto;object-fit:cover;border-radius:2px}.cc-language__option span{font-weight:600}
 

@@ -240,6 +240,7 @@ $gates = [
     ['tests/checkout_route_routing_smoke.php'],
     ['tests/checkout_theme_compat_smoke.php'],
     ['tests/ocmod_legacy_anchor_smoke.php'],
+    ['tests/admin_ocmod_table_columns_smoke.php'],
     ['tests/event_diagnostics_smoke.php'],
     ['tests/log_insights_smoke.php'],
     ['tests/core_about_component_versions_smoke.php'],
