@@ -157,6 +157,7 @@ $_['column_image'] = 'Image';
 $_['text_copy'] = 'Copy';
 $_['text_copied'] = 'Copied';
 $_['text_copy_order_number'] = 'Copy order number';
+$_['text_copy_phone'] = 'Copy phone number';
 $_['text_order_copy_error'] = 'Could not copy the order number. Select it and copy it manually.';
 $_['entry_total_min'] = 'Total from';
 $_['entry_total_max'] = 'Total to';
