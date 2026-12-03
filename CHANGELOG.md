@@ -1,5 +1,7 @@
 # CodeCart 3.0.6.1 — Build 2.4.9 (2026-12-03)
 
+- Publish a separate complete protected Core upgrade overlay, independent of the baseline ZIP name, with SHA-256 and exact payload validation. Full ZIP remains for new installations; the protected overlay does not replace merchant files or remove unknown files.
+
 - Replace image-picker polling with change/cancel events. Snapshot WebP candidates once per session-owned job, persist the cursor and totals per file, cancel or resume without rescanning; expire abandoned manifests. Check all installer cells for overflow.
 
 - Harden administrator password recovery: invalid links cannot disable recovery, tokens are stored as digests and consumed conditionally, and credential changes invalidate existing admin sessions.

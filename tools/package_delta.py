@@ -43,11 +43,11 @@ def digest(zf: zipfile.ZipFile, name: str) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", type=Path, required=True)
+    parser.add_argument("--base", type=Path, help="Optional official baseline; omit for a source-independent protected core overlay")
     parser.add_argument("--target", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    with zipfile.ZipFile(args.base) as baseline, zipfile.ZipFile(args.target) as release:
+    with zipfile.ZipFile(args.base or args.target) as baseline, zipfile.ZipFile(args.target) as release:
         if baseline.testzip() is not None or release.testzip() is not None:
             raise ValueError("Corrupted base or release archive")
         old = {i.filename: i for i in baseline.infolist() if not i.is_dir()}
@@ -69,7 +69,7 @@ def main() -> None:
             if protected(name):
                 continue
             previous = old.get(name)
-            if name in required or previous is None or info.file_size != previous.file_size or digest(release, name) != digest(baseline, name):
+            if args.base is None or name in required or previous is None or info.file_size != previous.file_size or digest(release, name) != digest(baseline, name):
                 changed.append(name)
         deleted = sorted(name for name in set(old) - set(new) if not protected(name))
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -79,7 +79,7 @@ def main() -> None:
                 patch.writestr(copy(new[name]), release.read(name))
             info = (
                 "CodeCart PRO complete Core update overlay (historical changed_files filename)\n"
-                f"Base: {args.base.name}\n"
+                f"Base: {args.base.name if args.base else 'not specified (protected Core overlay)'}\n"
                 f"Target: {args.target.name}\n"
                 f"Application files to overwrite: {len(required)}\n"
                 f"Total payload files: {len(changed)}\n"
@@ -90,6 +90,7 @@ def main() -> None:
                 "Do not remove existing merchant or third-party files. Review removed files manually.\n"
                 "Run the authenticated UPDATE or Repair installer and refresh Modifications.\n"
                 "Only the full target archive is independently deployable for a new installation.\n"
+                "A source-independent overlay is not a guarantee of migration compatibility; verify the installed version and use a staging copy first.\n"
             )
             patch.writestr("CHANGED_FILES_README.txt", info)
             if deleted:

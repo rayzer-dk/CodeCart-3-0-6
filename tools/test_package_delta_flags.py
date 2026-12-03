@@ -66,7 +66,19 @@ with tempfile.TemporaryDirectory() as tmp:
                 installed[name] = archive.read(name)
         assert all(installed[name] == release.read(name) for name in core)
         assert all(installed[name] == b"old local bytes" for name in merchant | {custom, removed})
+    # Protected upgrade package without claiming that the source is a CodeCart release.
+    generic = root / "safe_upgrade.zip"
+    generic_cmd = [sys.executable, str(Path(__file__).with_name("package_delta.py")), "--target", str(target), "--output", str(generic)]
+    subprocess.run(generic_cmd, check=True)
+    with zipfile.ZipFile(generic) as archive, zipfile.ZipFile(target) as release:
+        assert core.issubset(archive.namelist())
+        assert not merchant.intersection(archive.namelist())
+        assert all(archive.read(name) == release.read(name) for name in core)
+        assert "LICENSE" in archive.namelist()
+        assert "not specified" in archive.read("CHANGED_FILES_README.txt").decode()
+        assert "REMOVED_FILES_REVIEW.txt" not in archive.namelist()
     with zipfile.ZipFile(target, "w") as archive:
         archive.writestr("upload/system/core.php", b"new")
     assert subprocess.run(cmd, capture_output=True).returncode != 0
+    assert subprocess.run(generic_cmd, capture_output=True).returncode != 0
 print("PASS: complete Core and vendor overlay restores stale/missing files; merchant files and custom themes preserved; incomplete target rejected.")
