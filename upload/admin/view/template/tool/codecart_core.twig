@@ -155,7 +155,9 @@
             <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-database"></i> {{ text_db_modernize }}</h3></div>
             <div class="panel-body">
               <p class="help-block">{{ text_db_modernize_help }}</p>
-              {% if db_legacy_tables %}
+              {% if db_legacy_error %}
+              <div class="alert alert-danger"><i class="fa fa-exclamation-circle"></i> {{ db_legacy_error }}</div>
+              {% elseif db_legacy_tables %}
               <div class="table-responsive"><table class="table table-bordered table-condensed">
                 <thead><tr><td>{{ column_table }}</td><td>{{ column_engine }}</td><td>{{ column_collation }}</td><td class="text-center">{{ text_db_legacy_columns }}</td><td class="text-right">{{ column_size }}</td></tr></thead>
                 <tbody>{% for row in db_legacy_tables %}<tr data-table="{{ row.table|e }}"><td><code>{{ row.table }}</code>{% if row.external %} <span class="label label-info">{{ text_external }}</span>{% endif %}{% if row.large %} <span class="label label-warning">{{ text_db_modernize_large }}</span>{% endif %}</td><td>{{ row.engine }}</td><td>{{ row.collation }}</td><td class="text-center">{{ row.legacy_columns }}</td><td class="text-right">{{ row.size }}</td></tr>{% endfor %}</tbody>
@@ -214,7 +216,7 @@
             </table>
           </div>
           {% else %}<div class="alert alert-success"><i class="fa fa-check-circle"></i> {{ text_no_issues }}</div>{% endif %}
-          {% else %}<p class="help-block">{{ text_schema_not_scanned }}</p>{% endif %}
+          {% else %}<div class="ccp-schema-head"><div><h4>{{ text_schema }} {{ schema_expected_version }}</h4><p class="help-block">{{ text_schema_not_scanned }}</p></div></div>{% endif %}
         </div>
         <div class="tab-pane{% if active_tab == 'extensions' %} active{% endif %}" id="tab-extensions"><p class="help-block">{{ text_extension_help }}</p><form action="{{ action }}" method="post"><input type="hidden" name="core_action" value="refresh_extensions"><input type="hidden" name="return_tab" value="extensions"><button type="submit" class="btn btn-primary"><i class="fa fa-refresh"></i> {{ button_refresh }}</button></form><br><div class="table-responsive"><table class="table table-bordered table-hover"><thead><tr><td>{{ text_extension_code }}</td><td>{{ text_extension_name }}</td><td>{{ text_extension_version }}</td><td>{{ text_extension_namespace }}</td></tr></thead><tbody>{% if modern_extensions %}{% for item in modern_extensions %}<tr><td>{{ item.code }}</td><td>{{ item.name }}</td><td>{{ item.version }}</td><td><code>{{ item.namespace }}</code></td></tr>{% endfor %}{% else %}<tr><td colspan="4" class="text-center">{{ text_no_extensions }}</td></tr>{% endif %}</tbody></table></div></div>
         <div class="tab-pane ccp-icon-catalog{% if active_tab == 'icons' %} active{% endif %}" id="tab-icons">
