@@ -59,15 +59,7 @@ class ControllerSettingSetting extends Controller {
 				}
 			}
 
-			// Empty on upgraded OpenCart stores: keep the native/OCMOD checkout.
-		$data['config_codecart_checkout_route'] = isset($this->request->post['config_codecart_checkout_route'])
-			? (string)$this->request->post['config_codecart_checkout_route']
-			: (string)$this->config->get('config_codecart_checkout_route');
-		$data['entry_codecart_checkout_route'] = $this->language->get('entry_codecart_checkout_route');
-		$data['help_codecart_checkout_route'] = $this->language->get('help_codecart_checkout_route');
-		$data['error_codecart_checkout_route'] = $this->error['checkout_route'] ?? '';
-
-		$checkout_fields = array('firstname', 'lastname', 'email', 'telephone', 'company', 'address_1', 'address_2', 'city', 'postcode', 'country', 'zone');
+			$checkout_fields = array('firstname', 'lastname', 'email', 'telephone', 'company', 'address_1', 'address_2', 'city', 'postcode', 'country', 'zone');
 			$checkout_modes = array('required', 'optional', 'hidden');
 			foreach ($checkout_fields as $checkout_field) {
 				$mode_key = 'config_checkout_field_' . $checkout_field . '_mode';
@@ -863,6 +855,14 @@ class ControllerSettingSetting extends Controller {
 			$data['config_checkout_guest'] = $this->config->get('config_checkout_guest');
 		}
 
+		// Render the stored or submitted route on GET and validation failures as well.
+		$checkoutRouteInput = $this->request->post['config_codecart_checkout_route'] ?? $this->config->get('config_codecart_checkout_route');
+		$data['config_codecart_checkout_route'] = is_scalar($checkoutRouteInput) ? (string)$checkoutRouteInput : '';
+		$data['entry_codecart_checkout_route'] = $this->language->get('entry_codecart_checkout_route');
+		$data['help_codecart_checkout_route'] = $this->language->get('help_codecart_checkout_route');
+		$data['text_codecart_checkout_route_auto'] = $this->language->get('text_codecart_checkout_route_auto');
+		$data['error_codecart_checkout_route'] = $this->error['checkout_route'] ?? '';
+
 		$checkout_fields = array('firstname', 'lastname', 'email', 'telephone', 'company', 'address_1', 'address_2', 'city', 'postcode', 'country', 'zone');
 		$data['checkout_field_modes'] = array();
 		foreach ($checkout_fields as $checkout_field) {
@@ -1563,8 +1563,9 @@ class ControllerSettingSetting extends Controller {
 			$this->request->post['config_image_avif_quality'] = max(45, min(90, $quality ?: 72));
 		}
 
-		$checkoutRoute = strtolower(trim((string)($this->request->post['config_codecart_checkout_route'] ?? '')));
-		if ($checkoutRoute !== '' && !\CodeCart\Core\CheckoutRouteResolver::isValidRoute($checkoutRoute)) {
+		$checkoutRouteInput = $this->request->post['config_codecart_checkout_route'] ?? $this->config->get('config_codecart_checkout_route') ?? '';
+		$checkoutRoute = is_scalar($checkoutRouteInput) ? strtolower(trim((string)$checkoutRouteInput)) : '';
+		if (!is_scalar($checkoutRouteInput) || ($checkoutRoute !== '' && !\CodeCart\Core\CheckoutRouteResolver::isValidRoute($checkoutRoute))) {
 			$this->error['checkout_route'] = $this->language->get('error_codecart_checkout_route');
 		} else {
 			$this->request->post['config_codecart_checkout_route'] = $checkoutRoute;

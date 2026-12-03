@@ -8,11 +8,11 @@ const script = list.match(/<script\b[^>]*\bid\s*=\s*["']ccp-order-row-actions["'
 assert.ok(script, 'The order list must handle clicking the copy-number control');
 assert.match(list, /<a\b[^>]*\bhref\s*=\s*["']{{\s*order\.view\s*}}#tab-history["'][^>]*>\s*{{\s*order\.order_status\s*\|\s*e\s*}}\s*<\/a>/, 'Existing status must lead directly to its order history');
 
-async function click({ clipboard, fallbackResult, isCopyButton = true }) {
+async function click({ clipboard, fallbackResult, isCopyButton = true, phone = null }) {
   const calls = [];
   let clickHandler;
   const button = {
-    dataset: { orderNumber: '8241' },
+    dataset: phone === null ? { orderNumber: '8241' } : { phoneNumber: phone },
     focus() { calls.push(['focus']); }
   };
   const textarea = {
@@ -70,7 +70,12 @@ async function click({ clipboard, fallbackResult, isCopyButton = true }) {
     ['select', '8241'], ['copy'], ['remove'], ['focus'], ['warning', 'Copy failed']
   ]);
   assert.deepEqual(await click({ clipboard: 'ok', isCopyButton: false }), []);
-  console.log('PASS: copy order number with clipboard, fallback and error feedback');
+  assert.match(list, /ccp-order-copy-phone[^>]*data-phone-number=/, 'Phone copy button must expose its exact value');
+  assert.deepEqual(await click({ clipboard: 'ok', phone: '+380000000000' }), [['write', '+380000000000'], ['success', 'Copied']]);
+  assert.deepEqual(await click({ fallbackResult: true, phone: '+380000000000' }), [
+    ['select', '+380000000000'], ['copy'], ['remove'], ['focus'], ['success', 'Copied']
+  ]);
+  console.log('PASS: copy order number and phone with clipboard, fallback and error feedback');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

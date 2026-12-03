@@ -12,7 +12,7 @@
 }
 #ccp-product-list .table {
   width: 100%;
-  min-width: 850px;
+  min-width: 1050px;
   table-layout: fixed;
   border-top: 3px solid #0057d9;
   margin-bottom: 14px;
@@ -60,7 +60,7 @@
 #ccp-product-list .table > thead > tr > td.ccp-col-quantity { width: 88px; }
 #ccp-product-list .table > thead > tr > td.ccp-col-status { width: 70px; }
 #ccp-product-list .table > thead > tr > td.ccp-col-index { width: 93px; }
-#ccp-product-list .table > thead > tr > td.ccp-col-action { width: 91px; }
+#ccp-product-list .table > thead > tr > td.ccp-col-action { width: 132px; }
 #ccp-product-list .table > tbody > tr > td.ccp-product-name-cell,
 #ccp-product-list .table > tbody > tr > td.ccp-product-model-cell { overflow: hidden; }
 #ccp-product-list .ccp-product-name,
@@ -433,4 +433,16 @@
   #ccp-product-list button.ccp-qpf-toggle > .ccp-qpf-toggle-track > .ccp-qpf-toggle-knob {
     transition: none !important;
   }
+}
+
+/* The name is flexible; the quality indicator must never consume its width. */
+#ccp-product-list .ccp-product-name-layout {
+  display:flex;align-items:center;gap:6px;min-width:0;width:100%;
+}
+#ccp-product-list .ccp-product-name-layout > .ccp-product-name {
+  display:block!important;flex:1 1 0;min-width:0;width:0;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#ccp-product-list .ccp-product-name-layout > .cc-quality {
+  flex:0 0 auto;float:none;margin:0;
 }

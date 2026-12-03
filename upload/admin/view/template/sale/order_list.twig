@@ -7,6 +7,7 @@
 #ccp-order-list .ccp-order-status-link { text-decoration:underline; text-underline-offset:2px; }
 #ccp-order-list .ccp-order-telephone { white-space:nowrap; }
 #ccp-order-list .ccp-order-telephone a { white-space:nowrap; }
+#ccp-order-list .ccp-order-copy-phone { display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:28px;padding:2px 4px;vertical-align:middle; }
 #ccp-order-list .ccp-order-unit-count {
   display: inline-flex; align-items: center; gap: 3px;
   margin-left: 0; padding: 2px 6px;
@@ -220,7 +221,7 @@
                     <input type="hidden" name="shipping_code[]" value="{{ order.shipping_code }}" /></td>
                   <td class="text-right"><span class="ccp-order-number"><span class="ccp-order-id">{{ order.order_id }}</span><button type="button" class="btn btn-link ccp-order-copy-number" data-order-number="{{ order.order_id }}" title="{{ text_copy_order_number|e('html_attr') }}" aria-label="{{ text_copy_order_number|e('html_attr') }}"><i class="fa fa-copy" aria-hidden="true"></i></button><span class="ccp-order-unit-count{% if not order.product_units %} is-empty{% endif %}" title="{{ order.product_count_tooltip }}" aria-label="{{ order.product_count_tooltip }}" data-toggle="tooltip" data-container="body">{{ order.product_units }} <small>{{ text_order_units_label }}</small></span></span></td>
                   <td class="text-left">{{ order.customer }}</td>
-                   <td class="text-left ccp-order-telephone">{% if order.telephone %}<a href="tel:{{ order.telephone|replace({' ': '', '-': '', '(': '', ')': ''})|e('html_attr') }}" title="{{ order.telephone|e('html_attr') }}">{{ order.telephone|e }}</a>{% else %}—{% endif %}</td>
+                   <td class="text-left ccp-order-telephone">{% if order.telephone %}<a href="tel:{{ order.telephone|replace({' ': '', '-': '', '(': '', ')': ''})|e('html_attr') }}" title="{{ order.telephone|e('html_attr') }}">{{ order.telephone|e }}</a> <button type="button" class="btn btn-link ccp-order-copy-phone" data-phone-number="{{ order.telephone|e('html_attr') }}" title="{{ text_copy_phone|e('html_attr') }}" aria-label="{{ text_copy_phone|e('html_attr') }}"><i class="fa fa-copy" aria-hidden="true"></i></button>{% else %}—{% endif %}</td>
                   <td class="text-left"><a class="ccp-order-status-link" title="{{ tab_history|e('html_attr') }}" href="{{ order.view }}#tab-history">{{ order.order_status|e }}</a></td>
                   <td class="text-right">{{ order.total }}</td>
                   <td class="text-center">{{ order.date_added }}</td>
@@ -473,10 +474,11 @@ $('#button-export-orders').on('click', function() {
   }
 
   form.addEventListener('click', async function(event) {
-    const button = event.target.closest('.ccp-order-copy-number');
+    const button = event.target.closest('.ccp-order-copy-number, .ccp-order-copy-phone');
     if (!button) return;
 
-    const number = button.dataset.orderNumber;
+    const number = button.dataset.phoneNumber || button.dataset.orderNumber;
+    if (!number) return;
     let copied = false;
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       try {

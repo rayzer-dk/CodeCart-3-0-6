@@ -1,6 +1,12 @@
 name: CodeCart Admin Orders QA
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'upload/admin/view/template/sale/order_*.twig'
+      - 'upload/admin/language/*/sale/order.php'
+      - 'tests/order_row_actions_smoke.cjs'
+      - '.github/workflows/order-admin-qa.yml'
   push:
     branches: [main]
     paths:
