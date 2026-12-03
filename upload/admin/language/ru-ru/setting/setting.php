@@ -576,5 +576,6 @@ $_['help_codecart_admin_motion'] = 'Лёгкие эффекты кнопок, м
 $_['text_codecart_motion_on'] = 'Включить анимации';
 
 $_['entry_codecart_checkout_route'] = 'Маршрут оформления заказа';
-$_['help_codecart_checkout_route'] = 'Оставьте пустым для стандартного OpenCart/OCMOD. Для стороннего оформления укажите маршрут контроллера, например checkout/uni_checkout или extension/module/quick_checkout. Применяется только при наличии контроллера.';
+$_['help_codecart_checkout_route'] = 'Оставьте пустым для автоматического выбора совместимого оформления заказа. checkout/checkout — явно использовать стандартный маршрут; checkout/uni_checkout или extension/module/quick_checkout — стороннее оформление, если контроллер установлен.';
+$_['text_codecart_checkout_route_auto'] = 'Автоматический выбор';
 $_['error_codecart_checkout_route'] = 'Недопустимый маршрут оформления заказа. Укажите маршрут контроллера checkout/... или extension/... без параметров URL.';
