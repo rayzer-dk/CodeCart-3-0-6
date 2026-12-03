@@ -202,7 +202,7 @@ jobs:
           REPEAT="$(mysql -h127.0.0.1 -uroot -proot -N codecart -e "SELECT COUNT(*) FROM oc_order WHERE order_status_id>0")"
           test "$REPEAT" = "$AFTER"
 
-          QUEUED="$(mysql -h127.0.0.1 -uroot -proot -N codecart -e "SELECT COUNT(*) FROM oc_codecart_queue WHERE code LIKE 'mail.tx.%' AND status='pending'")"
+          QUEUED="$(mysql -h127.0.0.1 -uroot -proot -N codecart -e "SELECT COUNT(*) FROM oc_codecart_queue WHERE route='cron/order_mail' AND status='pending'")"
           test "$QUEUED" -ge 1
 
           php runtime/upload/cli.php queue:work
@@ -210,6 +210,8 @@ jobs:
           DONE="$(mysql -h127.0.0.1 -uroot -proot -N codecart -e "SELECT COUNT(*) FROM oc_codecart_queue WHERE code LIKE 'mail.tx.%' AND status='done'")"
           test "$FAILED" = "0"
           test "$DONE" -ge 1
+          RENDERED="$(mysql -h127.0.0.1 -uroot -proot -N codecart -e "SELECT COUNT(*) FROM oc_codecart_queue WHERE route='cron/order_mail' AND status='done'")"
+          test "$RENDERED" -ge 1
 
           for i in {1..20}; do
             TOTAL="$(curl -fsS http://127.0.0.1:8025/api/v1/messages | jq -r '.total // 0')"

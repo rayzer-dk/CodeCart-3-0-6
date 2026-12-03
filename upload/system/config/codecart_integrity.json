@@ -573,7 +573,7 @@
         "system/library/codecart/src/WebpBatch.php": "03554bff28786476ce062b7506d49adf876b4e7a9cfc1aa2c752a4f60bb2f5c4",
         "system/library/codecart/src/CheckoutAttempt.php": "312698684157d3e003a04121c889b5b9671d8b5e82657f86c24670bad49f76ef",
         "system/library/codecart/src/OrderCreationPending.php": "57714d791b882cd9f7d89417e54d8436fdf6d6f2999f84ee6c1b67de01c76fc1",
-        "catalog/controller/cron/order_mail.php": "3a4dce40936cd3f3d3fa9f91c61c194b2c3919bcf9d86026ec72a01cdc94bacc"
+        "catalog/controller/cron/order_mail.php": "2c7940a0a7f005094b3f5c1379b976d2f7f3c355b54bebf84953ba9cacfadeba"
     },
     "version": "3.0.6.0",
     "package_build": "2.4.9"

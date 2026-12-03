@@ -49,7 +49,6 @@ class ControllerCronOrderMail extends Controller {
             if ($this->load->controller('mail/order/queued', $event, true) !== true) { throw new \RuntimeException('Order mail rendering failed.'); }
             if (!$guard->complete('mail.order.render', $key, true, $state['owner_token'])) { throw new \RuntimeException('Order mail rendering ownership changed.'); }
             $this->db->commit();
-            $transaction = false;
             return true;
         } catch (\Throwable $e) {
             if ($transaction) { $this->db->rollback(); }
