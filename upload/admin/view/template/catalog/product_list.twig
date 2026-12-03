@@ -2,7 +2,7 @@
 <div id="content" class="ccp-main-ui-product-list">
 <link rel="stylesheet" href="view/stylesheet/codecart-catalog-quality.css?v=3.0.6.2" />
 <script src="view/javascript/codecart/catalog-quality.js?v=3.0.6.2" defer></script>
-  <link rel="stylesheet" href="view/stylesheet/codecart_product_list.css?v=3.0.6.12" />
+  <link rel="stylesheet" href="view/stylesheet/codecart_product_list.css?v=3.0.6.13" />
   <div class="page-header">
     <div class="container-fluid">
       <div class="pull-right">
@@ -326,7 +326,7 @@
                       <input type="checkbox" name="selected[]" value="{{ product.product_id }}" aria-label="{{ product.name }}" />
                       {% endif %}</td>
                     <td class="text-center">{% if product.image %} <img src="{{ product.image }}" alt="{{ product.name }}" class="img-thumbnail" /> {% else %} <span class="img-thumbnail list"><i class="fa fa-camera fa-2x"></i></span> {% endif %}</td>
-                    <td class="text-left ccp-product-name-cell ccp-table-ellipsis-cell"><span class="ccp-table-ellipsis" title="{{ product.name|striptags|e('html_attr') }}">{{ product.name }}</span> <span class="cc-quality" data-quality-id="{{ product.product_id }}"><span class="cc-quality-score">···</span><span class="cc-quality-count" hidden></span></span></td>
+                    <td class="text-left ccp-product-name-cell ccp-table-ellipsis-cell"><div class="ccp-product-name-layout"><span class="ccp-product-name ccp-table-ellipsis" title="{{ product.name|striptags|e('html_attr') }}">{{ product.name }}</span> <span class="cc-quality" data-quality-id="{{ product.product_id }}"><span class="cc-quality-score">···</span><span class="cc-quality-count" hidden></span></span></div></td>
                     <td class="text-left ccp-product-model-cell ccp-table-ellipsis-cell"><span class="ccp-product-model ccp-table-ellipsis" title="{{ product.model|striptags|e('html_attr') }}">{{ product.model }}</span></td>
                     <td class="text-right">{% if product.special %} <span style="text-decoration: line-through;">{{ product.price }}</span><br/>
                       <div class="text-danger">{{ product.special }}</div>
@@ -383,7 +383,10 @@ $(function() {
     $header.addClass(columnClass);
     var index = $header.index();
     $table.find('tbody tr').each(function() {
-      var $cell = $(this).children('td').eq(index);
+      var $cells = $(this).children('td');
+      // Do not assign positional classes to rows modified asymmetrically by OCMOD.
+      if ($cells.length !== $head.length || $cells.filter('[colspan]').length) { return; }
+      var $cell = $cells.eq(index);
       if (!$cell.length) { return; }
       if (cellClass) { $cell.addClass(cellClass); }
       if (textClass && !$cell.children().length && $.trim($cell.text())) {
@@ -398,7 +401,10 @@ $(function() {
   $head.eq(1).addClass('ccp-col-image');
   $head.last().addClass('ccp-col-action');
   $table.find('tbody tr').each(function() {
-    $(this).children('td').last().addClass('ccp-col-action');
+    var $cells = $(this).children('td');
+    if ($cells.length && !$cells.last().is('[colspan]') && $cells.last().children('.btn').length) {
+      $cells.last().addClass('ccp-col-action');
+    }
   });
   $head.filter(function() {
     return $(this).find('.ccimp-photo-quality-refresh').length > 0;
