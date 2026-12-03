@@ -11,7 +11,7 @@ foreach (array('catalog', 'blog') as $kind) {
     requireFragment('upload/admin/view/template/' . $kind . '/category_list.twig',
         "document.documentElement.classList.add('cc-tree-js')", $errors);
     requireFragment('upload/admin/view/template/' . $kind . '/category_list.twig',
-        'codecart-category-tree.css?v=3.0.6.1.11', $errors);
+        'codecart-category-tree.css?v=3.0.6.1.13', $errors);
 }
 requireFragment('upload/admin/view/stylesheet/codecart-category-tree.css',
     '.cc-category-list-drag:not(.cc-tree-ready)', $errors);
