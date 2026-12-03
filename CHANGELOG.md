@@ -1,3 +1,9 @@
+# CodeCart 3.0.6.1 — Build 2.5.0 (2026-12-03)
+
+- Monobank Modern 1.1.3: persist payment creation intent before calling the bank, distinguish definitive rejection from unknown outcomes, retain all invoice attempts, verify provider status and positive statement matches, and retain unmatched signed callbacks. Existing invoice identifiers and settings are preserved during authenticated module schema upgrade.
+- Refuse a new invoice while an earlier payment cannot be reconciled; add localized reconciliation warnings and update the optional OCMOD package.
+- Add actual consecutive identical checkout and mock-bank integration tests for both MySQL and MariaDB; require Commerce Release Gate before publication. Add verified protected upgrade overlay from Build 2.4.9.
+
 # CodeCart 3.0.6.1 — Build 2.4.9 (2026-12-03)
 
 - Persist enabled native order-mail events atomically with order history; render messages in the protected queue worker and commit delivery jobs together. Preserve legacy event fallback for unmigrated stores, reject duplicate render ownership, and serialize ordinary mail enqueue deduplication.

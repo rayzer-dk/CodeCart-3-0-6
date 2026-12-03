@@ -68,7 +68,7 @@ def build(root, output):
     root_docs = {'LICENSE', 'README.md', 'README.uk.md', 'README_FIRST.txt',
                  'composer.json', 'composer.lock', 'THIRD_PARTY_DEPENDENCIES.json'}
     # Ship one maintained package per bonus, never historical duplicates.
-    allowed_bonuses = {'bonuses/Monobank_Payment_Modern_Pro_v1.1.2.ocmod.zip',
+    allowed_bonuses = {'bonuses/Monobank_Payment_Modern_Pro_v1.1.3.ocmod.zip',
                        'bonuses/Settings_Cleaner_Pro_v1.1.0.ocmod.zip'}
     for name in tracked:
         if name not in excluded and name and (name.startswith(('upload/', 'documentation/')) or name in root_docs
