@@ -1,5 +1,9 @@
 # CodeCart 3.0.6.1 — Build 2.5.0 (2026-12-03)
 
+- Avoid duplicate date/time widgets on product pages when the active third-party theme already provides its own picker; keep native fallback when required theme files are missing.
+- Copy a single product directly into its new disabled edit form; copy order numbers, navigate to history and customer orders, open dashboard counters with matching filters, and retain personal pinned work views without credentials or personal search data.
+- Synchronize package build across storefront, admin, installer, CLI and Cron entry points.
+
 - Monobank Modern 1.1.3: persist payment creation intent before calling the bank, distinguish definitive rejection from unknown outcomes, retain all invoice attempts, verify provider status and positive statement matches, and retain unmatched signed callbacks. Existing invoice identifiers and settings are preserved during authenticated module schema upgrade.
 - Refuse a new invoice while an earlier payment cannot be reconciled; add localized reconciliation warnings and update the optional OCMOD package.
 - Add actual consecutive identical checkout and mock-bank integration tests for both MySQL and MariaDB; require Commerce Release Gate before publication. Add verified protected upgrade overlay from Build 2.4.9.

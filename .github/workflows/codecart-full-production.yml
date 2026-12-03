@@ -4,6 +4,10 @@ on:
     branches: [main, perf/catalog-247, fix/package-schema-extra-tab]
     paths:
       - 'upload/index.php'
+      - 'upload/cron.php'
+      - 'upload/cli.php'
+      - 'tests/unishop_product_calendar_smoke.php'
+      - 'upload/catalog/controller/product/product.php'
       - 'upload/admin/index.php'
       - 'upload/admin/controller/catalog/category.php'
       - 'upload/admin/controller/blog/category.php'
