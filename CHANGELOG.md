@@ -2,7 +2,8 @@
 
 - Filter localized product collections before LIMIT; rank promotions by the actual active priority-winning offer and cover both languages and legacy collection APIs in database QA.
 - Wrap installer requirement/status cells on small screens; report database version check failures explicitly and replace unrestricted PHP environment dumps with an allowlisted diagnostic report.
-- Remove unused PayPal assignment and Twig loop keys.
+- Remove unused PayPal assignment, Twig loop keys and overwritten schema diagnostic values; share native and legacy product collection business rules.
+- Gate publication on the measured 2.4.8 duplicate-line budget and verify installer status visibility at 320/390 px.
 - Align the installer seed articles with the supported PHP 8.2–8.6 runtime; do not lower dependency platform constraints.
 
 # CodeCart 3.0.6.1 — Build 2.4.8 (2026-12-01)

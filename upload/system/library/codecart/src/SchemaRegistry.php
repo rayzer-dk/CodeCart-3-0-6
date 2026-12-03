@@ -24,7 +24,7 @@ final class SchemaRegistry {
         $limit = max(1, min(1000, $limit));
         $issues = array();
         $this->severityCounts = array('error'=>0,'warning'=>0,'info'=>0);
-        $summary = array('tables_present'=>0,'missing_tables'=>0,'missing_columns'=>0,'type_mismatches'=>0,'engine_mismatches'=>0,'charset_mismatches'=>0,'column_collation_mismatches'=>0,'missing_indexes'=>0,'external_tables'=>0,'external_columns'=>0,'external_indexes'=>0,'redundant_index_candidates'=>0,'blocking_issues'=>0,'warnings'=>0,'informational'=>0);
+        $summary = array('tables_present'=>0,'missing_tables'=>0,'missing_columns'=>0,'type_mismatches'=>0,'engine_mismatches'=>0,'charset_mismatches'=>0,'column_collation_mismatches'=>0,'missing_indexes'=>0,'external_tables'=>0,'external_columns'=>0,'external_indexes'=>0,'redundant_index_candidates'=>0);
         $tables = isset($this->expected['tables']) && is_array($this->expected['tables']) ? $this->expected['tables'] : array();
         $summary['tables_expected'] = count($tables);
         $dbName = defined('DB_DATABASE') ? DB_DATABASE : '';
@@ -153,7 +153,6 @@ final class SchemaRegistry {
 
     public function repairSafe(int $limit = 300, bool $allowLarge = false): array {
         $limit = max(1, min(1000, $limit));
-        $result = array('fixed'=>0, 'skipped'=>0, 'errors'=>0, 'messages'=>array());
         $lock='codecart_db_modernizer_'.substr(hash('sha256',DB_DATABASE.'|'.DB_PREFIX),0,32);
         $lockEsc=$this->db->escape($lock);
         $acquired=false;
@@ -161,9 +160,7 @@ final class SchemaRegistry {
         try {
             $acquired=!empty($this->db->query("SELECT GET_LOCK('".$lockEsc."',0) AS acquired")->row['acquired']);
             if (!$acquired) {
-                $result['errors']=1;
-                $result['messages'][]='Database schema maintenance is already running.';
-                return $result;
+                return array('fixed'=>0,'skipped'=>0,'errors'=>1,'messages'=>array('Database schema maintenance is already running.'));
             }
             $session=$this->db->query("SELECT @@SESSION.lock_wait_timeout AS lock_timeout, @@SESSION.sql_mode AS sql_mode")->row;
             $this->db->query("SET SESSION lock_wait_timeout=5");

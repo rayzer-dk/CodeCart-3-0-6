@@ -61,6 +61,12 @@ jobs:
             exit 1
           fi
           echo "Installer HTTP 200 OK"
+      - name: Check installer at 320 and 390 CSS pixels
+        if: matrix.php == '8.4'
+        run: |
+          npm install --no-audit --no-fund --package-lock=false
+          npx playwright install --with-deps chromium
+          node tests/installer_mobile_layout.cjs
       - name: Inspect errors on failure
         if: failure()
         run: |

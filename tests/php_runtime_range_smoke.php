@@ -41,4 +41,6 @@ foreach (['en-gb','uk-ua','ru-ru'] as $locale) {
     runtimeRangeCheck(str_contains(rangeSource('upload/admin/language/' . $locale . '/tool/codecart_core.php'), 'PHP 8.2–8.6'), $locale . ': admin runtime label');
 }
 runtimeRangeCheck(str_contains(rangeSource('phpcs.phpcompatibility.xml.dist'), 'value="8.2-8.6"'), 'PHPCompatibility range');
+runtimeRangeCheck(!str_contains(rangeSource('upload/install/opencart.sql'), 'PHP 8.1–8.5'), 'Seed article PHP range');
+runtimeRangeCheck(!str_contains(rangeSource('upload/install/opencart.sql'), 'PHP 8.1–8.3'), 'Seed article recommended PHP range');
 echo "PASS: PHP range and package build consistent in installation, upgrade/repair, diagnostics and locales.\n";

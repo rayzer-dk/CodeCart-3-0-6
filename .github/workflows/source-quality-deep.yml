@@ -36,7 +36,7 @@ jobs:
           retention-days: 14
 
   duplicated-source:
-    name: Full first-party duplicate blocks (advisory)
+    name: Full first-party duplicate blocks (growth gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -47,18 +47,7 @@ jobs:
       - name: Scan first-party controllers models and Core
         shell: bash
         run: |
-          set -uo pipefail
-          mkdir -p build/quality
-          set +e
-          npx --yes jscpd@5.4.1 --config .jscpd.json --threshold 15 \
-            upload/admin/controller upload/admin/model \
-            upload/catalog/controller upload/catalog/model \
-            upload/system/library/codecart/src \
-            > build/quality/duplication.txt 2>&1
-          status=$?
-          set -e
-          tail -n 45 build/quality/duplication.txt
-          echo "jscpd exit status: $status (advisory until legacy duplicates are triaged)" >> "$GITHUB_STEP_SUMMARY"
+          bash tools/quality/check_duplication.sh
       - name: Upload duplicate report
         if: always()
         uses: actions/upload-artifact@v4

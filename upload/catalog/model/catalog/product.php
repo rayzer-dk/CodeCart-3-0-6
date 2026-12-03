@@ -404,34 +404,48 @@ class ModelCatalogProduct extends Model {
 	}
 
 
-	public function getLatestProductCards($limit) {
-		$limit = max(1, min(100, (int)$limit));
-		$query = $this->db->query("SELECT p.product_id FROM " . DB_PREFIX . "product p INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "') INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' ORDER BY p.date_added DESC, p.product_id DESC LIMIT " . $limit);
+	private function collectionLanguageJoin(): string {
+		return " INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "')";
+	}
+
+	// All collection APIs share eligibility, order and hydration. The public
+	// native wrappers retain their 100-card cap; legacy callers retain their limit.
+	private function getCollectionCards(string $type, int $limit): array {
+		if ($limit <= 0) { return array(); }
+		switch ($type) {
+			case 'latest':
+				$query = $this->db->query("SELECT p.product_id FROM " . DB_PREFIX . "product p" . $this->collectionLanguageJoin() . " INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' ORDER BY p.date_added DESC, p.product_id DESC LIMIT " . $limit);
+				break;
+			case 'popular':
+				$query = $this->db->query("SELECT p.product_id FROM " . DB_PREFIX . "product p" . $this->collectionLanguageJoin() . " INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' ORDER BY p.viewed DESC, p.date_added DESC, p.product_id DESC LIMIT " . $limit);
+				break;
+			case 'bestseller':
+				$query = $this->db->query("SELECT op.product_id, SUM(op.quantity) AS total FROM " . DB_PREFIX . "order_product op INNER JOIN `" . DB_PREFIX . "order` o ON (op.order_id = o.order_id) INNER JOIN `" . DB_PREFIX . "product` p ON (op.product_id = p.product_id)" . $this->collectionLanguageJoin() . " INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE o.order_status_id > '0' AND p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' GROUP BY op.product_id ORDER BY total DESC, op.product_id DESC LIMIT " . $limit);
+				break;
+			default:
+				throw new \InvalidArgumentException('Unknown product collection');
+		}
 		$ids = array();
 		foreach ($query->rows as $row) { $ids[] = (int)$row['product_id']; }
 		return $this->getProductCardsByIds($ids);
+	}
+
+	public function getLatestProductCards($limit) {
+		return $this->getCollectionCards('latest', max(1, min(100, (int)$limit)));
 	}
 
 	public function getPopularProductCards($limit) {
-		$limit = max(1, min(100, (int)$limit));
-		$query = $this->db->query("SELECT p.product_id FROM " . DB_PREFIX . "product p INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "') INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' ORDER BY p.viewed DESC, p.date_added DESC, p.product_id DESC LIMIT " . $limit);
-		$ids = array();
-		foreach ($query->rows as $row) { $ids[] = (int)$row['product_id']; }
-		return $this->getProductCardsByIds($ids);
+		return $this->getCollectionCards('popular', max(1, min(100, (int)$limit)));
 	}
 
 	public function getBestSellerProductCards($limit) {
-		$limit = max(1, min(100, (int)$limit));
-		$query = $this->db->query("SELECT op.product_id, SUM(op.quantity) AS total FROM " . DB_PREFIX . "order_product op INNER JOIN `" . DB_PREFIX . "order` o ON (op.order_id = o.order_id) INNER JOIN `" . DB_PREFIX . "product` p ON (op.product_id = p.product_id) INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "') INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE o.order_status_id > '0' AND p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' GROUP BY op.product_id ORDER BY total DESC, op.product_id DESC LIMIT " . $limit);
-		$ids = array();
-		foreach ($query->rows as $row) { $ids[] = (int)$row['product_id']; }
-		return $this->getProductCardsByIds($ids);
+		return $this->getCollectionCards('bestseller', max(1, min(100, (int)$limit)));
 	}
 
 	public function getSpecialProductCards($limit) {
 		$limit = max(1, min(100, (int)$limit));
 		// Rank the actual active priority-winning offer, not independent minima.
-		$query = $this->db->query("SELECT ps.product_id FROM " . DB_PREFIX . "product_special ps INNER JOIN " . DB_PREFIX . "product p ON (ps.product_id = p.product_id) INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "') INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' AND ps.customer_group_id = '" . (int)$this->config->get('config_customer_group_id') . "' AND ((ps.date_start < NOW()) AND (ps.date_end < '1000-01-01' OR ps.date_end > NOW())) AND ps.product_special_id = (SELECT ps_selected.product_special_id FROM " . DB_PREFIX . "product_special ps_selected WHERE ps_selected.product_id = ps.product_id AND ps_selected.customer_group_id = ps.customer_group_id AND ps_selected.date_start < NOW() AND (ps_selected.date_end < '1000-01-01' OR ps_selected.date_end > NOW()) ORDER BY ps_selected.priority ASC, ps_selected.price ASC, ps_selected.product_special_id ASC LIMIT 1) ORDER BY p.sort_order ASC, ps.priority ASC, ps.price ASC, ps.product_id ASC LIMIT " . $limit);
+		$query = $this->db->query("SELECT ps.product_id FROM " . DB_PREFIX . "product_special ps INNER JOIN " . DB_PREFIX . "product p ON (ps.product_id = p.product_id)" . $this->collectionLanguageJoin() . " INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' AND ps.customer_group_id = '" . (int)$this->config->get('config_customer_group_id') . "' AND ((ps.date_start < NOW()) AND (ps.date_end < '1000-01-01' OR ps.date_end > NOW())) AND ps.product_special_id = (SELECT ps_selected.product_special_id FROM " . DB_PREFIX . "product_special ps_selected WHERE ps_selected.product_id = ps.product_id AND ps_selected.customer_group_id = ps.customer_group_id AND ps_selected.date_start < NOW() AND (ps_selected.date_end < '1000-01-01' OR ps_selected.date_end > NOW()) ORDER BY ps_selected.priority ASC, ps_selected.price ASC, ps_selected.product_special_id ASC LIMIT 1) ORDER BY p.sort_order ASC, ps.priority ASC, ps.price ASC, ps.product_id ASC LIMIT " . $limit);
 		$ids = array();
 		foreach ($query->rows as $row) { $ids[] = (int)$row['product_id']; }
 		return $this->getProductCardsByIds($ids);
@@ -446,9 +460,9 @@ class ModelCatalogProduct extends Model {
 		}
 
 		if ($include_sub_categories) {
-			$sql = "SELECT DISTINCT p.product_id, p.sort_order FROM " . DB_PREFIX . "category_path cp INNER JOIN " . DB_PREFIX . "product_to_category p2c ON (cp.category_id = p2c.category_id) INNER JOIN `" . DB_PREFIX . "product` p ON (p2c.product_id = p.product_id) INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "') INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE cp.path_id = '" . $category_id . "'";
+			$sql = "SELECT DISTINCT p.product_id, p.sort_order FROM " . DB_PREFIX . "category_path cp INNER JOIN " . DB_PREFIX . "product_to_category p2c ON (cp.category_id = p2c.category_id) INNER JOIN `" . DB_PREFIX . "product` p ON (p2c.product_id = p.product_id)" . $this->collectionLanguageJoin() . " INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE cp.path_id = '" . $category_id . "'";
 		} else {
-			$sql = "SELECT DISTINCT p.product_id, p.sort_order FROM " . DB_PREFIX . "product_to_category p2c INNER JOIN `" . DB_PREFIX . "product` p ON (p2c.product_id = p.product_id) INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "') INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p2c.category_id = '" . $category_id . "'";
+			$sql = "SELECT DISTINCT p.product_id, p.sort_order FROM " . DB_PREFIX . "product_to_category p2c INNER JOIN `" . DB_PREFIX . "product` p ON (p2c.product_id = p.product_id)" . $this->collectionLanguageJoin() . " INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p2c.category_id = '" . $category_id . "'";
 		}
 		$sql .= " AND p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' ORDER BY p.sort_order ASC, p.product_id DESC LIMIT " . $limit;
 		$query = $this->db->query($sql);
@@ -465,7 +479,7 @@ class ModelCatalogProduct extends Model {
 		if ($manufacturer_id < 1) {
 			return array();
 		}
-		$query = $this->db->query("SELECT p.product_id FROM `" . DB_PREFIX . "product` p INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "') INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.manufacturer_id = '" . $manufacturer_id . "' AND p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' ORDER BY p.sort_order ASC, p.product_id DESC LIMIT " . $limit);
+		$query = $this->db->query("SELECT p.product_id FROM `" . DB_PREFIX . "product` p" . $this->collectionLanguageJoin() . " INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.manufacturer_id = '" . $manufacturer_id . "' AND p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' ORDER BY p.sort_order ASC, p.product_id DESC LIMIT " . $limit);
 		$ids = array();
 		foreach ($query->rows as $row) {
 			$ids[] = (int)$row['product_id'];
@@ -473,68 +487,30 @@ class ModelCatalogProduct extends Model {
 		return $ids;
 	}
 
-	public function getLatestProducts($limit) {
-		$product_data = $this->cache->get('product.latest.' . (int)$this->config->get('config_language_id') . '.' . (int)$this->config->get('config_store_id') . '.' . $this->config->get('config_customer_group_id') . '.' . (int)$limit);
-
+	// Keep the historical keyed result and language/store/group-specific cache keys.
+	private function getCachedCollection(string $type, int $limit): array {
+		$key = 'product.' . $type . '.' . (int)$this->config->get('config_language_id') . '.' . (int)$this->config->get('config_store_id') . '.' . $this->config->get('config_customer_group_id') . '.' . $limit;
+		$product_data = $this->cache->get($key);
 		if ($product_data === false || $product_data === null) {
 			$product_data = array();
-			$query = $this->db->query("SELECT p.product_id FROM " . DB_PREFIX . "product p INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "') LEFT JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' ORDER BY p.date_added DESC LIMIT " . (int)$limit);
-
-			$product_ids = array();
-			foreach ($query->rows as $result) {
-				$product_ids[] = (int)$result['product_id'];
-			}
-			foreach ($this->getProductCardsByIds($product_ids) as $product) {
+			foreach ($this->getCollectionCards($type, $limit) as $product) {
 				$product_data[(int)$product['product_id']] = $product;
 			}
-
-			$this->cache->set('product.latest.' . (int)$this->config->get('config_language_id') . '.' . (int)$this->config->get('config_store_id') . '.' . $this->config->get('config_customer_group_id') . '.' . (int)$limit, $product_data);
+			$this->cache->set($key, $product_data);
 		}
-
 		return $product_data;
+	}
+
+	public function getLatestProducts($limit) {
+		return $this->getCachedCollection('latest', (int)$limit);
 	}
 
 	public function getPopularProducts($limit) {
-		$product_data = $this->cache->get('product.popular.' . (int)$this->config->get('config_language_id') . '.' . (int)$this->config->get('config_store_id') . '.' . $this->config->get('config_customer_group_id') . '.' . (int)$limit);
-	
-		if ($product_data === false || $product_data === null) {
-			$product_data = array();
-			$query = $this->db->query("SELECT p.product_id FROM " . DB_PREFIX . "product p INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "') LEFT JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' ORDER BY p.viewed DESC, p.date_added DESC LIMIT " . (int)$limit);
-	
-			$product_ids = array();
-			foreach ($query->rows as $result) {
-				$product_ids[] = (int)$result['product_id'];
-			}
-			foreach ($this->getProductCardsByIds($product_ids) as $product) {
-				$product_data[(int)$product['product_id']] = $product;
-			}
-			
-			$this->cache->set('product.popular.' . (int)$this->config->get('config_language_id') . '.' . (int)$this->config->get('config_store_id') . '.' . $this->config->get('config_customer_group_id') . '.' . (int)$limit, $product_data);
-		}
-		
-		return $product_data;
+		return $this->getCachedCollection('popular', (int)$limit);
 	}
 
 	public function getBestSellerProducts($limit) {
-		$product_data = $this->cache->get('product.bestseller.' . (int)$this->config->get('config_language_id') . '.' . (int)$this->config->get('config_store_id') . '.' . $this->config->get('config_customer_group_id') . '.' . (int)$limit);
-
-		if ($product_data === false || $product_data === null) {
-			$product_data = array();
-
-			$query = $this->db->query("SELECT op.product_id, SUM(op.quantity) AS total FROM " . DB_PREFIX . "order_product op LEFT JOIN `" . DB_PREFIX . "order` o ON (op.order_id = o.order_id) LEFT JOIN `" . DB_PREFIX . "product` p ON (op.product_id = p.product_id) INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "') LEFT JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE o.order_status_id > '0' AND p.status = '1' AND p.date_available <= NOW() AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' GROUP BY op.product_id ORDER BY total DESC LIMIT " . (int)$limit);
-
-			$product_ids = array();
-			foreach ($query->rows as $result) {
-				$product_ids[] = (int)$result['product_id'];
-			}
-			foreach ($this->getProductCardsByIds($product_ids) as $product) {
-				$product_data[(int)$product['product_id']] = $product;
-			}
-
-			$this->cache->set('product.bestseller.' . (int)$this->config->get('config_language_id') . '.' . (int)$this->config->get('config_store_id') . '.' . $this->config->get('config_customer_group_id') . '.' . (int)$limit, $product_data);
-		}
-
-		return $product_data;
+		return $this->getCachedCollection('bestseller', (int)$limit);
 	}
 
 	public function getProductCardAttributes(array $product_ids, $limit = 3) {
