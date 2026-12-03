@@ -2,7 +2,8 @@ const { test, expect } = require('@playwright/test');
 const path = require('node:path');
 const assets = name => path.resolve(__dirname, '../../upload/admin/view/stylesheet', name);
 
-test('text buttons, catalog name and category switch retain their geometry', async ({ page }) => {
+for (const core of ['stylesheet.css', 'stylesheet.min.css']) {
+test('text buttons, catalog name and category switch retain their geometry with ' + core, async ({ page }) => {
   await page.setViewportSize({width: 1220, height: 800});
   await page.setContent(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
     <div id="content">
@@ -21,7 +22,7 @@ test('text buttons, catalog name and category switch retain their geometry', asy
       <td>AZS-042</td><td>100</td><td>5</td><td>ON</td><td>ON</td>
       <td class="ccp-col-action"><button class="btn btn-success ccp-icon-action">A</button><button class="btn btn-default ccp-icon-action">B</button><button class="btn btn-primary ccp-icon-action">C</button></td>
       </tr></tbody></table></div></div></div>`);
-  for (const file of ['bootstrap.css','codecart-main-ui.css','codecart-category-tree.css','codecart-catalog-quality.css','codecart_product_list.css']) {
+  for (const file of ['bootstrap.css',core,'codecart-admin-dark.css','codecart-main-ui.css','codecart-category-tree.css','codecart-catalog-quality.css','codecart_product_list.css']) {
     await page.addStyleTag({path: assets(file)});
   }
   expect((await page.locator('#generate').boundingBox()).width).toBeGreaterThan(70);
@@ -33,12 +34,26 @@ test('text buttons, catalog name and category switch retain their geometry', asy
   expect(await page.locator('#ccp-product-list tbody tr td').count()).toBe(await page.locator('#ccp-product-list thead tr td').count());
   const track = page.locator('.cc-category-index-track');
   const before = await track.boundingBox();
-  await page.locator('.cc-category-index-toggle').check();
+  const input = page.locator('.cc-category-index-toggle');
+  const label = page.locator('.cc-category-index-switch');
+  await expect(input).toHaveCSS('position', 'absolute');
+  expect(before.width).toBeCloseTo(40,0);
+  expect((await label.boundingBox()).width).toBeCloseTo(42,0);
+  await input.check();
+  await expect.poll(() => track.evaluate(el => {
+    const knob = getComputedStyle(el, '::after');
+    const x = knob.transform === 'none' ? 0 : new DOMMatrixReadOnly(knob.transform).m41;
+    return Math.round(parseFloat(knob.left) + parseFloat(knob.width) + x);
+  })).toBe(38);
   const after = await track.boundingBox();
   expect(after.width).toBeCloseTo(before.width, 0);
   expect(after.height).toBeCloseTo(before.height, 0);
+  await page.evaluate(() => document.documentElement.classList.add('ccp-admin-dark'));
+  expect((await page.locator('#generate').boundingBox()).width).toBeGreaterThan(70);
+  expect((await track.boundingBox()).width).toBeCloseTo(40,0);
   await page.setViewportSize({width: 390, height: 800});
   const responsive = page.locator('#ccp-product-list .table-responsive');
   expect(await responsive.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
   expect((await title.boundingBox()).width).toBeGreaterThan(70);
 });
+}
