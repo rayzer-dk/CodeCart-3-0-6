@@ -53,6 +53,14 @@ def audit(root, tracked):
             # Search strings in OCMOD mappings are historical anchors, not imports.
             if name == 'upload/system/config/codecart_ocmod_anchors.php' and "=> array(" in line:
                 line = line.split('=> array(', 1)[1]
+            # The product compatibility guard only checks whether an external
+            # theme supplies its own calendar. These exact is_file checks do
+            # not import retired assets from the CodeCart distribution.
+            if name == "upload/catalog/controller/product/product.php" and line.strip() in {
+                "&& is_file($theme_root . 'js/datetimepicker/moment/moment.min.js')",
+                "&& is_file($theme_root . 'js/datetimepicker/bootstrap-datetimepicker.min.js')) {",
+            }:
+                continue
             for pattern in PATTERNS:
                 match = pattern.search(line)
                 if match:
