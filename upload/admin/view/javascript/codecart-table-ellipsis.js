@@ -3,9 +3,9 @@
  */
 (function () {
   'use strict';
-  var titleHeader = /(?:^|\\s)(?:назва|название|найменування|наименование|name|title|заголовок|модель|model)(?:\\s|$)/i;
+  var titleHeader = /(?:^|\s)(?:назва|название|найменування|наименование|name|title|заголовок|модель|model)(?:\s|$)/i;
   function textOf(element) {
-    return (element.textContent || '').replace(/\\s+/g, ' ').trim();
+    return (element.textContent || '').replace(/\s+/g, ' ').trim();
   }
   function mark(element, title) {
     if (!title || element.classList.contains('ccp-table-ellipsis')) return;
@@ -41,7 +41,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#content table.table'), function (table) {
       // Tree names already have native ellipsis/expand controls. Late wrapping
       // of those cells causes visible table-width shifts.
-      if (table.classList.contains('cc-category-list-drag')) { return; }
+      if (table.classList.contains('cc-category-list-drag') || table.closest('#ccp-product-list, #ccp-blog-list')) { return; }
       var heads = table.querySelectorAll('thead > tr:first-child > th, thead > tr:first-child > td');
       if (!heads.length) return;
       var indexes = [];
@@ -50,6 +50,7 @@
       });
       if (!indexes.length) return;
       Array.prototype.forEach.call(table.querySelectorAll('tbody > tr'), function (row) {
+        if (row.cells.length !== heads.length || Array.prototype.some.call(row.cells, function(cell) { return cell.colSpan !== 1 || cell.rowSpan !== 1; })) return;
         Array.prototype.forEach.call(indexes, function (index) {
           if (row.cells && row.cells[index]) enhanceCell(row.cells[index]);
         });
