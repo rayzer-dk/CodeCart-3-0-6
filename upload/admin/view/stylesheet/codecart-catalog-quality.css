@@ -16,6 +16,7 @@
   --cc-quality-track: #dce3ed;
   --cc-quality-center: #fff;
   --cc-quality-cap: transparent;
+  --cc-quality-cap-radius: 1.8px;
   --cc-quality-end-x: 50%;
   --cc-quality-end-y: 6%;
   display: inline-grid;
@@ -29,8 +30,8 @@
   border-radius: 50%;
   color: #344054;
   background: radial-gradient(circle closest-side, var(--cc-quality-center) 76%, transparent 77%),
-    radial-gradient(circle 1.8px at 50% 6%, var(--cc-quality-cap) 85%, transparent 100%),
-    radial-gradient(circle 1.8px at var(--cc-quality-end-x) var(--cc-quality-end-y), var(--cc-quality-cap) 85%, transparent 100%),
+    radial-gradient(circle var(--cc-quality-cap-radius) at 50% 6%, var(--cc-quality-cap) 85%, transparent 100%),
+    radial-gradient(circle var(--cc-quality-cap-radius) at var(--cc-quality-end-x) var(--cc-quality-end-y), var(--cc-quality-cap) 85%, transparent 100%),
     conic-gradient(var(--cc-quality-tone) var(--cc-quality-percent), var(--cc-quality-track) 0);
   font-size: 10px;
   line-height: 1;
@@ -96,7 +97,7 @@ html.ccp-admin-dark .cc-quality-count-link:focus {
 }
 @media (max-width: 767px) {
   .cc-quality { gap: 4px; margin-left: 4px; }
-  .cc-quality-score { width: 28px; height: 28px; flex-basis: 28px; font-size: 9px; }
+  .cc-quality-score { width: 28px; height: 28px; flex-basis: 28px; font-size: 9px; --cc-quality-cap-radius: 1.68px; }
   .cc-quality-count-link { min-width: 32px; }
 }
 
