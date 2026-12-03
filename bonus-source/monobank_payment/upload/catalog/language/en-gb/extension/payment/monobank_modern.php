@@ -3,7 +3,7 @@ $_['heading_title'] = 'Monobank Payment Modern';
 $_['text_title'] = 'Card / monobank';
 $_['text_extension'] = 'Extensions';
 $_['text_home'] = 'Home';
-$_['text_edit'] = 'Monobank Payment Modern 1.0.0';
+$_['text_edit'] = 'Monobank Payment Modern 1.1.3';
 $_['text_success'] = 'Monobank settings saved.';
 $_['text_enabled'] = 'Enabled';
 $_['text_disabled'] = 'Disabled';
@@ -24,3 +24,8 @@ $_['button_test'] = 'Test connection';
 $_['button_confirm'] = 'Pay with monobank';
 $_['error_permission'] = 'You do not have permission to modify this payment method.';
 $_['error_token'] = 'Enter the Monobank merchant token before enabling the payment method.';
+
+$_['text_reconciliation'] = 'Unresolved payment attempts: %d; unmatched signed notifications: %d. Check the merchant cabinet before retrying.';
+$_['text_schema_upgrade'] = 'Save payment settings to upgrade the reconciliation schema.';
+$_['error_reconciliation'] = 'Payment status is being reconciled. Do not start another payment until the previous attempt is verified.';
+$_['error_create_invoice'] = 'Unable to create Monobank payment.';
