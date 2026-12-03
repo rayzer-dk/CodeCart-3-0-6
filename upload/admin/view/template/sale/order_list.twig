@@ -50,7 +50,7 @@
       <button type="button" data-toggle="tooltip" title="{{ button_filter }}" onclick="$('#filter-order .panel-body').slideToggle(150);" class="btn btn-default hidden-md hidden-lg"><i class="fa fa-filter"></i></button>
       <button type="submit" id="button-shipping" form="form-order" formaction="{{ shipping }}" formtarget="_blank" data-toggle="tooltip" title="{{ button_shipping_print }}" class="btn btn-info"><i class="fa fa-truck"></i></button>
       <button type="submit" id="button-invoice" form="form-order" formaction="{{ invoice }}" formtarget="_blank" data-toggle="tooltip" title="{{ button_invoice_print }}" class="btn btn-info"><i class="fa fa-print"></i></button>
-      <button type="button" id="button-export-orders" data-toggle="tooltip" title="{{ button_export_orders }}" class="btn btn-success"><i class="fa fa-download"></i></button>
+      <button type="button" id="button-export-orders" data-toggle="tooltip" title="{{ button_export_orders }} ({{ export_count }})" class="btn btn-success"><i class="fa fa-download"></i> <span>{{ export_count }}</span></button>
       <a href="{{ add }}" data-toggle="tooltip" title="{{ button_add }}" class="btn btn-primary"><i class="fa fa-plus"></i></a> </div>
     <h1>{{ heading_title }}</h1>
     <ul class="breadcrumb">
@@ -365,14 +365,8 @@ $('#filter-order').on('keydown', function(e) {
 });
 //-->
 $('#button-export-orders').on('click', function() {
-	var url = '{{ export|replace({'&amp;':'&'}) }}';
-	var start = $('input[name=\'filter_date_start\']').val();
-	var end = $('input[name=\'filter_date_end\']').val();
-	var status = $('select[name=\'filter_order_status_id\']').val();
-	if (start) { url += '&filter_date_start=' + encodeURIComponent(start); }
-	if (end) { url += '&filter_date_end=' + encodeURIComponent(end); }
-	if (status !== '') { url += '&filter_order_status_id=' + encodeURIComponent(status); }
-	window.location = url;
+	// Export the same applied filters as the currently displayed table.
+	window.location = '{{ export|replace({'&amp;':'&'})|e('js') }}';
 });
 </script></div>
 <script>
@@ -383,6 +377,7 @@ $('#button-export-orders').on('click', function() {
     empty: '{{ text_order_preview_empty|e('js') }}',
     error: '{{ text_order_preview_error|e('js') }}'
   };
+  var activeRequest = null;
   function cell(tr, value, alignment) {
     var td = $('<td>').addClass('text-' + (alignment || 'left'));
     if (typeof value === 'string') { td.text(value); }
@@ -392,6 +387,7 @@ $('#button-export-orders').on('click', function() {
   $(document).on('click', '.js-order-preview', function() {
     var button = $(this), orderId = button.attr('data-order-id'), tr = button.closest('tr');
     var current = tr.next('.ccp-order-preview-row');
+    if (activeRequest) { activeRequest.abort(); activeRequest = null; }
     if (current.length) {
       current.remove();
       button.attr('aria-expanded','false').find('i').removeClass('fa-angle-up').addClass('fa-angle-down');
@@ -403,7 +399,7 @@ $('#button-export-orders').on('click', function() {
     var holder = $('<div class="ccp-order-preview-content">').text(captions.loading);
     var details = $('<tr class="ccp-order-preview-row">').append($('<td colspan="9">').append(holder));
     tr.after(details);
-    $.ajax({
+    activeRequest = $.ajax({
       url: '{{ order_preview_url|replace({'&amp;':'&'}) }}' + '&order_id=' + encodeURIComponent(orderId),
       dataType: 'json',
       cache: false
@@ -426,7 +422,10 @@ $('#button-export-orders').on('click', function() {
         row.append(thumb,name,quantity,price);
         holder.append(row);
       });
-    }).fail(function() { if (details.parent().length) { holder.text(captions.error); } });
+      if (Number(json.total) > json.products.length) {
+        holder.append($('<div class="text-muted">').text(json.products.length + ' / ' + json.total + ' ').append($('<a>').attr('href', json.href).text('{{ button_view|default(text_order_preview)|e('js') }}')));
+      }
+    }).fail(function(xhr, status) { if (status !== 'abort' && details.parent().length) { holder.text(captions.error); } });
   });
 })(jQuery);
 </script>

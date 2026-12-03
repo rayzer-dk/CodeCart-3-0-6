@@ -93,6 +93,19 @@ try {
     assertDb($model->getTotalOrders(array('filter_shipping_method'=>'Nova Poshta')) === 1, 'Shipping filter');
     assertDb($model->getTotalOrders(array('filter_payment_method'=>'Bank transfer')) === 1, 'Payment filter');
     assertDb($model->getTotalOrders(array('filter_email'=>'qa-order@example.test')) === 1, 'Email filter');
+    // CSV must have exactly the same order IDs as the displayed list.
+    foreach (array(
+        array('filter_email'=>'qa-order@example.test'),
+        array('filter_product'=>'QA-106'),
+        array('filter_shipping_method'=>'code:nova_poshta', 'filter_total_min'=>'29800'),
+        array('filter_phone'=>'0958993986'),
+        array('filter_order_status_id'=>'1','filter_order_id'=>$first)
+    ) as $filter) {
+        $listIds = array_map('intval', array_column($model->getOrders($filter),'order_id'));
+        $exportIds = array_map('intval', array_column($model->getOrdersForExport($filter),'order_id'));
+        sort($listIds); sort($exportIds);
+        assertDb($listIds === $exportIds && count($listIds) === $model->getTotalOrders($filter), 'Export/list/count filter parity');
+    }
     $methods = $model->getOrderMethodChoices('shipping_method');
     assertDb(in_array('Nova Poshta', $methods, true) && in_array('Courier', $methods, true), 'Shipping choices from database');
     $preview = $model->getOrderPreview($first);
@@ -100,6 +113,12 @@ try {
     assertDb($preview['products'][0]['product_image'] !== null, 'Existing catalog photo was not joined');
     assertDb($preview['products'][1]['product_image'] === null, 'Deleted product must use a placeholder');
     assertDb(count($model->getOrderProducts($first)) === 2, 'Order detail photos must not duplicate products');
+    assertDb($preview['total'] === 2, 'Preview reports actual total');
+    for ($i=0; $i<21; $i++) {
+        $db->query("INSERT INTO `" . DB_PREFIX . "order_product` (order_id,product_id,name,model,quantity,price,total,tax,reward) VALUES (" . $first . ",999999,'QA extra','QA',1,1,1,0,0)");
+    }
+    $preview = $model->getOrderPreview($first);
+    assertDb(count($preview['products']) === 20 && $preview['total'] === 23, 'Preview is bounded and reports truncation');
     echo "PASS: real DB order search, ranking, ranges, choice list and photo joins.\n";
 } finally {
     $db->rollback();

@@ -4,7 +4,7 @@
         ".htaccess": "daf0885edbfcf95f9a91d6fd1bc6cdec43cb9944bf2f90dfbc12f301925313d7",
         "admin/controller/blog/setting.php": "cf09877f4b55c2a01961aa09b6cec408b04dc6ce2a692197812467bac9b7edb9",
         "admin/controller/catalog/category.php": "9be5c097d2db138961defd48985caab9c19e4d92ce0d955b095797eb08e7aa1a",
-        "admin/controller/catalog/product.php": "ed43e6a5e3f8d261cab4261f3978067e003368048883172d24b1c34fb89d3fe1",
+        "admin/controller/catalog/product.php": "a70cc8cf8a55d8287dd688cba25f6c138c1482135766b5c029dec87672988982",
         "admin/controller/catalog/public_document.php": "feb5f16afb77793b6a4e4349d92d271a4306911b8b8fe6e44de33b1bc39967ac",
         "admin/controller/common/dashboard.php": "6f5a50e511b4d3aad511a08a91dae5e6a6ca074eae4b4dcb3f4883c7a3ed0088",
         "admin/controller/common/developer.php": "d90f2b706a491fa6ba4b7c9575a90abeffd2f0ece894b5603673ea1d65594003",

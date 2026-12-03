@@ -600,6 +600,7 @@ class ControllerCatalogProduct extends Controller {
 					$filter_manufacturer_name = $manufacturer['name'];
 				} else {
 					$filter_manufacturer_name = null;
+					$filter_manufacturer_id = null;
 					unset($this->request->get['filter_manufacturer_id']);
 				}
 			} else {
@@ -1113,7 +1114,7 @@ class ControllerCatalogProduct extends Controller {
 		$data['filter_download_id'] = $filter_download_id;
 		$data['filter_download_name'] = $filter_download_name;
 		$data['filter_seo_url'] = $filter_seo_url;
-		$data['active_filter_count'] = count(array_filter(array($filter_stats, $filter_name, $filter_model, $filter_sku, $filter_price_min, $filter_price_max, $filter_quantity_min, $filter_quantity_max, ($filter_status === '' ? '' : '1'), ($filter_category === null ? '' : '1'), $filter_manufacturer_id ? '1' : '', ($filter_noindex === '' ? '' : '1'), $filter_attribute_id, $filter_option_id, $filter_download_id, $filter_seo_url), function($value) { return $value !== '' && $value !== null && $value !== 0; }));
+		$data['active_filter_count'] = count(array_filter(array($filter_stats, $filter_name, $filter_model, $filter_sku, $filter_price_min, $filter_price_max, $filter_quantity_min, $filter_quantity_max, ($filter_status === '' ? '' : '1'), ($filter_category === null ? '' : '1'), ($filter_manufacturer_id === null ? '' : '1'), ($filter_noindex === '' ? '' : '1'), $filter_attribute_id, $filter_option_id, $filter_download_id, $filter_seo_url), function($value) { return $value !== '' && $value !== null && $value !== 0; }));
 
 		$data['sort'] = $sort;
 		$data['order'] = $order;

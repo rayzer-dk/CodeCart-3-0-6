@@ -662,6 +662,14 @@ $('#button-clear-input-manufacturer').on('click',function(){
 	$('input[name=\'filter_manufacturer_id\']').val('');
 	$('#button-filter').trigger('click');
 });
+// A typed value is not a selected entity. Clear the old ID immediately.
+$.each({filter_category_name:'filter_category', filter_manufacturer_name:'filter_manufacturer_id',
+    filter_attribute_name:'filter_attribute_id', filter_option_name:'filter_option_id',
+    filter_download_name:'filter_download_id'}, function(name, id) {
+    $('input[name="' + name + '"]').on('input.ccpFilterId', function() {
+        $('input[name="' + id + '"]').val('');
+    });
+});
 // Attribute
 $('input[name=\'filter_attribute_name\']').autocomplete({
 	'source': function(request, response) {
@@ -673,7 +681,6 @@ $('input[name=\'filter_attribute_name\']').autocomplete({
 	},
 	'select': function(item) { $('input[name=\'filter_attribute_name\']').val(item['label']); $('input[name=\'filter_attribute_id\']').val(item['value']); }
 });
-$('input[name=\'filter_attribute_name\']').on('input', function(){ if (!this.value) $('input[name=\'filter_attribute_id\']').val(''); });
 $('#button-clear-filter-attribute').on('click', function(){ $('input[name=\'filter_attribute_name\'], input[name=\'filter_attribute_id\']').val(''); $('#button-filter').trigger('click'); });
 
 // Option
@@ -687,7 +694,6 @@ $('input[name=\'filter_option_name\']').autocomplete({
 	},
 	'select': function(item) { $('input[name=\'filter_option_name\']').val(item['label']); $('input[name=\'filter_option_id\']').val(item['value']); }
 });
-$('input[name=\'filter_option_name\']').on('input', function(){ if (!this.value) $('input[name=\'filter_option_id\']').val(''); });
 $('#button-clear-filter-option').on('click', function(){ $('input[name=\'filter_option_name\'], input[name=\'filter_option_id\']').val(''); $('#button-filter').trigger('click'); });
 
 // Download
@@ -701,7 +707,6 @@ $('input[name=\'filter_download_name\']').autocomplete({
 	},
 	'select': function(item) { $('input[name=\'filter_download_name\']').val(item['label']); $('input[name=\'filter_download_id\']').val(item['value']); }
 });
-$('input[name=\'filter_download_name\']').on('input', function(){ if (!this.value) $('input[name=\'filter_download_id\']').val(''); });
 $('#button-clear-filter-download').on('click', function(){ $('input[name=\'filter_download_name\'], input[name=\'filter_download_id\']').val(''); $('#button-filter').trigger('click'); });
 
 // SEO URL

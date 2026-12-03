@@ -19,15 +19,22 @@ class ControllerSaleOrder extends Controller {
 			$this->response->setOutput($this->language->get('error_permission'));
 			return;
 		}
-		$date_start = isset($this->request->get['filter_date_start']) ? (string)$this->request->get['filter_date_start'] : '';
-		$date_end = isset($this->request->get['filter_date_end']) ? (string)$this->request->get['filter_date_end'] : '';
-		$status_id = isset($this->request->get['filter_order_status_id']) ? $this->request->get['filter_order_status_id'] : '';
+		$filters = $this->orderFilters();
+		foreach ($filters as $key => $value) {
+			if (isset($this->request->get[$key]) && !is_scalar($this->request->get[$key])) {
+				$this->response->setStatusCode(400);
+				$this->response->setOutput($this->language->get('error_export_date'));
+				return;
+			}
+		}
+		$date_start = $filters['filter_date_start'];
+		$date_end = $filters['filter_date_end'];
 		$valid = static function($value) {
 			if ($value === '') { return true; }
 			$d = \DateTime::createFromFormat('!Y-m-d', $value);
 			return $d && $d->format('Y-m-d') === $value;
 		};
-		if (!$valid($date_start) || !$valid($date_end) || ($date_start && $date_end && $date_start > $date_end)) {
+		if (!$valid($date_start) || !$valid($date_end) || !$valid($filters['filter_date_added']) || !$valid($filters['filter_date_modified']) || ($date_start && $date_end && $date_start > $date_end)) {
 			$this->response->setStatusCode(400);
 			$this->response->setOutput($this->language->get('error_export_date'));
 			return;
@@ -45,7 +52,7 @@ class ControllerSaleOrder extends Controller {
 		), ';', '"', '');
 		$offset = 0; $batch = 500;
 		do {
-			$rows = $this->model_sale_order->getOrdersForExport(array('filter_date_start'=>$date_start,'filter_date_end'=>$date_end,'filter_order_status_id'=>$status_id,'start'=>$offset,'limit'=>$batch));
+			$rows = $this->model_sale_order->getOrdersForExport($filters + array('start'=>$offset,'limit'=>$batch));
 			$ids = array(); foreach ($rows as $row) { $ids[] = (int)$row['order_id']; }
 			$products = $this->model_sale_order->getProductsForOrderIds($ids);
 			$totals = $this->model_sale_order->getTotalsForOrderIds($ids);
@@ -77,6 +84,7 @@ class ControllerSaleOrder extends Controller {
 		} while ($count === $batch);
 		fclose($handle);
 		$from = $date_start ?: 'all'; $to = $date_end ?: 'all';
+		$this->response->addHeader('Cache-Control: private, no-store');
 		$this->response->addHeader('Content-Type: text/csv; charset=UTF-8');
 		$this->response->addHeader('Content-Disposition: attachment; filename="orders_' . $from . '_to_' . $to . '.csv"');
 		$this->response->addHeader('Content-Length: ' . (int)filesize($tmp));
@@ -131,7 +139,7 @@ class ControllerSaleOrder extends Controller {
 					ENT_QUOTES, 'UTF-8') : ''
 			);
 		}
-		$this->response->setOutput(json_encode(array('products' => $items), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
+		$this->response->setOutput(json_encode(array('products' => $items, 'total' => $preview['total'], 'href' => html_entity_decode($this->url->link('sale/order/info', 'user_token=' . $expected . '&order_id=' . $orderId, true), ENT_QUOTES, 'UTF-8')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
 	}
 
 	private function orderProductThumb(array $product): string {
@@ -188,13 +196,21 @@ class ControllerSaleOrder extends Controller {
 		return $choices;
 	}
 
-	private function extendedOrderFilterUrl(): string {
+	/** Shared applied filters for list, count, links and CSV. */
+	private function orderFilters(): array {
+		$data = array();
+		foreach (array('filter_order_id', 'filter_customer', 'filter_order_status', 'filter_order_status_id', 'filter_total', 'filter_date_added', 'filter_date_start', 'filter_date_end', 'filter_date_modified', 'filter_email', 'filter_phone', 'filter_product', 'filter_shipping_method', 'filter_payment_method', 'filter_total_min', 'filter_total_max') as $key) {
+			$value = $this->request->get[$key] ?? '';
+			$data[$key] = is_scalar($value) ? trim((string)$value) : '';
+		}
+		return $data;
+	}
+
+	private function orderFilterUrl(): string {
 		$url = '';
-		foreach (array('filter_email', 'filter_phone', 'filter_product', 'filter_shipping_method',
-			'filter_payment_method', 'filter_total_min', 'filter_total_max') as $key) {
-			if (isset($this->request->get[$key]) && is_scalar($this->request->get[$key])
-				&& (string)$this->request->get[$key] !== '') {
-				$url .= '&' . $key . '=' . rawurlencode((string)$this->request->get[$key]);
+		foreach ($this->orderFilters() as $key => $value) {
+			if ($value !== '') {
+				$url .= '&' . $key . '=' . rawurlencode(html_entity_decode($value, ENT_QUOTES, 'UTF-8'));
 			}
 		}
 		return $url;
@@ -227,40 +243,7 @@ class ControllerSaleOrder extends Controller {
 
 		$this->session->data['success'] = $this->language->get('text_success');
 
-		$url = '';
-
-		if (isset($this->request->get['filter_order_id'])) {
-			$url .= '&filter_order_id=' . $this->request->get['filter_order_id'];
-		}
-
-		if (isset($this->request->get['filter_customer'])) {
-			$url .= '&filter_customer=' . urlencode(html_entity_decode($this->request->get['filter_customer'], ENT_QUOTES, 'UTF-8'));
-		}
-
-		if (isset($this->request->get['filter_order_status'])) {
-			$url .= '&filter_order_status=' . $this->request->get['filter_order_status'];
-		}
-	
-		if (isset($this->request->get['filter_order_status_id'])) {
-			$url .= '&filter_order_status_id=' . $this->request->get['filter_order_status_id'];
-		}
-			
-		if (isset($this->request->get['filter_total'])) {
-			$url .= '&filter_total=' . $this->request->get['filter_total'];
-		}
-
-		$url .= $this->extendedOrderFilterUrl();
-
-		if (isset($this->request->get['filter_date_added'])) {
-			$url .= '&filter_date_added=' . $this->request->get['filter_date_added'];
-		}
-
-		if (isset($this->request->get['filter_date_start'])) { $url .= '&filter_date_start=' . urlencode($this->request->get['filter_date_start']); }
-		if (isset($this->request->get['filter_date_end'])) { $url .= '&filter_date_end=' . urlencode($this->request->get['filter_date_end']); }
-
-		if (isset($this->request->get['filter_date_modified'])) {
-			$url .= '&filter_date_modified=' . $this->request->get['filter_date_modified'];
-		}
+		$url = $this->orderFilterUrl();
 
 		if (isset($this->request->get['sort'])) {
 			$url .= '&sort=' . $this->request->get['sort'];
@@ -278,50 +261,16 @@ class ControllerSaleOrder extends Controller {
 	}
 			
 	protected function getList() {
-		if (isset($this->request->get['filter_order_id'])) {
-			$filter_order_id = $this->request->get['filter_order_id'];
-		} else {
-			$filter_order_id = '';
-		}
-
-		if (isset($this->request->get['filter_customer'])) {
-			$filter_customer = $this->request->get['filter_customer'];
-		} else {
-			$filter_customer = '';
-		}
-
-		if (isset($this->request->get['filter_order_status'])) {
-			$filter_order_status = $this->request->get['filter_order_status'];
-		} else {
-			$filter_order_status = '';
-		}
-		
-		if (isset($this->request->get['filter_order_status_id'])) {
-			$filter_order_status_id = $this->request->get['filter_order_status_id'];
-		} else {
-			$filter_order_status_id = '';
-		}
-		
-		if (isset($this->request->get['filter_total'])) {
-			$filter_total = $this->request->get['filter_total'];
-		} else {
-			$filter_total = '';
-		}
-
-		if (isset($this->request->get['filter_date_added'])) {
-			$filter_date_added = $this->request->get['filter_date_added'];
-		} else {
-			$filter_date_added = '';
-		}
-
-		$filter_date_start = isset($this->request->get['filter_date_start']) ? $this->request->get['filter_date_start'] : '';
-		$filter_date_end = isset($this->request->get['filter_date_end']) ? $this->request->get['filter_date_end'] : '';
-
-		if (isset($this->request->get['filter_date_modified'])) {
-			$filter_date_modified = $this->request->get['filter_date_modified'];
-		} else {
-			$filter_date_modified = '';
-		}
+		$applied = $this->orderFilters();
+		$filter_order_id = $applied['filter_order_id'];
+		$filter_customer = $applied['filter_customer'];
+		$filter_order_status = $applied['filter_order_status'];
+		$filter_order_status_id = $applied['filter_order_status_id'];
+		$filter_total = $applied['filter_total'];
+		$filter_date_added = $applied['filter_date_added'];
+		$filter_date_start = $applied['filter_date_start'];
+		$filter_date_end = $applied['filter_date_end'];
+		$filter_date_modified = $applied['filter_date_modified'];
 
 		if (isset($this->request->get['sort'])) {
 			$sort = $this->request->get['sort'];
@@ -341,40 +290,7 @@ class ControllerSaleOrder extends Controller {
 			$page = 1;
 		}
 
-		$url = '';
-
-		if (isset($this->request->get['filter_order_id'])) {
-			$url .= '&filter_order_id=' . $this->request->get['filter_order_id'];
-		}
-
-		if (isset($this->request->get['filter_customer'])) {
-			$url .= '&filter_customer=' . urlencode(html_entity_decode($this->request->get['filter_customer'], ENT_QUOTES, 'UTF-8'));
-		}
-
-		if (isset($this->request->get['filter_order_status'])) {
-			$url .= '&filter_order_status=' . $this->request->get['filter_order_status'];
-		}
-	
-		if (isset($this->request->get['filter_order_status_id'])) {
-			$url .= '&filter_order_status_id=' . $this->request->get['filter_order_status_id'];
-		}
-			
-		if (isset($this->request->get['filter_total'])) {
-			$url .= '&filter_total=' . $this->request->get['filter_total'];
-		}
-
-		$url .= $this->extendedOrderFilterUrl();
-
-		if (isset($this->request->get['filter_date_added'])) {
-			$url .= '&filter_date_added=' . $this->request->get['filter_date_added'];
-		}
-
-		if (isset($this->request->get['filter_date_start'])) { $url .= '&filter_date_start=' . urlencode($this->request->get['filter_date_start']); }
-		if (isset($this->request->get['filter_date_end'])) { $url .= '&filter_date_end=' . urlencode($this->request->get['filter_date_end']); }
-
-		if (isset($this->request->get['filter_date_modified'])) {
-			$url .= '&filter_date_modified=' . $this->request->get['filter_date_modified'];
-		}
+		$url = $this->orderFilterUrl();
 
 		if (isset($this->request->get['sort'])) {
 			$url .= '&sort=' . $this->request->get['sort'];
@@ -410,27 +326,12 @@ class ControllerSaleOrder extends Controller {
 		$data['column_image'] = $this->language->get('column_image');
 		$data['text_order_units_label'] = $this->language->get('text_order_units_label');
 
-		$filter_data = array(
-			'filter_order_id'        => $filter_order_id,
-			'filter_customer'	     => $filter_customer,
-			'filter_order_status'    => $filter_order_status,
-			'filter_order_status_id' => $filter_order_status_id,
-			'filter_total'           => $filter_total,
-			'filter_date_added'      => $filter_date_added,
-			'filter_date_start'      => $filter_date_start,
-			'filter_date_end'        => $filter_date_end,
-			'filter_date_modified'   => $filter_date_modified,
-			'sort'                   => $sort,
-			'order'                  => $order,
-			'start'                  => ($page - 1) * $this->config->get('config_limit_admin'),
-			'limit'                  => $this->config->get('config_limit_admin')
+		$filter_data = $applied + array(
+			'sort' => $sort,
+			'order' => $order,
+			'start' => ($page - 1) * $this->config->get('config_limit_admin'),
+			'limit' => $this->config->get('config_limit_admin')
 		);
-
-		foreach (array('filter_email', 'filter_phone', 'filter_product', 'filter_shipping_method',
-			'filter_payment_method', 'filter_total_min', 'filter_total_max') as $key) {
-			$filter_data[$key] = isset($this->request->get[$key]) && is_scalar($this->request->get[$key])
-				? trim((string)$this->request->get[$key]) : '';
-		}
 		if ($filter_data['filter_total_min'] === '' && $filter_data['filter_total_max'] === '' && $filter_total !== '') {
 			$filter_data['filter_total_min'] = (string)$filter_total;
 			$filter_data['filter_total_max'] = (string)$filter_total;
@@ -487,40 +388,7 @@ class ControllerSaleOrder extends Controller {
 			$data['selected'] = array();
 		}
 
-		$url = '';
-
-		if (isset($this->request->get['filter_order_id'])) {
-			$url .= '&filter_order_id=' . $this->request->get['filter_order_id'];
-		}
-
-		if (isset($this->request->get['filter_customer'])) {
-			$url .= '&filter_customer=' . urlencode(html_entity_decode($this->request->get['filter_customer'], ENT_QUOTES, 'UTF-8'));
-		}
-
-		if (isset($this->request->get['filter_order_status'])) {
-			$url .= '&filter_order_status=' . $this->request->get['filter_order_status'];
-		}
-		
-		if (isset($this->request->get['filter_order_status_id'])) {
-			$url .= '&filter_order_status_id=' . $this->request->get['filter_order_status_id'];
-		}
-			
-		if (isset($this->request->get['filter_total'])) {
-			$url .= '&filter_total=' . $this->request->get['filter_total'];
-		}
-
-		$url .= $this->extendedOrderFilterUrl();
-
-		if (isset($this->request->get['filter_date_added'])) {
-			$url .= '&filter_date_added=' . $this->request->get['filter_date_added'];
-		}
-
-		if (isset($this->request->get['filter_date_start'])) { $url .= '&filter_date_start=' . urlencode($this->request->get['filter_date_start']); }
-		if (isset($this->request->get['filter_date_end'])) { $url .= '&filter_date_end=' . urlencode($this->request->get['filter_date_end']); }
-
-		if (isset($this->request->get['filter_date_modified'])) {
-			$url .= '&filter_date_modified=' . $this->request->get['filter_date_modified'];
-		}
+		$url = $this->orderFilterUrl();
 
 		if ($order == 'ASC') {
 			$url .= '&order=DESC';
@@ -539,40 +407,7 @@ class ControllerSaleOrder extends Controller {
 		$data['sort_date_added'] = $this->url->link('sale/order', 'user_token=' . $this->session->data['user_token'] . '&sort=o.date_added' . $url, true);
 		$data['sort_date_modified'] = $this->url->link('sale/order', 'user_token=' . $this->session->data['user_token'] . '&sort=o.date_modified' . $url, true);
 
-		$url = '';
-
-		if (isset($this->request->get['filter_order_id'])) {
-			$url .= '&filter_order_id=' . $this->request->get['filter_order_id'];
-		}
-
-		if (isset($this->request->get['filter_customer'])) {
-			$url .= '&filter_customer=' . urlencode(html_entity_decode($this->request->get['filter_customer'], ENT_QUOTES, 'UTF-8'));
-		}
-
-		if (isset($this->request->get['filter_order_status'])) {
-			$url .= '&filter_order_status=' . $this->request->get['filter_order_status'];
-		}
-		
-		if (isset($this->request->get['filter_order_status_id'])) {
-			$url .= '&filter_order_status_id=' . $this->request->get['filter_order_status_id'];
-		}
-			
-		if (isset($this->request->get['filter_total'])) {
-			$url .= '&filter_total=' . $this->request->get['filter_total'];
-		}
-
-		$url .= $this->extendedOrderFilterUrl();
-
-		if (isset($this->request->get['filter_date_added'])) {
-			$url .= '&filter_date_added=' . $this->request->get['filter_date_added'];
-		}
-
-		if (isset($this->request->get['filter_date_start'])) { $url .= '&filter_date_start=' . urlencode($this->request->get['filter_date_start']); }
-		if (isset($this->request->get['filter_date_end'])) { $url .= '&filter_date_end=' . urlencode($this->request->get['filter_date_end']); }
-
-		if (isset($this->request->get['filter_date_modified'])) {
-			$url .= '&filter_date_modified=' . $this->request->get['filter_date_modified'];
-		}
+		$url = $this->orderFilterUrl();
 
 		if (isset($this->request->get['sort'])) {
 			$url .= '&sort=' . $this->request->get['sort'];
@@ -618,7 +453,8 @@ class ControllerSaleOrder extends Controller {
 		$data['filter_date_added'] = $filter_date_added;
 		$data['filter_date_start'] = $filter_date_start;
 		$data['filter_date_end'] = $filter_date_end;
-		$data['export'] = $this->url->link('sale/order/export', 'user_token=' . $this->session->data['user_token'], true);
+		$data['export'] = $this->url->link('sale/order/export', 'user_token=' . $this->session->data['user_token'] . $this->orderFilterUrl(), true);
+		$data['export_count'] = $order_total;
 		$data['filter_date_modified'] = $filter_date_modified;
 
 		$data['sort'] = $sort;
@@ -662,40 +498,7 @@ class ControllerSaleOrder extends Controller {
 	public function getForm() {
 		$data['text_form'] = !isset($this->request->get['order_id']) ? $this->language->get('text_add') : $this->language->get('text_edit');
 
-		$url = '';
-
-		if (isset($this->request->get['filter_order_id'])) {
-			$url .= '&filter_order_id=' . $this->request->get['filter_order_id'];
-		}
-
-		if (isset($this->request->get['filter_customer'])) {
-			$url .= '&filter_customer=' . urlencode(html_entity_decode($this->request->get['filter_customer'], ENT_QUOTES, 'UTF-8'));
-		}
-
-		if (isset($this->request->get['filter_order_status'])) {
-			$url .= '&filter_order_status=' . $this->request->get['filter_order_status'];
-		}
-		
-		if (isset($this->request->get['filter_order_status_id'])) {
-			$url .= '&filter_order_status_id=' . $this->request->get['filter_order_status_id'];
-		}
-			
-		if (isset($this->request->get['filter_total'])) {
-			$url .= '&filter_total=' . $this->request->get['filter_total'];
-		}
-
-		$url .= $this->extendedOrderFilterUrl();
-
-		if (isset($this->request->get['filter_date_added'])) {
-			$url .= '&filter_date_added=' . $this->request->get['filter_date_added'];
-		}
-
-		if (isset($this->request->get['filter_date_start'])) { $url .= '&filter_date_start=' . urlencode($this->request->get['filter_date_start']); }
-		if (isset($this->request->get['filter_date_end'])) { $url .= '&filter_date_end=' . urlencode($this->request->get['filter_date_end']); }
-
-		if (isset($this->request->get['filter_date_modified'])) {
-			$url .= '&filter_date_modified=' . $this->request->get['filter_date_modified'];
-		}
+		$url = $this->orderFilterUrl();
 
 		if (isset($this->request->get['sort'])) {
 			$url .= '&sort=' . $this->request->get['sort'];
@@ -1017,35 +820,7 @@ class ControllerSaleOrder extends Controller {
 			$data['text_ip_add'] = sprintf($this->language->get('text_ip_add'), $this->request->server['REMOTE_ADDR']);
 			$data['text_order'] = sprintf($this->language->get('text_order'), $this->request->get['order_id']);
 
-			$url = '';
-
-			if (isset($this->request->get['filter_order_id'])) {
-				$url .= '&filter_order_id=' . $this->request->get['filter_order_id'];
-			}
-
-			if (isset($this->request->get['filter_customer'])) {
-				$url .= '&filter_customer=' . urlencode(html_entity_decode($this->request->get['filter_customer'], ENT_QUOTES, 'UTF-8'));
-			}
-
-			if (isset($this->request->get['filter_order_status'])) {
-				$url .= '&filter_order_status=' . $this->request->get['filter_order_status'];
-			}
-			
-			if (isset($this->request->get['filter_order_status_id'])) {
-				$url .= '&filter_order_status_id=' . $this->request->get['filter_order_status_id'];
-			}
-			
-			if (isset($this->request->get['filter_total'])) {
-				$url .= '&filter_total=' . $this->request->get['filter_total'];
-			}
-
-			if (isset($this->request->get['filter_date_added'])) {
-				$url .= '&filter_date_added=' . $this->request->get['filter_date_added'];
-			}
-
-			if (isset($this->request->get['filter_date_modified'])) {
-				$url .= '&filter_date_modified=' . $this->request->get['filter_date_modified'];
-			}
+			$url = $this->orderFilterUrl();
 
 			if (isset($this->request->get['sort'])) {
 				$url .= '&sort=' . $this->request->get['sort'];

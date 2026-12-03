@@ -2,6 +2,7 @@
 
 - Harden administrator password recovery: invalid links cannot disable recovery, tokens are stored as digests and consumed conditionally, and credential changes invalidate existing admin sessions.
 - Verify complete SQL backup writes and delete failed temporary exports; prevent caching of sensitive downloads.
+- Share applied order filters across list, count, links and CSV; limit preview to 20 items with total/link and cancel stale preview requests. Invalidate hidden product-filter IDs on user edits.
 - Preserve unsaved form edits on rejected/partial AJAX saves; keep storefront error notifications visible and stop autoplay immediately on reduced-motion changes.
 
 - Filter localized product collections before LIMIT; rank promotions by the actual active priority-winning offer and cover both languages and legacy collection APIs in database QA.

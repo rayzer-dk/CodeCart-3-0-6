@@ -235,15 +235,13 @@ class ModelSaleOrder extends Model {
 		$items = $this->db->query("SELECT op.order_product_id, op.product_id, op.name, op.model, "
 			. "op.quantity, op.price, op.total, op.tax, p.image AS product_image "
 			. "FROM `" . DB_PREFIX . "order_product` op LEFT JOIN `" . DB_PREFIX . "product` p ON p.product_id = op.product_id "
-			. "WHERE op.order_id = '" . $orderId . "' ORDER BY op.order_product_id ASC LIMIT 100")->rows;
-		return array('order' => $head->row, 'products' => $items);
+			. "WHERE op.order_id = '" . $orderId . "' ORDER BY op.order_product_id ASC LIMIT 20")->rows;
+		$total = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "order_product` WHERE order_id = '" . $orderId . "'")->row;
+		return array('order' => $head->row, 'products' => $items, 'total' => (int)$total['total']);
 	}
 
 	public function getOrdersForExport($data = array()) {
-		$sql = "SELECT o.order_id, o.date_added, o.store_name, o.customer_group_id, cgd.name AS customer_group, CONCAT(o.firstname, ' ', o.lastname) AS customer, o.email, o.telephone, os.name AS order_status, o.total, o.currency_code, o.payment_method, o.shipping_method, o.comment, o.payment_company, o.payment_address_1, o.payment_address_2, o.payment_city, o.payment_postcode, o.payment_zone, o.payment_country, o.shipping_company, o.shipping_address_1, o.shipping_address_2, o.shipping_city, o.shipping_postcode, o.shipping_zone, o.shipping_country FROM `" . DB_PREFIX . "order` o LEFT JOIN `" . DB_PREFIX . "order_status` os ON (os.order_status_id = o.order_status_id AND os.language_id = '" . (int)$this->config->get('config_language_id') . "') LEFT JOIN `" . DB_PREFIX . "customer_group_description` cgd ON (cgd.customer_group_id = o.customer_group_id AND cgd.language_id = '" . (int)$this->config->get('config_language_id') . "') WHERE o.order_status_id > 0";
-		if (!empty($data['filter_date_start'])) { $sql .= " AND o.date_added >= '" . $this->db->escape($data['filter_date_start'] . ' 00:00:00') . "'"; }
-		if (!empty($data['filter_date_end'])) { $sql .= " AND o.date_added < DATE_ADD('" . $this->db->escape($data['filter_date_end'] . ' 00:00:00') . "', INTERVAL 1 DAY)"; }
-		if (isset($data['filter_order_status_id']) && $data['filter_order_status_id'] !== '') { $sql .= " AND o.order_status_id = '" . (int)$data['filter_order_status_id'] . "'"; }
+		$sql = "SELECT o.order_id, o.date_added, o.store_name, o.customer_group_id, cgd.name AS customer_group, CONCAT(o.firstname, ' ', o.lastname) AS customer, o.email, o.telephone, os.name AS order_status, o.total, o.currency_code, o.payment_method, o.shipping_method, o.comment, o.payment_company, o.payment_address_1, o.payment_address_2, o.payment_city, o.payment_postcode, o.payment_zone, o.payment_country, o.shipping_company, o.shipping_address_1, o.shipping_address_2, o.shipping_city, o.shipping_postcode, o.shipping_zone, o.shipping_country FROM `" . DB_PREFIX . "order` o LEFT JOIN `" . DB_PREFIX . "order_status` os ON (os.order_status_id = o.order_status_id AND os.language_id = '" . (int)$this->config->get('config_language_id') . "') LEFT JOIN `" . DB_PREFIX . "customer_group_description` cgd ON (cgd.customer_group_id = o.customer_group_id AND cgd.language_id = '" . (int)$this->config->get('config_language_id') . "') WHERE " . $this->orderStatusCondition($data) . \CodeCart\Core\OrderAdminSearch::where($this->db, $data);
 		$sql .= " ORDER BY o.order_id ASC LIMIT " . max(0, (int)(isset($data['start']) ? $data['start'] : 0)) . "," . max(1, min(1000, (int)(isset($data['limit']) ? $data['limit'] : 500)));
 		return $this->db->query($sql)->rows;
 	}
