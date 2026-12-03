@@ -398,7 +398,7 @@ class ControllerUserUserPermission extends Controller {
 	}
 
 	protected function validateForm() {
-		if (!$this->user->hasPermission('modify', 'user/user_permission')) {
+		if (!$this->user->hasPermission('modify', 'user/user_permission') || !$this->model_user_user_group->canSaveGroup($this->request->get['user_group_id'] ?? 0, $this->request->post)) {
 			$this->error['warning'] = $this->language->get('error_permission');
 		}
 
@@ -417,6 +417,7 @@ class ControllerUserUserPermission extends Controller {
 		$this->load->model('user/user');
 
 		foreach ($this->request->post['selected'] as $user_group_id) {
+			if (!$this->model_user_user_group->canDeleteGroup($user_group_id)) { $this->error['warning'] = $this->language->get('error_permission'); continue; }
 			$user_total = $this->model_user_user->getTotalUsersByGroupId($user_group_id);
 
 			if ($user_total) {

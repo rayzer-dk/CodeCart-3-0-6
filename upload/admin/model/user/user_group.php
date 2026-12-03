@@ -1,17 +1,34 @@
 <?php
 class ModelUserUserGroup extends Model {
 	public function addUserGroup($data) {
-		$this->db->query("INSERT INTO " . DB_PREFIX . "user_group SET name = '" . $this->db->escape($data['name']) . "', permission = '" . (isset($data['permission']) ? $this->db->escape(json_encode($data['permission'])) : '') . "'");
+		return (new \CodeCart\Core\AdminRolePolicy($this->registry))->mutate(function ($policy) use ($data) {
+			if (!$policy->canSaveGroup(0, (array)($data['permission'] ?? array()))) { throw new \RuntimeException('Administrator role operation denied.'); }
+			$this->db->query("INSERT INTO " . DB_PREFIX . "user_group SET name = '" . $this->db->escape($data['name']) . "', permission = '" . (isset($data['permission']) ? $this->db->escape(json_encode($data['permission'])) : '') . "'");
 	
-		return $this->db->getLastId();
+			return $this->db->getLastId();
+		});
 	}
 
 	public function editUserGroup($user_group_id, $data) {
-		$this->db->query("UPDATE " . DB_PREFIX . "user_group SET name = '" . $this->db->escape($data['name']) . "', permission = '" . (isset($data['permission']) ? $this->db->escape(json_encode($data['permission'])) : '') . "' WHERE user_group_id = '" . (int)$user_group_id . "'");
+		return (new \CodeCart\Core\AdminRolePolicy($this->registry))->mutate(function ($policy) use ($user_group_id, $data) {
+			if (!$policy->canSaveGroup((int)$user_group_id, (array)($data['permission'] ?? array()))) { throw new \RuntimeException('Administrator role operation denied.'); }
+			$this->db->query("UPDATE " . DB_PREFIX . "user_group SET name = '" . $this->db->escape($data['name']) . "', permission = '" . (isset($data['permission']) ? $this->db->escape(json_encode($data['permission'])) : '') . "' WHERE user_group_id = '" . (int)$user_group_id . "'");
+		});
 	}
 
 	public function deleteUserGroup($user_group_id) {
-		$this->db->query("DELETE FROM " . DB_PREFIX . "user_group WHERE user_group_id = '" . (int)$user_group_id . "'");
+		return (new \CodeCart\Core\AdminRolePolicy($this->registry))->mutate(function ($policy) use ($user_group_id) {
+			if (!$policy->canDeleteGroup((int)$user_group_id)) { throw new \RuntimeException('Administrator role operation denied.'); }
+			$this->db->query("DELETE FROM " . DB_PREFIX . "user_group WHERE user_group_id = '" . (int)$user_group_id . "'");
+		});
+	}
+
+	public function canSaveGroup($user_group_id, array $data): bool {
+		return (new \CodeCart\Core\AdminRolePolicy($this->registry))->canSaveGroup((int)$user_group_id, (array)($data['permission'] ?? array()));
+	}
+
+	public function canDeleteGroup($user_group_id): bool {
+		return (new \CodeCart\Core\AdminRolePolicy($this->registry))->canDeleteGroup((int)$user_group_id);
 	}
 
 	public function getUserGroup($user_group_id) {

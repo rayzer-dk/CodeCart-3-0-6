@@ -268,6 +268,7 @@ $gates = [
     ['tests/catalog_transfer_xlsx_preflight_smoke.php'],
     ['tests/filemanager_usage_smoke.php'],
     ['tests/admin_permission_smoke.php'],
+    ['tests/admin_role_policy_smoke.php'],
     ['tests/audit_fixes_smoke.php'],
     ['tests/transaction_smoke.php'],
     ['tests/confirmation_pages_smoke.php'],

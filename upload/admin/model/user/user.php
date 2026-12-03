@@ -1,19 +1,25 @@
 <?php
 class ModelUserUser extends Model {
 	public function addUser($data) {
-		codecart_ensure_password_column($this->db, 'user');
-		$this->db->query("INSERT INTO `" . DB_PREFIX . "user` SET username = '" . $this->db->escape($data['username']) . "', user_group_id = '" . (int)$data['user_group_id'] . "', salt = '', password = '" . $this->db->escape(codecart_password_hash(codecart_password_input($data['password']))) . "', firstname = '" . $this->db->escape($data['firstname']) . "', lastname = '" . $this->db->escape($data['lastname']) . "', email = '" . $this->db->escape($data['email']) . "', image = '" . $this->db->escape($data['image']) . "', status = '" . (int)$data['status'] . "', date_added = NOW()");
+		return (new \CodeCart\Core\AdminRolePolicy($this->registry))->mutate(function ($policy) use ($data) {
+			if (!$policy->canSaveUser(0, $data)) { throw new \RuntimeException('Administrator role operation denied.'); }
+			codecart_ensure_password_column($this->db, 'user');
+			$this->db->query("INSERT INTO `" . DB_PREFIX . "user` SET username = '" . $this->db->escape($data['username']) . "', user_group_id = '" . (int)$data['user_group_id'] . "', salt = '', password = '" . $this->db->escape(codecart_password_hash(codecart_password_input($data['password']))) . "', firstname = '" . $this->db->escape($data['firstname']) . "', lastname = '" . $this->db->escape($data['lastname']) . "', email = '" . $this->db->escape($data['email']) . "', image = '" . $this->db->escape($data['image']) . "', status = '" . (int)$data['status'] . "', date_added = NOW()");
 	
-		return $this->db->getLastId();
+			return $this->db->getLastId();
+		});
 	}
 
 	public function editUser($user_id, $data) {
-		$this->db->query("UPDATE `" . DB_PREFIX . "user` SET username = '" . $this->db->escape($data['username']) . "', user_group_id = '" . (int)$data['user_group_id'] . "', firstname = '" . $this->db->escape($data['firstname']) . "', lastname = '" . $this->db->escape($data['lastname']) . "', email = '" . $this->db->escape($data['email']) . "', image = '" . $this->db->escape($data['image']) . "', status = '" . (int)$data['status'] . "' WHERE user_id = '" . (int)$user_id . "'");
+		return (new \CodeCart\Core\AdminRolePolicy($this->registry))->mutate(function ($policy) use ($user_id, $data) {
+			if (!$policy->canSaveUser((int)$user_id, $data)) { throw new \RuntimeException('Administrator role operation denied.'); }
+			$this->db->query("UPDATE `" . DB_PREFIX . "user` SET username = '" . $this->db->escape($data['username']) . "', user_group_id = '" . (int)$data['user_group_id'] . "', firstname = '" . $this->db->escape($data['firstname']) . "', lastname = '" . $this->db->escape($data['lastname']) . "', email = '" . $this->db->escape($data['email']) . "', image = '" . $this->db->escape($data['image']) . "', status = '" . (int)$data['status'] . "', code = '' WHERE user_id = '" . (int)$user_id . "'");
 
-		if ($data['password']) {
-			codecart_ensure_password_column($this->db, 'user');
-			$this->db->query("UPDATE `" . DB_PREFIX . "user` SET salt = '', password = '" . $this->db->escape(codecart_password_hash(codecart_password_input($data['password']))) . "' WHERE user_id = '" . (int)$user_id . "'");
-		}
+			if ($data['password']) {
+				codecart_ensure_password_column($this->db, 'user');
+				$this->db->query("UPDATE `" . DB_PREFIX . "user` SET salt = '', password = '" . $this->db->escape(codecart_password_hash(codecart_password_input($data['password']))) . "' WHERE user_id = '" . (int)$user_id . "'");
+			}
+		});
 	}
 
 	public function editPassword($user_id, $password) {
@@ -42,7 +48,18 @@ class ModelUserUser extends Model {
 	}
 
 	public function deleteUser($user_id) {
-		$this->db->query("DELETE FROM `" . DB_PREFIX . "user` WHERE user_id = '" . (int)$user_id . "'");
+		return (new \CodeCart\Core\AdminRolePolicy($this->registry))->mutate(function ($policy) use ($user_id) {
+			if (!$policy->canDeleteUser((int)$user_id)) { throw new \RuntimeException('Administrator role operation denied.'); }
+			$this->db->query("DELETE FROM `" . DB_PREFIX . "user` WHERE user_id = '" . (int)$user_id . "'");
+		});
+	}
+
+	public function canSaveUser($user_id, array $data): bool {
+		return (new \CodeCart\Core\AdminRolePolicy($this->registry))->canSaveUser((int)$user_id, $data);
+	}
+
+	public function canDeleteUser($user_id): bool {
+		return (new \CodeCart\Core\AdminRolePolicy($this->registry))->canDeleteUser((int)$user_id);
 	}
 
 	public function getUser($user_id) {

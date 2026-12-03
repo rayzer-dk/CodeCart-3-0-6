@@ -498,7 +498,7 @@ class ControllerUserUser extends Controller {
 	}
 
 	protected function validateForm() {
-		if (!$this->user->hasPermission('modify', 'user/user')) {
+		if (!$this->user->hasPermission('modify', 'user/user') || !$this->model_user_user->canSaveUser($this->request->get['user_id'] ?? 0, $this->request->post)) {
 			$this->error['warning'] = $this->language->get('error_permission');
 		}
 
@@ -567,7 +567,7 @@ class ControllerUserUser extends Controller {
 		}
 
 		foreach ($this->request->post['selected'] as $user_id) {
-			if ($this->user->getId() == $user_id) {
+			if (!$this->model_user_user->canDeleteUser($user_id)) {
 				$this->error['warning'] = $this->language->get('error_account');
 			}
 		}

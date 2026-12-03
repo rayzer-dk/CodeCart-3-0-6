@@ -1,6 +1,7 @@
 # CodeCart 3.0.6.1 — Build 2.4.9 (2026-12-03)
 
 - Harden administrator password recovery: invalid links cannot disable recovery, tokens are stored as digests and consumed conditionally, and credential changes invalidate existing admin sessions.
+- Guard administrator account and group mutations in models and controllers; preserve the migration-defined root group, reject privilege escalation and serialize role changes.
 - Verify complete SQL backup writes and delete failed temporary exports; prevent caching of sensitive downloads.
 - Share applied order filters across list, count, links and CSV; limit preview to 20 items with total/link and cancel stale preview requests. Invalidate hidden product-filter IDs on user edits.
 - Preserve unsaved form edits on rejected/partial AJAX saves; keep storefront error notifications visible and stop autoplay immediately on reduced-motion changes.

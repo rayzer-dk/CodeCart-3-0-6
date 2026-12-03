@@ -63,8 +63,8 @@
         "admin/controller/tool/catalog_transfer.php": "f3e922bf639c2945b9084017495268512007ac4e5f16b8450e75d6fcb3f619f2",
         "admin/controller/tool/codecart_core.php": "8e43a4eda7482632d8dcfabdf47c8163b6e200426bc3d967256832fa5a226272",
         "admin/controller/tool/notification.php": "b1dcfc055dd14b0f75afcb28961185fc5797f12766323e3a99be93aeb730d3fd",
-        "admin/controller/user/user.php": "68432f7819e6e3abf98dafc54790817263a65677d3abfc5399703fa586f4596e",
-        "admin/controller/user/user_permission.php": "5fdb4bd371682dadbf2a7f45c51a4ecd933866aac3ee2ac97abfc7fcbfe5ac3d",
+        "admin/controller/user/user.php": "8482a0d9a74cd84f518882a9c8c42a8657b3f9139419b0a8a0d4ecd5722ed854",
+        "admin/controller/user/user_permission.php": "6680ffa3f3a361cbd77749c441bb496bb4b2b2e7c7e4698deee616da421f5299",
         "admin/index.php": "7a21fe8b44d076a30e1befd3060b3da8e94c2ca5ac86dc213618f473d64f07e5",
         "admin/language/en-gb/catalog/public_document.php": "05160b1a8dde588ad3d5fd0b62ad8141283016ccc2c7c5c66aacdabf6b6069af",
         "admin/language/en-gb/common/dashboard.php": "e043e6588bf17d6a088fb5c742fc797f66313c7af2c12dbb646a9a5a668b45a5",
@@ -134,8 +134,8 @@
         "admin/model/sale/abandoned_cart.php": "ab3d8ac9a1dfa334e3a03c0543f6f752c00ce4edef66ca4c91c59814e8a26643",
         "admin/model/setting/extension.php": "e769e3e9372f2a30a3069e95e116062841998b8f33d555a72dbd5a905efc1bbd",
         "admin/model/setting/setting.php": "79552c0d9b9d78582e17a4671cc68845050949af5c0dbe9b8dc47976ae559972",
-        "admin/model/user/user.php": "a0613042ccedd9734fbaaaae137ee3fd50bb3443ad0238d7d49c68977af0fe68",
-        "admin/model/user/user_group.php": "73d2eb8247342717bccbdc6df00ce5d015b24225c26627cf1ec02f54a5fa60ed",
+        "admin/model/user/user.php": "1ac770b397b1a547d0a651be9a29312615130fff938ec50af0a2bb76428b0ead",
+        "admin/model/user/user_group.php": "dc993ecefc523a14d66431705ae15907a5db8637129882684f1eab8d01f099bd",
         "admin/view/documentation/CodeCart_PRO_Documentation.zip": "29373b6a5ae31e79828ddf6972fea0061c82226dea055c15413a75102805e5a0",
         "admin/view/image/logo.webp": "1cfeac430c8ed4dfdfe8748d8bf2f0d9dfb324c0d6b447d0bcfc11e116f79b97",
         "admin/view/image/support/bitcoin.png": "c0a3254ce414038fdbcc57e3f14f3f62b70f5262e03dc8e287a913a57ba4438f",
@@ -568,7 +568,8 @@
         "system/library/codecart/src/StorageMaintenance.php": "85c5f857f73eb71bfbb89136cce8393734181f50901a7b26e9a074b0e91a2741",
         "system/library/codecart/src/ErrorLogRetention.php": "c19b8753e6fa8857ea7c11b1e0f2a99e3252cbf00a4910cba79adc16048a73a1",
         "system/library/codecart/src/CatalogQueryDiagnostics.php": "625329795c38a56b01992e083708d9b6de44ecf2e3071da6fc3e1ae073d7f1a1",
-        "system/library/codecart/src/DatabasePerformanceSnapshot.php": "ffa0cf742feef0203431249e2c11fd5860b8dd242d70a253129fd98c275265da"
+        "system/library/codecart/src/DatabasePerformanceSnapshot.php": "ffa0cf742feef0203431249e2c11fd5860b8dd242d70a253129fd98c275265da",
+        "system/library/codecart/src/AdminRolePolicy.php": "75ba87cce66d477cc31b11ecb08d3fe9834fb2f374f0aaa5ce787e5da4d75fc2"
     },
     "version": "3.0.6.0",
     "package_build": "2.4.9"
