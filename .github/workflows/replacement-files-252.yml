@@ -1,0 +1,32 @@
+name: CodeCart 2.5.2 replacement files
+on:
+  push:
+    branches: [package/252-replacement-files]
+    paths: ['.github/workflows/replacement-files-252.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 39c97efa2a8a447765395aca621ea58096590103
+      - name: Stage replacement files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p replacement
+          cd upload
+          for file in admin/view/template/catalog/product_list.twig admin/view/template/blog/article_list.twig install/view/template/upgrade/upgrade.twig install/controller/upgrade/upgrade.php install/view/stylesheet/stylesheet.css; do
+            test -s "$file"
+            cp --parents "$file" ../replacement/
+          done
+          test "$(find ../replacement -type f | wc -l)" = 5
+          php -l ../replacement/install/controller/upgrade/upgrade.php
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CodeCart_2.5.1_to_2.5.2_replacement_files
+          path: replacement/
+          if-no-files-found: error
+          retention-days: 30
