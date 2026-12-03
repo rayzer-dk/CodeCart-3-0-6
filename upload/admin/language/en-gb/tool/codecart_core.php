@@ -346,6 +346,7 @@ $_['text_minify_active'] = 'Eligible with current settings';
 $_['text_db_modernize'] = 'Database table modernization (InnoDB + utf8mb4)';
 $_['text_db_modernize_help'] = 'Converts every store table, including third-party module tables, to InnoDB/utf8mb4 one table per request, so it works on hosting without SSH. Tables of 256 MB or more are skipped; use php cli.php db:migrate --backup-confirmed --large for them.';
 $_['text_db_modernize_ok'] = 'All tables already use InnoDB and utf8mb4.';
+$_['text_db_modernize_scan_error'] = 'Could not inspect table metadata. Modernization status is not confirmed. See the error log for details.';
 $_['text_db_modernize_running'] = 'Converted tables: %s, remaining: %s…';
 $_['text_db_modernize_done'] = 'Done. Converted tables: %s, remaining: %s.';
 $_['text_db_modernize_large'] = 'large — CLI only';
