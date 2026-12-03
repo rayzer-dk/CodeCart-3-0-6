@@ -1,7 +1,7 @@
 <?php
 namespace CodeCart\Extension\MonobankPayment;
 
-final class ApiClient {
+final class ApiClient implements InvoiceGateway {
     private $token;
     private $timeout;
     private $connectTimeout;
@@ -18,6 +18,14 @@ final class ApiClient {
 
     public function createInvoice(array $payload): array {
         return $this->request('POST', '/api/merchant/invoice/create', $payload);
+    }
+
+    public function invoiceStatus(string $invoiceId): array {
+        return $this->request('GET', '/api/merchant/invoice/status?invoiceId=' . rawurlencode($invoiceId));
+    }
+
+    public function statement(int $from, int $to): array {
+        return $this->request('GET', '/api/merchant/statement?from=' . $from . '&to=' . $to);
     }
 
     public function publicKey(): string {
@@ -73,7 +81,7 @@ final class ApiClient {
         if (!is_array($data)) { $data = array(); }
         if ($status < 200 || $status >= 300) {
             $message = isset($data['errText']) ? (string)$data['errText'] : (isset($data['message']) ? (string)$data['message'] : 'HTTP ' . $status);
-            throw new \RuntimeException('Monobank API error: ' . $message);
+            throw new \RuntimeException('Monobank API error: ' . $message, $status);
         }
         return $data;
     }
