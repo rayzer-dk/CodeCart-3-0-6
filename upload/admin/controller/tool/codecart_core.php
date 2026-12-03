@@ -516,21 +516,21 @@ class ControllerToolCodeCartCore extends Controller {
         if (!empty($schema['tables']) && is_array($schema['tables'])) {
             foreach (array_keys($schema['tables']) as $table) {
                 $expected[DB_PREFIX . $table] = true;
-        }
+            }
         }
         $rows = array();
         foreach ($query->rows as $row) {
             $table = (string)$row['TABLE_NAME'];
             if (!$includeThirdParty && !isset($expected[$table])) {
                 continue;
-        }
+            }
             $columnCount = isset($legacyColumns[$table]) ? $legacyColumns[$table] : 0;
             $needsEngine = strtoupper((string)$row['ENGINE']) !== 'INNODB';
             $collation = (string)$row['TABLE_COLLATION'];
             $needsCharset = $collation !== '' && strcasecmp($collation, 'utf8mb4_unicode_ci') !== 0;
             if (!$needsEngine && !$needsCharset && $columnCount === 0) {
                 continue;
-        }
+            }
             $rows[] = array(
                 'table' => $table,
                 'engine' => (string)$row['ENGINE'],
