@@ -506,6 +506,12 @@
             }
         };
         document.addEventListener('visibilitychange', this.onVisibilityChange);
+        if (window.matchMedia) {
+            this.motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+            this.onMotionChange = function () { if (!self.destroyed) { self.restart(); } };
+            if (this.motionQuery.addEventListener) { this.motionQuery.addEventListener('change', this.onMotionChange); }
+            else if (this.motionQuery.addListener) { this.motionQuery.addListener(this.onMotionChange); }
+        }
 
         if (typeof IntersectionObserver !== 'undefined') {
             this.intersectionObserver = new IntersectionObserver(function (entries) {
@@ -528,6 +534,12 @@
         if (this.intersectionObserver) { this.intersectionObserver.disconnect(); this.intersectionObserver = null; }
         if (this.onWindowResize) { window.removeEventListener('resize', this.onWindowResize); this.onWindowResize = null; }
         if (this.onVisibilityChange) { document.removeEventListener('visibilitychange', this.onVisibilityChange); this.onVisibilityChange = null; }
+        if (this.motionQuery && this.onMotionChange) {
+            if (this.motionQuery.removeEventListener) { this.motionQuery.removeEventListener('change', this.onMotionChange); }
+            else if (this.motionQuery.removeListener) { this.motionQuery.removeListener(this.onMotionChange); }
+            this.motionQuery = null;
+            this.onMotionChange = null;
+        }
     };
 
     function prune() {

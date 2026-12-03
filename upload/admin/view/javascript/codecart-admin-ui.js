@@ -125,16 +125,31 @@ function initUnsavedGuard(){
 	// List forms (row checkboxes for bulk actions) are not edits: selecting rows must not warn on leaving.
 	var forms=$('#content form[id^="form-"]').filter(function(){return String(this.method||'').toLowerCase()==='post'&&!$(this).find('input[name^="selected"]').length;});
 	if(!forms.length)return;
-	var baseline=new Map(),submitting=false;
-	function capture(){forms.each(function(){baseline.set(this,snapshot(this));});}
+	var baseline=new Map(),submitting=false, pending=new WeakMap(), edited=new WeakSet();
+	function capture(form){baseline.set(form,snapshot(form));}
+	forms.each(function(){capture(this);});
+	// Initialization may normalize editor fields, but never reset a form after real input.
+	forms.on('input change summernote.change',function(){edited.add(this);});
+	window.setTimeout(function(){forms.each(function(){if(!edited.has(this))capture(this);});},800);
 	function dirty(){var changed=false;forms.each(function(){if(baseline.has(this)&&baseline.get(this)!==snapshot(this))changed=true;});return changed;}
-	if(document.readyState==='complete'){window.setTimeout(capture,800);}
-	else{window.addEventListener('load',function(){window.setTimeout(capture,800);});}
 	forms.on('submit',function(){submitting=true;window.setTimeout(function(){submitting=false;},4000);});
-	$(document).ajaxSuccess(function(e,xhr,settings){
+	$(document).ajaxSend(function(e,xhr,settings){
 		if(String(settings.type||'').toUpperCase()!=='POST')return;
-		var r=actionRoute(settings.url);if(!r)return;
-		forms.each(function(){if(actionRoute(this.action)===r){baseline.set(this,snapshot(this));}});
+		var route=actionRoute(settings.url);if(!route)return;
+		var matching=forms.filter(function(){return actionRoute(this.action)===route;});
+		if(matching.length!==1)return;
+		var form=matching[0], sent=typeof settings.data==='string'?settings.data:'';
+		// A partial save or unrelated POST must not clear the entire form.
+		if(sent===snapshot(form))pending.set(xhr,{form:form,value:sent});
+	});
+	$(document).ajaxSuccess(function(e,xhr){
+		var saved=pending.get(xhr);if(!saved)return;
+		var json=xhr.responseJSON;
+		if(!json){try{json=JSON.parse(xhr.responseText);}catch(e){return;}}
+		if(json&&json.success&&!json.error&&!json.warning){baseline.set(saved.form,saved.value);}
+	});
+	$(document).on('codecart:form-saved',function(e,form,savedSnapshot){
+		if(baseline.has(form)&&typeof savedSnapshot==='string')baseline.set(form,savedSnapshot);
 	});
 	window.addEventListener('beforeunload',function(e){
 		if(submitting||!dirty())return;

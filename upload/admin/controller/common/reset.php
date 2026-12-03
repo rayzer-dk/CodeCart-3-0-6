@@ -11,7 +11,7 @@ class ControllerCommonReset extends Controller {
 			$this->response->redirect($this->url->link('common/login', '', true));
 		}
 
-		if (isset($this->request->get['code'])) {
+		if (isset($this->request->get['code']) && is_string($this->request->get['code'])) {
 			$code = $this->request->get['code'];
 		} else {
 			$code = '';
@@ -27,7 +27,9 @@ class ControllerCommonReset extends Controller {
 			$this->document->setTitle($this->language->get('heading_title'));
 
 			if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validate()) {
-				$this->model_user_user->editPassword($user_info['user_id'], $this->request->post['password']);
+				if (!$this->model_user_user->resetPasswordByCode($user_info['user_id'], $code, $this->request->post['password'])) {
+					return new Action('common/login');
+				}
 
 				$this->model_user_user->deleteLoginAttempts($user_info['username']);
 
@@ -73,10 +75,7 @@ class ControllerCommonReset extends Controller {
 
 			$this->response->setOutput($this->load->view('common/reset', $data));
 		} else {
-			$this->load->model('setting/setting');
-
-			$this->model_setting_setting->editSettingValue('config', 'config_password', '0');
-
+			// Invalid or expired links must never change a global store setting.
 			return new Action('common/login');
 		}
 	}

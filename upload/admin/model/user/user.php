@@ -21,8 +21,24 @@ class ModelUserUser extends Model {
 		$this->db->query("UPDATE `" . DB_PREFIX . "user` SET salt = '', password = '" . $this->db->escape(codecart_password_hash(codecart_password_input($password))) . "', code = '' WHERE user_id = '" . (int)$user_id . "'");
 	}
 
+	// Keep the existing VARCHAR(40) compatible with legacy stores. A 160-bit
+	// digest of the random, expiring token fits without adding runtime DDL.
+	private function resetCodeDigest(string $code): string {
+		return substr(hash('sha256', $code), 0, 40);
+	}
+
 	public function editCode($email, $code) {
-		$this->db->query("UPDATE `" . DB_PREFIX . "user` SET code = '" . $this->db->escape($code) . "' WHERE LCASE(email) = '" . $this->db->escape(utf8_strtolower($email)) . "'");
+		$digest = is_string($code) && codecart_reset_code_valid($code) ? $this->resetCodeDigest($code) : '';
+		$this->db->query("UPDATE `" . DB_PREFIX . "user` SET code = '" . $this->db->escape($digest) . "' WHERE LCASE(email) = '" . $this->db->escape(utf8_strtolower($email)) . "' AND status = '1'");
+	}
+
+	public function resetPasswordByCode($user_id, $code, $password): bool {
+		if (!is_string($code) || !codecart_reset_code_valid($code)) { return false; }
+		codecart_ensure_password_column($this->db, 'user');
+		$hash = codecart_password_hash(codecart_password_input($password));
+		// One conditional write consumes the token. Concurrent requests cannot reuse it.
+		$this->db->query("UPDATE `" . DB_PREFIX . "user` SET salt = '', password = '" . $this->db->escape($hash) . "', code = '' WHERE user_id = '" . (int)$user_id . "' AND status = '1' AND code = '" . $this->db->escape($this->resetCodeDigest($code)) . "'");
+		return $this->db->countAffected() === 1;
 	}
 
 	public function deleteUser($user_id) {
@@ -48,11 +64,11 @@ class ModelUserUser extends Model {
 	}
 
 	public function getUserByCode($code) {
-		if (!codecart_reset_code_valid($code)) {
+		if (!is_string($code) || !codecart_reset_code_valid($code)) {
 			return array();
 		}
 
-		$query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "user` WHERE code = '" . $this->db->escape($code) . "' AND code != ''");
+		$query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "user` WHERE code = '" . $this->db->escape($this->resetCodeDigest($code)) . "' AND status = '1'");
 
 		return $query->row;
 	}

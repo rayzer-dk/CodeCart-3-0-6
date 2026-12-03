@@ -60,15 +60,11 @@
     }
   }
   #ccp-toast-host .ccp-toast { transition:opacity 180ms ease,transform 180ms ease; }
-  #ccp-toast-host.ccp-cart-toast-active::before {
-    animation:ccp-cart-backdrop-in 180ms ease-out both;
-  }
   #ccp-toast-host.ccp-cart-toast-active .ccp-toast-cart.is-visible {
     animation:ccp-cart-confirm-in 220ms cubic-bezier(.2,.8,.2,1) both;
   }
   .modal.in .modal-dialog { animation:ccp-store-dialog-in 190ms ease-out both; }
 }
-@keyframes ccp-cart-backdrop-in { from {opacity:0} to {opacity:1} }
 @keyframes ccp-cart-confirm-in {
   from {opacity:0;transform:translateY(12px) scale(.975)}
   to {opacity:1;transform:translateY(0) scale(1)}
@@ -77,44 +73,18 @@
   from {opacity:0;transform:translateY(8px) scale(.99)}
   to {opacity:1;transform:translateY(0) scale(1)}
 }
-/* A centered cart confirmation without blocking the site after the toast closes. */
-#ccp-toast-host.ccp-cart-toast-active {
-  inset:0;
-  top:0;
-  right:0;
-  width:100%;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:16px;
-  pointer-events:none;
-  z-index:20000;
-}
-#ccp-toast-host.ccp-cart-toast-active::before {
-  content:"";
-  position:fixed;
-  inset:0;
-  background:rgba(9,16,28,.38);
-  pointer-events:none;
-}
+/* Cart confirmation stays in the normal toast stack. Other alerts remain visible. */
 #ccp-toast-host.ccp-cart-toast-active .ccp-toast-cart {
-  position:relative;
-  width:min(440px,calc(100vw - 32px));
+  width:100%;
   max-width:100%;
-  border-radius:15px;
-  padding:18px;
-  box-shadow:0 18px 60px rgba(0,0,0,.23);
+  border-radius:14px;
   pointer-events:auto;
-}
-#ccp-toast-host.ccp-cart-toast-active .ccp-toast:not(.ccp-toast-cart) {
-  display:none;
 }
 .modal-backdrop.in { opacity:.46; }
 html.ccp-theme-dark #ccp-toast-host.ccp-cart-toast-active .ccp-toast-cart {
   box-shadow:0 20px 60px rgba(0,0,0,.55);
 }
 @media (prefers-reduced-motion: reduce) {
-  #ccp-toast-host.ccp-cart-toast-active::before,
   #ccp-toast-host.ccp-cart-toast-active .ccp-toast-cart,
   .modal.in .modal-dialog {
     animation:none!important;

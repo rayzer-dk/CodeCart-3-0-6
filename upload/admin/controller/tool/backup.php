@@ -325,7 +325,8 @@ class ControllerToolBackup extends Controller {
 
 			$this->response->redirect($this->url->link('tool/backup', 'user_token=' . $this->session->data['user_token'], true));
 		} else {
-			$this->response->addheader('Pragma: public');
+			$this->response->addHeader('Cache-Control: private, no-store');
+			$this->response->addheader('Pragma: no-cache');
 			$this->response->addheader('Expires: 0');
 			$this->response->addheader('Content-Description: File Transfer');
 			$this->response->addheader('Content-Type: application/sql; charset=UTF-8');
@@ -336,9 +337,14 @@ class ControllerToolBackup extends Controller {
 			$this->load->model('tool/backup');
 			$tmp = tempnam(DIR_UPLOAD, 'ccbackup_');
 			if (!$tmp) { throw new \RuntimeException('Unable to create database backup file.'); }
-			$this->model_tool_backup->backupToFile($this->request->post['backup'], $tmp);
-			$this->response->addHeader('Content-Length: ' . (int)filesize($tmp));
-			$this->response->setFile($tmp, true);
+			try {
+				$this->model_tool_backup->backupToFile($this->request->post['backup'], $tmp);
+				$this->response->addHeader('Content-Length: ' . (int)filesize($tmp));
+				$this->response->setFile($tmp, true);
+			} catch (\Throwable $e) {
+				@unlink($tmp);
+				throw $e;
+			}
 		}
 	}	
 

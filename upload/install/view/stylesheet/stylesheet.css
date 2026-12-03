@@ -156,3 +156,13 @@ textarea.form-control { height: auto; }
   .cc-status-table .cc-state i { margin-right: 3px; }
   .cc-status-table th:last-child, .cc-status-table td:last-child { width: 35%; }
 }
+
+/* Bootstrap responsive tables otherwise keep their cells on one line. */
+@media (max-width: 767px) {
+  .table-responsive > .cc-status-table > thead > tr > th,
+  .table-responsive > .cc-status-table > tbody > tr > td {
+    white-space: normal; word-break: break-word; overflow-wrap: anywhere;
+  }
+  .cc-status-table .cc-state { word-break: break-word; }
+  .cc-status-table td:first-child { word-break: break-all; }
+}

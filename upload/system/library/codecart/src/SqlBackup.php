@@ -67,9 +67,9 @@ final class SqlBackup {
                         }
                     }
 
-                    fwrite($handle, '-- CodeCart SQL backup: table definition and contents' . "\n");
-                    fwrite($handle, $create . ';' . "\n");
-                    fwrite($handle, 'TRUNCATE TABLE `' . $table . '`;' . "\n\n");
+                    $this->writeAll($handle, '-- CodeCart SQL backup: table definition and contents' . "\n");
+                    $this->writeAll($handle, $create . ';' . "\n");
+                    $this->writeAll($handle, 'TRUNCATE TABLE `' . $table . '`;' . "\n\n");
 
                     $offset = 0;
                     do {
@@ -97,25 +97,38 @@ final class SqlBackup {
                                 }
                             }
 
-                            fwrite($handle, 'INSERT INTO `' . $table . '` (' . implode(', ', $fields) . ') VALUES (' . implode(', ', $values) . ');' . "\n");
+                            $this->writeAll($handle, 'INSERT INTO `' . $table . '` (' . implode(', ', $fields) . ') VALUES (' . implode(', ', $values) . ');' . "\n");
                         }
 
                         $offset += $count;
                     } while ($count === $batchSize);
 
-                    fwrite($handle, "\n\n");
+                    $this->writeAll($handle, "\n\n");
                     $written++;
                 }
             } finally {
                 $this->db->query('ROLLBACK');
             }
 
-            fwrite($handle, self::COMPLETE_MARKER . $written . "\n");
+            $this->writeAll($handle, self::COMPLETE_MARKER . $written . "\n");
+            if (!fflush($handle)) { throw new \RuntimeException('Unable to flush database backup.'); }
         } finally {
             fclose($handle);
         }
 
         return $written;
+    }
+
+    private function writeAll($handle, string $data): void {
+        $length = strlen($data);
+        $offset = 0;
+        while ($offset < $length) {
+            $count = fwrite($handle, substr($data, $offset));
+            if ($count === false || $count === 0) {
+                throw new \RuntimeException('Incomplete database backup write.');
+            }
+            $offset += $count;
+        }
     }
 
     /**

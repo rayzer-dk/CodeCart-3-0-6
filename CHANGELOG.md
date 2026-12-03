@@ -1,5 +1,9 @@
 # CodeCart 3.0.6.1 — Build 2.4.9 (2026-12-03)
 
+- Harden administrator password recovery: invalid links cannot disable recovery, tokens are stored as digests and consumed conditionally, and credential changes invalidate existing admin sessions.
+- Verify complete SQL backup writes and delete failed temporary exports; prevent caching of sensitive downloads.
+- Preserve unsaved form edits on rejected/partial AJAX saves; keep storefront error notifications visible and stop autoplay immediately on reduced-motion changes.
+
 - Filter localized product collections before LIMIT; rank promotions by the actual active priority-winning offer and cover both languages and legacy collection APIs in database QA.
 - Wrap installer requirement/status cells on small screens; report database version check failures explicitly and replace unrestricted PHP environment dumps with an allowlisted diagnostic report.
 - Remove unused PayPal assignment, Twig loop keys and overwritten schema diagnostic values; share native and legacy product collection business rules.

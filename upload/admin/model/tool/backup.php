@@ -28,7 +28,14 @@ class ModelToolBackup extends Model {
 	}
 
 	public function backupToFile($tables, $path, $batch_size = 500) {
-		(new \CodeCart\Core\SqlBackup($this->db))->dump(is_array($tables) ? $tables : array(), $path, (int)$batch_size);
+		$backup = new \CodeCart\Core\SqlBackup($this->db);
+		try {
+			$written = $backup->dump(is_array($tables) ? $tables : array(), $path, (int)$batch_size);
+			if ($written < 1 || !$backup->verify($path)) { throw new \RuntimeException('Database backup verification failed.'); }
+		} catch (\Throwable $e) {
+			@unlink($path);
+			throw $e;
+		}
 
 		return $path;
 	}
