@@ -110,7 +110,14 @@ class ControllerToolCodeCartCore extends Controller {
         try { $data['security_audit'] = (new \CodeCart\Core\SecurityAudit($this->registry))->recent(50); } catch (\Throwable $e) { $data['security_audit'] = array(); $data['security_audit_error'] = $e->getMessage(); }
 
         try { $data['runtime'] = $this->localizeDiagnosticRows((new \CodeCart\Core\Preflight($this->registry))->rows()); } catch (\Throwable $e) { $data['runtime'] = array(array('component'=>'CodeCart Core','value'=>'partial','state'=>'warning','message'=>$e->getMessage())); }
-        $data['db_legacy_tables'] = $this->legacyDatabaseTables(true);
+        $data['db_legacy_tables'] = array();
+        $data['db_legacy_error'] = '';
+        try {
+            $data['db_legacy_tables'] = $this->legacyDatabaseTables(true);
+        } catch (\Throwable $e) {
+            $data['db_legacy_error'] = $this->language->get('text_db_modernize_scan_error');
+            $this->log->write('CodeCart PRO DB modernization scan failed: ' . $e->getMessage());
+        }
         $data['db_modernize_url'] = str_replace('&amp;', '&', $this->url->link('tool/codecart_core/dbModernize', 'user_token=' . $this->session->data['user_token'], true));
         foreach (array('text_db_modernize','text_db_modernize_help','text_db_modernize_ok','text_db_modernize_running','text_db_modernize_done','text_db_modernize_large','text_db_include_external','text_db_include_external_help','text_db_legacy_columns','button_db_modernize','column_engine','column_collation','column_size') as $dbKey) { $data[$dbKey] = $this->language->get($dbKey); }
         foreach (array('text_schema_batch','text_schema_repair_details','text_schema_explain','text_schema_explain_help','text_schema_product_id','text_schema_category_id','text_schema_explain_rows','text_schema_truncated','text_schema_explain_empty') as $key) { $data[$key]=$this->language->get($key); }
@@ -122,9 +129,11 @@ class ControllerToolCodeCartCore extends Controller {
         if ($data['active_tab']==='schema' && !empty($this->request->get['explain'])) {
             $data['schema_explain']=(new \CodeCart\Core\CatalogQueryDiagnostics($this->registry))->inspect($data['schema_explain_product'],$data['schema_explain_category']);
         }
+        $schemaRegistry = new \CodeCart\Core\SchemaRegistry($this->registry);
+        $data['schema_expected_version'] = $schemaRegistry->expectedVersion();
         $data['schema_result'] = array();
         if (!empty($this->request->get['schema'])) {
-            $data['schema_result'] = $this->localizeSchemaResult((new \CodeCart\Core\SchemaRegistry($this->registry))->diff(300));
+            $data['schema_result'] = $this->localizeSchemaResult($schemaRegistry->diff(300));
         }
 
         try { $registry = new \CodeCart\Core\ModernExtensionRegistry($this->registry); $data['modern_extensions'] = $registry->all(); } catch (\Throwable $e) { $data['modern_extensions'] = array(); }
@@ -494,36 +503,34 @@ class ControllerToolCodeCartCore extends Controller {
     }
 
     private function legacyDatabaseTables($includeThirdParty = true) {
-        try {
-            $query = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, (DATA_LENGTH + INDEX_LENGTH) AS bytes FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' ORDER BY TABLE_NAME ASC");
-            $columnQuery = $this->db->query("SELECT TABLE_NAME, COUNT(*) AS total FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' AND CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR COLLATION_NAME <> 'utf8mb4_unicode_ci') GROUP BY TABLE_NAME");
-            $legacyColumns = array();
-            foreach ($columnQuery->rows as $item) {
-                $legacyColumns[(string)$item['TABLE_NAME']] = (int)$item['total'];
-            }
-        } catch (\Throwable $e) {
-            return array();
+        $query = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, (DATA_LENGTH + INDEX_LENGTH) AS bytes FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' ORDER BY TABLE_NAME ASC");
+        $columnQuery = $this->db->query("SELECT TABLE_NAME, COUNT(*) AS total FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' AND CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR COLLATION_NAME <> 'utf8mb4_unicode_ci') GROUP BY TABLE_NAME");
+        $legacyColumns = array();
+        foreach ($columnQuery->rows as $item) {
+            $legacyColumns[(string)$item['TABLE_NAME']] = (int)$item['total'];
         }
+
         $expected = array();
         $file = DIR_SYSTEM . 'config/codecart_schema.json';
         $schema = is_file($file) ? json_decode((string)file_get_contents($file), true) : array();
         if (!empty($schema['tables']) && is_array($schema['tables'])) {
             foreach (array_keys($schema['tables']) as $table) {
                 $expected[DB_PREFIX . $table] = true;
-            }
+        }
         }
         $rows = array();
         foreach ($query->rows as $row) {
             $table = (string)$row['TABLE_NAME'];
             if (!$includeThirdParty && !isset($expected[$table])) {
                 continue;
-            }
+        }
             $columnCount = isset($legacyColumns[$table]) ? $legacyColumns[$table] : 0;
             $needsEngine = strtoupper((string)$row['ENGINE']) !== 'INNODB';
-            $needsCharset = strcasecmp((string)$row['TABLE_COLLATION'], 'utf8mb4_unicode_ci') !== 0;
+            $collation = (string)$row['TABLE_COLLATION'];
+            $needsCharset = $collation !== '' && strcasecmp($collation, 'utf8mb4_unicode_ci') !== 0;
             if (!$needsEngine && !$needsCharset && $columnCount === 0) {
                 continue;
-            }
+        }
             $rows[] = array(
                 'table' => $table,
                 'engine' => (string)$row['ENGINE'],
