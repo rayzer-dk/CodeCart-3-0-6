@@ -1,0 +1,45 @@
+name: All admin table structures
+on:
+  push:
+    branches: [fix/admin-table-structural-audit, main]
+    paths:
+      - 'upload/admin/view/template/**'
+      - 'upload/system/library/codecart/src/AdminTableAudit.php'
+      - 'upload/admin/controller/marketplace/modification.php'
+      - 'tools/audit_admin_tables.php'
+      - 'tests/admin_table_audit_smoke.php'
+      - '.github/workflows/admin-all-tables-audit.yml'
+  pull_request:
+    paths:
+      - 'upload/admin/view/template/**'
+      - 'upload/system/library/codecart/src/AdminTableAudit.php'
+      - 'upload/admin/controller/marketplace/modification.php'
+      - 'tools/audit_admin_tables.php'
+      - 'tests/admin_table_audit_smoke.php'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+      - name: Validate structural analyzer and controller
+        run: |
+          php -l upload/system/library/codecart/src/AdminTableAudit.php
+          php -l upload/admin/controller/marketplace/modification.php
+          php tests/admin_table_audit_smoke.php
+      - name: Audit every template and report all candidates
+        run: |
+          php tools/audit_admin_tables.php > admin-table-audit.json
+          python3 -c 'import json; d=json.load(open("admin-table-audit.json")); print(json.dumps(d[0]["totals"])); [print(f["file"],f["result"]["issues"]) for f in d[0]["findings"] if f["result"]["issues"]]'
+      - name: Reject native table column mismatches
+        run: python3 -c 'import json,sys; d=json.load(open("admin-table-audit.json")); sys.exit(1 if any(x["totals"]["issues"] for x in d) else 0)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: admin-table-audit
+          path: admin-table-audit.json
+          if-no-files-found: error

@@ -684,7 +684,18 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 				} else {
 					foreach ($modification as $changed_key => $changed_value) {
 						$before = array_key_exists($changed_key, $recovery) ? $recovery[$changed_key] : (isset($original[$changed_key]) ? $original[$changed_key] : null);
-						if ($before !== $changed_value) { $changed_files_for_mod[$changed_key] = true; }
+						if ($before !== $changed_value) {
+                            $changed_files_for_mod[$changed_key] = true;
+                            // A syntactically valid OCMOD can still insert a header without
+                            // a body cell. Attribute new structural mismatches to this mod.
+                            if (is_string($before) && str_starts_with($changed_key, 'admin/view/template/') && str_ends_with($changed_key, '.twig')) {
+                                foreach (\CodeCart\Core\AdminTableAudit::introduced($before, $changed_value) as $table_issue) {
+                                    $reason = 'Admin table column mismatch: expected ' . $table_issue['expected'] . ', actual ' . $table_issue['actual'] . ' at row line ' . $table_issue['row_line'];
+                                    $issues[] = array('severity'=>'warning','operation'=>0,'file'=>$changed_key,'reason'=>$reason,'search'=>'');
+                                    $log[] = 'TABLE STRUCTURE WARNING: ' . $current_name . ' - ' . $changed_key . ': ' . $reason;
+                                }
+                            }
+                        }
 					}
 					$log[] = 'RESULT: ' . ($no_operations_applied ? 'NOT APPLIED - no matching operations' : ($skipped_operations > 0 ? 'APPLIED WITH OPTIONAL SKIPS' : 'APPLIED'));
 				}
