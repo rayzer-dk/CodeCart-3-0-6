@@ -523,13 +523,7 @@ class ControllerProductProduct extends Controller {
 				);
 			}
 
-			if ($has_datetime_option) {
-				// Load the native picker before product option handlers: the product
-				// option handler must have a complete picker before the first user click.
-				$this->document->addStyle('catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.css?v=3.0.6.0-dtp191');
-				$this->document->addScript('catalog/view/javascript/datetimepicker/language/calendar-locales.js?v=1.9.1');
-				$this->document->addScript('catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.js?v=3.0.6.0-dtp191');
-			}
+			$this->addOptionCalendarAssets($has_datetime_option);
 
 			$data['can_buy'] = (int)$product_info['quantity'] > 0;
 			$data['has_unavailable_option'] = $has_unavailable_option;
@@ -883,6 +877,31 @@ class ControllerProductProduct extends Controller {
 		}
 	}
 
+
+	private function addOptionCalendarAssets(bool $has_datetime_option): void {
+		if (!$has_datetime_option) {
+			return;
+		}
+
+		$theme_directory = $this->config->get('config_theme');
+		if ($theme_directory === 'default') {
+			$theme_directory = $this->config->get('theme_default_directory');
+		}
+
+		if ($theme_directory === 'unishop2') {
+			$theme_root = DIR_TEMPLATE . 'unishop2/';
+			// UniShop2's product template initializes its own picker on these fields.
+			if (is_file($theme_root . 'template/product/product.twig')
+				&& is_file($theme_root . 'js/datetimepicker/moment/moment.min.js')
+				&& is_file($theme_root . 'js/datetimepicker/bootstrap-datetimepicker.min.js')) {
+				return;
+			}
+		}
+
+		$this->document->addStyle('catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.css?v=3.0.6.0-dtp191');
+		$this->document->addScript('catalog/view/javascript/datetimepicker/language/calendar-locales.js?v=1.9.1');
+		$this->document->addScript('catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.js?v=3.0.6.0-dtp191');
+	}
 
 	public function pricePreview() {
 		$this->load->language('product/product');
