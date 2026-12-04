@@ -127,6 +127,9 @@
             return false;
         }
 
+        // Never retry rejected active markup as a full document automatically.
+        if (!safeFragment(incoming, url)) { return null; }
+
         // CodeCart PRO module assets are intentionally loaded on demand. If AJAX
         // navigation reaches a layout that needs an engine which was not part of
         // the current page, do a normal navigation so the new document can load
@@ -140,8 +143,6 @@
 
         // Third-party modules often inject inline scripts into catalog output.
         // Instead of attempting to re-run unknown code, fall back to a normal page load.
-        // Never retry rejected active markup as a full document automatically.
-        if (!safeFragment(incoming, url)) { return null; }
         if (incoming.querySelector('script')) { return false; }
 
         current.className = incoming.className;
