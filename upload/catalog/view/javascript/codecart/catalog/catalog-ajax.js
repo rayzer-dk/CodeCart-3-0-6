@@ -14,7 +14,7 @@
 
     function webUrl(value, base) {
         try {
-            var url = new URL(value, base || window.location.href);
+            var url = new URL(value, base ? new URL(base, window.location.href) : window.location.href);
             return (url.protocol === 'http:' || url.protocol === 'https:') && !url.username && !url.password ? url : null;
         } catch (e) { return null; }
     }
@@ -32,6 +32,7 @@
     // Only the exact native handlers emitted by catalog templates may survive
     // an AJAX swap. Numeric arguments cannot introduce arbitrary JavaScript.
     function nativeHandler(node, name, value) {
+        if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml') return false;
         if (node.localName === 'button' && name === 'onclick') {
             // Legacy native article buttons contain only a Twig JS-escaped URL.
             // Decode for validation, without evaluating the handler.
@@ -55,7 +56,7 @@
         if (value === '') { return true; }
         if (webUrl(value, base)) { return true; }
         try {
-            var protocol = new URL(value, base).protocol;
+            var protocol = new URL(value, new URL(base || window.location.href, window.location.href)).protocol;
             if (node.localName === 'a' && name === 'href' && (protocol === 'mailto:' || protocol === 'tel:')) return true;
         } catch (ignore) {}
         return node.localName === 'img' && name === 'src' &&
@@ -88,7 +89,7 @@
         var incoming = parsed.querySelector(selector);
         var current = document.querySelector(selector);
         var value = incoming && incoming.getAttribute(attribute || 'content');
-        if (attribute && incoming && !webUrl(value || '', base)) incoming = null;
+        if (attribute && incoming && (!value || !webUrl(value, base))) incoming = null;
         if (!incoming) {
             if (current && current.parentNode) current.parentNode.removeChild(current);
             return;
