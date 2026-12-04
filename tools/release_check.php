@@ -196,6 +196,7 @@ $gates = [
     ['tests/file_integrity_locale_flags_smoke.php'],
     ['qa_schema_upgrade.php'],
     ['tests/schema_diagnostics_smoke.php'],
+    ['tests/schema_version_contract_smoke.php'],
     ['tests/database_performance_snapshot_smoke.php'],
     ['extension-sort-check.php'],
     ['checker-regression-check.php'],
