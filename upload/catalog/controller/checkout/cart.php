@@ -305,7 +305,7 @@ class ControllerCheckoutCart extends Controller {
 
 			foreach ($product_options as $product_option) {
 				if ($product_option['required'] && empty($option[$product_option['product_option_id']])) {
-					$json['error']['option'][$product_option['product_option_id']] = sprintf($this->language->get('error_required'), $product_option['name']);
+					$json['error']['option'][$product_option['product_option_id']] = sprintf($this->language->get('error_required'), htmlspecialchars((string)$product_option['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false));
 				}
 			}
 
@@ -332,7 +332,7 @@ class ControllerCheckoutCart extends Controller {
 			if (!$json) {
 				$this->cart->add($this->request->post['product_id'], $quantity, $option, $recurring_id);
 
-				$json['success'] = sprintf($this->language->get('text_success'), $this->url->link('product/product', 'product_id=' . $this->request->post['product_id']), $product_info['name'], $this->url->link('checkout/cart'));
+				$json['success'] = sprintf($this->language->get('text_success'), $this->url->link('product/product', 'product_id=' . $this->request->post['product_id']), htmlspecialchars((string)$product_info['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false), $this->url->link('checkout/cart'));
 
 				// Unset all shipping and payment methods
 				unset($this->session->data['shipping_method']);
