@@ -9,7 +9,7 @@ test('blog columns adapt to content even when an extra extension column is inser
   await page.setContent('<!doctype html><html data-ccp-table-actions="Дії"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="content">'+
     '<div id="ccp-blog-list"><div class="table-responsive"><table class="table table-bordered"><thead><tr>'+
     '<td style="width:1px"><input type="checkbox"></td><td>Зображення</td><td><a href="?sort=pd.name">Назва статті</a></td>'+
-    '<td><a href="?sort=p.sort_order">Порядок сортування</a></td><td>Статус</td><td>Індексація</td><td>Дата додавання</td>'+
+    '<td><a class="asc" href="?sort=p.sort_order">Порядок сортування</a></td><td>Статус</td><td>Індексація</td><td>Дата додавання</td>'+
     '<td><a href="?sort=p.viewed">Перегляди</a></td><td class="text-right">Дії</td></tr></thead><tbody><tr>'+
     '<td><input type="checkbox"></td><td><span style="display:inline-block;width:48px;height:48px"></span></td>'+
     '<td class="ccp-blog-name-cell"><div class="ccp-blog-name-layout"><span class="ccp-blog-name-text">Дуже довга назва статті про обладнання та його технічні характеристики</span><span class="cc-quality"><span class="cc-quality-score">45</span></span></div></td>'+
@@ -26,13 +26,24 @@ test('blog columns adapt to content even when an extra extension column is inser
   await expect(table).toHaveCSS('table-layout','auto');
   await expect(table.locator('thead td').last()).toHaveCSS('text-align','center');
   await expect(page.locator('#other thead td').last()).toHaveCSS('text-align','center');
+  const sortHeader=table.locator('thead a[href*="sort=p.sort_order"]');
+  await expect(sortHeader).toHaveCSS('white-space','nowrap');
+  await expect(sortHeader).toHaveCSS('display','inline-flex');
+  const singleLine=async()=>sortHeader.evaluate(el=>{
+    const range=document.createRange(); range.selectNodeContents(el);
+    const rects=Array.from(range.getClientRects());
+    return rects.length===1 && el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).fontSize)*1.6;
+  });
+  expect(await singleLine()).toBe(true);
   const title=page.locator('.ccp-blog-name-text');
   const wide=(await title.boundingBox()).width;
   expect(wide).toBeGreaterThan(180);
   await page.setViewportSize({width:1000,height:800});
+  expect(await singleLine()).toBe(true);
   expect((await title.boundingBox()).width).toBeLessThan(wide);
   expect((await title.boundingBox()).width).toBeGreaterThan(70);
   await page.setViewportSize({width:390,height:800});
+  expect(await singleLine()).toBe(true);
   expect(await page.locator('#ccp-blog-list .table-responsive').evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
   const alignment=await table.evaluate(el=>Array.from(el.tHead.rows[0].cells).every((head,i)=>{
     const a=head.getBoundingClientRect(),b=el.tBodies[0].rows[0].cells[i].getBoundingClientRect();
