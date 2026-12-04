@@ -12,55 +12,40 @@
 }
 #ccp-product-list .table {
   width: 100%;
-  min-width: 1050px;
-  table-layout: fixed;
+  table-layout: auto;
   border-top: 3px solid #0057d9;
   margin-bottom: 14px;
 }
 #ccp-product-list .table > thead > tr > td {
   padding: 7px 5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: normal;
   border-right: 1px solid var(--ccp-admin-border, #dce2eb);
   vertical-align: middle;
 }
 #ccp-product-list .table > tbody > tr > td { padding: 6px 5px; vertical-align: middle; }
 
-/* Classes are assigned by header links at runtime. This stays correct when OCMOD
-   adds photo-count or other columns before the product name. */
-/* The stock product-list header has inline width:1px. Override it explicitly,
-   otherwise fixed table layout places checkboxes on top of the image column. */
-#ccp-product-list .table > thead > tr > td.ccp-col-select,
+/* Let the browser size columns from their actual content. Only the name
+   receives the available remaining space. Keep legacy OCMOD header anchors. */
+#ccp-product-list .table > thead > tr > td:not(.ccp-col-name) { width: 1%; }
+#ccp-product-list .table > thead > tr > td.ccp-col-name { width: 100%; min-width: 180px; }
 #ccp-product-list .table > thead > tr > td:first-child {
-  width: 38px !important;
-  min-width: 38px;
-  max-width: 38px;
-  box-sizing: border-box;
+  width: 32px !important; min-width: 32px; box-sizing: border-box;
 }
 #ccp-product-list .table > thead > tr > td:first-child,
 #ccp-product-list .table > tbody > tr > td:first-child {
-  text-align: center;
-  padding-left: 3px;
-  padding-right: 3px;
+  text-align: center; padding-left: 3px; padding-right: 3px;
 }
 #ccp-product-list .table > thead > tr > td:first-child > input[type="checkbox"],
 #ccp-product-list .table > tbody > tr > td:first-child > input[type="checkbox"] {
-  display: block;
-  float: none;
-  width: 13px;
-  height: 13px;
-  margin: 2px auto 0;
-  box-sizing: border-box;
+  display:block; float:none; width:13px; height:13px; margin:2px auto 0; box-sizing:border-box;
 }
-#ccp-product-list .table > thead > tr > td.ccp-col-image { width: 104px; }
-#ccp-product-list .table > thead > tr > td.ccp-col-photo { width: 68px; }
-#ccp-product-list .table > thead > tr > td.ccp-col-model { width: 90px; }
-#ccp-product-list .table > thead > tr > td.ccp-col-price { width: 116px; }
-#ccp-product-list .table > thead > tr > td.ccp-col-quantity { width: 88px; }
-#ccp-product-list .table > thead > tr > td.ccp-col-status { width: 70px; }
-#ccp-product-list .table > thead > tr > td.ccp-col-index { width: 93px; }
-#ccp-product-list .table > thead > tr > td.ccp-col-action { width: 132px; }
+#ccp-product-list .table > thead > tr > td:is(.ccp-col-image,.ccp-col-photo,.ccp-col-model,.ccp-col-price,.ccp-col-quantity,.ccp-col-status,.ccp-col-index,.ccp-col-action) { white-space:nowrap; }
+#ccp-product-list .table > thead > tr > td.ccp-col-price { min-width: 104px; }
+#ccp-product-list .table > thead > tr > td.ccp-col-quantity { min-width: 76px; }
+#ccp-product-list .table > thead > tr > td.ccp-col-action,
+#ccp-product-list .table > tbody > tr > td.ccp-col-action { text-align:center; }
+#ccp-product-list .table > tbody > tr > td:is(.ccp-col-price,.ccp-col-quantity,.ccp-col-model,.ccp-col-status,.ccp-col-index) { white-space:nowrap; }
 #ccp-product-list .table > tbody > tr > td.ccp-product-name-cell,
 #ccp-product-list .table > tbody > tr > td.ccp-product-model-cell { overflow: hidden; }
 #ccp-product-list .ccp-product-name,
@@ -141,9 +126,6 @@
   #ccp-product-list .panel-body { padding: 8px; }
   #ccp-product-list .table > thead > tr > td,
   #ccp-product-list .table > tbody > tr > td { padding-left: 4px; padding-right: 4px; }
-  #ccp-product-list .table > thead > tr > td.ccp-col-image { width: 100px; }
-  #ccp-product-list .table > thead > tr > td.ccp-col-price { width: 108px; }
-  #ccp-product-list .table > thead > tr > td.ccp-col-model { width: 85px; }
 }
 @media (max-width: 767px) {
   #ccp-product-list .product-pagination-pages,
@@ -238,8 +220,6 @@
   vertical-align: middle;
 }
 #ccp-product-list .ccp-qpe-edit-btn:hover { color: #034aa6; }
-/* The editor is mounted on <body>, outside the table's fixed layout and
-   .table-responsive overflow. No input/buttons are ever injected into a cell. */
 /* Exact in-cell product editor: input and action icons appear over the
    clicked value, on the same row, with zero impact on table column sizing. */
 #ccp-product-list td.ccp-qpe-price-cell,
