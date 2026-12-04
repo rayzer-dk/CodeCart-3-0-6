@@ -19,7 +19,7 @@ test('text buttons, catalog name and category switch retain their geometry with 
       </tr></thead><tbody><tr>
       <td><input type="checkbox"></td><td>Image</td>
       <td class="ccp-product-name-cell ccp-table-ellipsis-cell"><div class="ccp-product-name-layout"><span class="ccp-product-name ccp-table-ellipsis">Назва товару з довгим текстом</span><span class="cc-quality"><span class="cc-quality-score">100</span><span class="cc-quality-count" hidden></span></span></div></td>
-      <td>AZS-042</td><td>100</td><td>5</td><td>ON</td><td>ON</td>
+      <td>AZS-042</td><td class="ccp-col-price">45 266 ₴</td><td class="ccp-col-quantity">5</td><td>ON</td><td>ON</td>
       <td class="ccp-col-action"><button class="btn btn-success ccp-icon-action">A</button><button class="btn btn-default ccp-icon-action">B</button><button class="btn btn-primary ccp-icon-action">C</button></td>
       </tr></tbody></table></div></div></div>`);
   for (const file of ['bootstrap.css',core,'codecart-admin-dark.css','codecart-main-ui.css','codecart-category-tree.css','codecart-catalog-quality.css','codecart_product_list.css']) {
@@ -28,10 +28,20 @@ test('text buttons, catalog name and category switch retain their geometry with 
   expect((await page.locator('#generate').boundingBox()).width).toBeGreaterThan(70);
   expect((await page.locator('#extension').boundingBox()).width).toBeGreaterThan(70);
   expect((await page.locator('#icon').boundingBox()).width).toBeCloseTo(35,0);
+  const table = page.locator('#ccp-product-list table');
+  await expect(table).toHaveCSS('table-layout','auto');
+  await expect(table.locator('thead .ccp-col-action')).toHaveCSS('text-align','center');
+  await expect(table.locator('tbody .ccp-col-action')).toHaveCSS('text-align','center');
+  await expect(table.locator('.cc-quality-count')).toHaveCSS('display','none');
   const title = page.locator('.ccp-product-name');
   await expect(title).toBeVisible();
   expect((await title.boundingBox()).width).toBeGreaterThan(70);
   expect(await page.locator('#ccp-product-list tbody tr td').count()).toBe(await page.locator('#ccp-product-list thead tr td').count());
+  const wideTitle = (await title.boundingBox()).width;
+  await page.setViewportSize({width:980,height:800});
+  expect((await title.boundingBox()).width).toBeLessThan(wideTitle);
+  expect((await title.boundingBox()).width).toBeGreaterThan(70);
+  await page.setViewportSize({width:1220,height:800});
   const track = page.locator('.cc-category-index-track');
   const before = await track.boundingBox();
   const input = page.locator('.cc-category-index-toggle');
