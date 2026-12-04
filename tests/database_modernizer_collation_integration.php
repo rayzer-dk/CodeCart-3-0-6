@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+// Only on a disposable CI MySQL/MariaDB instance, never on a store database.
+if (PHP_SAPI !== 'cli' || ($argv[1] ?? '') !== '--ci') { exit(2); }
+require_once dirname(__DIR__).'/upload/system/library/db/mysqli.php';
+require_once dirname(__DIR__).'/upload/system/library/codecart/src/DatabaseModernizer.php';
+use CodeCart\Core\DatabaseModernizer;
+
+function verify(bool $condition, string $message): void {
+    if (!$condition) { throw new RuntimeException($message); }
+}
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$name = 'codecart_collation_qa_'.bin2hex(random_bytes(6));
+define('DB_DATABASE', $name);
+define('DB_PREFIX', 'qa_');
+$admin = new mysqli('127.0.0.1', 'root', 'root', '', 3306);
+$admin->query('CREATE DATABASE '.$name.' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+$db = null;
+try {
+    $db = new \DB\MySQLi('127.0.0.1', 'root', 'root', $name, '3306');
+    $db->query("CREATE TABLE qa_setting (setting_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, store_id INT NOT NULL, code VARCHAR(64) NOT NULL, `key` VARCHAR(128) NOT NULL, value TEXT NOT NULL, serialized TINYINT NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->query("CREATE TABLE qa_avif_webp_image_pro_optimizer_queue (queue_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, image_path VARCHAR(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '', message TEXT NOT NULL, UNIQUE KEY idx_image_path (image_path(190))) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->query("INSERT INTO qa_avif_webp_image_pro_optimizer_queue (image_path,message) VALUES ('catalog/Example.jpg',''),('catalog/example.jpg','')");
+    // Reproduce the exact original failure on a disposable copy.
+    $db->query("CREATE TABLE qa_collision_proof LIKE qa_avif_webp_image_pro_optimizer_queue");
+    $db->query("INSERT INTO qa_collision_proof SELECT * FROM qa_avif_webp_image_pro_optimizer_queue");
+    $collision = false;
+    try {
+        $db->query("ALTER TABLE qa_collision_proof CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    } catch (Throwable $e) { $collision = (int)$e->getCode() === 1062; }
+    verify($collision, 'Original bulk conversion must reproduce duplicate key 1062');
+    $db->query("DROP TABLE qa_collision_proof");
+
+    $registry = new class($db) {
+        private $db;
+        public function __construct($db) { $this->db = $db; }
+        public function get($key) { return $key === 'db' ? $this->db : null; }
+    };
+    $modernizer = new DatabaseModernizer($registry);
+    $first = $modernizer->preflight();
+    verify($first['summary']['charset'] === 0 && !$first['tables'], 'Intentional utf8mb4_bin must not be reported as legacy');
+    $result = $modernizer->migrate();
+    verify(!$result['changed'] && !$result['errors'], 'Already modern queue must never be converted');
+    $meta = $db->query("SELECT COLLATION_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='qa_avif_webp_image_pro_optimizer_queue' AND COLUMN_NAME='image_path'");
+    verify($meta->row['COLLATION_NAME'] === 'utf8mb4_bin', 'Path comparison contract changed');
+    verify((int)$db->query("SELECT COUNT(*) AS n FROM qa_avif_webp_image_pro_optimizer_queue")->row['n'] === 2, 'Queue records lost');
+    verify($db->query("SELECT value FROM qa_setting WHERE `key`='codecart_db_modernization_required'")->row['value'] === '0', 'Healthy binary collation kept stale flag');
+
+    // Mixed legacy/sensitive tables need deliberate per-column migration.
+    $db->query("ALTER TABLE qa_avif_webp_image_pro_optimizer_queue ADD COLUMN old_text VARCHAR(20) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL DEFAULT ''");
+    $db->query("CREATE TABLE qa_ordinary_legacy (id INT NOT NULL PRIMARY KEY, message VARCHAR(20) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci");
+    $result = $modernizer->migrate();
+    verify(in_array('qa_ordinary_legacy', $result['changed'], true), 'Ordinary legacy table must still be converted');
+    verify(!in_array('qa_avif_webp_image_pro_optimizer_queue', $result['changed'], true), 'Sensitive mixed table must not be bulk converted');
+    verify(!$result['errors'], 'Sensitive table must be blocked before executing unsafe DDL');
+    verify(count($result['skipped']) === 1 && $result['skipped'][0]['table'] === 'qa_avif_webp_image_pro_optimizer_queue', 'Missing explicit mixed-table preflight blocker');
+    verify($db->query("SELECT value FROM qa_setting WHERE `key`='codecart_db_modernization_required'")->row['value'] === '1', 'Unresolved legacy column must remain visible');
+    echo "PASS: actual 1062 reproduction, binary queue preserved, mixed conversion blocked, ordinary migration preserved.\n";
+} finally {
+    unset($db);
+    $admin->query('DROP DATABASE '.$name);
+    $admin->close();
+}
