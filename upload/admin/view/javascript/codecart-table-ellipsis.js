@@ -44,7 +44,9 @@
     var heads = table.tHead.rows[0].cells;
     if (Array.prototype.some.call(heads, function(cell) { return cell.colSpan !== 1 || cell.rowSpan !== 1; })) return;
     Array.prototype.forEach.call(heads, function(head, index) {
-      if (!/^(?:дії|действия|actions?|handlinger)$/i.test(textOf(head))) return;
+      var localized = (document.documentElement.getAttribute('data-ccp-table-actions') || '').trim().toLowerCase();
+      var label = textOf(head).toLowerCase();
+      if (!(localized && label === localized) && !/^actions?$/.test(label)) return;
       var rows = Array.prototype.reduce.call(table.tBodies, function(all, body) {
         return all.concat(Array.from(body.rows));
       }, []);
