@@ -1,5 +1,35 @@
 /* CodeCart PRO main | Bootstrap 3-compatible admin UI refinement.
    Scoped to reviewed pages, without changing OpenCart forms or vendor plugins. */
+
+/* Compact independent fields: real gaps, not whitespace between HTML tags.
+   Opt-in native forms only; input groups and extension layouts are unchanged. */
+#content .ccp-inline-form {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px 16px;
+  margin-block:0 12px;
+}
+#content .ccp-inline-form .ccp-inline-field {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  min-width:0;
+  max-width:100%;
+  gap:6px 10px;
+}
+#content .ccp-inline-field > label {margin:0;}
+#content .ccp-inline-field > .form-control {width:auto;min-width:0;max-width:100%;}
+#content .ccp-inline-field > input[type="number"] {width:clamp(100px, 12vw, 160px);}
+#content .ccp-inline-form > .btn {flex:0 0 auto;}
+@media (max-width:767px) {
+  #content .ccp-inline-form {align-items:stretch;gap:12px;}
+  #content .ccp-inline-form .ccp-inline-field {flex:1 1 100%;flex-direction:column;align-items:stretch;}
+  #content .ccp-inline-field > .form-control,
+  #content .ccp-inline-field > input[type="number"] {width:100%;}
+  #content .ccp-inline-form > .btn {align-self:flex-start;}
+}
+
 #content[class*="ccp-main-ui-"] {
   --ccp-main-radius: 8px;
   --ccp-main-border: #dce3e9;
