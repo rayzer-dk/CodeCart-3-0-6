@@ -32,16 +32,16 @@
         <form action="{{ search_settings_action }}" method="post" id="form-codecart-search">
           <input type="hidden" name="store_id" value="{{ search_store_id }}" />
           <div class="row">
-            <div class="col-md-6">
+            <div class="col-md-6 form-group">
               <label class="checkbox-inline"><input type="checkbox" name="index_status" value="1"{% if search_index_status %} checked="checked"{% endif %} /> <strong>{{ text_search_index }}</strong></label>
-              <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_index_help }}" aria-label="{{ text_search_index_help }}"><i class="fa fa-question-circle"></i></button>
+              <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_index_help|e('html_attr') }}" aria-label="{{ text_search_index_help|e('html_attr') }}"><i class="fa fa-question-circle"></i></button>
             </div>
             <div class="col-md-6">
               <label class="checkbox-inline"><input type="checkbox" name="attributes_status" value="1"{% if search_attributes_status %} checked="checked"{% endif %} /> <strong>{{ text_search_attributes }}</strong></label>
-              <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_attributes_help }}" aria-label="{{ text_search_attributes_help }}"><i class="fa fa-question-circle"></i></button>
+              <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_attributes_help|e('html_attr') }}" aria-label="{{ text_search_attributes_help|e('html_attr') }}"><i class="fa fa-question-circle"></i></button>
             </div>
           </div>
-          <h4>{{ text_search_synonyms }} <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_synonyms_help }}" aria-label="{{ text_search_synonyms_help }}"><i class="fa fa-question-circle"></i></button></h4>
+          <h4 class="form-group">{{ text_search_synonyms }} <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_synonyms_help|e('html_attr') }}" aria-label="{{ text_search_synonyms_help|e('html_attr') }}"><i class="fa fa-question-circle"></i></button></h4>
           {% for lang in search_languages %}
           <div class="form-group">
             <label for="search-synonyms-{{ lang.language_id }}">{{ lang.name }}</label>
@@ -54,7 +54,7 @@
               </div>
               <div class="col-sm-4 text-right">
                 {% if can_modify %}
-                <button type="button" class="btn btn-default btn-sm search-rebuild" data-language-id="{{ lang.language_id }}" data-toggle="tooltip" title="{{ text_search_rebuild_warning }}">
+                <button type="button" class="btn btn-default btn-sm search-rebuild" data-language-id="{{ lang.language_id }}" data-toggle="tooltip" title="{{ text_search_rebuild_warning|e('html_attr') }}">
                   <i class="fa fa-refresh"></i> {{ button_search_rebuild }}
                 </button>
                 {% endif %}
@@ -73,7 +73,7 @@
           <input type="hidden" name="store_id" value="{{ search_store_id }}">
           <button type="submit" class="btn btn-danger" data-toggle="tooltip" title="{{ button_clear }}"><i class="fa fa-trash-o"></i></button>
         </form>
-        {% endif %}</div><h3 class="panel-title"><i class="fa fa-search"></i> {{ heading_title }} <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_help }}" aria-label="{{ text_help }}"><i class="fa fa-question-circle"></i></button></h3></div>
+        {% endif %}</div><h3 class="panel-title"><i class="fa fa-search"></i> {{ heading_title }} <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_help|e('html_attr') }}" aria-label="{{ text_help|e('html_attr') }}"><i class="fa fa-question-circle"></i></button></h3></div>
       <div class="panel-body">
         
         <div class="btn-toolbar" style="margin-bottom:14px">
