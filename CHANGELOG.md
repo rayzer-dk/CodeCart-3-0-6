@@ -1,3 +1,11 @@
+# CodeCart 3.0.6.1 — Build 2.5.5 (2026-12-04)
+
+- Synchronize the core schema registry, migration marker, fresh-install seed, CLI and scheduler with version 3.0.6.1. Promote equivalent completed 3.0.6.0 schema markers without replaying older migrations.
+- Preserve intentional sensitive utf8mb4 collations in database modernization and block unsafe bulk conversions of mixed legacy/sensitive tables. Use the same metadata policy in the admin, CLI and upgrade diagnostics.
+- Keep the blog sort heading and its arrow on one line; maintain responsive scrolling on narrow screens.
+- Require schema-version consistency and reproduce the image-queue duplicate-index failure in disposable MySQL/MariaDB regression tests.
+- Warnings originating in other deployed modifications require their original modification XML for verification.
+
 # CodeCart 3.0.6.1 — Build 2.5.4 (2026-12-04)
 
 - Align installer version with the sidebar using a shared responsive grid.

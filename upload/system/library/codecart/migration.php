@@ -2,7 +2,8 @@
 namespace CodeCart;
 
 class Migration {
-    const VERSION = '3.0.6.0';
+    const VERSION = '3.0.6.1';
+    const PREVIOUS_EQUIVALENT_SCHEMA = '3.0.6.0';
     const PRESENTATION_SCHEMA_VERSION = '47';
 
     private $db;
@@ -20,6 +21,10 @@ class Migration {
         // Database schema and package filesystem state have separate versions. A maintenance
         // package can refresh Composer/vendor without changing the DB schema version.
         $schemaCurrent = (string)$this->config->get('codecart_core_schema_version') === self::VERSION
+            && (string)$this->config->get('codecart_presentation_schema_version') === self::PRESENTATION_SCHEMA_VERSION;
+        // The 3.0.6.1 schema catalog has identical table definitions. Promote
+        // a completed 3.0.6.0/47 schema without replaying older migrations.
+        $schemaMarkerOnly = (string)$this->config->get('codecart_core_schema_version') === self::PREVIOUS_EQUIVALENT_SCHEMA
             && (string)$this->config->get('codecart_presentation_schema_version') === self::PRESENTATION_SCHEMA_VERSION;
         $forceRepair = defined('CODECART_FORCE_REPAIR') && CODECART_FORCE_REPAIR;
         $filesystemPending = $forceRepair || $this->hasPendingFilesystemUpdate();
@@ -51,7 +56,7 @@ class Migration {
             $this->removeObsoleteCookiePresetPngs();
 
             // Package-only maintenance update: filesystem work is complete; do not rerun DB migration.
-            if ($schemaCurrent) {
+            if ($schemaCurrent || $schemaMarkerOnly) {
                 // Older package-only upgrades may have skipped optional feature tables.
                 $this->currentStep = 'search_statistics';
                 $this->ensureSearchStatsTable();
@@ -59,6 +64,14 @@ class Migration {
                 // CREATE IF NOT EXISTS preserves all existing merchant tab content.
                 $this->currentStep = 'catalog.product_extra_tab';
                 $this->ensureProductExtraTabTable();
+                if ($schemaMarkerOnly) {
+                    $this->currentStep = 'database_modernization_flag';
+                    $this->updateDatabaseModernizationFlag();
+                    $this->currentStep = 'migration_history';
+                    $this->recordMigration('core', 'core-' . self::VERSION, self::VERSION, hash('sha256', self::VERSION));
+                    $this->saveVersion();
+                    $this->config->set('codecart_core_schema_version', self::VERSION);
+                }
                 $this->currentStep = 'template_cache';
                 $this->clearTemplateCache();
                 $this->invalidateModificationCacheMarker($forceRepair ? 'core_repair' : 'core_updated');
@@ -3666,20 +3679,21 @@ class Migration {
     }
 
     private function updateDatabaseModernizationFlag() {
+        require_once __DIR__ . '/src/DatabaseModernizer.php';
         $query = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "'");
         $required = 0;
 
         foreach ($query->rows as $row) {
             $engine = strtoupper((string)$row['ENGINE']);
             $collation = strtolower((string)$row['TABLE_COLLATION']);
-            if ($engine !== 'INNODB' || ($collation !== '' && $collation !== 'utf8mb4_unicode_ci')) {
+            if ($engine !== 'INNODB' || \CodeCart\Core\DatabaseModernizer::requiresCollationUpgrade($collation)) {
                 $required = 1;
                 break;
             }
         }
 
         if (!$required) {
-            $columns=$this->db->query("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND LEFT(TABLE_NAME,".(int)strlen(DB_PREFIX).")='".$this->db->escape(DB_PREFIX)."' AND CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME<>'utf8mb4' OR COLLATION_NAME<>'utf8mb4_unicode_ci') LIMIT 1");
+            $columns=$this->db->query("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND LEFT(TABLE_NAME,".(int)strlen(DB_PREFIX).")='".$this->db->escape(DB_PREFIX)."' AND ".\CodeCart\Core\DatabaseModernizer::legacyColumnCondition()." LIMIT 1");
             $required=$columns->num_rows?1:0;
         }
         $existing = $this->db->query("SELECT setting_id FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = 'codecart_db_modernization_required' LIMIT 1");

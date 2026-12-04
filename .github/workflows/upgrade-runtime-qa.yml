@@ -180,7 +180,7 @@ jobs:
           test "$seo" = "qa-upgrade-marker"
           test "$theme" = "$(cat /tmp/base-theme)"
           test "$schema" = "$(php -r 'require getenv("GITHUB_WORKSPACE") . "/upload/system/library/codecart/migration.php"; echo \CodeCart\Migration::PRESENTATION_SCHEMA_VERSION;')"
-          test "$core" = "3.0.6.0"
+          test "$core" = "$(php -r 'require getenv("GITHUB_WORKSPACE") . "/upload/system/library/codecart/migration.php"; echo \CodeCart\Migration::VERSION;')"
           test "$codecart_theme" = "1"
           test "$product_count" = "$(cat /tmp/base-product-count)"
           test "$product_hash" = "$(cat /tmp/base-product-hash)"

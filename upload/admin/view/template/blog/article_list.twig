@@ -26,7 +26,8 @@
 #ccp-blog-list .table thead td:first-child input,
 #ccp-blog-list .table tbody td:first-child input {display:block;float:none;margin:2px auto 0;}
 #ccp-blog-list .table thead td:has(a[href*='sort=pd.name']) {width:100%;min-width:180px;}
-#ccp-blog-list .table thead td:has(a[href*='sort=p.sort_order']) {white-space:normal;min-width:104px;}
+#ccp-blog-list .table thead td:has(a[href*='sort=p.sort_order']) {white-space:nowrap;}
+#ccp-blog-list .table thead td:has(a[href*='sort=p.sort_order']) > a {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
 #ccp-blog-list .table thead td:last-child,
 #ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) {text-align:center;}
 #ccp-blog-list .table tbody td:has(.cc-category-sort-wrap),

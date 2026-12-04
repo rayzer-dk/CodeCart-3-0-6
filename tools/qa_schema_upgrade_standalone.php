@@ -55,7 +55,7 @@ $types['order']['shipping_company'] = 'varchar(60)';
 $types['voucher']['code'] = 'varchar(10)';
 $types['order_voucher']['code'] = 'varchar(10)';
 $types['content'] = array('description' => 'text', 'body' => 'mediumtext');
-$contract = array('version' => '3.0.6.0', 'tables' => array());
+$contract = array('version' => \CodeCart\Migration::VERSION, 'tables' => array());
 foreach ($types as $table => $columns) {
     $spec = array('engine' => 'InnoDB', 'charset' => 'utf8mb4', 'columns' => array(), 'indexes' => array());
     foreach ($columns as $name => $type) { $spec['columns'][$name] = array('type' => $type); }
@@ -64,7 +64,7 @@ foreach ($types as $table => $columns) {
 file_put_contents($temp . '/config/codecart_schema.json', json_encode($contract));
 $db = new SchemaFixtureDb($types);
 $config = new Config();
-$config->set('codecart_core_schema_version', '3.0.6.0');
+$config->set('codecart_core_schema_version', \CodeCart\Migration::VERSION);
 $currentRevision = \CodeCart\Migration::PRESENTATION_SCHEMA_VERSION;
 $previousRevision = (string)((int)$currentRevision - 1);
 $config->set('codecart_presentation_schema_version', $currentRevision);
@@ -72,11 +72,11 @@ $registry = new Registry();
 $registry->set('db', $db);
 $registry->set('config', $config);
 $registry->set('log', null);
-schemaCheck(\CodeCart\Migration::VERSION === '3.0.6.0', 'Platform version must remain unchanged.');
+schemaCheck(\CodeCart\Migration::VERSION === '3.0.6.1', 'Current schema version must match the release.');
 schemaCheck(ctype_digit($currentRevision) && (int)$currentRevision > 1, 'Presentation revision must be a positive integer.');
 (new \CodeCart\Migration($registry))->run();
 schemaCheck($db->queries === array(), 'Current schema must perform zero SQL.');
-foreach (array(array('3.0.6.0', $previousRevision), array('3.0.5.1', $currentRevision)) as $markers) {
+foreach (array(array(\CodeCart\Migration::VERSION, $previousRevision), array('3.0.6.0', $currentRevision), array('3.0.5.1', $currentRevision)) as $markers) {
     $config->set('codecart_core_schema_version', $markers[0]);
     $config->set('codecart_presentation_schema_version', $markers[1]);
     $db->queries = array();
@@ -104,7 +104,7 @@ final class MigrationPublicationDb {
     public int $journalAttempts = 0;
     public int $releases = 0;
     public int $locks = 0;
-    public array $markers = array('codecart_core_schema_version' => '3.0.6.0', 'codecart_presentation_schema_version' => '');
+    public array $markers = array('codecart_core_schema_version' => \CodeCart\Migration::VERSION, 'codecart_presentation_schema_version' => '');
     public function escape(string $value): string { return addslashes($value); }
     public function getLastId(): int { return 1; }
     public function query(string $sql): object {
