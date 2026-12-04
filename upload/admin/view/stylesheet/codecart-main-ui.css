@@ -244,8 +244,7 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
   width:35px!important;height:35px!important;min-width:35px!important;min-height:35px!important;
   margin:0 2px!important;padding:0!important;line-height:1!important;
 }
-#content .ccp-blog-actions {white-space:nowrap!important;}
-#content .ccp-blog-actions .btn {float:none!important;}
+#content .table > thead > tr > .ccp-table-action-header {text-align:center;}
 #header #header-logo {box-sizing:border-box!important;min-width:0!important;overflow:hidden!important;}
 #header #header-logo .navbar-brand {box-sizing:border-box!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;padding:2px 5px!important;}
 #header #header-logo .navbar-brand > img {display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:52px!important;object-fit:contain!important;object-position:center!important;}
