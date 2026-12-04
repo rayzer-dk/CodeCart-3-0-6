@@ -1,8 +1,8 @@
 {{ header }}{{ column_left }}
 <div id="content" class="ccp-main-ui-product-list">
-<link rel="stylesheet" href="view/stylesheet/codecart-catalog-quality.css?v=3.0.6.1.14" />
+<link rel="stylesheet" href="view/stylesheet/codecart-catalog-quality.css?v=3.0.6.1.15" />
 <script src="view/javascript/codecart/catalog-quality.js?v=3.0.6.1.14" defer></script>
-  <link rel="stylesheet" href="view/stylesheet/codecart_product_list.css?v=3.0.6.13" />
+  <link rel="stylesheet" href="view/stylesheet/codecart_product_list.css?v=3.0.6.14" />
   <div class="page-header">
     <div class="container-fluid">
       <div class="pull-right">
@@ -412,10 +412,10 @@ $(function() {
 
   markSort('pd.name', 'ccp-col-name', 'ccp-product-name-cell', 'ccp-product-name');
   markSort('p.model', 'ccp-col-model', 'ccp-product-model-cell', 'ccp-product-model');
-  markSort('p.price', 'ccp-col-price');
-  markSort('p.quantity', 'ccp-col-quantity');
-  markSort('p.status', 'ccp-col-status');
-  markSort('p.noindex', 'ccp-col-index');
+  markSort('p.price', 'ccp-col-price', 'ccp-col-price');
+  markSort('p.quantity', 'ccp-col-quantity', 'ccp-col-quantity');
+  markSort('p.status', 'ccp-col-status', 'ccp-col-status');
+  markSort('p.noindex', 'ccp-col-index', 'ccp-col-index');
 });
 $('#input-product-limit').on('change', function() {
 	var allowed = ['20', '30', '50', '100'];

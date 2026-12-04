@@ -23,7 +23,7 @@
           <p class="help-block">{{ text_performance_help }}</p>
           <fieldset><legend>{{ text_profiler_title }}</legend>
           <p class="help-block">{{ text_profiler_help }}</p>
-          <form action="{{ action }}" method="post" class="form-inline">
+          <form action="{{ action }}" method="post" class="form-inline ccp-inline-form">
             <input type="hidden" name="return_tab" value="performance">
             {% if profiler_until %}<span class="label label-warning">{{ text_profiler_running }} — {{ profiler_until|date('H:i:s') }}</span>
             <button class="btn btn-default" name="requested_action" value="profiler_stop" type="submit">{{ button_profiler_stop }}</button>
@@ -174,10 +174,10 @@
             </div>
           </div>
           <h4>{{ text_schema_explain }}</h4><p class="help-block">{{ text_schema_explain_help }}</p>
-          <form action="index.php" method="get" class="form-inline">
+          <form action="index.php" method="get" class="form-inline ccp-inline-form">
             <input type="hidden" name="route" value="tool/codecart_core"><input type="hidden" name="user_token" value="{{ user_token|e('html_attr') }}"><input type="hidden" name="tab" value="schema"><input type="hidden" name="schema" value="1"><input type="hidden" name="explain" value="1">
-            <label>{{ text_schema_product_id }} <input type="number" min="1" name="product_id" value="{{ schema_explain_product }}" class="form-control" required></label>
-            <label>{{ text_schema_category_id }} <input type="number" min="1" name="category_id" value="{{ schema_explain_category }}" class="form-control" required></label>
+            <div class="ccp-inline-field"><label for="input-schema-product-id">{{ text_schema_product_id }}</label><input id="input-schema-product-id" type="number" min="1" name="product_id" value="{{ schema_explain_product }}" class="form-control" required></div>
+            <div class="ccp-inline-field"><label for="input-schema-category-id">{{ text_schema_category_id }}</label><input id="input-schema-category-id" type="number" min="1" name="category_id" value="{{ schema_explain_category }}" class="form-control" required></div>
             <button type="submit" class="btn btn-default">EXPLAIN</button>
           </form>
           {% if schema_explain %}<div class="table-responsive"><table class="table table-bordered table-condensed"><thead><tr><th>{{ column_component }}</th><th>{{ column_table }}</th><th>type</th><th>possible_keys</th><th>key</th><th>{{ text_schema_explain_rows }}</th><th>Extra</th></tr></thead><tbody>

@@ -62,6 +62,7 @@ class ControllerCommonHeader extends Controller {
         }
 
         $this->load->language('common/header');
+        $data['text_table_actions'] = $this->language->get('text_table_actions');
 
         $data['text_logged'] = sprintf($this->language->get('text_logged'), $this->user->getUserName());
         $data['text_admin_theme'] = $this->language->get('text_admin_theme');

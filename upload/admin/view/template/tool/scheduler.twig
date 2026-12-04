@@ -140,13 +140,13 @@
     <div class="panel panel-default" id="ccp-scheduler-history">
       <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-history"></i> {{ text_run_history }}</h3></div>
       <div class="panel-body ccp-scheduler-history-filter">
-        <form method="get" action="{{ history_filter_action }}" class="form-inline">
+        <form method="get" action="{{ history_filter_action }}" class="form-inline ccp-inline-form">
           <input type="hidden" name="route" value="tool/scheduler"><input type="hidden" name="user_token" value="{{ user_token }}">
-          <label for="history-task">{{ text_history_filter }}</label>
+          <div class="ccp-inline-field"><label for="history-task">{{ text_history_filter }}</label>
           <select id="history-task" name="history_task" class="form-control input-sm">
             <option value="0">{{ text_all }}</option>
             {% for task in jobs %}<option value="{{ task.scheduler_id }}" {{ history_filter_task == task.scheduler_id ? 'selected' : '' }}>{{ task.display_name }}</option>{% endfor %}
-          </select>
+          </select></div>
           <button type="submit" class="btn btn-primary btn-sm" title="{{ button_filter }}"><i class="fa fa-filter"></i></button>
         </form>
       </div>
@@ -223,13 +223,13 @@
       </div>
       <div class="panel-body">
         <p class="help-block">{{ text_queue_worker_help }}</p>
-        <form action="{{ action }}" method="get" class="row codecart-queue-filters">
+        <form action="{{ action }}" method="get" class="row codecart-queue-filters ccp-spaced-filter-grid">
           <input type="hidden" name="route" value="tool/scheduler">
           <input type="hidden" name="user_token" value="{{ user_token }}">
           <div class="col-sm-5"><label for="input-queue-search">{{ entry_queue_search }}</label><input type="text" name="queue_search" value="{{ queue_filter_search }}" id="input-queue-search" class="form-control"></div>
           <div class="col-sm-3"><label for="input-queue-status">{{ entry_queue_status }}</label><select name="queue_status" id="input-queue-status" class="form-control"><option value="">{{ text_all }}</option><option value="pending" {{ queue_filter_status == 'pending' ? 'selected' : '' }}>{{ text_queue_pending }}</option><option value="processing" {{ queue_filter_status == 'processing' ? 'selected' : '' }}>{{ text_queue_processing }}</option><option value="failed" {{ queue_filter_status == 'failed' ? 'selected' : '' }}>{{ text_queue_failed }}</option><option value="done" {{ queue_filter_status == 'done' ? 'selected' : '' }}>{{ text_queue_done }}</option></select></div>
           <div class="col-sm-2"><label for="input-queue-limit">{{ entry_queue_limit }}</label><select name="queue_limit" id="input-queue-limit" class="form-control">{% for item in [10,25,50,100] %}<option value="{{ item }}" {{ queue_limit == item ? 'selected' : '' }}>{{ item }}</option>{% endfor %}</select></div>
-          <div class="col-sm-2 codecart-queue-filter-actions"><label>&nbsp;</label><div><button type="submit" class="btn btn-primary" title="{{ button_filter }}"><i class="fa fa-filter"></i></button> <a href="{{ queue_reset }}" class="btn btn-default" title="{{ button_reset }}"><i class="fa fa-refresh"></i></a></div></div>
+          <div class="col-sm-2 codecart-queue-filter-actions"><div><button type="submit" class="btn btn-primary" title="{{ button_filter }}"><i class="fa fa-filter"></i></button> <a href="{{ queue_reset }}" class="btn btn-default" title="{{ button_reset }}"><i class="fa fa-refresh"></i></a></div></div>
         </form>
       </div>
       <div class="table-responsive">

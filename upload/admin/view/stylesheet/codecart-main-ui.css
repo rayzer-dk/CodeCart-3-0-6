@@ -1,5 +1,44 @@
 /* CodeCart PRO main | Bootstrap 3-compatible admin UI refinement.
    Scoped to reviewed pages, without changing OpenCart forms or vendor plugins. */
+
+/* Compact independent fields: real gaps, not whitespace between HTML tags.
+   Opt-in native forms only; input groups and extension layouts are unchanged. */
+#content .ccp-inline-form {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px 16px;
+  margin-block:0 12px;
+}
+#content .ccp-inline-form .ccp-inline-field {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  min-width:0;
+  max-width:100%;
+  gap:6px 10px;
+}
+#content .ccp-inline-field > label {margin:0;}
+#content .ccp-inline-field > .form-control {width:auto;min-width:0;max-width:100%;}
+#content .ccp-inline-field > input[type="number"] {width:clamp(100px, 12vw, 160px);}
+#content .ccp-inline-form > .btn {flex:0 0 auto;}
+
+/* Existing Bootstrap column widths retain their horizontal gutters. The grid
+   adds only vertical gutters and aligns action groups with the fields. */
+#content .row.ccp-spaced-filter-grid {display:flex;flex-wrap:wrap;align-items:flex-end;row-gap:12px;margin-bottom:12px;}
+#content .row.ccp-spaced-filter-grid::before,
+#content .row.ccp-spaced-filter-grid::after {display:none;}
+#content .ccp-spaced-filter-grid > [class*="col-"] {min-width:0;}
+#content .ccp-spaced-filter-grid > [class*="col-"] > label {display:block;margin:0 0 6px;}
+
+@media (max-width:767px) {
+  #content .ccp-inline-form {align-items:stretch;gap:12px;}
+  #content .ccp-inline-form .ccp-inline-field {flex:1 1 100%;flex-direction:column;align-items:stretch;}
+  #content .ccp-inline-field > .form-control,
+  #content .ccp-inline-field > input[type="number"] {width:100%;}
+  #content .ccp-inline-form > .btn {align-self:flex-start;}
+}
+
 #content[class*="ccp-main-ui-"] {
   --ccp-main-radius: 8px;
   --ccp-main-border: #dce3e9;
@@ -244,8 +283,7 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
   width:35px!important;height:35px!important;min-width:35px!important;min-height:35px!important;
   margin:0 2px!important;padding:0!important;line-height:1!important;
 }
-#content .ccp-blog-actions {white-space:nowrap!important;}
-#content .ccp-blog-actions .btn {float:none!important;}
+#content .table > thead > tr > .ccp-table-action-header {text-align:center;}
 #header #header-logo {box-sizing:border-box!important;min-width:0!important;overflow:hidden!important;}
 #header #header-logo .navbar-brand {box-sizing:border-box!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;padding:2px 5px!important;}
 #header #header-logo .navbar-brand > img {display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:52px!important;object-fit:contain!important;object-position:center!important;}

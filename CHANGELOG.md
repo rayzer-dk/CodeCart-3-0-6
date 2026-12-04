@@ -1,3 +1,11 @@
+# CodeCart 3.0.6.1 — Build 2.5.4 (2026-12-04)
+
+- Align installer version with the sidebar using a shared responsive grid.
+- Restore content-driven product and blog table widths, center localized action headers and remove unused product count spacing.
+- Standardize native inline form gaps and responsive filter rows.
+- Preserve legacy modification anchors and add browser regression checks for header alignment, adaptive table geometry, extra columns and form spacing.
+- Installed third-party libraries and modification combinations require separate verification.
+
 # CodeCart 3.0.6.1 — Build 2.5.3 (2026-12-03)
 
 - Audit the full native admin table inventory and correct seven empty-state column spans, Marketplace header grouping and Developer table body grouping.
