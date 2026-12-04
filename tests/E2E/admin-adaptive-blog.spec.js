@@ -6,7 +6,7 @@ test('blog columns adapt to content even when an extra extension column is inser
   const twig=fs.readFileSync(path.join(view,'template/blog/article_list.twig'),'utf8');
   const css=twig.match(/<style>([\s\S]*?)<\/style>/)[1];
   await page.setViewportSize({width:1280,height:800});
-  await page.setContent('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><div id="content">'+
+  await page.setContent('<!doctype html><html data-ccp-table-actions="Дії"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="content">'+
     '<div id="ccp-blog-list"><div class="table-responsive"><table class="table table-bordered"><thead><tr>'+
     '<td style="width:1px"><input type="checkbox"></td><td>Зображення</td><td><a href="?sort=pd.name">Назва статті</a></td>'+
     '<td><a href="?sort=p.sort_order">Порядок сортування</a></td><td>Статус</td><td>Індексація</td><td>Дата додавання</td>'+
