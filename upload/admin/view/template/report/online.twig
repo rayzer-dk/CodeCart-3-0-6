@@ -3,6 +3,7 @@
   <div class="page-header">
     <div class="container-fluid">
       <div class="pull-right">
+        {% if can_remove %}<button type="submit" form="form-online" id="online-remove-selected" class="btn btn-danger" data-toggle="tooltip" title="{{ button_remove_entries }}" disabled><i class="fa fa-trash-o"></i></button>{% endif %}
         <button type="button" data-toggle="tooltip" title="{{ button_filter }}" onclick="$('#filter-online').toggleClass('hidden-sm hidden-xs');" class="btn btn-default hidden-md hidden-lg"><i class="fa fa-filter"></i></button>
         <a href="{{ refresh }}" data-toggle="tooltip" title="{{ button_refresh }}" class="btn btn-default"><i class="fa fa-refresh"></i></a></div>
       <h1>{{ heading_title }}</h1>
@@ -14,6 +15,8 @@
     </div>
   </div>
   <div class="container-fluid">
+    {% if success %}<div class="alert alert-success">{{ success }}</div>{% endif %}
+    {% if error_warning %}<div class="alert alert-danger">{{ error_warning }}</div>{% endif %}
     <div class="row">
       <div id="filter-online" class="col-md-3 col-md-push-9 col-sm-12 hidden-sm hidden-xs">
         <div class="panel panel-default">
@@ -50,44 +53,46 @@
             <h3 class="panel-title"><i class="fa fa-list"></i> {{ text_list }}</h3>
           </div>
           <div class="panel-body">
+            <form method="post" action="{{ remove }}" id="form-online" data-confirm="{{ text_remove_entries_confirm|e('html_attr') }}">
             <div class="table-responsive">
               <table class="table table-bordered table-hover">
                 <thead>
                   <tr>
+                    {% if can_remove %}<td class="text-center" style="width:1px"><input type="checkbox" id="online-select-all" aria-label="{{ text_select_all }}" /></td>{% endif %}
                     <td class="text-left">{{ column_ip }}</td>
                     <td class="text-left">{{ column_customer }}</td>
                     <td class="text-left">{{ column_type }}</td>
                     <td class="text-left">{{ column_url }}</td>
                     <td class="text-left">{{ column_referer }}</td>
                     <td class="text-left">{{ column_date_added }}</td>
-                    <td class="text-right">{{ column_action }}</td>
+                    <td class="text-center">{{ column_action }}</td>
                   </tr>
                 </thead>
                 <tbody>
                 {% if customers %}
                 {% for customer in customers %}
                 <tr>
+                  {% if can_remove %}<td class="text-center"><input type="checkbox" name="selected[]" value="{{ customer.visitor_key|e('html_attr') }}" aria-label="{{ text_select_entry }}" /></td>{% endif %}
                   <td class="text-left"><a href="https://whatismyipaddress.com/ip/{{ customer.ip }}" target="_blank">{{ customer.ip }}</a></td>
                   <td class="text-left">{{ customer.customer }}</td>
-                  <td class="text-left"><span class="label {% if customer.type == 'bot' %}label-warning{% elseif customer.type == 'customer' %}label-success{% else %}label-default{% endif %}" title="{{ customer.user_agent }}">{{ customer.type_text }}</span></td>
-                  <td class="text-left"><a href="{{ customer.url }}" target="_blank" rel="noreferrer">{{ customer.url|split('', 30)|join('<br/>
-                    ') }}</a></td>
-                  <td class="text-left">{% if customer.referer %}{% if customer.referer starts with 'http://' or customer.referer starts with 'https://' %}<a href="{{ customer.referer }}" target="_blank" rel="noopener noreferrer">{{ customer.referer|split('', 30)|join('<br/>
-                    ') }}</a>{% else %}{{ customer.referer }}{% endif %}{% endif %}</td>
+                  <td class="text-left"><span class="label {% if customer.type == 'bot' %}label-warning{% elseif customer.type == 'customer' %}label-success{% else %}label-default{% endif %}" title="{{ customer.user_agent|e('html_attr') }}">{{ customer.type_text }}</span></td>
+                  <td class="text-left" style="overflow-wrap:anywhere">{% if customer.url starts with 'http://' or customer.url starts with 'https://' %}<a href="{{ customer.url|e('html_attr') }}" target="_blank" rel="noopener noreferrer">{{ customer.url|e }}</a>{% else %}{{ customer.url|e }}{% endif %}</td>
+                  <td class="text-left" style="overflow-wrap:anywhere">{% if customer.referer %}{% if customer.referer starts with 'http://' or customer.referer starts with 'https://' %}<a href="{{ customer.referer|e('html_attr') }}" target="_blank" rel="noopener noreferrer">{{ customer.referer|e }}</a>{% else %}{{ customer.referer|e }}{% endif %}{% endif %}</td>
                   <td class="text-left">{{ customer.date_added }}</td>
-                  <td class="text-right">{% if customer.customer_id %}<a href="{{ customer.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary"><i class="fa fa-pencil"></i></a>{% else %}
-                    <button type="button" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary" disabled="disabled"><i class="fa fa-pencil"></i></button>
-                    {% endif %}</td>
+                  <td class="text-center" style="white-space:nowrap">{% if customer.edit %}<a href="{{ customer.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary ccp-icon-action"><i class="fa fa-pencil"></i></a>{% endif %}
+                    {% if can_remove %}<button type="submit" name="visitor_key" value="{{ customer.visitor_key|e('html_attr') }}" data-toggle="tooltip" title="{{ button_remove_entries }}" class="btn btn-danger ccp-icon-action"><i class="fa fa-trash-o"></i></button>{% endif %}
+                    {% if not customer.edit and not can_remove %}&mdash;{% endif %}</td>
                 </tr>
                 {% endfor %}
                 {% else %}
                 <tr>
-                  <td class="text-center" colspan="7">{{ text_no_results }}</td>
+                  <td class="text-center" colspan="{{ can_remove ? 8 : 7 }}">{{ text_no_results }}</td>
                 </tr>
                 {% endif %}
                   </tbody>
               </table>
             </div>
+            </form>
             <div class="row">
               <div class="col-sm-6 text-left">{{ pagination }}</div>
               <div class="col-sm-6 text-right">{{ results }}</div>
@@ -140,4 +145,21 @@ $('input[name=\'filter_customer\']').autocomplete({
 	}
 });
 //--></script></div>
+<script>
+(function () {
+  var form = document.getElementById('form-online'), all = document.getElementById('online-select-all'), bulk = document.getElementById('online-remove-selected');
+  if (!form || !all || !bulk) return;
+  var rows = Array.from(form.querySelectorAll('input[name="selected[]"]'));
+  function sync() {
+    var count = rows.filter(function (row) { return row.checked; }).length;
+    bulk.disabled = count === 0;
+    all.checked = rows.length > 0 && count === rows.length;
+    all.indeterminate = count > 0 && count < rows.length;
+  }
+  all.addEventListener('change', function () { rows.forEach(function (row) { row.checked = all.checked; }); sync(); });
+  rows.forEach(function (row) { row.addEventListener('change', sync); });
+  form.addEventListener('submit', function (event) { if (!window.confirm(form.dataset.confirm)) event.preventDefault(); });
+  sync();
+}());
+</script>
 {{ footer }}
