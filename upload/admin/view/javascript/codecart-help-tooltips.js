@@ -6,10 +6,18 @@
   function normalize(text) { return (text || '').trim().replace(/\s+/g, ' '); }
   function enhanceGroup(group) {
     var label = group.querySelector('label.control-label, label[for], .control-label');
+    // Legacy checkbox/radio and simple fields often use plain labels. Only
+    // infer the target when the group has exactly one label and one control.
+    if (!label) {
+      var labels = Array.from(group.querySelectorAll('label')).filter(function (item) { return item.closest('.form-group') === group; });
+      var controls = Array.from(group.querySelectorAll('input:not([type="hidden"]), select, textarea')).filter(function (item) { return item.closest('.form-group') === group; });
+      if (labels.length === 1 && controls.length === 1) { label = labels[0]; }
+    }
     if (!label || label.closest('.form-group') !== group) { return; }
     var native = label.querySelector('[data-toggle="tooltip"], [data-bs-toggle="tooltip"]');
     if (!native && label.matches('[data-toggle="tooltip"], [data-bs-toggle="tooltip"]')) { native = label; }
     var existing = label.querySelector('.ccp-admin-help-icon');
+    if (!existing && label.nextElementSibling && label.nextElementSibling.classList.contains('ccp-admin-help-icon')) { existing = label.nextElementSibling; }
     var descriptions = [];
     var blocks = group.querySelectorAll(helpSelector);
     for (var i = 0; i < blocks.length; i++) {
@@ -31,7 +39,8 @@
       icon.className = 'fa-solid fa-circle-question';
       icon.setAttribute('aria-hidden', 'true');
       trigger.appendChild(icon);
-      label.appendChild(trigger);
+      if (label.querySelector('input, select, textarea')) { label.insertAdjacentElement('afterend', trigger); }
+      else { label.appendChild(trigger); }
     }
     var original = trigger.getAttribute('data-original-title') || trigger.getAttribute('title') || '';
     var combined = original;
