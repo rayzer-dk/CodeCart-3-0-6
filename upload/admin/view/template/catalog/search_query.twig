@@ -36,7 +36,7 @@
               <label class="checkbox-inline"><input type="checkbox" name="index_status" value="1"{% if search_index_status %} checked="checked"{% endif %} /> <strong>{{ text_search_index }}</strong></label>
               <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_index_help|e('html_attr') }}" aria-label="{{ text_search_index_help|e('html_attr') }}"><i class="fa fa-question-circle"></i></button>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-6 form-group">
               <label class="checkbox-inline"><input type="checkbox" name="attributes_status" value="1"{% if search_attributes_status %} checked="checked"{% endif %} /> <strong>{{ text_search_attributes }}</strong></label>
               <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_attributes_help|e('html_attr') }}" aria-label="{{ text_search_attributes_help|e('html_attr') }}"><i class="fa fa-question-circle"></i></button>
             </div>
@@ -45,7 +45,7 @@
           {% for lang in search_languages %}
           <div class="form-group">
             <label for="search-synonyms-{{ lang.language_id }}">{{ lang.name }}</label>
-            <textarea id="search-synonyms-{{ lang.language_id }}" name="synonyms[{{ lang.language_id }}]" rows="2" maxlength="6000" class="form-control" >{{ lang.synonyms|e }}</textarea>
+            <textarea id="search-synonyms-{{ lang.language_id }}" name="synonyms[{{ lang.language_id }}]" rows="2" maxlength="6000" class="form-control">{{ lang.synonyms|e }}</textarea>
             <div style="margin-top:7px" class="row">
               <div class="col-sm-8">
                 <span id="search-index-state-{{ lang.language_id }}" class="text-muted">
@@ -68,7 +68,7 @@
       </div>
     </div>
     <div class="panel panel-default">
-      <div class="panel-heading"><div class="pull-right">{% if can_modify %}
+      <div class="panel-heading clearfix"><div class="pull-right">{% if can_modify %}
         <form action="{{ clear }}" method="post" style="display:inline" onsubmit="return confirm('{{ text_clear_confirm|escape('js') }}');">
           <input type="hidden" name="store_id" value="{{ search_store_id }}">
           <button type="submit" class="btn btn-danger" data-toggle="tooltip" title="{{ button_clear }}"><i class="fa fa-trash-o"></i></button>
