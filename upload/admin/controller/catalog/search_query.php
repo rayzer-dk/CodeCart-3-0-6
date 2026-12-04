@@ -125,7 +125,7 @@ class ControllerCatalogSearchQuery extends Controller {
 			$this->load->model('setting/store');
 			$store_id = isset($this->request->post['store_id']) ? filter_var($this->request->post['store_id'], FILTER_VALIDATE_INT, array('options' => array('min_range' => 0))) : false;
 			$allowed = array_merge(array(0), array_map('intval', array_column($this->model_setting_store->getStores(), 'store_id')));
-			if ($store_id !== false && $store_id !== null && in_array($store_id, $allowed, true)) {
+			if ($store_id !== false && in_array($store_id, $allowed, true)) {
 				$this->model_catalog_search_query->clear($store_id);
 				$this->session->data['success'] = $this->language->get('text_cleared');
 				$this->response->redirect($this->url->link('catalog/search_query', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $store_id, true));
