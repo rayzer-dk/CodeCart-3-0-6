@@ -62,7 +62,7 @@ class ControllerCatalogSearchQuery extends Controller {
 		$token = 'user_token=' . $this->session->data['user_token'];
 
 		$data['queries'] = array();
-		foreach ($this->model_catalog_search_query->getQueries($days, $zero_only, ($page - 1) * $limit, $limit) as $row) {
+		foreach ($this->model_catalog_search_query->getQueries($days, $zero_only, ($page - 1) * $limit, $limit, $store_id) as $row) {
 			$data['queries'][] = array(
 				'text'         => $row['query_text'],
 				'searches'     => (int)$row['searches'],
@@ -73,8 +73,8 @@ class ControllerCatalogSearchQuery extends Controller {
 			);
 		}
 
-		$total = $this->model_catalog_search_query->getTotalQueries($days, $zero_only);
-		$url = '&period=' . $days . ($zero_only ? '&filter=zero' : '');
+		$total = $this->model_catalog_search_query->getTotalQueries($days, $zero_only, $store_id);
+		$url = '&store_id=' . $store_id . '&period=' . $days . ($zero_only ? '&filter=zero' : '');
 
 		$pagination = new Pagination();
 		$pagination->total = $total;
@@ -87,7 +87,7 @@ class ControllerCatalogSearchQuery extends Controller {
 
 		$data['periods'] = array();
 		foreach (array(7, 30, 90) as $period) {
-			$data['periods'][] = array('days' => $period, 'active' => $period === $days, 'href' => $this->url->link('catalog/search_query', $token . '&period=' . $period . ($zero_only ? '&filter=zero' : ''), true));
+			$data['periods'][] = array('days' => $period, 'active' => $period === $days, 'href' => $this->url->link('catalog/search_query', $token . '&store_id=' . $store_id . '&period=' . $period . ($zero_only ? '&filter=zero' : ''), true));
 		}
 
 		$data['filter_all'] = $this->url->link('catalog/search_query', $token . '&period=' . $days, true);
@@ -121,8 +121,17 @@ class ControllerCatalogSearchQuery extends Controller {
 
 		if ($this->request->server['REQUEST_METHOD'] === 'POST' && $this->user->hasPermission('modify', 'catalog/search_query')) {
 			$this->load->model('catalog/search_query');
-			$this->model_catalog_search_query->clear();
-			$this->session->data['success'] = $this->language->get('text_cleared');
+			// Never fall back to another store on a malformed deletion request.
+			$this->load->model('setting/store');
+			$store_id = filter_var($this->request->post['store_id'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 0)));
+			$allowed = array_merge(array(0), array_map('intval', array_column($this->model_setting_store->getStores(), 'store_id')));
+			if ($store_id !== false && $store_id !== null && in_array($store_id, $allowed, true)) {
+				$this->model_catalog_search_query->clear($store_id);
+				$this->session->data['success'] = $this->language->get('text_cleared');
+				$this->response->redirect($this->url->link('catalog/search_query', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $store_id, true));
+				return;
+			}
+			$this->session->data['error_warning'] = $this->language->get('text_search_permission');
 		}
 
 		$this->response->redirect($this->url->link('catalog/search_query', 'user_token=' . $this->session->data['user_token'], true));
