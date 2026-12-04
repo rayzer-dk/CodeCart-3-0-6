@@ -90,8 +90,8 @@ class ControllerCatalogSearchQuery extends Controller {
 			$data['periods'][] = array('days' => $period, 'active' => $period === $days, 'href' => $this->url->link('catalog/search_query', $token . '&store_id=' . $store_id . '&period=' . $period . ($zero_only ? '&filter=zero' : ''), true));
 		}
 
-		$data['filter_all'] = $this->url->link('catalog/search_query', $token . '&period=' . $days, true);
-		$data['filter_zero'] = $this->url->link('catalog/search_query', $token . '&period=' . $days . '&filter=zero', true);
+		$data['filter_all'] = $this->url->link('catalog/search_query', $token . '&store_id=' . $store_id . '&period=' . $days, true);
+		$data['filter_zero'] = $this->url->link('catalog/search_query', $token . '&store_id=' . $store_id . '&period=' . $days . '&filter=zero', true);
 		$data['zero_only'] = $zero_only;
 		$data['clear'] = $this->url->link('catalog/search_query/clear', $token, true);
 		$data['can_modify'] = $this->user->hasPermission('modify', 'catalog/search_query');
@@ -123,7 +123,7 @@ class ControllerCatalogSearchQuery extends Controller {
 			$this->load->model('catalog/search_query');
 			// Never fall back to another store on a malformed deletion request.
 			$this->load->model('setting/store');
-			$store_id = filter_var($this->request->post['store_id'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 0)));
+			$store_id = isset($this->request->post['store_id']) ? filter_var($this->request->post['store_id'], FILTER_VALIDATE_INT, array('options' => array('min_range' => 0))) : false;
 			$allowed = array_merge(array(0), array_map('intval', array_column($this->model_setting_store->getStores(), 'store_id')));
 			if ($store_id !== false && $store_id !== null && in_array($store_id, $allowed, true)) {
 				$this->model_catalog_search_query->clear($store_id);
