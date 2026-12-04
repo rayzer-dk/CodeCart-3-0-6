@@ -13,6 +13,29 @@ class DatabaseModernizer {
         $this->config = $registry->get('config');
     }
 
+    // A binary or case/accent-sensitive Unicode collation is a deliberate
+    // comparison contract, not an outdated encoding. Never flatten it to _ci.
+    public static function requiresCollationUpgrade(string $collation): bool {
+        $collation = strtolower($collation);
+        if ($collation === '' || $collation === 'utf8mb4_unicode_ci') { return false; }
+        return !(str_starts_with($collation, 'utf8mb4_') && (
+            str_ends_with($collation, '_bin') || str_ends_with($collation, '_cs') || str_contains($collation, '_as_')
+        ));
+    }
+
+    /** Single metadata predicate for CLI, admin and migration warnings. */
+    public static function legacyColumnCondition(bool $strict = false): string {
+        if ($strict) {
+            return "CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR COLLATION_NAME <> 'utf8mb4_unicode_ci')";
+        }
+        return "CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR (COLLATION_NAME <> 'utf8mb4_unicode_ci' AND RIGHT(COLLATION_NAME, 4) <> '_bin' AND RIGHT(COLLATION_NAME, 3) <> '_cs' AND LOCATE('_as_', COLLATION_NAME) = 0))";
+    }
+
+    private function hasSensitiveTextColumns(string $table): bool {
+        $q = $this->db->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $this->db->escape($this->identifier($table)) . "' AND CHARACTER_SET_NAME IS NOT NULL AND (RIGHT(COLLATION_NAME, 4) = '_bin' OR RIGHT(COLLATION_NAME, 3) = '_cs' OR LOCATE('_as_', COLLATION_NAME) > 0) LIMIT 1");
+        return !empty($q->num_rows);
+    }
+
     public function preflight($includeThirdParty = true) {
         $server = $this->serverInfo();
         $capabilities = $this->capabilities($server);
@@ -26,11 +49,11 @@ class DatabaseModernizer {
             $bytes = (int)$row['DATA_LENGTH'] + (int)$row['INDEX_LENGTH'];
             $needsEngine = $engine !== 'INNODB';
             $legacyColumns = $this->legacyTextColumns((string)$row['TABLE_NAME']);
-            $needsCharset = ($collation !== '' && $collation !== $this->collation) || count($legacyColumns) > 0;
+            $needsCharset = self::requiresCollationUpgrade($collation) || count($legacyColumns) > 0;
             $supported = in_array($engine, array('INNODB', 'MYISAM', 'ARIA'), true);
             $fulltext = $this->hasFulltext((string)$row['TABLE_NAME']);
             $foreignKeys = $this->foreignKeyCount((string)$row['TABLE_NAME']);
-            $risks = $this->conversionRisks((string)$row['TABLE_NAME'], $fulltext, $foreignKeys, $capabilities);
+            $risks = $this->conversionRisks((string)$row['TABLE_NAME'], $fulltext, $foreignKeys, $capabilities, $needsCharset);
 
             if ($needsEngine) $summary['engine']++;
             if ($needsCharset) $summary['charset']++;
@@ -97,7 +120,7 @@ class DatabaseModernizer {
                 $bytes = (int)$row['DATA_LENGTH'] + (int)$row['INDEX_LENGTH'];
                 $supported = in_array($engine, array('INNODB', 'MYISAM', 'ARIA'), true);
                 $needsEngine = $engine !== 'INNODB';
-                $needsCharset = ($collation !== '' && $collation !== $this->collation) || count($this->legacyTextColumns($table)) > 0;
+                $needsCharset = self::requiresCollationUpgrade($collation) || count($this->legacyTextColumns($table)) > 0;
 
                 if (!$needsEngine && !$needsCharset) {
                     continue;
@@ -113,7 +136,7 @@ class DatabaseModernizer {
 
                 $fulltext = $this->hasFulltext($table);
                 $foreignKeys = $this->foreignKeyCount($table);
-                $risks = $this->conversionRisks($table, $fulltext, $foreignKeys, $capabilities);
+                $risks = $this->conversionRisks($table, $fulltext, $foreignKeys, $capabilities, $needsCharset);
                 if (!empty($risks)) {
                     $result['skipped'][] = array('table' => $table, 'reason' => 'Preflight blocker', 'risks' => $risks);
                     continue;
@@ -176,7 +199,7 @@ class DatabaseModernizer {
         if (($spec['engine']??'')!=='InnoDB' || ($spec['charset']??'')!=='utf8mb4' || ($spec['collation']??'utf8mb4_unicode_ci')!==$this->collation) { $out['reason']='Unsupported target schema'; return $out; }
         $q=$this->db->query("SELECT ENGINE,TABLE_COLLATION FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$this->db->escape($name)."' LIMIT 1");
         $needsEngine=strtoupper((string)$q->row['ENGINE'])!=='INNODB';
-        $needsCharset=strtolower((string)$q->row['TABLE_COLLATION'])!==$this->collation || count($this->legacyTextColumns($name))>0;
+        $needsCharset=strtolower((string)$q->row['TABLE_COLLATION'])!==$this->collation || count($this->legacyTextColumns($name, true))>0;
         if (!$needsEngine && !$needsCharset) { $out['reason']='already current'; return $out; }
         if ($needsCharset) {
             $cols=$this->db->query("SELECT COLUMN_NAME,COLLATION_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$this->db->escape($name)."' AND CHARACTER_SET_NAME IS NOT NULL");
@@ -187,7 +210,7 @@ class DatabaseModernizer {
                 }
             }
         }
-        $risks=$this->conversionRisks($name,$this->hasFulltext($name),0,$this->capabilities($this->serverInfo()));
+        $risks=$this->conversionRisks($name,$this->hasFulltext($name),0,$this->capabilities($this->serverInfo()),$needsCharset);
         if ($risks) { $out['reason']=implode('; ',$risks); return $out; }
         $clauses=array();
         if ($needsEngine) { $clauses[]='ENGINE=InnoDB'; }
@@ -210,9 +233,9 @@ class DatabaseModernizer {
         }));
     }
 
-    private function legacyTextColumns($table) {
+    private function legacyTextColumns($table, bool $strict = false) {
         $name = $this->identifier($table);
-        $q = $this->db->query("SELECT COLUMN_NAME, CHARACTER_SET_NAME, COLLATION_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $this->db->escape($name) . "' AND CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR COLLATION_NAME <> 'utf8mb4_unicode_ci') ORDER BY ORDINAL_POSITION");
+        $q = $this->db->query("SELECT COLUMN_NAME, CHARACTER_SET_NAME, COLLATION_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $this->db->escape($name) . "' AND " . self::legacyColumnCondition($strict) . " ORDER BY ORDINAL_POSITION");
         return array_map(static function ($row) {
             return array('column' => (string)$row['COLUMN_NAME'], 'charset' => (string)$row['CHARACTER_SET_NAME'], 'collation' => (string)$row['COLLATION_NAME']);
         }, $q->rows);
@@ -283,8 +306,11 @@ class DatabaseModernizer {
         );
     }
 
-    private function conversionRisks($table, $hasFulltext, $foreignKeys, array $capabilities) {
+    private function conversionRisks($table, $hasFulltext, $foreignKeys, array $capabilities, bool $needsCharset = false) {
         $risks = array();
+        if ($needsCharset && $this->hasSensitiveTextColumns($table)) {
+            $risks[] = 'Case-sensitive or accent-sensitive text columns require a collation-preserving migration; bulk conversion is unsafe.';
+        }
 
         if ($hasFulltext && empty($capabilities['innodb_fulltext'])) {
             $risks[] = 'Server does not support FULLTEXT indexes on InnoDB.';
