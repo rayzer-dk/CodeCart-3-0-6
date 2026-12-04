@@ -1,7 +1,7 @@
 <?php
 class ModelReportOnline extends Model {
 	public function getOnline($data = array()) {
-		$sql = "SELECT co.ip, co.customer_id, co.url, co.referer, co.user_agent, co.date_added, CONCAT(c.firstname, ' ', c.lastname) AS customer_name FROM " . DB_PREFIX . "customer_online co LEFT JOIN " . DB_PREFIX . "customer c ON (co.customer_id = c.customer_id)";
+		$sql = "SELECT co.visitor_key, co.ip, co.customer_id, co.url, co.referer, co.user_agent, co.date_added, CONCAT(c.firstname, ' ', c.lastname) AS customer_name FROM " . DB_PREFIX . "customer_online co LEFT JOIN " . DB_PREFIX . "customer c ON (co.customer_id = c.customer_id)";
 
 		$implode = array("co.date_added >= DATE_SUB(NOW(), INTERVAL 1 HOUR)");
 
@@ -66,5 +66,16 @@ class ModelReportOnline extends Model {
 		$query = $this->db->query($sql);
 
 		return $query->row['total'];
+	}
+	public function removeEntries(array $keys): void {
+		$valid = array();
+		foreach (array_slice($keys, 0, 500) as $key) {
+			if (is_string($key) && preg_match('/^[a-f0-9]{64}$/D', $key)) {
+				$valid[$key] = "'" . $this->db->escape($key) . "'";
+			}
+		}
+		if ($valid) {
+			$this->db->query("DELETE FROM `" . DB_PREFIX . "customer_online` WHERE visitor_key IN (" . implode(',', $valid) . ")");
+		}
 	}
 }
