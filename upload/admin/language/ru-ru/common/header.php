@@ -114,3 +114,4 @@ $_['ui_view_added'] = 'Дата создания';
 $_['ui_view_modified'] = 'Дата изменения';
 $_['ui_view_total'] = 'Итого';
 $_['ui_view_customer'] = 'Клиент';
+$_['text_table_actions'] = 'Действия';
