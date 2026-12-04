@@ -1,0 +1,35 @@
+const {test, expect} = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
+const view = path.resolve(__dirname,'../../upload/admin/view');
+test('plain-label help is folded and warning text remains visible', async ({page}) => {
+  await page.setContent('<div id="content"><div class="form-group"><label><input type="checkbox"> Index</label><p class="help-block">Search index explanation</p><p class="help-block text-warning">Warning</p></div><div class="form-group"><label>One</label><input><label>Two</label><input><p class="help-block">Ambiguous</p></div></div>');
+  await page.addScriptTag({path:path.join(view,'javascript/codecart-help-tooltips.js')});
+  const help=page.locator('.ccp-admin-help-icon');
+  await expect(help).toHaveCount(1);
+  await expect(help).toHaveAttribute('title','Search index explanation');
+  await expect(page.getByText('Search index explanation',{exact:true})).toBeHidden();
+  await expect(page.getByText('Warning',{exact:true})).toBeVisible();
+  await expect(page.getByText('Ambiguous',{exact:true})).toBeVisible();
+  await help.click();
+  await expect(page.locator('input[type="checkbox"]')).not.toBeChecked();
+});
+test('online selection and confirmation operate on current page',async({page})=>{
+  const source=fs.readFileSync(path.join(view,'template/report/online.twig'),'utf8');
+  const scripts=Array.from(source.matchAll(/<script>([\s\S]*?)<\/script>/g));
+  const code=scripts.find(x=>x[1].includes('online-select-all'))[1];
+  await page.setContent('<button form="form-online" id="online-remove-selected" type="submit" disabled>Remove</button><form id="form-online" data-confirm="Remove report entries?"><input type="checkbox" id="online-select-all"><input type="checkbox" name="selected[]" value="a"><input type="checkbox" name="selected[]" value="b"></form>');
+  await page.addScriptTag({content:code});
+  const bulk=page.locator('#online-remove-selected'), all=page.locator('#online-select-all'), rows=page.locator('input[name="selected[]"]');
+  await expect(bulk).toBeDisabled();
+  await rows.first().check();
+  await expect(bulk).toBeEnabled();
+  expect(await all.evaluate(el=>el.indeterminate)).toBe(true);
+  await all.check();
+  await expect(rows.last()).toBeChecked();
+  page.once('dialog',d=>d.dismiss());
+  await bulk.click();
+  await expect(rows.first()).toBeChecked();
+  await all.uncheck();
+  await expect(bulk).toBeDisabled();
+});

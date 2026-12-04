@@ -66,7 +66,7 @@ try {
     $pdo->exec("INSERT INTO qa_product_to_category VALUES(1,1)");
     $pdo->exec("INSERT INTO qa_product_to_store VALUES(1,0)");
     $pdo->exec("INSERT INTO qa_product_description VALUES(1,1,'Товар')");
-    $contract=array('version'=>'3.0.6.0','tables'=>array(
+    $contract=array('version'=>'3.0.6.1','tables'=>array(
         'product'=>spec(array('product_id'=>'int(11) unsigned','name'=>'varchar(64)','price'=>'decimal(10,4)','quantity'=>'int unsigned','status'=>'tinyint','date_available'=>'date','sort_order'=>'int'),array(array('unique'=>true,'columns'=>array('product_id')),array('unique'=>false,'columns'=>array('name')),array('unique'=>false,'columns'=>array('price')))),
         'mixed'=>spec(array('id'=>'int','name'=>'varchar(30)')),
         'extension'=>spec(array('id'=>'int','name'=>'varchar(30)')),
@@ -91,7 +91,14 @@ try {
     $timeout=$pdo->query("SELECT @@SESSION.lock_wait_timeout")->fetchColumn();
     $result=$schema->repairSafe(1000);
     checkSchema($result['fixed']>=5,'Expected repairs: '.json_encode($result,JSON_UNESCAPED_UNICODE));
-    checkSchema($result['errors']>=1,'Unique collation conflict must be reported');
+    // The sensitive collation must now be blocked BEFORE attempting unsafe DDL.
+    // The separate database_modernizer_collation_integration fixture still
+    // reproduces MySQL 1062 on a disposable copy.
+    checkSchema($result['errors']===0,'Safe repairs must not attempt conflicting DDL: '.json_encode($result,JSON_UNESCAPED_UNICODE));
+    checkSchema($result['skipped']>=1 && count(array_filter($result['messages'],static function($message) {
+        return str_starts_with($message,'conflict: ') && str_contains($message,'collation-preserving migration');
+    }))===1,'Sensitive unique collation must have an explicit preflight blocker');
+    checkSchema((int)$pdo->query("SELECT COUNT(*) FROM qa_conflict")->fetchColumn()===2 && meta($pdo,'conflict','name')['COLLATION_NAME']==='utf8mb4_bin','Sensitive comparison and both values preserved before any further repair');
     checkSchema($pdo->query("SELECT @@SESSION.sql_mode")->fetchColumn()===$mode && (string)$pdo->query("SELECT @@SESSION.lock_wait_timeout")->fetchColumn()===(string)$timeout,'Restore session settings');
     $after=$schema->diff(1000);
     checkSchema(!hasIssue($after,'engine','product') && !hasIssue($after,'charset','product') && !hasIssue($after,'column_collation','mixed','name'),'Engine and charset normalized');

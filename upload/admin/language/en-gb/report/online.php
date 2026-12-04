@@ -5,7 +5,7 @@ $_['heading_title']     = 'Visitors Online';
 // Text
 $_['text_extension']    = 'Extensions';
 $_['text_success']      = 'Success: You have modified customers online report!';
-$_['text_list']         = 'Online List';
+$_['text_list']         = 'Online visitors';
 $_['text_filter']       = 'Filter';
 $_['text_guest']        = 'Guest';
 
@@ -31,3 +31,8 @@ $_['text_type_customer'] = 'Customer';
 $_['text_type_guest'] = 'Guest';
 $_['text_type_bot'] = 'Bot / crawler';
 $_['text_all'] = 'All';
+$_['text_select_all'] = 'Select all entries on this page';
+$_['text_select_entry'] = 'Select entry';
+$_['button_remove_entries'] = 'Remove report entries';
+$_['text_remove_entries_confirm'] = 'Remove selected report entries? Accounts and sessions are not changed. Active visitors may appear again.';
+$_['text_entries_removed'] = 'Selected report entries cleared.';

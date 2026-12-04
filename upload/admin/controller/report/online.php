@@ -78,6 +78,7 @@ class ControllerReportOnline extends Controller {
 			$customer = ((int)$result['customer_id'] > 0 && trim((string)$result['customer_name']) !== '') ? (string)$result['customer_name'] : $this->language->get('text_guest');
 
 			$data['customers'][] = array(
+				'visitor_key' => (string)$result['visitor_key'],
 				'customer_id' => $result['customer_id'],
 				'ip'          => $result['ip'],
 				'customer'    => $customer,
@@ -87,11 +88,16 @@ class ControllerReportOnline extends Controller {
 				'type'         => $type,
 				'type_text'    => $this->language->get('text_type_' . $type),
 				'date_added'  => date($this->language->get('datetime_format'), strtotime($result['date_added'])),
-				'edit'        => $this->url->link('customer/customer/edit', 'user_token=' . $this->session->data['user_token'] . '&customer_id=' . $result['customer_id'], true)
+				'edit'        => (int)$result['customer_id'] > 0 && trim((string)$result['customer_name']) !== '' && $this->user->hasPermission('access', 'customer/customer') ? $this->url->link('customer/customer/edit', 'user_token=' . $this->session->data['user_token'] . '&customer_id=' . $result['customer_id'], true) : ''
 			);
 		}
 
 		$data['user_token'] = $this->session->data['user_token'];
+		$data['can_remove'] = $this->user->hasPermission('modify', 'report/online');
+		$data['remove'] = $this->url->link('report/online/remove', 'user_token=' . $data['user_token'], true);
+		$data['success'] = $this->session->data['online_success'] ?? '';
+		$data['error_warning'] = $this->session->data['online_error'] ?? '';
+		unset($this->session->data['online_success'], $this->session->data['online_error']);
 
 		$url = '';
 
@@ -124,5 +130,19 @@ class ControllerReportOnline extends Controller {
 		$data['footer'] = $this->load->controller('common/footer');
 		
 		$this->response->setOutput($this->load->view('report/online', $data));
+	}
+	public function remove() {
+		$this->load->language('report/online');
+		if (($this->request->server['REQUEST_METHOD'] ?? '') === 'POST' && $this->user->hasPermission('modify', 'report/online')) {
+			$keys = isset($this->request->post['visitor_key']) ? array($this->request->post['visitor_key']) : ($this->request->post['selected'] ?? array());
+			if (is_array($keys) && $keys) {
+				$this->load->model('report/online');
+				$this->model_report_online->removeEntries($keys);
+				$this->session->data['online_success'] = $this->language->get('text_entries_removed');
+			}
+		} else {
+			$this->session->data['online_error'] = $this->language->get('error_permission');
+		}
+		$this->response->redirect($this->url->link('report/online', 'user_token=' . $this->session->data['user_token'], true));
 	}
 }
