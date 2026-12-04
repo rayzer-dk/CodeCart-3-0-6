@@ -37,8 +37,30 @@
     cell.classList.add('ccp-table-ellipsis-cell');
     mark(label, title);
   }
+  // Match the exact localized Actions column, never infer it from position
+  // or apply fixed dimensions to third-party buttons.
+  function centerActionHeader(table) {
+    if (!table.tHead || table.tHead.rows.length !== 1) return;
+    var heads = table.tHead.rows[0].cells;
+    if (Array.prototype.some.call(heads, function(cell) { return cell.colSpan !== 1 || cell.rowSpan !== 1; })) return;
+    Array.prototype.forEach.call(heads, function(head, index) {
+      if (!/^(?:дії|действия|actions?|handlinger)$/i.test(textOf(head))) return;
+      var rows = Array.prototype.reduce.call(table.tBodies, function(all, body) {
+        return all.concat(Array.from(body.rows));
+      }, []);
+      var ordinary = rows.filter(function(row) {
+        return row.cells.length === heads.length && Array.prototype.every.call(row.cells, function(cell) { return cell.colSpan === 1 && cell.rowSpan === 1; });
+      });
+      // For populated lists, confirm the header actually leads to actions.
+      if (ordinary.length && !ordinary.some(function(row) {
+        return row.cells[index].querySelector('a.btn,button.btn,.ccp-row-actions');
+      })) return;
+      head.classList.add('ccp-table-action-header');
+    });
+  }
   function scan() {
     Array.prototype.forEach.call(document.querySelectorAll('#content table.table'), function (table) {
+      centerActionHeader(table);
       // Tree names already have native ellipsis/expand controls. Late wrapping
       // of those cells causes visible table-width shifts.
       if (table.classList.contains('cc-category-list-drag') || table.closest('#ccp-product-list, #ccp-blog-list')) { return; }
