@@ -19,15 +19,18 @@
 #ccp-blog-list .ccp-blog-name-layout { display:flex!important; flex-wrap:nowrap!important; align-items:center; gap:8px; width:100%; max-width:100%; min-width:0; overflow:hidden; }
 #ccp-blog-list .ccp-blog-name-text { flex:1 1 0; width:0; max-width:100%; min-width:0; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; display:block!important; }
 #ccp-blog-list .ccp-blog-name-layout > .cc-quality { flex:0 0 auto; margin:0 0 0 auto; }
-#ccp-blog-list .table { table-layout:fixed; width:100%; min-width:960px; }
-#ccp-blog-list .table thead td:nth-child(1) {width:32px;}
-#ccp-blog-list .table thead td:nth-child(2) {width:90px;}
-#ccp-blog-list .table thead td:nth-child(3) {min-width:220px;}
-#ccp-blog-list .table thead td:nth-child(4) {width:135px;}
-#ccp-blog-list .table thead td:nth-child(5),#ccp-blog-list .table thead td:nth-child(6) {width:78px;}
-#ccp-blog-list .table thead td:nth-child(7) {width:120px;}
-#ccp-blog-list .table thead td:last-child {width:100px;}
-#ccp-blog-list .table thead td:has(a[href*='sort=p.viewed']) {width:92px;}
+#ccp-blog-list .table { table-layout:auto; width:100%; }
+#ccp-blog-list .table-responsive { max-width:100%; overflow-x:auto; }
+#ccp-blog-list .table thead td {width:1%; white-space:nowrap;}
+#ccp-blog-list .table thead td:first-child {width:32px!important; min-width:32px; text-align:center;}
+#ccp-blog-list .table thead td:first-child input,
+#ccp-blog-list .table tbody td:first-child input {display:block;float:none;margin:2px auto 0;}
+#ccp-blog-list .table thead td:has(a[href*='sort=pd.name']) {width:100%;min-width:180px;}
+#ccp-blog-list .table thead td:has(a[href*='sort=p.sort_order']) {white-space:normal;min-width:104px;}
+#ccp-blog-list .table thead td:last-child,
+#ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) {text-align:center;}
+#ccp-blog-list .table tbody td:has(.cc-category-sort-wrap),
+#ccp-blog-list .table tbody td:has(.ccp-blog-switch) {white-space:nowrap;}
 #ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) {white-space:nowrap;}
 #ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) > a.btn:has(> i:is(.fa-eye,.fa-pencil)) {display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;box-sizing:border-box;width:35px;height:35px;padding:0;margin:0 2px 0 0;}
 #ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) > a:last-child {margin-right:0;}
