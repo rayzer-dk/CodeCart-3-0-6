@@ -33,6 +33,14 @@
     // an AJAX swap. Numeric arguments cannot introduce arbitrary JavaScript.
     function nativeHandler(node, name, value) {
         if (node.localName === 'button' && name === 'onclick') {
+            // Legacy native article buttons contain only a Twig JS-escaped URL.
+            // Decode for validation, without evaluating the handler.
+            if (node.classList.contains('ccp-article-open')) {
+                var article = value.match(/^location\.href = \('((?:[a-zA-Z0-9,._]|\\u[0-9a-fA-F]{4})+)'\);$/);
+                if (article) return !!webUrl(article[1].replace(/\\u([0-9a-fA-F]{4})/g, function(_, hex) {
+                    return String.fromCharCode(parseInt(hex, 16));
+                }));
+            }
             return /^(?:cart\.add\('[0-9]+'(?:,\s*'[0-9]+(?:\.[0-9]+)?')?\)|(?:wishlist|compare)\.add\('[0-9]+'\));$/.test(value);
         }
         return node.localName === 'select' && name === 'onchange' &&
@@ -60,7 +68,7 @@
             var tag = node.localName.toLowerCase();
             // Active embedded documents and nested templates are not part of
             // the supported catalog fragment contract.
-            if (/^(script|iframe|frame|frameset|object|embed|applet|base|meta|link|template|foreignobject|animate|animatemotion|animatetransform|set|discard)$/.test(tag)) return false;
+            if (/^(iframe|frame|frameset|object|embed|applet|base|meta|link|template|foreignobject|animate|animatemotion|animatetransform|set|discard)$/.test(tag)) return false;
             return Array.prototype.every.call(node.attributes, function(attr) {
                 var name = attr.name.toLowerCase(), value = attr.value;
                 if (name.indexOf('on') === 0) return nativeHandler(node, name, value);
@@ -132,12 +140,9 @@
 
         // Third-party modules often inject inline scripts into catalog output.
         // Instead of attempting to re-run unknown code, fall back to a normal page load.
-        if (incoming.querySelector('script')) {
-            return false;
-        }
-
         // Never retry rejected active markup as a full document automatically.
         if (!safeFragment(incoming, url)) { return null; }
+        if (incoming.querySelector('script')) { return false; }
 
         current.className = incoming.className;
         var fragment = document.createDocumentFragment();
