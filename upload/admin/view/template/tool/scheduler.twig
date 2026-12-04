@@ -140,13 +140,13 @@
     <div class="panel panel-default" id="ccp-scheduler-history">
       <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-history"></i> {{ text_run_history }}</h3></div>
       <div class="panel-body ccp-scheduler-history-filter">
-        <form method="get" action="{{ history_filter_action }}" class="form-inline">
+        <form method="get" action="{{ history_filter_action }}" class="form-inline ccp-inline-form">
           <input type="hidden" name="route" value="tool/scheduler"><input type="hidden" name="user_token" value="{{ user_token }}">
-          <label for="history-task">{{ text_history_filter }}</label>
+          <div class="ccp-inline-field"><label for="history-task">{{ text_history_filter }}</label>
           <select id="history-task" name="history_task" class="form-control input-sm">
             <option value="0">{{ text_all }}</option>
             {% for task in jobs %}<option value="{{ task.scheduler_id }}" {{ history_filter_task == task.scheduler_id ? 'selected' : '' }}>{{ task.display_name }}</option>{% endfor %}
-          </select>
+          </select></div>
           <button type="submit" class="btn btn-primary btn-sm" title="{{ button_filter }}"><i class="fa fa-filter"></i></button>
         </form>
       </div>
