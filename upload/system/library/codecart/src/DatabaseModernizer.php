@@ -28,7 +28,7 @@ class DatabaseModernizer {
         if ($strict) {
             return "CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR COLLATION_NAME <> 'utf8mb4_unicode_ci')";
         }
-        return "CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR (COLLATION_NAME <> 'utf8mb4_unicode_ci' AND RIGHT(COLLATION_NAME, 4) <> '_bin' AND RIGHT(COLLATION_NAME, 3) <> '_cs' AND LOCATE('_as_', COLLATION_NAME) = 0))";
+        return "CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR (COLLATION_NAME <> 'utf8mb4_unicode_ci' AND (LEFT(COLLATION_NAME, 8) <> 'utf8mb4_' OR (RIGHT(COLLATION_NAME, 4) <> '_bin' AND RIGHT(COLLATION_NAME, 3) <> '_cs' AND LOCATE('_as_', COLLATION_NAME) = 0))))";
     }
 
     private function hasSensitiveTextColumns(string $table): bool {
