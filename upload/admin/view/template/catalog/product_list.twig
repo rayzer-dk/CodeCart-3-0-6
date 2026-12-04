@@ -412,10 +412,10 @@ $(function() {
 
   markSort('pd.name', 'ccp-col-name', 'ccp-product-name-cell', 'ccp-product-name');
   markSort('p.model', 'ccp-col-model', 'ccp-product-model-cell', 'ccp-product-model');
-  markSort('p.price', 'ccp-col-price');
-  markSort('p.quantity', 'ccp-col-quantity');
-  markSort('p.status', 'ccp-col-status');
-  markSort('p.noindex', 'ccp-col-index');
+  markSort('p.price', 'ccp-col-price', 'ccp-col-price');
+  markSort('p.quantity', 'ccp-col-quantity', 'ccp-col-quantity');
+  markSort('p.status', 'ccp-col-status', 'ccp-col-status');
+  markSort('p.noindex', 'ccp-col-index', 'ccp-col-index');
 });
 $('#input-product-limit').on('change', function() {
 	var allowed = ['20', '30', '50', '100'];
