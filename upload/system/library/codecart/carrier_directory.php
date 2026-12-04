@@ -406,7 +406,7 @@ class CodeCartCarrierDirectory {
             curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
             curl_setopt($ch, CURLOPT_ENCODING, '');
             curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-Type: application/json', 'Accept: application/json', 'User-Agent: CodeCart/' . (defined('CODECART_BUILD') ? CODECART_BUILD : '3.0.6.0')));
+            curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-Type: application/json', 'Accept: application/json', 'User-Agent: CodeCart/' . (defined('CODECART_BUILD') ? CODECART_BUILD : '3.0.6.1')));
             curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
             $raw = curl_exec($ch);
@@ -595,7 +595,7 @@ class CodeCartCarrierDirectory {
             if (stripos((string)$header, 'User-Agent:') === 0) { $hasUserAgent = true; }
         }
         if (!$hasAccept) { $headers[] = 'Accept: application/json, text/plain, */*'; }
-        if (!$hasUserAgent) { $headers[] = 'User-Agent: CodeCart/' . (defined('CODECART_BUILD') ? CODECART_BUILD : '3.0.6.0') . ' (+https://codecartpro.com)'; }
+        if (!$hasUserAgent) { $headers[] = 'User-Agent: CodeCart/' . (defined('CODECART_BUILD') ? CODECART_BUILD : '3.0.6.1') . ' (+https://codecartpro.com)'; }
 
         $lastError = 'Carrier API request failed.';
         for ($attempt = 1; $attempt <= 3; $attempt++) {
