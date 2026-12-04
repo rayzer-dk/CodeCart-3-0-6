@@ -83,6 +83,9 @@ jobs:
           test -f runtime/upload/system/storage/vendor/autoload.php
           cmp upload/index.php runtime/upload/index.php
 
+      - name: Verify collation-preserving database modernization
+        run: php tests/database_modernizer_collation_integration.php --ci
+
       - name: Clean install on MariaDB
         shell: bash
         run: |
@@ -277,6 +280,9 @@ jobs:
 
       - name: Install locked production dependencies
         run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+
+      - name: Verify collation-preserving database modernization
+        run: php tests/database_modernizer_collation_integration.php --ci
 
       - name: Stage current source and clean install
         shell: bash
