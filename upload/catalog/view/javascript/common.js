@@ -5,23 +5,59 @@ window.CodeCartUI = window.CodeCartUI || (function(){
 		if(!el){el=document.createElement('div');el.id='ccp-toast-host';el.setAttribute('aria-live','polite');el.setAttribute('aria-atomic','false');document.body.appendChild(el);}
 		return el;
 	}
+	// Parse rich messages in an inert template, then rebuild only harmless
+	// formatting and validated links. Never attach the original HTML to the DOM.
+	function messageContent(html){
+		var template=document.createElement('template'), result=document.createDocumentFragment();
+		template.innerHTML=String(html==null?'':html);
+		var allowed=['a','b','strong','i','em','br','small','span','p','ul','ol','li','u','s','code'];
+		var blocked=['script','style','iframe','object','embed','template','svg','math','noscript'];
+		function copy(source,target){
+			Array.prototype.forEach.call(source.childNodes,function(node){
+				if(node.nodeType===3){target.appendChild(document.createTextNode(node.nodeValue));return;}
+				if(node.nodeType!==1||node.namespaceURI!=='http://www.w3.org/1999/xhtml')return;
+				var tag=node.localName;
+				if(blocked.indexOf(tag)!==-1)return;
+				if(allowed.indexOf(tag)===-1){copy(node,target);return;}
+				var safe=document.createElement(tag);
+				if(tag==='a'){
+					var href=node.getAttribute('href');
+					try{
+						var url=new URL(href||'',document.baseURI);
+						if(href&&['http:','https:','mailto:','tel:'].indexOf(url.protocol)!==-1&&!url.username&&!url.password){safe.setAttribute('href',url.href);}
+					}catch(ignore){}
+					if(node.getAttribute('target')==='_blank'&&safe.hasAttribute('href')){
+						safe.target='_blank';safe.rel='noopener noreferrer';
+					}
+				}
+				copy(node,safe);target.appendChild(safe);
+			});
+		}
+		copy(template.content,result);
+		return result;
+	}
 	function toast(type,html,options){
 		options=options||{};
-		var normalized = $('<div>').html(String(html||'')).text().replace(/\s+/g,' ').trim();
-		var toastKey = String(type||'info') + '|' + normalized;
-		var now = Date.now();
-		if (toastKey === lastToastKey && now - lastToastAt < 1400) { return; }
-		lastToastKey = toastKey; lastToastAt = now;
+		type=['success','danger','warning','info'].indexOf(type)!==-1?type:'info';
+		var content=messageContent(html);
+		var normalized=content.textContent.replace(/\s+/g,' ').trim();
+		var toastKey=type+'|'+normalized;
+		var now=Date.now();
+		if(toastKey===lastToastKey&&now-lastToastAt<1400)return;
+		lastToastKey=toastKey;lastToastAt=now;
 		var el=document.createElement('div');
-		el.className='ccp-toast ccp-toast-'+(type||'info')+(options.cart?' ccp-toast-cart':'');
+		el.className='ccp-toast ccp-toast-'+type+(options.cart?' ccp-toast-cart':'');
 		var icon=type==='success'?'fa-check-circle':(type==='danger'?'fa-exclamation-circle':(type==='warning'?'fa-exclamation-triangle':'fa-info-circle'));
-		el.innerHTML='<i class="fa '+icon+'"></i><div class="ccp-toast-text">'+String(html||'')+'</div><button type="button" class="ccp-toast-close" aria-label="Close">&times;</button>';
+		var symbol=document.createElement('i');symbol.className='fa '+icon;
+		var message=document.createElement('div');message.className='ccp-toast-text';message.appendChild(content);
+		var close=document.createElement('button');close.type='button';close.className='ccp-toast-close';close.setAttribute('aria-label',(window.CodeCartI18n||{}).ui_close||'Close');close.textContent='\u00d7';
+		el.appendChild(symbol);el.appendChild(message);el.appendChild(close);
 		var container=host();
 		container.appendChild(el);
 		if(options.cart){container.classList.add('ccp-cart-toast-active');}
 		requestAnimationFrame(function(){el.classList.add('is-visible');});
 		var timer=setTimeout(function(){remove(el);},options.duration>0?options.duration:4200);
-		el.querySelector('.ccp-toast-close').addEventListener('click',function(){clearTimeout(timer);remove(el);});
+		close.addEventListener('click',function(){clearTimeout(timer);remove(el);});
 	}
 	function remove(el){if(!el||!el.parentNode)return;el.classList.remove('is-visible');setTimeout(function(){var parent=el.parentNode;if(parent){parent.removeChild(el);if(!parent.querySelector('.ccp-toast-cart')){parent.classList.remove('ccp-cart-toast-active');}}},180);}
 	function serverMessage(xhr){
@@ -952,7 +988,7 @@ var wishlist = {
 					window.CodeCartUI.toast('success', json['success']);
 				}
 
-				$('#wishlist-total span').html(json['total']);
+				$('#wishlist-total span').text(json['total']);
 				$('#wishlist-total').attr('title', json['total']);
 
 			},
@@ -979,7 +1015,7 @@ var compare = {
 				if (json['success']) {
 					window.CodeCartUI.toast('success', json['success']);
 
-					$('#compare-total').html(json['total']);
+					$('#compare-total').text(json['total']);
 
 				}
 			},
