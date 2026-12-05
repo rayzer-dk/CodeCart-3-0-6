@@ -46,7 +46,7 @@
         "admin/controller/marketing/contact.php": "3904f7d2a3c3d67bc78b4a92fffc30fc49d318870105a9778475a5fbf35882bb",
         "admin/controller/marketing/stock_notify.php": "9359bd509fc1971ec9cced3b87d8c8b0ea9e8e6e29f8bf63b89e0cb856193d51",
         "admin/controller/marketplace/install.php": "6099fa27055e56a938c29672bca55019c34e30fbecda318fdb590be3a13efb1d",
-        "admin/controller/marketplace/modification.php": "dec7b5e37a377e69e96c12d6cce7a5def8e819b855f62c72b57b9e9a24f1caf8",
+        "admin/controller/marketplace/modification.php": "f1b51e3490c19d5a52c4b33cf3b182775d4fe239ec83d642a9dc324112b01156",
         "admin/controller/report/lost_url.php": "77303351e17addc9e69928f6811ea59720a64c507a98c2feae24ed88c4946961",
         "admin/controller/sale/abandoned_cart.php": "1d0e68f205d2e5546b9f23a865f7d4adc27602ee54686a70b41da2a8e6aa002d",
         "admin/controller/setting/setting.php": "afc71ba1d3906f066b0e9a8b64c288f27be637753d5c5d602a8e40cec54c3dc0",
@@ -65,7 +65,7 @@
         "admin/controller/tool/notification.php": "b1dcfc055dd14b0f75afcb28961185fc5797f12766323e3a99be93aeb730d3fd",
         "admin/controller/user/user.php": "8482a0d9a74cd84f518882a9c8c42a8657b3f9139419b0a8a0d4ecd5722ed854",
         "admin/controller/user/user_permission.php": "6680ffa3f3a361cbd77749c441bb496bb4b2b2e7c7e4698deee616da421f5299",
-        "admin/index.php": "e9c1c5a93922e4707644eeb04a2a71188211bc72054df56a1a70b4ed8e306c4b",
+        "admin/index.php": "48aa6d911c8daa347d02895fff9b39001a3af59b9133a7cd91a949541ba53146",
         "admin/language/en-gb/catalog/public_document.php": "05160b1a8dde588ad3d5fd0b62ad8141283016ccc2c7c5c66aacdabf6b6069af",
         "admin/language/en-gb/common/dashboard.php": "e043e6588bf17d6a088fb5c742fc797f66313c7af2c12dbb646a9a5a668b45a5",
         "admin/language/en-gb/common/developer.php": "4b3974ef7c1700cbee169c54488f10b45b6f87a0c2f2895ef2a230e28025d49c",
@@ -327,7 +327,7 @@
         "catalog/view/javascript/codecart/slider/codecart-slider.css": "d56715a22b9ff4f611ec358cad1679abebc9d30801f0ad912b6ab65b990cce17",
         "catalog/view/javascript/codecart/slider/codecart-slider.js": "932cf172ab69df7d527ce8f9b523a159f4b6125a1d6fd2899b37c96f341362ac",
         "catalog/view/javascript/codecart/workbox/register.js": "14cf74a51b68d0b4d4ecc566ef576c0dbef2452a0321a10d66a3dc3567f450c6",
-        "catalog/view/javascript/common.js": "4b1237715d4dde83ca0a0a0813ccabdc74fe8fb93e0dd66fe94f59333fe243db",
+        "catalog/view/javascript/common.js": "c6062cb4e4fcee7e8060896de2d2b9a571568a09ebefa2cf4e7410b5b4698124",
         "catalog/view/javascript/datetimepicker/codecart-datetimepicker-modern.css": "a835a40d2e2b323d11c06efb06cec0996f883d34ee4363cd8b040cd32b8a9416",
         "catalog/view/javascript/datetimepicker/codecart-native-datetimepicker.js": "e0722fb6cff2e17df1688699e591075eb00b8e70945c5a5524da21e0e7227769",
         "catalog/view/javascript/font-awesome/css/codecart-regular-ui.css": "3c5b95d93263868be0def008b29de5221493ec98922e63d00cf7f3d153e20c56",
@@ -421,11 +421,11 @@
         "catalog/view/theme/default/template/product/product.twig": "95ad75692b54bb474971bf7d9139627bf9103376b47d4c2656d9c612461c2931",
         "catalog/view/theme/default/template/product/search.twig": "7dbcbc56cb1a70537b645f3765791f950f066c01e71a70b70a49b188f54ad0b0",
         "catalog/view/theme/default/template/product/special.twig": "a82960e8a18d0ab6bd1e10f900dd022de0536c7b6783dcda0180bca4551d0ea3",
-        "cli.php": "bb765fe1352b67f5417a526bc2cf33ad1f531c2bea36b978e5394ee3f8d20ddb",
+        "cli.php": "d5fd17bc0fa019608e4189091f9684ef44d2db9853ab0fed42b26535ae567768",
         "codecart-app-sw.js": "4aed176ffc45a2f2b742cef593586ea1ae84b40bb71cd4624ec2c63a79800f41",
         "codecart-sw.js": "bb93a2470e3ae31af38b9543a77c493d0803df5ef623b7fd386402e7b59d1364",
-        "cron.php": "df2b59d076b30f0d2e54208df5d77aaa2646ccff3d8e1cb1fd0d8cce91a2a91a",
-        "index.php": "9411ebb4560e634336b15a28386fc2bfaba1dcd7a9a4181197070158f3cd556d",
+        "cron.php": "b5a79103b694d76dd769c51903003461b14cde9923b1fdefb2ffb0120132799c",
+        "index.php": "71c6b0e953324f0b60830ba26c8bea9b267f03545a9b3f2e0f0cb93f97a778c9",
         "sitemap.xsl": "5ebb936721e658107ae30f9133e5ff73b1c39b7bb81717a78b358363adf8aa1f",
         "system/config/catalog.php": "5da350126aaad568a6ec62639c79e4eefcb5dc5d44517a59d2982b980a2bb419",
         "system/config/codecart_fontawesome_core_manifest.json": "e082765575ee4d830b46f3a6fcd4d5c65b80361363624cf4556a8d900ed2842a",
@@ -577,5 +577,5 @@
         "system/library/codecart/src/AdminTableAudit.php": "60010f4ab37c9fcc7e97736686b207cc26a7a6a2d9ff32cd8bedde4f6e35077d"
     },
     "version": "3.0.6.1",
-    "package_build": "2.5.5"
+    "package_build": "2.5.6"
 }
