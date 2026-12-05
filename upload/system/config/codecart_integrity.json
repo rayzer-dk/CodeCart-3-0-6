@@ -168,7 +168,7 @@
         "admin/view/template/blog/article_form.twig": "8510e25bac50733d56c8ef60d99ec5068b037a5b6f129cd446c4584ee2375341",
         "admin/view/template/blog/setting.twig": "931ab8e2f2f300da77bc64ef63f2fe32abc84337eabf48a889b02c9935f84c7f",
         "admin/view/template/catalog/category_form.twig": "bbebd83a0b77805b8616def357b21955a09e8de6652535484f5b38262b0e5390",
-        "admin/view/template/catalog/product_form.twig": "dd06a1bfea7e4870428ac342fd359d73277f6bac536bd4cfe657a60a9cc6e530",
+        "admin/view/template/catalog/product_form.twig": "f3119d4377158c6ec61c64d1f901b575dce8c3dd157fc3aab026759f2755b1cc",
         "admin/view/template/catalog/public_document_form.twig": "73a97073b02895e278697e23154ad165efdf40230d4d14d6dbcc121e5e56189a",
         "admin/view/template/catalog/public_document_list.twig": "635ade84743b8d6baec9d1ddbce3916f6ea9729f9a9b286a04cd9bb8c09dd42e",
         "admin/view/template/common/codecart_purchase_blocks.twig": "e6d9eb67454232acdf9427c6af76e1ca8fab097d8bea9ff22e1c5f7f6c8088e6",
