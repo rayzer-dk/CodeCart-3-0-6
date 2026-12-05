@@ -345,10 +345,12 @@ class ControllerSaleOrder extends Controller {
 		// This fetch is scoped to the visible orders and is independent of the live catalog.
 		$orderIds = array_column($results, 'order_id');
 		$orderCounts = $this->model_sale_order->getProductCountsForOrderIds($orderIds);
+		$unreadOrders = \CodeCart\Core\OrderReadState::unreadIds($this->db, $orderIds);
 		foreach ($results as $result) {
 			$counts = $orderCounts[(int)$result['order_id']] ?? array('units' => 0, 'positions' => 0);
 		$data['orders'][] = array(
 				'order_id'      => $result['order_id'],
+				'is_unread' => isset($unreadOrders[(int)$result['order_id']]),
 				'product_units' => $counts['units'],
 				'product_count_tooltip' => sprintf(
 					$this->language->get('text_order_product_count'),
@@ -807,7 +809,11 @@ class ControllerSaleOrder extends Controller {
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['footer'] = $this->load->controller('common/footer');
 
-		$this->response->setOutput($this->load->view('sale/order_form', $data));
+		$html = $this->load->view('sale/order_form', $data);
+		if (!empty($order_info)) {
+			\CodeCart\Core\OrderReadState::markSeen($this->db, (int)$data['order_id']);
+		}
+		$this->response->setOutput($html);
 	}
 
 	public function info() {
@@ -1326,7 +1332,9 @@ class ControllerSaleOrder extends Controller {
 			$data['column_left'] = $this->load->controller('common/column_left');
 			$data['footer'] = $this->load->controller('common/footer');
 
-			$this->response->setOutput($this->load->view('sale/order_info', $data));
+			$html = $this->load->view('sale/order_info', $data);
+			\CodeCart\Core\OrderReadState::markSeen($this->db, (int)$order_id);
+			$this->response->setOutput($html);
 		} else {
 			return new Action('error/not_found');
 		}
