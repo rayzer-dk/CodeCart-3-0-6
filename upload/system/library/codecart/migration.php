@@ -60,6 +60,7 @@ class Migration {
                 // Older package-only upgrades may have skipped optional feature tables.
                 $this->currentStep = 'search_statistics';
                 $this->ensureSearchStatsTable();
+            $this->ensureOrderReadStateTable();
                 // A package-only update or explicit Repair must also restore a missing core extra-tab table.
                 // CREATE IF NOT EXISTS preserves all existing merchant tab content.
                 $this->currentStep = 'catalog.product_extra_tab';
@@ -233,6 +234,7 @@ class Migration {
             $this->ensureMailCampaignInfrastructure();
             $this->ensureMailAuditTable();
             $this->ensureSearchStatsTable();
+                $this->ensureOrderReadStateTable();
             $this->currentStep = 'catalog.product_photo_scan';
             $this->ensureProductPhotoScanTables();
             $this->currentStep = 'core_feature_defaults';
@@ -350,6 +352,11 @@ class Migration {
             PRIMARY KEY (`product_id`, `slot`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         $this->db->query("INSERT IGNORE INTO `" . DB_PREFIX . "codecart_product_photo_scan` SET scan_id = 1");
+    }
+
+    private function ensureOrderReadStateTable() {
+        require_once __DIR__ . '/src/OrderReadState.php';
+        \CodeCart\Core\OrderReadState::install($this->db, DB_PREFIX);
     }
 
     private function ensureSearchStatsTable() {
