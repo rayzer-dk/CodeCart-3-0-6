@@ -1,4 +1,5 @@
 <?php
+$_['text_order_unread'] = 'Новый непросмотренный заказ';
 // CodeCart PRO ru-ru language pack. Missing keys fall back to en-gb.
 $_['heading_title'] = 'Заказы';
 $_['text_success'] = 'Успешно: заказ изменён!';
