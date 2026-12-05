@@ -126,25 +126,19 @@
                     <td class="text-left">{{ customer.ip }}</td>
                     <td class="text-left">{{ customer.date_added }}</td>
                     <td class="text-right">
-                      <div class="btn-group" style="min-width: 65px;">
+                      <div class="ccp-customer-actions" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">
                         <a href="{{ customer.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary"><i class="fa fa-pencil"></i></a>
-                        <button type="button" data-toggle="dropdown" class="btn btn-primary dropdown-toggle"><span class="caret"></span></button>
+                        {% if customer.orders %}<a href="{{ customer.orders }}" data-toggle="tooltip" title="{{ text_customer_orders }}" aria-label="{{ text_customer_orders }}" class="btn btn-default"><i class="fa fa-shopping-cart" aria-hidden="true"></i></a>{% endif %}
+                        {% if customer.unlock %}<a href="{{ customer.unlock }}" data-toggle="tooltip" title="{{ text_unlock }}" aria-label="{{ text_unlock }}" class="btn btn-warning"><i class="fa fa-unlock" aria-hidden="true"></i></a>{% endif %}
+                        {% if customer.store %}<div class="btn-group">
+                        <button type="button" data-toggle="dropdown" class="btn btn-default dropdown-toggle" aria-label="{{ text_login }}" title="{{ text_login }}"><i class="fa fa-sign-in" aria-hidden="true"></i> <span class="caret"></span></button>
                         <ul class="dropdown-menu dropdown-menu-right">
-                          <li class="dropdown-header">{{ text_option }}</li>
-                          {% if customer.orders %}
-                          <li><a href="{{ customer.orders }}"><i class="fa fa-shopping-cart" aria-hidden="true"></i> {{ text_customer_orders }}</a></li>
-                          {% endif %}
-                          {% if customer.unlock %}
-                          <li><a href="{{ customer.unlock }}"><i class="fa fa-unlock"></i> {{ text_unlock }}</a></li>
-                          {% else %}
-                          <li class="disabled"><a><i class="fa fa-unlock"></i> {{ text_unlock }}</a></li>
-                          {% endif %}
-                          <li role="separator" class="divider"></li>
                           <li class="dropdown-header">{{ text_login }}</li>
                           {% for store in customer.store %}
                           <li><a href="{{ store.href }}" target="_blank"><i class="fa fa-lock"></i> {{ store.name }}</a></li>
                           {% endfor %}
                         </ul>
+                        </div>{% endif %}
                       </div>
                     </td>
                   </tr>

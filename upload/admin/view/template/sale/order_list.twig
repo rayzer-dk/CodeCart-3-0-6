@@ -21,6 +21,8 @@
 /* Compact, responsive order filters. All explanations live in standard help tooltips. */
 #filter-order .panel-body{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;padding:14px 16px;align-items:end}
 /* Bootstrap .panel-body clearfix pseudo-elements otherwise take up grid cells. */
+#filter-order .panel-body[hidden]{display:none!important}
+#filter-order .ccp-filter-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:transparent;color:inherit;padding:0;text-align:left;font:inherit;cursor:pointer}
 #filter-order .panel-body::before,#filter-order .panel-body::after{content:none!important;display:none!important}
 #filter-order .panel-body>.form-group{min-width:0!important;max-width:none!important;margin:0!important;padding:0!important}
 #filter-order .panel-body>.form-group.text-right{grid-column:1/-1;justify-self:end}
@@ -50,7 +52,6 @@
 <div class="page-header">
   <div class="container-fluid">
     <div class="pull-right">
-      <button type="button" data-toggle="tooltip" title="{{ button_filter }}" onclick="$('#filter-order .panel-body').slideToggle(150);" class="btn btn-default hidden-md hidden-lg"><i class="fa fa-filter"></i></button>
       <button type="submit" id="button-shipping" form="form-order" formaction="{{ shipping }}" formtarget="_blank" data-toggle="tooltip" title="{{ button_shipping_print }}" class="btn btn-info"><i class="fa fa-truck"></i></button>
       <button type="submit" id="button-invoice" form="form-order" formaction="{{ invoice }}" formtarget="_blank" data-toggle="tooltip" title="{{ button_invoice_print }}" class="btn btn-info"><i class="fa fa-print"></i></button>
       <button type="button" id="button-export-orders" data-toggle="tooltip" title="{{ button_export_orders }} ({{ export_count }})" class="btn btn-success"><i class="fa fa-download"></i> <span>{{ export_count }}</span></button>
@@ -77,9 +78,10 @@
     <div id="filter-order" class="col-md-12 col-sm-12">
       <div class="panel panel-default">
         <div class="panel-heading">
-          <h3 class="panel-title"><i class="fa fa-filter"></i> {{ text_filter }}</h3>
+          {% set filters_active = filter_order_id or filter_customer or filter_customer_id is not same as('') or filter_email or filter_phone or filter_product or filter_shipping_method or filter_payment_method or filter_order_status_id is not same as('') or filter_total_min is not same as('') or filter_total_max is not same as('') or filter_date_start or filter_date_end or filter_older_than_day %}
+          <h3 class="panel-title"><button type="button" id="toggle-order-filter" class="ccp-filter-toggle" aria-controls="order-filter-body" aria-expanded="{{ filters_active ? 'true' : 'false' }}"><span><i class="fa fa-filter"></i> {{ text_filter }}</span><i class="fa fa-chevron-{{ filters_active ? 'up' : 'down' }}" aria-hidden="true"></i></button></h3>
         </div>
-        <div class="panel-body">
+        <div class="panel-body" id="order-filter-body"{% if not filters_active %} hidden{% endif %}>
           <div class="form-group">
             <label class="control-label" for="input-order-id">{{ entry_order_id }}</label>
             <input type="text" name="filter_order_id" value="{{ filter_order_id }}" placeholder="{{ entry_order_id }}" id="input-order-id" class="form-control" inputmode="numeric" autocomplete="off" />
@@ -253,6 +255,12 @@
     </div>
   </div>
   <script type="text/javascript"><!--
+$('#toggle-order-filter').on('click', function() {
+    var body = document.getElementById('order-filter-body');
+    body.hidden = !body.hidden;
+    this.setAttribute('aria-expanded', String(!body.hidden));
+    $(this).find('.fa-chevron-up, .fa-chevron-down').toggleClass('fa-chevron-up', !body.hidden).toggleClass('fa-chevron-down', body.hidden);
+});
 $('#button-filter').on('click', function() {
 	url = '';
 
