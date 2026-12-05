@@ -1467,14 +1467,16 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 		$data['search_order'] = $order;
 		$data['entry_search'] = $this->language->get('entry_search');
 		$data['button_search'] = $this->language->get('button_search');
-		$data['clear_search'] = $this->url->link('marketplace/modification', 'user_token=' . $this->session->data['user_token'] . ($compatibility_filter !== '' ? '&compatibility_filter=' . rawurlencode($compatibility_filter) : ''), true);
-		$filter_base = 'user_token=' . $this->session->data['user_token'];
+		// Filter navigation always starts at page one. Search and sorting remain
+		// independent; selecting the active card explicitly clears both filters.
+		$filter_base = 'user_token=' . $this->session->data['user_token'] . '&sort=' . rawurlencode($sort) . '&order=' . rawurlencode($order);
+		$data['clear_search'] = $this->url->link('marketplace/modification', $filter_base . ($compatibility_filter !== '' ? '&compatibility_filter=' . rawurlencode($compatibility_filter) : ''), true);
 		$data['filter_all'] = $this->url->link('marketplace/modification', $filter_base, true);
-		$data['filter_active'] = $this->url->link('marketplace/modification', $filter_base . '&compatibility_filter=active', true);
-		$data['filter_ok'] = $this->url->link('marketplace/modification', $filter_base . '&compatibility_filter=ok', true);
-		$data['filter_warning'] = $this->url->link('marketplace/modification', $filter_base . '&compatibility_filter=warning', true);
-		$data['filter_error'] = $this->url->link('marketplace/modification', $filter_base . '&compatibility_filter=error', true);
-		$data['filter_issues'] = $this->url->link('marketplace/modification', $filter_base . '&compatibility_filter=issues', true);
+		foreach (array('active', 'ok', 'warning', 'error', 'issues') as $filter) {
+			$data['filter_' . $filter] = $compatibility_filter === $filter
+				? $data['filter_all']
+				: $this->url->link('marketplace/modification', $filter_base . '&compatibility_filter=' . $filter . $search_url, true);
+		}
 
 		foreach ($results as $result) {
 			$compatibility_item = isset($compatibility_map[(string)$result['modification_id']]) && is_array($compatibility_map[(string)$result['modification_id']]) ? $compatibility_map[(string)$result['modification_id']] : array();
@@ -1576,8 +1578,8 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 			$url .= '&order=ASC';
 		}
 
-		if (isset($this->request->get['page'])) {
-			$url .= '&page=' . $this->request->get['page'];
+		if ($compatibility_filter !== '') {
+			$url .= '&compatibility_filter=' . rawurlencode($compatibility_filter);
 		}
 		$url .= $search_url;
 
