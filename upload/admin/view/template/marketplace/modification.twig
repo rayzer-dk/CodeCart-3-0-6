@@ -21,7 +21,7 @@ html.ccp-admin-dark .cc-modification-page .cc-mod-toolbar{border-color:#364554}
 html.ccp-admin-dark .cc-modification-page .cc-summary-card.active{border-color:#6b9cff!important;box-shadow:0 0 0 2px rgba(107,156,255,.25)}
 @media(max-width:767px){.cc-modification-page .cc-mod-search{flex:1 1 100%;margin-left:0}.cc-modification-page .cc-mod-toolbar{align-items:stretch}}
 
- .cc-modification-page .cc-modification-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px}.cc-modification-page .cc-modification-modal-head .modal-title{margin:0;flex:1 1 auto;min-width:0}.cc-modification-page .cc-modification-modal-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}.cc-modification-page .cc-modification-modal-actions .close{float:none;position:static;margin:0;padding:0;line-height:1;opacity:.6}.cc-modification-page .cc-modification-modal-actions .close:hover{opacity:1}
+
 
 /* OCMOD diagnostics must override generic fixed 35x35 table action styles.
    Keep the warning label and its readable action separate and aligned. */
@@ -210,7 +210,7 @@ html.ccp-admin-dark .cc-modification-page .cc-summary-card.active{border-color:#
 <div class="modal fade" id="cc-modification-details" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog modal-lg" role="document">
     <div class="modal-content">
-      <div class="modal-header cc-modification-modal-head"><h4 class="modal-title"><i class="fa fa-search"></i> {{ text_problem_details }}</h4><div class="cc-modification-modal-actions"><button type="button" id="cc-copy-modification-error" class="btn btn-default btn-sm" data-toggle="tooltip" title="{{ text_copy_error }}" aria-label="{{ text_copy_error }}"><i class="fa fa-copy"></i></button><button type="button" class="close" data-dismiss="modal" aria-label="{{ button_close|default('Close') }}">&times;</button></div></div>
+      <div class="modal-header ccp-modal-head"><h4 class="modal-title"><i class="fa fa-search"></i> {{ text_problem_details }}</h4><div class="ccp-modal-actions"><button type="button" id="cc-copy-modification-error" class="btn btn-default btn-sm" data-toggle="tooltip" title="{{ text_copy_error }}" aria-label="{{ text_copy_error }}"><i class="fa fa-copy"></i></button><button type="button" class="close" data-dismiss="modal" aria-label="{{ button_close|default('Close') }}">&times;</button></div></div>
       <div class="modal-body"><div id="cc-modification-details-body">{{ text_problem_loading }}</div></div>
       <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">{{ button_close|default('Close') }}</button></div>
     </div>
