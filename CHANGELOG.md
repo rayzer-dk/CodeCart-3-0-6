@@ -1,3 +1,11 @@
+# CodeCart 3.0.6.1 — Build 2.5.7 (2026-12-05)
+
+- Use shared dark-theme separator colors and restore the active tab accent; adapt the observed extension card surfaces without changing extension logic.
+- Standardize header spacing and action alignment in the modification diagnostics and image manager dialogs.
+- Increase folder icon size while retaining responsive thumbnail dimensions.
+- Fix the Twig CSS comment-token collision, synchronize the optimized core stylesheet and its source checksum, and verify modal geometry without resize-animation measurement races.
+- Third-party module rendering outside the reviewed selectors remains a separate compatibility boundary.
+
 # CodeCart 3.0.6.1 — Build 2.5.6 (2026-12-05)
 
 - Compact the modification report toolbar, align search beside tabs and make active diagnostic cards toggle back to the full list.
