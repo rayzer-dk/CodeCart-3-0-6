@@ -17,13 +17,16 @@ test('detached diagnostics and file manager use symmetrical modal headers and re
   const copy=modal.locator('#cc-copy-modification-error'), close=modal.locator('.close');
   for(const width of [1440,1024,390,320]){
     await page.setViewportSize({width,height:800});
-    const a=await copy.boundingBox(),b=await close.boundingBox(),h=await modal.boundingBox(),title=await modal.locator('.modal-title').boundingBox();
-    expect(a.width).toBe(32);expect(b.width).toBe(32);
-    expect(a.height).toBe(32);expect(b.height).toBe(32);
-    expect(Math.abs(a.y-b.y)).toBeLessThan(1);
-    expect(Math.abs(b.x-a.x-a.width-8)).toBeLessThan(1);
-    expect(Math.abs(h.x+h.width-b.x-b.width-16)).toBeLessThan(2);
-    expect(Math.abs(title.y+title.height/2-a.y-a.height/2)).toBeLessThan(2);
+    // Read all boxes in one layout snapshot, not four separate animation frames.
+    // Fractional device coordinates are normal; still enforce subpixel alignment.
+    await expect.poll(async()=>modal.evaluate(el=>{
+      const a=el.querySelector('#cc-copy-modification-error').getBoundingClientRect();
+      const b=el.querySelector('.close').getBoundingClientRect();
+      const h=el.getBoundingClientRect(),t=el.querySelector('.modal-title').getBoundingClientRect();
+      return Math.max(Math.abs(a.width-32),Math.abs(b.width-32),Math.abs(a.height-32),Math.abs(b.height-32),
+        Math.abs(a.y-b.y),Math.abs(b.x-a.right-8),Math.abs(h.right-b.right-16),
+        Math.abs(t.y+t.height/2-a.y-a.height/2));
+    })).toBeLessThan(1);
     const folder=page.locator('.ccp-files-folder');
     const size=parseFloat(await folder.evaluate(el=>getComputedStyle(el).fontSize));
     expect(size).toBeGreaterThanOrEqual(75);
