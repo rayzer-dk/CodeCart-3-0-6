@@ -4,8 +4,9 @@
     #filemanager .modal-body{display:flex;flex-direction:column;min-height:0;padding-bottom:0}
     #filemanager .ccp-files-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
     #filemanager .ccp-files-actions,#filemanager .ccp-files-sort{display:flex;flex-wrap:wrap;gap:4px}
+    #filemanager .ccp-files-sort{margin-left:8px}
     #filemanager .ccp-files-actions .btn,#filemanager .ccp-files-sort .btn{min-width:36px;padding-inline:9px}
-    #filemanager .ccp-files-search{width:clamp(150px,24%,225px);max-width:100%;margin-left:auto}
+    #filemanager .ccp-files-search{flex:1 1 260px;min-width:180px;max-width:360px;margin-left:auto}
     #filemanager .ccp-files-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:3px 3px 15px}
     #filemanager[aria-busy="true"] .ccp-files-scroll{cursor:progress;opacity:.65}
     #filemanager .ccp-files-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -31,7 +32,7 @@
       #filemanager .ccp-files-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
       #filemanager .ccp-files-search{margin-left:0}
     }
-    @media(max-width:430px){ #filemanager .ccp-files-search{width:100%}}
+    @media(max-width:430px){ #filemanager .ccp-files-search{flex-basis:100%;max-width:100%;min-width:0}}
   </style>
   <div class="modal-content">
     <div class="modal-header ccp-modal-head">
