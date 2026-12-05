@@ -318,6 +318,7 @@ class ControllerBlogArticle extends Controller {
 				'noindex_value' => (int)$result['noindex'],
 				'status'     => ($result['status']) ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
 				'noindex'    => ($result['noindex']) ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
+				'viewed' => (int)($result['viewed'] ?? 0),
 				'date_added' => !empty($result['date_added']) ? date($this->language->get('date_format_short'), strtotime($result['date_added'])) : '',
 				'href_shop'  => HTTP_CATALOG . 'index.php?route=blog/article&article_id=' . ($result['article_id']),
 				'edit'       => $this->url->link('blog/article/edit', 'user_token=' . $this->session->data['user_token'] . '&article_id=' . $result['article_id'] . $url, true)
@@ -393,6 +394,7 @@ class ControllerBlogArticle extends Controller {
 		$data['sort_status'] = $this->url->link('blog/article', 'user_token=' . $this->session->data['user_token'] . '&sort=p.status' . $url, true);
 		$data['sort_noindex'] = $this->url->link('blog/article', 'user_token=' . $this->session->data['user_token'] . '&sort=p.noindex' . $url, true);
 		$data['sort_date_added'] = $this->url->link('blog/article', 'user_token=' . $this->session->data['user_token'] . '&sort=p.date_added' . $url, true);
+		$data['sort_viewed'] = $this->url->link('blog/article', 'user_token=' . $this->session->data['user_token'] . '&sort=p.viewed' . $url, true);
 		$data['sort_order'] = $this->url->link('blog/article', 'user_token=' . $this->session->data['user_token'] . '&sort=p.sort_order' . $url, true);
 
 		$url = '';
