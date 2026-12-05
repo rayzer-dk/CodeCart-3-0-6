@@ -12,7 +12,13 @@
     #filemanager .ccp-files-tile{min-width:0}
     #filemanager .ccp-files-tile>.thumbnail,#filemanager .ccp-files-tile>.directory{display:flex;align-items:center;justify-content:center;height:110px;margin:0 0 6px}
     #filemanager .ccp-files-tile>.directory{border:1px solid var(--ccp-border,#d8dee6);border-radius:4px;text-decoration:none}
-    #filemanager .ccp-files-folder{font-size:48px;line-height:1;pointer-events:none}
+    #filemanager .ccp-files-folder{font-size:90px;line-height:1;pointer-events:none;max-width:100%}
+    #filemanager .ccp-files-tile>.directory{container-type:inline-size}
+    @supports(font-size:1cqi){
+      #filemanager .ccp-files-folder{font-size:min(90px,76cqi)}
+    }
+    html.ccp-admin-dark #filemanager .ccp-files-tile>.directory{border-color:var(--ccp-admin-border,#354252);background:var(--ccp-admin-dark-surface,#18212b)}
+    html.ccp-admin-dark #filemanager .ccp-files-folder{color:var(--ccp-admin-tab-accent,#5799f5)}
     #filemanager .ccp-files-tile>a:focus-visible{outline:2px solid #0b6fd3;outline-offset:-3px}
     #filemanager .ccp-files-tile>a:focus:not(:focus-visible){outline:0}
     #filemanager .ccp-files-tile img{width:100px;height:100px;max-width:100%;max-height:100%;object-fit:contain}
@@ -28,9 +34,9 @@
     @media(max-width:430px){ #filemanager .ccp-files-search{width:100%}}
   </style>
   <div class="modal-content">
-    <div class="modal-header">
-      <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+    <div class="modal-header ccp-modal-head">
       <h4 class="modal-title">{{ heading_title }}</h4>
+      <div class="ccp-modal-actions"><button type="button" class="close" data-dismiss="modal" aria-label="{{ button_close|default('Close') }}">&times;</button></div>
     </div>
     <div class="modal-body">
       <div class="ccp-files-toolbar">

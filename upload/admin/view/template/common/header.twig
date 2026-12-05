@@ -40,11 +40,11 @@
 {% if asset.preload %}<link rel="preload" href="{{ asset.url }}" as="{% if asset.type == 'style' %}style{% else %}script{% endif %}" />{% endif %}
 {% if asset.type == 'style' %}<link rel="stylesheet" href="{{ asset.url }}" media="{{ asset.media }}" />{% elseif asset.type == 'script' %}<script src="{{ asset.url }}"{% if asset.module %} type="module"{% else %} type="text/javascript"{% endif %}{% if asset.defer %} defer{% endif %}{% if asset.async %} async{% endif %}></script>{% endif %}
 {% endfor %}
-<link type="text/css" href="view/stylesheet/codecart-admin-dark.css?v={{ package_build }}" rel="stylesheet" media="screen" />
+<link type="text/css" href="view/stylesheet/codecart-admin-dark.css?v={{ package_build }}-dark2" rel="stylesheet" media="screen" />
 {% for script in scripts %}
 <script type="text/javascript" src="{{ script }}"></script>
 {% endfor %}
-<link href="view/stylesheet/codecart-main-ui.css?v={{ package_build }}-ui8" rel="stylesheet" type="text/css" />
+<link href="view/stylesheet/codecart-main-ui.css?v={{ package_build }}-ui9" rel="stylesheet" type="text/css" />
 <link href="view/stylesheet/codecart-feedback.css?v=3.0.6.1-fb1" rel="stylesheet" type="text/css" />
 <link href="view/stylesheet/codecart-admin-motion.css?v={{ package_build }}-motion1" rel="stylesheet" type="text/css" />
 <script src="view/javascript/codecart-table-ellipsis.js?v={{ package_build }}-5" defer></script>

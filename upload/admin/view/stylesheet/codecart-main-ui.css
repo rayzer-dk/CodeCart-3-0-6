@@ -361,3 +361,25 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 #tab-image :is(#thumb-custom-no-image,#thumb-catalog-fallback-image) img {
   display:block;width:100px;height:100px;max-width:100%;object-fit:contain;
 }
+
+
+/* Shared modal heading contract, including dialogs mounted outside #content.
+   Equal square action targets, one row, consistent padding and no clearfix
+   pseudo-elements participating as flex children. */
+.modal-header.ccp-modal-head {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;padding:12px 16px;min-height:57px;box-sizing:border-box;
+  transition:none;
+}
+.modal-header.ccp-modal-head::before,.modal-header.ccp-modal-head::after {display:none;}
+.ccp-modal-head > .modal-title {flex:1 1 auto;min-width:0;margin:0;line-height:1.35;overflow-wrap:anywhere;transition:none;}
+.ccp-modal-head > .ccp-modal-actions {display:flex;align-items:center;gap:8px;flex:0 0 auto;margin:0;}
+.ccp-modal-actions > :is(.btn,.close) {
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  width:32px;height:32px;min-width:32px;flex:0 0 32px;margin:0;padding:0;
+  line-height:1;float:none;position:static;align-self:center;
+  transition-property:background-color,border-color,color,opacity;
+}
+.ccp-modal-actions > .close {font-size:24px;opacity:.7;text-shadow:none;}
+.ccp-modal-actions > .close:hover,.ccp-modal-actions > .close:focus {opacity:1;}
+.ccp-modal-actions > :is(.btn,.close):focus-visible {outline:2px solid var(--ccp-admin-accent,#0b6fd3);outline-offset:2px;}
