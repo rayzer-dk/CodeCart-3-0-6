@@ -1,6 +1,12 @@
 {{ header }}{{ column_left }}
 <div id="content" class="ccp-main-ui-order-list">
 <style>
+/* Read state is independent of payment and fulfillment status. */
+#ccp-order-list tbody tr.ccp-order-unread > td {background-color:#e9f8ef!important}
+#ccp-order-list tbody tr.ccp-order-unread:hover > td {background-color:#dcf4e5!important}
+html.ccp-admin-dark #ccp-order-list tbody tr.ccp-order-unread > td {background-color:#173c2b!important}
+html.ccp-admin-dark #ccp-order-list tbody tr.ccp-order-unread:hover > td {background-color:#20513a!important}
+#ccp-order-list tbody tr.ccp-order-unread .ccp-order-id {font-weight:700}
 #ccp-order-list .ccp-order-id { white-space: nowrap; font-variant-numeric:tabular-nums; }
 #ccp-order-list .ccp-order-number { display:flex;align-items:center;justify-content:flex-end;gap:7px;white-space:nowrap; }
 #ccp-order-list .ccp-order-copy-number { min-width:28px; min-height:28px; padding:2px 5px; }
@@ -214,14 +220,14 @@
                 
                 {% if orders %}
                 {% for order in orders %}
-                <tr>
+                <tr{% if order.is_unread %} class="ccp-order-unread"{% endif %}>
                   <td class="text-center"> {% if order.order_id in selected %}
                     <input type="checkbox" name="selected[]" value="{{ order.order_id }}" checked="checked" />
                     {% else %}
                     <input type="checkbox" name="selected[]" value="{{ order.order_id }}" />
                     {% endif %}
                     <input type="hidden" name="shipping_code[]" value="{{ order.shipping_code }}" /></td>
-                  <td class="text-right"><span class="ccp-order-number"><span class="ccp-order-id">{{ order.order_id }}</span><button type="button" class="btn btn-link ccp-order-copy-number" data-order-number="{{ order.order_id }}" title="{{ text_copy_order_number|e('html_attr') }}" aria-label="{{ text_copy_order_number|e('html_attr') }}"><i class="fa fa-copy" aria-hidden="true"></i></button><span class="ccp-order-unit-count{% if not order.product_units %} is-empty{% endif %}" title="{{ order.product_count_tooltip }}" aria-label="{{ order.product_count_tooltip }}" data-toggle="tooltip" data-container="body">{{ order.product_units }} <small>{{ text_order_units_label }}</small></span></span></td>
+                  <td class="text-right"><span class="ccp-order-number"><span class="ccp-order-id"{% if order.is_unread %} title="{{ text_order_unread|e('html_attr') }}"{% endif %}>{{ order.order_id }}{% if order.is_unread %}<span class="sr-only"> {{ text_order_unread }}</span>{% endif %}</span><button type="button" class="btn btn-link ccp-order-copy-number" data-order-number="{{ order.order_id }}" title="{{ text_copy_order_number|e('html_attr') }}" aria-label="{{ text_copy_order_number|e('html_attr') }}"><i class="fa fa-copy" aria-hidden="true"></i></button><span class="ccp-order-unit-count{% if not order.product_units %} is-empty{% endif %}" title="{{ order.product_count_tooltip }}" aria-label="{{ order.product_count_tooltip }}" data-toggle="tooltip" data-container="body">{{ order.product_units }} <small>{{ text_order_units_label }}</small></span></span></td>
                   <td class="text-left">{{ order.customer }}</td>
                    <td class="text-left ccp-order-telephone">{% if order.telephone %}<a href="tel:{{ order.telephone|replace({' ': '', '-': '', '(': '', ')': ''})|e('html_attr') }}" title="{{ order.telephone|e('html_attr') }}">{{ order.telephone|e }}</a> <button type="button" class="btn btn-link ccp-order-copy-phone" data-phone-number="{{ order.telephone|e('html_attr') }}" title="{{ text_copy_phone|e('html_attr') }}" aria-label="{{ text_copy_phone|e('html_attr') }}"><i class="fa fa-copy" aria-hidden="true"></i></button>{% else %}—{% endif %}</td>
                   <td class="text-left"><a class="ccp-order-status-link" title="{{ tab_history|e('html_attr') }}" href="{{ order.view }}#tab-history">{{ order.order_status|e }}</a></td>
