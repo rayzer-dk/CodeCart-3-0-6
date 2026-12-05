@@ -1,4 +1,5 @@
 <?php
+$_['text_order_unread'] = 'Нове непереглянуте замовлення';
 
 // Heading
 $_['heading_title']              = 'Замовлення';

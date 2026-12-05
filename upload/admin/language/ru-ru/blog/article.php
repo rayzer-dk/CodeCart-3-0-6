@@ -13,6 +13,7 @@ $_['column_status'] = 'Статус';
 $_['column_noindex'] = 'Индексация';
 $_['column_action'] = 'Действия';
 $_['column_date_added'] = 'Дата добавления';
+$_['column_viewed'] = 'Просмотры';
 $_['entry_name'] = 'Название статьи';
 $_['entry_description'] = 'Текст статьи';
 $_['entry_meta_title'] = 'Мета-тег Title';

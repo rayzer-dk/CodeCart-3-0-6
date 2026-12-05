@@ -1930,7 +1930,7 @@ body { font-size: 14px; }
 .ccp-totp-uri{display:block;max-width:100%;margin-top:6px;padding:7px 9px;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 
 /* CodeCart PRO TOTP human-readable setup and dismissible alerts. */
-.ccp-totp-label{margin-top:6px}.ccp-totp-uri-actions{margin-top:8px}.alert-dismissible>.close{position:relative;top:-2px;right:-2px;color:inherit;opacity:.6}.alert-dismissible>.close:hover{opacity:1}
+.ccp-totp-label{margin-top:6px}.ccp-totp-uri-actions{margin-top:8px}.alert-dismissible{position:relative;padding-right:40px}.alert-dismissible>.close{position:absolute;top:8px;right:10px;float:none;margin:0;padding:0;width:24px;height:24px;line-height:24px;text-align:center;color:inherit;opacity:.6}.alert-dismissible>.close:hover{opacity:1}
 
 /* CodeCart PRO theme font preview */
 .ccp-font-picker-row{display:flex;align-items:center;flex-wrap:wrap}.ccp-font-preview{min-height:34px;display:flex;align-items:baseline;gap:14px;padding:6px 10px;border:1px solid #d9e0e7;border-radius:4px;background:#fff;color:#2f3a46;white-space:nowrap;overflow:hidden}.ccp-font-preview-name{font-size:16px;font-weight:600}.ccp-font-preview-size{color:#657383}.ccp-font-preview-14{font-size:14px}.ccp-font-preview-16{font-size:16px}.ccp-font-preview-20{font-size:20px}@media(max-width:991px){.ccp-font-preview{margin-top:8px}}

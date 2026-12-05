@@ -21,6 +21,7 @@ $_['column_status']          = 'Статус';
 $_['column_noindex']         = 'Індексація';
 $_['column_action'] = 'Дії';
 $_['column_date_added']      = 'Дата додавання';
+$_['column_viewed'] = 'Перегляди';
 
 // Entry
 $_['entry_name']             = 'Назва статті';

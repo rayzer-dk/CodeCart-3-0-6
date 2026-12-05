@@ -325,7 +325,8 @@ class ModelBlogArticle extends Model {
 			'p.status',
 			'p.noindex',
 			'p.sort_order',
-			'p.date_added'
+			'p.date_added',
+			'p.viewed'
 		);
 
 		if (isset($data['sort']) && in_array($data['sort'], $sort_data)) {

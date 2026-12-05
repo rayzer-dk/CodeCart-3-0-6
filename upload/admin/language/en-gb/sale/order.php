@@ -1,4 +1,5 @@
 <?php
+$_['text_order_unread'] = 'New unread order';
 // Heading
 $_['heading_title']              = 'Orders';
 

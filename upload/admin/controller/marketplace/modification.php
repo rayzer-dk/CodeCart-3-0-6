@@ -583,6 +583,13 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 									$add_element=$operation->getElementsByTagName('add')->item(0);
 									if (!$search_element || !$add_element) { $build_errors++; $mod_failed=true; $mod_issue='Invalid operation: missing <search> or <add>'; $mod_issue_file=$key; $issues[] = array('severity'=>'error','operation'=>$operation_index,'file'=>$key,'reason'=>$mod_issue,'search'=>''); $log[]='ERROR: '.$mod_issue; break 4; }
 
+									if (\CodeCart\Core\AdminTableAudit::nativeBlogViewsSatisfies($key, $modification[$key], (string)$add_element->textContent, (string)$add_element->getAttribute('position'), $search_element->getAttribute('regex') === 'true')) {
+										$ignored_operations++;
+										$issues[] = array('severity'=>'info','operation'=>$operation_index,'file'=>$key,'reason'=>'Native blog views column already present','search'=>$this->shortCompatibilityMessage((string)$search_element->textContent));
+										$log[]='COMPATIBILITY SATISFIED [OP '.$operation_index.']: native blog views column';
+										continue;
+									}
+
 									if ($search_element->getAttribute('regex') != 'true') {
 										$search=$search_element->textContent; $trim=$search_element->getAttribute('trim'); $index=$search_element->getAttribute('index');
 										if (!$trim || $trim=='true') { $search=trim($search); }

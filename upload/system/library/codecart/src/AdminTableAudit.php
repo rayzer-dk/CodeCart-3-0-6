@@ -114,6 +114,31 @@ final class AdminTableAudit
         if ($dynamic || !$checked) { $summary['deferred']++; }
     }
 
+    /**
+     * The old Article Workbench modifier adds a views cell that is now native.
+     * Ignore only a single legacy views cell, retaining all other OCMOD operations.
+     */
+    public static function nativeBlogViewsSatisfies(string $file, string $source, string $add, string $position, bool $regex): bool
+    {
+        if ($file !== 'admin/view/template/blog/article_list.twig'
+            || substr_count($source, 'class="text-right ccp-blog-views"') !== 2
+            || !str_contains($source, '{{ article.viewed }}')) {
+            return false;
+        }
+        $add = trim($add);
+        if (preg_match_all('~<td\\b~i', $add) !== 1
+            || preg_match_all('~</td\\s*>~i', $add) !== 1
+            || !preg_match('~<td\\b[^>]*\\bccp-aw-blog-views-column\\b[^>]*>.*?</td\\s*>~is', $add, $cell)) {
+            return false;
+        }
+        $rest = trim(str_replace($cell[0], '', $add));
+        if (!$regex) {
+            return $rest === '' && in_array($position, ['before', 'after'], true);
+        }
+        // A regex replacement may include the unchanged anchor as a capture.
+        return preg_match('~^(?:\\s*(?:\\$[0-9]+|\\$\\{[0-9]+\\}|\\\\\\\\[0-9]+)\\s*)+$~D', $rest) === 1;
+    }
+
     /** Return newly introduced width mismatch signatures; line offsets can change after insertion. */
     public static function introduced(string $before, string $after): array
     {
