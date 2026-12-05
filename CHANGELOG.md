@@ -1,3 +1,9 @@
+# CodeCart 3.0.6.1 — Build 2.5.8 (2026-12-05)
+
+- Correct folder creation labels and reversible image sorting.
+- Collapse inactive order filters and simplify customer actions.
+- Center product table actions, improve image drag handles and separate localized SEO URL rows.
+
 # CodeCart 3.0.6.1 — Build 2.5.7 (2026-12-05)
 
 - Use shared dark-theme separator colors and restore the active tab accent; adapt the observed extension card surfaces without changing extension logic.
