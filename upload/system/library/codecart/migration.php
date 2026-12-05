@@ -60,7 +60,8 @@ class Migration {
                 // Older package-only upgrades may have skipped optional feature tables.
                 $this->currentStep = 'search_statistics';
                 $this->ensureSearchStatsTable();
-            $this->ensureOrderReadStateTable();
+                $this->currentStep = 'order_read_state';
+                $this->ensureOrderReadStateTable();
                 // A package-only update or explicit Repair must also restore a missing core extra-tab table.
                 // CREATE IF NOT EXISTS preserves all existing merchant tab content.
                 $this->currentStep = 'catalog.product_extra_tab';
@@ -234,7 +235,8 @@ class Migration {
             $this->ensureMailCampaignInfrastructure();
             $this->ensureMailAuditTable();
             $this->ensureSearchStatsTable();
-                $this->ensureOrderReadStateTable();
+            $this->currentStep = 'order_read_state';
+            $this->ensureOrderReadStateTable();
             $this->currentStep = 'catalog.product_photo_scan';
             $this->ensureProductPhotoScanTables();
             $this->currentStep = 'core_feature_defaults';
