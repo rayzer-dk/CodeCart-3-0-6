@@ -63,11 +63,23 @@ try {
     };
     $migration = new \CodeCart\Migration($migrationRegistry);
     $refresh = new ReflectionMethod($migration, 'updateDatabaseModernizationFlag');
-    $refresh->setAccessible(true);
     $refresh->invoke($migration);
     verify($db->query("SELECT value FROM qa_setting WHERE `key`='codecart_db_modernization_required'")->row['value'] === '0', 'View must not trigger a modernization warning');
     verify(!$log->messages, 'Healthy base tables must not generate a modernization warning');
     $db->query("DROP VIEW qa_legacy_view");
+
+    // Optional order read state is installed explicitly, is persistent, and does not
+    // retroactively highlight old orders when the store is upgraded.
+    require_once dirname(__DIR__).'/upload/system/library/codecart/src/OrderReadState.php';
+    $db->query("CREATE TABLE qa_order (order_id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->query("INSERT INTO qa_order VALUES (40), (41)");
+    \CodeCart\Core\OrderReadState::install($db, DB_PREFIX);
+    verify(!\CodeCart\Core\OrderReadState::unreadIds($db, array(40,41)), 'Existing orders must not be retroactively unread');
+    $db->query("INSERT INTO qa_order VALUES (42), (43)");
+    verify(\CodeCart\Core\OrderReadState::unreadIds($db, array(40,42,43)) === array(42=>true,43=>true), 'Only new orders must be unread');
+    \CodeCart\Core\OrderReadState::markSeen($db, 42);
+    \CodeCart\Core\OrderReadState::install($db, DB_PREFIX);
+    verify(\CodeCart\Core\OrderReadState::unreadIds($db, array(40,42,43)) === array(43=>true), 'Opening an order must persist, and repair must not reset baseline');
 
     // Mixed legacy/sensitive tables need deliberate per-column migration.
     $db->query("ALTER TABLE qa_avif_webp_image_pro_optimizer_queue ADD COLUMN old_text VARCHAR(20) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL DEFAULT ''");
