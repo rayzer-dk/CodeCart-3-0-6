@@ -1656,8 +1656,7 @@ select, input[type="text"], input[type="password"], input[type="datetime"], inpu
 }
 
 .form-group + .form-group {
-    border-top: 1px solid #ededed;
-    content: "\e91c";
+    border-top: 1px solid var(--ccp-admin-separator, #ededed);
 }
 
 html[dir="rtl"] .form-group ul.dropdown-menu { 
