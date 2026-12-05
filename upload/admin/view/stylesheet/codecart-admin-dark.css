@@ -1,5 +1,15 @@
 /* CodeCart PRO admin dark appearance. Loaded after page-specific styles so dark mode wins without modifying extensions. */
-html.ccp-admin-dark{color-scheme:dark}
+html.ccp-admin-dark{
+ color-scheme:dark;
+ --ccp-admin-separator:#303c49;
+ --ccp-admin-border:#354252;
+ --ccp-admin-dark-surface:#18212b;
+ --ccp-admin-dark-raised:#202b37;
+ --ccp-admin-dark-text:#dce5ef;
+ --ccp-admin-dark-muted:#a5b4c4;
+ --ccp-admin-tab-accent:#5799f5;
+ --ccp-main-border:var(--ccp-admin-border);
+}
 html.ccp-admin-dark body,html.ccp-admin-dark #container,html.ccp-admin-dark #content,html.ccp-admin-dark #content>.container-fluid{background:#111820!important;color:#dbe4ee!important}
 html.ccp-admin-dark #header{background:#18212b!important;border-bottom-color:#313d4b!important}
 html.ccp-admin-dark #header .nav>li>a,html.ccp-admin-dark #header #button-menu{color:#dce5ef!important}
@@ -45,7 +55,13 @@ html.ccp-admin-dark .dropdown-menu>li>a{background:transparent!important;color:#
 html.ccp-admin-dark .dropdown-menu .divider{background:#3a4756!important}
 html.ccp-admin-dark .nav-tabs{border-bottom-color:#3b4858!important}
 html.ccp-admin-dark .nav-tabs>li>a,html.ccp-admin-dark .nav-tabs>li>a:focus,html.ccp-admin-dark .nav-tabs>li>a:hover{background:transparent!important;color:#bdc9d6!important}
-html.ccp-admin-dark .nav-tabs>li.active>a,html.ccp-admin-dark .nav-tabs>li.active>a:hover,html.ccp-admin-dark .nav-tabs>li.active>a:focus{background:#202b37!important;color:#79b9ff!important;border-color:#3b4858 #3b4858 #202b37!important}
+html.ccp-admin-dark .nav-tabs>li:not(.active)>a:hover,
+html.ccp-admin-dark .nav-tabs>li:not(.active)>a:focus{border-top-color:#465668!important;background:#1b2530!important}
+html.ccp-admin-dark .nav-tabs>li.active>a,html.ccp-admin-dark .nav-tabs>li.active>a:hover,html.ccp-admin-dark .nav-tabs>li.active>a:focus{
+ background:var(--ccp-admin-dark-raised)!important;color:#79b9ff!important;
+ border-top-color:var(--ccp-admin-tab-accent)!important;border-right-color:transparent!important;border-bottom-color:var(--ccp-admin-dark-raised)!important;border-left-color:transparent!important
+}
+html.ccp-admin-dark .nav-tabs>li>a:focus-visible{outline:2px solid var(--ccp-admin-tab-accent)!important;outline-offset:-2px}
 html.ccp-admin-dark .pagination>li>a,html.ccp-admin-dark .pagination>li>span{background:#1b2530!important;border-color:#3d4a59!important;color:#cbd6e2!important}
 html.ccp-admin-dark .pagination>.active>a,html.ccp-admin-dark .pagination>.active>span{background:var(--ccp-admin-accent,#0b6fd3)!important;border-color:var(--ccp-admin-accent,#0b6fd3)!important;color:#fff!important}
 html.ccp-admin-dark .modal-content,html.ccp-admin-dark .note-modal .modal-content{background:#18212b!important;border-color:#3d4a59!important;color:#dce5ef!important}
@@ -67,7 +83,14 @@ html.ccp-admin-dark .alert-info{background:#18334b!important;border-color:#315b7
 html.ccp-admin-dark .alert-warning{background:#49381a!important;border-color:#725b2b!important;color:#f5deb1!important}
 html.ccp-admin-dark .alert-danger{background:#4a2428!important;border-color:#754047!important;color:#f5c7cc!important}
 html.ccp-admin-dark pre,html.ccp-admin-dark code{background:#111923!important;color:#d9e4ef!important;border-color:#3c4958!important}
-html.ccp-admin-dark hr{border-top-color:#354252!important}
+html.ccp-admin-dark hr{border-color:var(--ccp-admin-separator)!important}
+html.ccp-admin-dark #header .navbar-header,
+html.ccp-admin-dark #header .navbar-right>li,
+html.ccp-admin-dark #header #button-menu{border-color:var(--ccp-admin-separator)!important}
+html.ccp-admin-dark #content .form-horizontal .form-group,
+html.ccp-admin-dark #content fieldset>legend,
+html.ccp-admin-dark #content .page-header{border-color:var(--ccp-admin-separator)!important}
+html.ccp-admin-dark #content .ccp-domovyk-actions{border-block-color:var(--ccp-admin-separator)!important}
 html.ccp-admin-dark .ccp-char-counter{background:rgba(17,25,35,.9)!important;color:#9eacbc!important}
 html.ccp-admin-dark .ccp-color-grid>.ccp-color-item,html.ccp-admin-dark .ccp-cookie-icon-choice,html.ccp-admin-dark .ccp-cookie-icon-preview,html.ccp-admin-dark .ccp-color-control.input-group .input-group-addon,html.ccp-admin-dark .ccp-font-preview,html.ccp-admin-dark .ccp-checkout-fields-setting .well,html.ccp-admin-dark .ccp-category-wall-subcategory-block,html.ccp-admin-dark .ccp-product-taxonomy-tools{background:#202b37!important;border-color:#465363!important;color:#dce5ef!important}
 html.ccp-admin-dark .ccp-product-taxonomy-tools strong,html.ccp-admin-dark .ccp-category-wall-subcategory-title{color:#edf3f9!important}
@@ -133,3 +156,25 @@ html.ccp-admin-dark .ccp-palette-dialog{background:#17212b;border-color:#33404f}
 html.ccp-admin-dark .ccp-palette-list li.is-active{background:#23415f}
 html.ccp-admin-dark .ccp-palette-list li strong{color:#e4ecf5}
 html.ccp-admin-dark .ccp-palette-list li small,html.ccp-admin-dark .ccp-palette-list li.ccp-palette-empty{color:#94a3b4}
+
+/* Compatibility contract for observed extension surfaces. Do not recolor
+   images, logos, status badges, previews, or arbitrary descendant elements. */
+html.ccp-admin-dark #content .ccimp-wrap .ccimp-card,
+html.ccp-admin-dark #content .seo-url-pro-page .seo-url-pro-card{
+ background:var(--ccp-admin-dark-surface)!important;
+ border-color:var(--ccp-admin-border)!important;
+ color:var(--ccp-admin-dark-text)!important;
+ box-shadow:none!important;
+}
+html.ccp-admin-dark #content .ccimp-wrap .ccimp-card-title,
+html.ccp-admin-dark #content .seo-url-pro-page .seo-url-pro-card h4{
+ color:var(--ccp-admin-dark-text)!important;
+}
+html.ccp-admin-dark #content .ccimp-wrap .ccimp-card-subtitle,
+html.ccp-admin-dark #content .seo-url-pro-page .seo-url-pro-help,
+html.ccp-admin-dark #content .seo-url-pro-page .seo-url-pro-note{
+ color:var(--ccp-admin-dark-muted)!important;
+}
+html.ccp-admin-dark #content .seo-url-pro-page .seo-url-pro-note{
+ border-color:var(--ccp-admin-separator)!important;
+}
