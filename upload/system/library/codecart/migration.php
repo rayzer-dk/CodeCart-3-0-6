@@ -64,9 +64,9 @@ class Migration {
                 // CREATE IF NOT EXISTS preserves all existing merchant tab content.
                 $this->currentStep = 'catalog.product_extra_tab';
                 $this->ensureProductExtraTabTable();
+                $this->currentStep = 'database_modernization_flag';
+                $this->updateDatabaseModernizationFlag();
                 if ($schemaMarkerOnly) {
-                    $this->currentStep = 'database_modernization_flag';
-                    $this->updateDatabaseModernizationFlag();
                     $this->currentStep = 'migration_history';
                     $this->recordMigration('core', 'core-' . self::VERSION, self::VERSION, hash('sha256', self::VERSION));
                     $this->saveVersion();
@@ -3693,10 +3693,10 @@ class Migration {
         }
 
         if (!$required) {
-            $columns=$this->db->query("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND LEFT(TABLE_NAME,".(int)strlen(DB_PREFIX).")='".$this->db->escape(DB_PREFIX)."' AND ".\CodeCart\Core\DatabaseModernizer::legacyColumnCondition()." LIMIT 1");
+            $columns=$this->db->query("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND LEFT(TABLE_NAME,".(int)strlen(DB_PREFIX).")='".$this->db->escape(DB_PREFIX)."' AND EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.TABLES t WHERE t.TABLE_SCHEMA = INFORMATION_SCHEMA.COLUMNS.TABLE_SCHEMA AND t.TABLE_NAME = INFORMATION_SCHEMA.COLUMNS.TABLE_NAME AND t.TABLE_TYPE = 'BASE TABLE') AND ".\CodeCart\Core\DatabaseModernizer::legacyColumnCondition()." LIMIT 1");
             $required=$columns->num_rows?1:0;
         }
-        $existing = $this->db->query("SELECT setting_id FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = 'codecart_db_modernization_required' LIMIT 1");
+        $existing = $this->db->query("SELECT setting_id, value FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = 'codecart_db_modernization_required' LIMIT 1");
         if ($existing->num_rows) {
             $this->db->query("UPDATE `" . DB_PREFIX . "setting` SET code = 'codecart_core', value = '" . (int)$required . "', serialized = '0' WHERE setting_id = '" . (int)$existing->row['setting_id'] . "'");
         } else {
@@ -3704,7 +3704,7 @@ class Migration {
         }
         $this->config->set('codecart_db_modernization_required', $required);
 
-        if ($required && $this->log) {
+        if ($required && $this->log && (!$existing->num_rows || (int)$existing->row['value'] !== 1)) {
             $this->log->write('CodeCart PRO database modernization required: after a verified database backup open Admin > Core / Compatibility > Database Schema > Modernize tables, or run php cli.php db:preflight and php cli.php db:migrate --backup-confirmed.');
         }
     }
