@@ -355,6 +355,8 @@ function setup_db($data) {
 		$db->query("INSERT INTO `" . $data['db_prefix'] . "setting` SET store_id = '0', code = 'codecart_core', `key` = 'codecart_db_modernization_required', value = '0', serialized = '0'");
 
 		require_once(DIR_SYSTEM . 'library/codecart/migration.php');
+		require_once DIR_SYSTEM . 'library/codecart/src/OrderReadState.php';
+		\CodeCart\Core\OrderReadState::install($db, (string)$data['db_prefix']);
 		$db->query("UPDATE `" . $data['db_prefix'] . "setting` SET `value` = '" . $db->escape(\CodeCart\Migration::VERSION) . "' WHERE store_id = '0' AND `key` = 'codecart_core_schema_version'");
 		$db->query("UPDATE `" . $data['db_prefix'] . "setting` SET `value` = '" . $db->escape(\CodeCart\Migration::PRESENTATION_SCHEMA_VERSION) . "' WHERE store_id = '0' AND `key` = 'codecart_presentation_schema_version'");
 
