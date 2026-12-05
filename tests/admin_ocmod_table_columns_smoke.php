@@ -47,7 +47,7 @@ $blog = file_get_contents($root . 'admin/view/template/blog/article_list.twig');
 $data = ['header'=>'', 'footer'=>'', 'column_left'=>'', 'sort'=>'pd.name', 'order'=>'ASC', 'selected'=>[],
     'column_image'=>'Image', 'column_name'=>'Name', 'column_model'=>'Model', 'column_price'=>'Price',
     'column_quantity'=>'Quantity', 'column_status'=>'Status', 'column_noindex'=>'Index',
-    'column_date_added'=>'Date', 'column_action'=>'Actions', 'tree_sort'=>'Order',
+    'column_date_added'=>'Date', 'column_viewed'=>'Views', 'column_action'=>'Actions', 'tree_sort'=>'Order',
     'products'=>[['product_id'=>1,'name'=>'Fixture product','model'=>'SKU-123','price'=>'200','quantity'=>7,'status'=>'Enabled','noindex'=>'Indexed','image'=>'fixture.png','href_shop'=>'/product','edit'=>'/edit']],
     'articles'=>[['article_id'=>2,'name'=>'Fixture article','sort_order'=>0,'status'=>'Enabled','noindex'=>'Indexed','date_added'=>'2026-01-01','image'=>'fixture.png','href_shop'=>'/article','edit'=>'/edit','viewed'=>42]]];
 checkColumns($product, $data, [null,null,'Fixture product','SKU-123','200','7','Enabled','Indexed',null]);
@@ -57,10 +57,20 @@ $product = insertAfterOnce($product, $photoHead, '<td class="text-center"><span 
 $product = insertAfterOnce($product, $photoRow, '<td class="text-center"><span class="ccimp-photo-overview">3 photos</span></td>');
 checkColumns($product, $data, [null,null,'3 photos','Fixture product','SKU-123','200','7','Enabled','Indexed',null]);
 
-checkColumns($blog, $data, [null,null,'Fixture article',null,'Enabled','Indexed','2026-01-01',null]);
-$blog = insertBeforeOnce($blog, '<td class="text-right">{{ column_action }}</td>', '<td class="text-right ccp-aw-blog-views-column">Views</td>');
-$blogAction = '<td class="text-right">' . "\n\t\t\t\t\t\t" . '<a target="_blank" href="{{ article.href_shop }}" data-toggle="tooltip" title="{{ button_shop }}" class="btn btn-success"><i class="fa fa-eye"></i></a>';
-$blog = insertBeforeOnce($blog, $blogAction, '<td class="text-right ccp-aw-blog-views-column">{{ article.viewed }}</td>');
+checkColumns($blog, $data, [null,null,'Fixture article',null,'Enabled','Indexed','2026-01-01','42',null]);
+$target = 'admin/view/template/blog/article_list.twig';
+$viewHeader = '<td class="text-right ccp-aw-blog-views-column">Views</td>';
+$viewRow = '<td class="text-right ccp-aw-blog-views-column">{{ article.viewed }}</td>';
+require_once $root . 'system/library/codecart/src/AdminTableAudit.php';
+foreach ([$viewHeader, $viewRow] as $legacyCell) {
+    if (!\CodeCart\Core\AdminTableAudit::nativeBlogViewsSatisfies($target, $blog, $legacyCell, 'before', false)
+        || !\CodeCart\Core\AdminTableAudit::nativeBlogViewsSatisfies($target, $blog, $legacyCell.'$1', '', true)) {
+        throw new RuntimeException('Legacy views insertion would duplicate native column');
+    }
+}
+if (\CodeCart\Core\AdminTableAudit::nativeBlogViewsSatisfies($target, $blog, $viewHeader . '<td>Other feature</td>', 'before', false)) {
+    throw new RuntimeException('Unrelated extra columns must not be suppressed');
+}
 checkColumns($blog, $data, [null,null,'Fixture article',null,'Enabled','Indexed','2026-01-01','42',null]);
 
 echo "PASS: native and modified catalog/blog tables retain aligned headers, data and actions.\n";
