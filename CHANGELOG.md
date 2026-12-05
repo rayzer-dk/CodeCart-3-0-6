@@ -1,3 +1,13 @@
+# CodeCart 3.0.6.1 — Build 2.5.6 (2026-12-05)
+
+- Compact the modification report toolbar, align search beside tabs and make active diagnostic cards toggle back to the full list.
+- Preserve modification filters when sorting and keep explicit reset navigation.
+- Rebuild storefront notification content from inert markup using an allowlist of formatting elements and validated links.
+- Escape product and option names in cart, wishlist and comparison messages, and render counters as text.
+- Validate catalog AJAX fragments before DOM adoption, constrain native event handlers, reject unsafe URL schemes and rebuild page metadata without copying active attributes.
+- Synchronize the minified common script and its source checksum; add browser regression tests for safe notifications, rejected markup and retained native actions.
+- Full-document rendering and installed third-party extension combinations remain separate security and compatibility boundaries.
+
 # CodeCart 3.0.6.1 — Build 2.5.5 (2026-12-04)
 
 - Scope search statistics and clearing to the selected store; expose settings save in the page header and explanatory help in standard tooltips.
