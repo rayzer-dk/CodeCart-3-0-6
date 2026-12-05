@@ -65,7 +65,7 @@ a:hover, a:focus {
 
 #header .navbar-header {
     transition: 0.3s all;
-    border-right: 1px solid #eee;
+    border-right: 1px solid var(--ccp-admin-separator, #eee);
     width: 235px;
     display: none;
     align-items: center;
@@ -99,7 +99,7 @@ a:hover, a:focus {
 }
 
 #header .navbar-right > li {
-    border-left: 1px solid #eee;
+    border-left: 1px solid var(--ccp-admin-separator, #eee);
 }
 
 #header .navbar-right {
@@ -163,7 +163,7 @@ a:hover, a:focus {
     display: inline-block;
     cursor: pointer;
     color: #3F4650;
-    border-right: 1px solid #eee;
+    border-right: 1px solid var(--ccp-admin-separator, #eee);
 }
 
 /* Desktop */
@@ -1987,7 +1987,7 @@ html.ccp-admin-dark .dropdown-menu>li>a{color:#dce5ef}html.ccp-admin-dark .dropd
 html.ccp-admin-dark .dropdown-menu .divider{background:#3a4756}html.ccp-admin-dark .dropdown-header{color:#9facbb}
 html.ccp-admin-dark .nav-tabs{border-bottom-color:#3b4858}
 html.ccp-admin-dark .nav-tabs>li>a,html.ccp-admin-dark .nav-tabs>li>a:focus,html.ccp-admin-dark .nav-tabs>li>a:hover{color:#bdc9d6;background:transparent!important}
-html.ccp-admin-dark .nav-tabs>li.active>a,html.ccp-admin-dark .nav-tabs>li.active>a:hover,html.ccp-admin-dark .nav-tabs>li.active>a:focus{background:#202b37!important;color:#79b9ff!important;border-bottom-color:#202b37!important}
+html.ccp-admin-dark .nav-tabs>li.active>a,html.ccp-admin-dark .nav-tabs>li.active>a:hover,html.ccp-admin-dark .nav-tabs>li.active>a:focus{background:#202b37!important;color:#79b9ff!important;border-top-color:var(--ccp-admin-tab-accent,#5799f5)!important;border-bottom-color:#202b37!important}
 html.ccp-admin-dark .pagination>li>a,html.ccp-admin-dark .pagination>li>span{background:#1b2530;border-color:#3d4a59;color:#cbd6e2}
 html.ccp-admin-dark .pagination>.active>a,html.ccp-admin-dark .pagination>.active>span{background:var(--ccp-admin-accent,#0b6fd3);border-color:var(--ccp-admin-accent,#0b6fd3);color:#fff}
 html.ccp-admin-dark .modal-content{background:#18212b;border-color:#3d4a59;color:#dce5ef}html.ccp-admin-dark .modal-header,html.ccp-admin-dark .modal-footer{border-color:#354252}
