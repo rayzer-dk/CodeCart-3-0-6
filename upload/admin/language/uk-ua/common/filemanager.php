@@ -12,6 +12,7 @@ $_['text_delete']      = 'Файл або директорію видалено'
 // Entry
 $_['entry_search']     = 'Пошук...';
 $_['entry_folder']     = 'Нова папка';
+$_['text_create_folder'] = 'Створити папку';
 
 // Error
 $_['error_permission'] = 'Доступ заборонений';

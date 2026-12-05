@@ -42,7 +42,7 @@
       <div class="ccp-files-toolbar">
         <div class="ccp-files-actions"><a href="{{ parent }}" data-toggle="tooltip" title="{{ button_parent }}" id="button-parent" class="btn btn-default"><i class="fa fa-level-up"></i></a> <a href="{{ refresh }}" data-toggle="tooltip" title="{{ button_refresh }}" id="button-refresh" class="btn btn-default"><i class="fa fa-refresh"></i></a>
           <button type="button" data-toggle="tooltip" title="{{ button_upload }}" id="button-upload" class="btn btn-primary"><i class="fa fa-upload"></i></button>
-          <button type="button" data-toggle="tooltip" title="{{ button_folder }}" id="button-folder" class="btn btn-default"><i class="fa fa-folder"></i></button>
+          <button type="button" data-toggle="tooltip" title="{{ text_create_folder }}" id="button-folder" class="btn btn-default"><i class="fa fa-folder"></i></button>
           <button type="button" data-toggle="tooltip" title="{{ button_delete }}" id="button-delete" class="btn btn-danger"><i class="fa fa-trash-o"></i></button>
           {% if webp_supported %}<button type="button" data-toggle="tooltip" title="{{ button_webp_selected }}" id="button-webp-selected" class="btn btn-default"><i class="fa fa-file-image-o"></i></button>
           <button type="button" data-toggle="tooltip" title="{{ button_webp_all }}" id="button-webp-all" class="btn btn-default"><i class="fa fa-picture-o"></i></button>{% endif %}
@@ -50,12 +50,9 @@
         <div class="ccp-files-sort" role="group" aria-label="{{ text_sort }}">
           {% set sort_labels = {date: {asc: sort_date_asc, desc: sort_date_desc}, name: {asc: sort_name_asc, desc: sort_name_desc}, size: {asc: sort_size_asc, desc: sort_size_desc}, format: {asc: sort_format_asc, desc: sort_format_desc}} %}
           {% for key, option in sort_options %}
-          {% set option_order = sort == key ? order : option.order %}
-          <button type="button" class="btn {{ sort == key ? 'btn-primary' : 'btn-default' }}" data-sort="{{ key }}" data-order="{{ option_order }}" data-toggle="tooltip" title="{{ sort_labels[key][option_order] }}" aria-label="{{ sort_labels[key][option_order] }}" aria-pressed="{{ sort == key ? 'true' : 'false' }}"><i class="fa {{ option.icon }}" aria-hidden="true"></i></button>
+          {% set option_order = sort == key ? (order == 'asc' ? 'desc' : 'asc') : option.order %}
+          <button type="button" class="btn {{ sort == key ? 'btn-primary' : 'btn-default' }}" data-sort="{{ key }}" data-order="{{ option_order }}" data-toggle="tooltip" title="{{ sort_labels[key][option_order] }}" aria-label="{{ sort_labels[key][option_order] }}" aria-pressed="{{ sort == key ? 'true' : 'false' }}"><i class="fa {{ option.icon }}" aria-hidden="true"></i>{% if sort == key %} <i class="fa fa-chevron-{{ order == 'asc' ? 'up' : 'down' }}" aria-hidden="true"></i>{% endif %}</button>
           {% endfor %}
-          {% set next_order = order == 'asc' ? 'desc' : 'asc' %}
-          {% set reversed = order != sort_options[sort].order %}
-          <button type="button" class="btn {{ reversed ? 'btn-primary' : 'btn-default' }} ccp-files-direction" data-sort="{{ sort }}" data-order="{{ next_order }}" aria-pressed="{{ reversed ? 'true' : 'false' }}" title="{{ sort_labels[sort][order] }}. {{ text_sort_reverse }}." aria-label="{{ sort_labels[sort][order] }}. {{ text_sort_reverse }}." data-toggle="tooltip"><i class="fa fa-sort-amount-{{ order }}" aria-hidden="true"></i></button>
         </div>
         <div class="input-group ccp-files-search">
             <input type="search" name="search" value="{{ filter_name|e('html_attr') }}" placeholder="{{ entry_search }}" aria-label="{{ entry_search }}" class="form-control">
@@ -200,11 +197,7 @@ $('#button-search').on('click', function() {
 	searchFileManager('{{ sort }}', '{{ order }}', '{{ limit }}', 'input[name="search"]');
 });
 $('#filemanager .ccp-files-sort button').on('click', function() {
-	var isDirection = this.classList.contains('ccp-files-direction');
-	if (!isDirection && this.getAttribute('aria-pressed') === 'true') {
-		return;
-	}
-	var focus = isDirection ? '.ccp-files-direction' : '.ccp-files-sort [aria-pressed="true"]:not(.ccp-files-direction)';
+	var focus = '.ccp-files-sort [aria-pressed="true"]';
 	searchFileManager(this.dataset.sort, this.dataset.order, '{{ limit }}', focus);
 });
 $('#filemanager-limit').on('change', function() {
@@ -362,11 +355,11 @@ $('#button-folder').popover({
 	sanitize: false,
 	placement: 'bottom',
 	trigger: 'click',
-	title: '{{ entry_folder }}',
+	title: '{{ text_create_folder|escape('js') }}',
 	content: function() {
 		html  = '<div class="input-group">';
 		html += '  <input type="text" name="folder" value="" placeholder="{{ entry_folder }}" class="form-control">';
-		html += '  <span class="input-group-btn"><button type="button" title="{{ button_folder }}" id="button-create" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></span>';
+		html += '  <span class="input-group-btn"><button type="button" title="{{ text_create_folder }}" id="button-create" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></span>';
 		html += '</div>';
 
 		return html;

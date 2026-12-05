@@ -292,7 +292,7 @@ class ControllerCommonFileManager extends Controller {
 				}
 			}
 			$by_name = strnatcasecmp($a, $b) ?: strcmp($a, $b);
-			return $sort === 'name' && $order === 'desc' ? -$by_name : $by_name;
+			return $order === 'desc' ? -$by_name : $by_name;
 		});
 	}
 
