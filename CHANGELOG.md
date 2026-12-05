@@ -1,5 +1,6 @@
 # CodeCart 3.0.6.1 — Build 2.5.9 (2026-12-05)
 
+- Highlight unopened new orders in green with persistent store-wide read state; existing orders are grandfathered at activation.
 - Fix dismissible admin alert positioning in both CSS variants.
 - Expand image manager search and separate sorting from file actions.
 - Restore native article view counts, sorting and aligned columns.
