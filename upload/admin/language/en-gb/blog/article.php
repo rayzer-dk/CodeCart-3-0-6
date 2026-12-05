@@ -20,6 +20,7 @@ $_['column_status']          = 'Status';
 $_['column_noindex']         = 'Index';
 $_['column_action']          = 'Action';
 $_['column_date_added']      = 'Date Added';
+$_['column_viewed'] = 'Views';
 
 // Entry
 $_['entry_name']             = 'Article Name';
