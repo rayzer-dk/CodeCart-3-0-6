@@ -14,7 +14,9 @@
     #filemanager .ccp-files-tile>.directory{border:1px solid var(--ccp-border,#d8dee6);border-radius:4px;text-decoration:none}
     #filemanager .ccp-files-folder{font-size:90px;line-height:1;pointer-events:none;max-width:100%}
     #filemanager .ccp-files-tile>.directory{container-type:inline-size}
-    @supports(font-size:1cqi){#filemanager .ccp-files-folder{font-size:min(90px,76cqi)}}
+    @supports(font-size:1cqi){
+      #filemanager .ccp-files-folder{font-size:min(90px,76cqi)}
+    }
     html.ccp-admin-dark #filemanager .ccp-files-tile>.directory{border-color:var(--ccp-admin-border,#354252);background:var(--ccp-admin-dark-surface,#18212b)}
     html.ccp-admin-dark #filemanager .ccp-files-folder{color:var(--ccp-admin-tab-accent,#5799f5)}
     #filemanager .ccp-files-tile>a:focus-visible{outline:2px solid #0b6fd3;outline-offset:-3px}
