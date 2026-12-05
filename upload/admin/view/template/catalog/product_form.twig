@@ -1,4 +1,7 @@
-{{ header }}{{ column_left }}
+{{ header }}
+<style>
+#tab-seo .ccp-product-seo-row + .ccp-product-seo-row { margin-top: 6px; }
+</style>{{ column_left }}
 <div id="content" class="ccp-main-ui-product-form">
   <div class="page-header">
     <div class="container-fluid">
@@ -553,7 +556,7 @@
                             <div class="input-group"><span class="input-group-addon"><img src="language/{{ language.code }}/{{ language.code }}.png" title="{{ language.name }}" alt="{{ language.name }}" /></span> <textarea name="product_attribute[{{ attribute_row }}][product_attribute_description][{{ language.language_id }}][text]" rows="5" placeholder="{{ entry_text }}" class="form-control">{{ product_attribute.product_attribute_description[language.language_id] ? product_attribute.product_attribute_description[language.language_id].text }}</textarea>
                             </div>
                           {% endfor %}</td>
-                        <td class="text-right"><button type="button" onclick="$('#attribute-row{{ attribute_row }}').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>
+                        <td class="text-center"><button type="button" onclick="$('#attribute-row{{ attribute_row }}').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>
                       </tr>
                       {% set attribute_row = attribute_row + 1 %}
                     {% endfor %}
@@ -562,7 +565,7 @@
                   <tfoot>
                     <tr>
                       <td colspan="2"></td>
-                      <td class="text-right"><button type="button" onclick="addAttribute();" data-toggle="tooltip" title="{{ button_attribute_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></td>
+                      <td class="text-center"><button type="button" onclick="addAttribute();" data-toggle="tooltip" title="{{ button_attribute_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></td>
                     </tr>
                   </tfoot>
                 </table>
@@ -844,7 +847,7 @@
 
 
                                       </select> <input type="text" name="product_option[{{ option_row }}][product_option_value][{{ option_value_row }}][weight]" value="{{ product_option_value.weight }}" placeholder="{{ entry_weight }}" class="form-control"/></td>
-                                    <td class="text-right"><button type="button" onclick="$(this).tooltip('destroy');$('#option-value-row{{ option_value_row }}').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>
+                                    <td class="text-center"><button type="button" onclick="$(this).tooltip('destroy');$('#option-value-row{{ option_value_row }}').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>
                                   </tr>
                                   {% set option_value_row = option_value_row + 1 %}
                                 {% endfor %}
@@ -853,7 +856,7 @@
                               <tfoot>
                                 <tr>
                                   <td colspan="6"></td>
-                                  <td class="text-left"><button type="button" onclick="addOptionValue('{{ option_row }}');" data-toggle="tooltip" title="{{ button_option_value_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></td>
+                                  <td class="text-center"><button type="button" onclick="addOptionValue('{{ option_row }}');" data-toggle="tooltip" title="{{ button_option_value_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></td>
                                 </tr>
                               </tfoot>
                             </table>
@@ -956,7 +959,7 @@
 
 
                           </select></td>
-                        <td class="text-left"><button type="button" onclick="$('#recurring-row{{ recurring_row }}').remove()" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>
+                        <td class="text-center"><button type="button" onclick="$('#recurring-row{{ recurring_row }}').remove()" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>
                       </tr>
                       {% set recurring_row = recurring_row + 1 %}
                     {% endfor %}
@@ -965,7 +968,7 @@
                   <tfoot>
                     <tr>
                       <td colspan="2"></td>
-                      <td class="text-left"><button type="button" onclick="addRecurring()" data-toggle="tooltip" title="{{ button_recurring_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></td>
+                      <td class="text-center"><button type="button" onclick="addRecurring()" data-toggle="tooltip" title="{{ button_recurring_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></td>
                     </tr>
                   </tfoot>
                 </table>
@@ -1014,7 +1017,7 @@
                         <button class="btn btn-default" type="button"><i class="fa fa-calendar"></i></button>
                         </span></div>
                         </td>
-                        <td class="text-left"><button type="button" onclick="$('#discount-row{{ discount_row }}').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>
+                        <td class="text-center"><button type="button" onclick="$('#discount-row{{ discount_row }}').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>
                       </tr>
                       {% set discount_row = discount_row + 1 %}
                     {% endfor %}
@@ -1023,7 +1026,7 @@
                   <tfoot>
                     <tr>
                       <td colspan="6"></td>
-                      <td class="text-left"><button type="button" onclick="addDiscount();" data-toggle="tooltip" title="{{ button_discount_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></td>
+                      <td class="text-center"><button type="button" onclick="addDiscount();" data-toggle="tooltip" title="{{ button_discount_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></td>
                     </tr>
                   </tfoot>
                 </table>
@@ -1082,7 +1085,7 @@
                         <button class="btn btn-default" type="button"><i class="fa fa-calendar"></i></button>
                         </span></div>
                         </td>
-                        <td class="text-left"><button type="button" onclick="$('#special-row{{ special_row }}').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>
+                        <td class="text-center"><button type="button" onclick="$('#special-row{{ special_row }}').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>
                       </tr>
                       {% set special_row = special_row + 1 %}
                     {% endfor %}
@@ -1091,7 +1094,7 @@
                   <tfoot>
                     <tr>
                       <td colspan="5"></td>
-                      <td class="text-left"><button type="button" onclick="addSpecial();" data-toggle="tooltip" title="{{ button_special_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></td>
+                      <td class="text-center"><button type="button" onclick="addSpecial();" data-toggle="tooltip" title="{{ button_special_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></td>
                     </tr>
                   </tfoot>
                 </table>
@@ -1129,12 +1132,12 @@
                     {% for product_image in product_images %}
                       <tr id="image-row{{ image_row }}">
                         <td class="text-center" style="vertical-align: middle; white-space: nowrap;">
-                          <button type="button" class="btn btn-default codecart-image-drag" data-toggle="tooltip" title="{{ button_image_drag }}"><i class="fa-solid fa-arrows-up-down"></i></button>
+                          <button type="button" class="btn btn-default codecart-image-drag" data-toggle="tooltip" title="{{ button_image_drag }}"><i class="fa-solid fa-grip-vertical"></i></button>
                           <button type="button" class="btn btn-warning codecart-image-main" data-image-row="{{ image_row }}" data-toggle="tooltip" title="{{ button_image_main }}"><i class="fa-solid fa-house"></i></button>
                         </td>
                         <td class="text-left"><a href="" id="thumb-image{{ image_row }}" data-toggle="image" class="img-thumbnail"><img src="{{ product_image.thumb }}" alt="" title="" data-placeholder="{{ placeholder }}"/></a> <input type="hidden" name="product_image[{{ image_row }}][image]" value="{{ product_image.image }}" id="input-image{{ image_row }}"/></td>
                         <td class="text-right"><input type="text" name="product_image[{{ image_row }}][sort_order]" value="{{ product_image.sort_order }}" placeholder="{{ entry_sort_order }}" class="form-control"/></td>
-                        <td class="text-left"><button type="button" onclick="$('#image-row{{ image_row }}').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>
+                        <td class="text-center"><button type="button" onclick="$('#image-row{{ image_row }}').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>
                       </tr>
                       {% set image_row = image_row + 1 %}
                     {% endfor %}
@@ -1143,7 +1146,7 @@
                   <tfoot>
                     <tr>
                       <td colspan="3"></td>
-                      <td class="text-left"><button type="button" onclick="addImage();" data-toggle="tooltip" title="{{ button_image_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button> <button type="button" id="button-image-multiple" data-toggle="tooltip" title="{{ button_image_multiple|default('Select multiple images') }}" class="btn btn-default"><i class="fa fa-files-o"></i></button></td>
+                      <td class="text-center"><button type="button" onclick="addImage();" data-toggle="tooltip" title="{{ button_image_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button> <button type="button" id="button-image-multiple" data-toggle="tooltip" title="{{ button_image_multiple|default('Select multiple images') }}" class="btn btn-default"><i class="fa fa-files-o"></i></button></td>
                     </tr>
                   </tfoot>
                 </table>
@@ -1192,7 +1195,7 @@
                       <tr>
                         <td class="text-left">{{ store.name }}</td>
                         <td class="text-left">{% for language in languages %}
-                            <div class="input-group"><span class="input-group-addon"><img src="language/{{ language.code }}/{{ language.code }}.png" title="{{ language.name }}" alt="{{ language.name }}" /></span> <input type="text" id="input-product-seo-{{ store.store_id }}-{{ language.language_id }}" name="product_seo_url[{{ store.store_id }}][{{ language.language_id }}]" value="{% if product_seo_url[store.store_id][language.language_id] %}{{ product_seo_url[store.store_id][language.language_id] }}{% endif %}" placeholder="{{ entry_keyword }}" class="form-control ccp-seo-url-input"/><span class="input-group-btn"><button type="button" class="btn btn-primary ccp-generate-seo-url" data-language-id="{{ language.language_id }}" data-source="#input-name{{ language.language_id }}" data-target="#input-product-seo-{{ store.store_id }}-{{ language.language_id }}" data-toggle="tooltip" title="{{ button_generate_seo_url }}" aria-label="{{ button_generate_seo_url }}"><i class="fa fa-magic"></i></button></span>
+                            <div class="input-group ccp-product-seo-row"><span class="input-group-addon"><img src="language/{{ language.code }}/{{ language.code }}.png" title="{{ language.name }}" alt="{{ language.name }}" /></span> <input type="text" id="input-product-seo-{{ store.store_id }}-{{ language.language_id }}" name="product_seo_url[{{ store.store_id }}][{{ language.language_id }}]" value="{% if product_seo_url[store.store_id][language.language_id] %}{{ product_seo_url[store.store_id][language.language_id] }}{% endif %}" placeholder="{{ entry_keyword }}" class="form-control ccp-seo-url-input"/><span class="input-group-btn"><button type="button" class="btn btn-primary ccp-generate-seo-url" data-language-id="{{ language.language_id }}" data-source="#input-name{{ language.language_id }}" data-target="#input-product-seo-{{ store.store_id }}-{{ language.language_id }}" data-toggle="tooltip" title="{{ button_generate_seo_url }}" aria-label="{{ button_generate_seo_url }}"><i class="fa fa-magic"></i></button></span>
                             </div>
                             {% if error_keyword[store.store_id][language.language_id] %}
                               <div class="text-danger">{{ error_keyword[store.store_id][language.language_id] }}</div>
@@ -1464,7 +1467,7 @@ $('#article-related').delegate('.fa-minus-circle', 'click', function() {
 	  html += '<div class="input-group"><span class="input-group-addon"><img src="language/{{ language.code }}/{{ language.code }}.png" title="{{ language.name }}" alt="{{ language.name }}" /></span><textarea name="product_attribute[' + attribute_row + '][product_attribute_description][{{ language.language_id }}][text]" rows="5" placeholder="{{ entry_text }}" class="form-control"></textarea></div>';
     {% endfor %}
 	  html += '  </td>';
-	  html += '  <td class="text-right"><button type="button" onclick="$(\'#attribute-row' + attribute_row + '\').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>';
+	  html += '  <td class="text-center"><button type="button" onclick="$(\'#attribute-row' + attribute_row + '\').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>';
 	  html += '</tr>';
 
 	  $('#attribute tbody').append(html);
@@ -1605,7 +1608,7 @@ $('#article-related').delegate('.fa-minus-circle', 'click', function() {
 			  html += '    <tfoot>';
 			  html += '      <tr>';
 			  html += '        <td colspan="6"></td>';
-			  html += '        <td class="text-left"><button type="button" onclick="addOptionValue(' + option_row + ');" data-toggle="tooltip" title="{{ button_option_value_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></td>';
+			  html += '        <td class="text-center"><button type="button" onclick="addOptionValue(' + option_row + ');" data-toggle="tooltip" title="{{ button_option_value_add }}" class="btn btn-primary"><i class="fa fa-plus-circle"></i></button></td>';
 			  html += '      </tr>';
 			  html += '    </tfoot>';
 			  html += '  </table>';
@@ -1684,7 +1687,7 @@ $('#article-related').delegate('.fa-minus-circle', 'click', function() {
 	  html += '    <option value="-">-</option>';
 	  html += '  </select>';
 	  html += '  <input type="text" name="product_option[' + option_row + '][product_option_value][' + option_value_row + '][weight]" value="" placeholder="{{ entry_weight }}" class="form-control" /></td>';
-	  html += '  <td class="text-left"><button type="button" onclick="$(this).tooltip(\'destroy\');$(\'#option-value-row' + option_value_row + '\').remove();" data-toggle="tooltip" rel="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>';
+	  html += '  <td class="text-center"><button type="button" onclick="$(this).tooltip(\'destroy\');$(\'#option-value-row' + option_value_row + '\').remove();" data-toggle="tooltip" rel="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>';
 	  html += '</tr>';
 
 	  $('#option-value' + option_row + ' tbody').append(html);
@@ -1709,7 +1712,7 @@ $('#article-related').delegate('.fa-minus-circle', 'click', function() {
 	  html += '  <td class="text-right"><input type="text" name="product_discount[' + discount_row + '][price]" value="" placeholder="{{ entry_price }}" class="form-control" /></td>';
 	  html += '  <td class="text-left" style="width: 20%;"><div class="input-group date"><input type="text" name="product_discount[' + discount_row + '][date_start]" value="" placeholder="{{ entry_date_start }}" data-date-format="YYYY-MM-DD" class="form-control" /><span class="input-group-btn"><button type="button" class="btn btn-default"><i class="fa fa-calendar"></i></button></span></div></td>';
 	  html += '  <td class="text-left" style="width: 20%;"><div class="input-group date"><input type="text" name="product_discount[' + discount_row + '][date_end]" value="" placeholder="{{ entry_date_end }}" data-date-format="YYYY-MM-DD" class="form-control" /><span class="input-group-btn"><button type="button" class="btn btn-default"><i class="fa fa-calendar"></i></button></span></div></td>';
-	  html += '  <td class="text-left"><button type="button" onclick="$(\'#discount-row' + discount_row + '\').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>';
+	  html += '  <td class="text-center"><button type="button" onclick="$(\'#discount-row' + discount_row + '\').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>';
 	  html += '</tr>';
 
 	  $('#discount tbody').append(html);
@@ -1736,7 +1739,7 @@ $('#article-related').delegate('.fa-minus-circle', 'click', function() {
 	  html += '  <td class="text-right"><input type="text" name="product_special[' + special_row + '][price]" value="" placeholder="{{ entry_price }}" class="form-control" /></td>';
 	  html += '  <td class="text-left" style="width: 20%;"><div class="input-group date"><input type="text" name="product_special[' + special_row + '][date_start]" value="" placeholder="{{ entry_date_start }}" data-date-format="YYYY-MM-DD" class="form-control" /><span class="input-group-btn"><button type="button" class="btn btn-default"><i class="fa fa-calendar"></i></button></span></div></td>';
 	  html += '  <td class="text-left" style="width: 20%;"><div class="input-group date"><input type="text" name="product_special[' + special_row + '][date_end]" value="" placeholder="{{ entry_date_end }}" data-date-format="YYYY-MM-DD" class="form-control" /><span class="input-group-btn"><button type="button" class="btn btn-default"><i class="fa fa-calendar"></i></button></span></div></td>';
-	  html += '  <td class="text-left"><button type="button" onclick="$(\'#special-row' + special_row + '\').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>';
+	  html += '  <td class="text-center"><button type="button" onclick="$(\'#special-row' + special_row + '\').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>';
 	  html += '</tr>';
 
 	  $('#special tbody').append(html);
@@ -1756,10 +1759,10 @@ $('#article-related').delegate('.fa-minus-circle', 'click', function() {
 
   function addImage() {
 	  html = '<tr id="image-row' + image_row + '">';
-	  html += '  <td class="text-center" style="vertical-align:middle;white-space:nowrap;"><button type="button" class="btn btn-default codecart-image-drag" data-toggle="tooltip" title="{{ button_image_drag }}"><i class="fa-solid fa-arrows-up-down"></i></button> <button type="button" class="btn btn-warning codecart-image-main" data-image-row="' + image_row + '" data-toggle="tooltip" title="{{ button_image_main }}"><i class="fa-solid fa-house"></i></button></td>';
+	  html += '  <td class="text-center" style="vertical-align:middle;white-space:nowrap;"><button type="button" class="btn btn-default codecart-image-drag" data-toggle="tooltip" title="{{ button_image_drag }}"><i class="fa-solid fa-grip-vertical"></i></button> <button type="button" class="btn btn-warning codecart-image-main" data-image-row="' + image_row + '" data-toggle="tooltip" title="{{ button_image_main }}"><i class="fa-solid fa-house"></i></button></td>';
 	  html += '  <td class="text-left"><a href="" id="thumb-image' + image_row + '" data-toggle="image" class="img-thumbnail"><img src="{{ placeholder }}" alt="" title="" data-placeholder="{{ placeholder }}" /></a><input type="hidden" name="product_image[' + image_row + '][image]" value="" id="input-image' + image_row + '" /></td>';
 	  html += '  <td class="text-right"><input type="text" name="product_image[' + image_row + '][sort_order]" value="" placeholder="{{ entry_sort_order }}" class="form-control" /></td>';
-	  html += '  <td class="text-left"><button type="button" onclick="$(\'#image-row' + image_row + '\').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>';
+	  html += '  <td class="text-center"><button type="button" onclick="$(\'#image-row' + image_row + '\').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></button></td>';
 	  html += '</tr>';
 
 	  $('#images tbody').append(html);
@@ -1805,7 +1808,7 @@ $('#article-related').delegate('.fa-minus-circle', 'click', function() {
     {% endfor %}
 	  html += '    </select>';
 	  html += '  </td>';
-	  html += '  <td class="left">';
+	  html += '  <td class="text-center">';
 	  html += '    <a onclick="$(\'#recurring-row' + recurring_row + '\').remove()" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></a>';
 	  html += '  </td>';
 	  html += '</tr>';
