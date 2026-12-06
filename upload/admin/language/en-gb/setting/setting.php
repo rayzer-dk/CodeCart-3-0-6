@@ -618,3 +618,7 @@ $_['entry_codecart_checkout_route'] = 'Checkout controller route';
 $_['help_codecart_checkout_route'] = 'Leave empty for automatic compatible checkout selection. Use checkout/checkout to explicitly select the native route, or checkout/uni_checkout or extension/module/quick_checkout for an installed third-party controller.';
 $_['text_codecart_checkout_route_auto'] = 'Automatic selection';
 $_['error_codecart_checkout_route'] = 'Invalid checkout controller route. Use a checkout/... or extension/... route without URL parameters.';
+
+$_['text_codecart_storefront_quick_edit'] = 'Storefront quick edit';
+$_['entry_codecart_storefront_quick_edit'] = 'Show edit button on storefront';
+$_['help_codecart_storefront_quick_edit'] = 'Only for administrators with an active session. Opens the relevant editor or admin dashboard. Requires HTTPS and the same origin. Disable the old Quick Edit OCMOD; exclude OCADMINSESSID requests and the endpoint from full-page caching.';

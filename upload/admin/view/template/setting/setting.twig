@@ -334,6 +334,19 @@
               </div>
             </div>
             <div class="tab-pane" id="tab-option">
+              <fieldset>
+                <legend><i class="fa-solid fa-pen-to-square"></i> {{ text_codecart_storefront_quick_edit }}</legend>
+                <div class="form-group">
+                  <label class="col-sm-2 control-label" for="input-storefront-quick-edit"><span data-toggle="tooltip" title="{{ help_codecart_storefront_quick_edit }}">{{ entry_codecart_storefront_quick_edit }}</span></label>
+                  <div class="col-sm-10">
+                    <select class="form-control" name="config_codecart_storefront_quick_edit" id="input-storefront-quick-edit">
+                      <option value="1" {% if config_codecart_storefront_quick_edit %}selected="selected"{% endif %}>{{ text_enabled }}</option>
+                      <option value="0" {% if not config_codecart_storefront_quick_edit %}selected="selected"{% endif %}>{{ text_disabled }}</option>
+                    </select>
+                    <p class="help-block">{{ help_codecart_storefront_quick_edit }}</p>
+                  </div>
+                </div>
+              </fieldset>
               <fieldset id="ccp-cookie-settings">
                 <legend><i class="fa fa-shield"></i> {{ text_cookie_privacy }}</legend>
                 <div class="form-group"><label class="col-sm-2 control-label" for="input-cookie-consent"><span data-toggle="tooltip" title="{{ help_cookie_consent }}">{{ entry_cookie_consent }}</span></label><div class="col-sm-10"><select name="config_cookie_consent_status" id="input-cookie-consent" class="form-control"><option value="1" {% if config_cookie_consent_status %}selected="selected"{% endif %}>{{ text_enabled }}</option><option value="0" {% if not config_cookie_consent_status %}selected="selected"{% endif %}>{{ text_disabled }}</option></select></div></div>

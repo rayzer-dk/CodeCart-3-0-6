@@ -33,6 +33,7 @@ jobs:
           php tests/catalog_quality_smoke.php
           php tests/blog_landing_locale_smoke.php
           php tests/product_condition_smoke.php
+          php tests/storefront_quick_edit_smoke.php
       - name: Audit all changed tracked source files
         shell: bash
         env:
@@ -120,3 +121,4 @@ jobs:
           php tests/catalog_quality_smoke.php
           php tests/blog_landing_locale_smoke.php
           php tests/product_condition_smoke.php
+          php tests/storefront_quick_edit_smoke.php
