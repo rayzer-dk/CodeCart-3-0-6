@@ -89,6 +89,36 @@ class ControllerCommonFooter extends Controller {
 				}
 			}
 		}
+		// Native Quick Edit is opt-in. The old footer OCMOD uses the same element ID.
+		if ((int)$this->config->get('config_codecart_storefront_quick_edit') === 1
+			&& is_string($output) && strpos($output, 'quickedit-fixed') === false) {
+			try {
+				$output = (new \CodeCart\Core\StorefrontQuickEdit($this->registry))->append($output);
+			} catch (\Throwable $e) {
+				// An optional admin shortcut must never break the public storefront.
+			}
+		}
 		return $output;
+	}
+
+	// Separate POST action, not an uploaded bridge or a change to admin login.
+	public function codecartquickedit() {
+		$this->response->addHeader('Cache-Control: private, no-store, max-age=0');
+		$this->response->addHeader('X-Robots-Tag: noindex, nofollow');
+		$this->response->addHeader('Referrer-Policy: no-referrer');
+		$this->response->addHeader('Content-Type: text/plain; charset=utf-8');
+		$this->response->setOutput('Quick Edit: access denied or session expired.');
+		$this->response->addHeader('HTTP/1.1 403 Forbidden');
+		try {
+			$url = (new \CodeCart\Core\StorefrontQuickEdit($this->registry))->destination();
+			if ($url !== null) {
+				header('Cache-Control: private, no-store, max-age=0', true);
+				header('Referrer-Policy: no-referrer', true);
+				header('X-Robots-Tag: noindex, nofollow', true);
+				$this->response->redirect($url, 303);
+			}
+		} catch (\Throwable $e) {
+			// Fail closed, without exposing session data.
+		}
 	}
 }

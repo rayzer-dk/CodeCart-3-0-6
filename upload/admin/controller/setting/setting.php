@@ -19,6 +19,10 @@ class ControllerSettingSetting extends Controller {
 			$this->request->post['config_editor'] = 'summernote';
 			$this->request->post['codecart_internal_linking_status'] = !empty($this->request->post['codecart_internal_linking_status']) ? 1 : 0;
 			$this->request->post['config_codecart_quick_price_edit'] = !empty($this->request->post['config_codecart_quick_price_edit']) ? 1 : 0;
+			$this->request->post['config_codecart_storefront_quick_edit'] = in_array($this->request->post['config_codecart_storefront_quick_edit'] ?? 0, array(1, '1'), true) ? 1 : 0;
+			// Derive the real admin URL from its own configuration, never from form input.
+			$this->request->post['config_codecart_storefront_quick_edit_admin'] = $this->request->post['config_codecart_storefront_quick_edit'] ? rtrim(HTTPS_SERVER, '/') . '/index.php' : '';
+
 			$this->request->post['config_codecart_admin_motion'] = in_array((string)($this->request->post['config_codecart_admin_motion'] ?? '1'), array('0', 'off'), true) ? '0' : '1';
 			$this->request->post['config_codecart_workbox_status'] = !empty($this->request->post['config_codecart_workbox_status']) ? 1 : 0;
 			$this->request->post['config_codecart_pwa_status'] = !empty($this->request->post['config_codecart_pwa_status']) ? 1 : 0;
@@ -697,6 +701,8 @@ class ControllerSettingSetting extends Controller {
         }
 
 		$data['config_codecart_quick_price_edit'] = isset($this->request->post['config_codecart_quick_price_edit']) ? (int)$this->request->post['config_codecart_quick_price_edit'] : ($this->config->has('config_codecart_quick_price_edit') ? (int)$this->config->get('config_codecart_quick_price_edit') : 1);
+		$data['config_codecart_storefront_quick_edit'] = (int)($this->request->post['config_codecart_storefront_quick_edit'] ?? $this->config->get('config_codecart_storefront_quick_edit')) === 1;
+
 
 		if (isset($this->request->post['config_product_count'])) {
 			$data['config_product_count'] = $this->request->post['config_product_count'];

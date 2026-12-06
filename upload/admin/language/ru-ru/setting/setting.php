@@ -579,3 +579,7 @@ $_['entry_codecart_checkout_route'] = 'Маршрут оформления за�
 $_['help_codecart_checkout_route'] = 'Оставьте пустым для автоматического выбора совместимого оформления заказа. checkout/checkout — явно использовать стандартный маршрут; checkout/uni_checkout или extension/module/quick_checkout — стороннее оформление, если контроллер установлен.';
 $_['text_codecart_checkout_route_auto'] = 'Автоматический выбор';
 $_['error_codecart_checkout_route'] = 'Недопустимый маршрут оформления заказа. Укажите маршрут контроллера checkout/... или extension/... без параметров URL.';
+
+$_['text_codecart_storefront_quick_edit'] = 'Быстрое редактирование с витрины';
+$_['entry_codecart_storefront_quick_edit'] = 'Показывать кнопку редактирования на витрине';
+$_['help_codecart_storefront_quick_edit'] = 'Только для администраторов с активной сессией. Открывает соответствующий редактор или главную страницу админки. Требуются HTTPS и тот же домен. Отключите старый OCMOD Quick Edit; исключите OCADMINSESSID и служебный маршрут из полностраничного кеша.';
