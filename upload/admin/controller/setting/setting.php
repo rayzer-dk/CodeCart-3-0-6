@@ -135,6 +135,26 @@ class ControllerSettingSetting extends Controller {
             if ($this->request->post['config_mail_audit_status']) {
                 \CodeCart\Core\MailAudit::install($this->db);
             }
+			// Native BlackBox configuration: keep the secret out of the rendered form.
+			$bbKey = $this->request->post['config_blackbox_api_key'] ?? '';
+			$bbKey = is_string($bbKey) ? trim($bbKey) : '';
+			$oldKey = (string)$this->config->get('config_blackbox_api_key');
+			if ($bbKey === '' || strlen($bbKey) > 512 || preg_match('/[\x00-\x1f\x7f]/', $bbKey)) {
+				$bbKey = $oldKey;
+			}
+			$this->request->post['config_blackbox_api_key'] = $bbKey;
+			$this->request->post['config_blackbox_status'] = !empty($this->request->post['config_blackbox_status']) && $bbKey !== '' ? 1 : 0;
+			$this->request->post['config_blackbox_cache_days'] = max(1, min(30, (int)($this->request->post['config_blackbox_cache_days'] ?? 7)));
+			$this->request->post['config_blackbox_threshold'] = max(1, min(100, (int)($this->request->post['config_blackbox_threshold'] ?? 3)));
+			$bbSecret = (string)$this->config->get('config_blackbox_cache_secret');
+			if ($this->request->post['config_blackbox_status'] && (strlen($bbSecret) < 32 || $oldKey !== $bbKey)) {
+				$bbSecret = bin2hex(random_bytes(32));
+			}
+			$this->request->post['config_blackbox_cache_secret'] = $bbSecret;
+			if ($this->request->post['config_blackbox_status']) {
+				$this->load->model('sale/blackbox');
+				$this->model_sale_blackbox->install();
+			}
 			$this->model_setting_setting->editSetting('config', $this->request->post);
 
 			// codecart_* values intentionally use a shared code namespace. Persist them one-by-one: editSetting()
@@ -1541,6 +1561,14 @@ class ControllerSettingSetting extends Controller {
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['footer'] = $this->load->controller('common/footer');
 
+		$this->load->language('sale/blackbox');
+		foreach (['status', 'api', 'key_saved', 'key_new', 'days', 'help', 'threshold'] as $name) {
+			$data['bb_' . $name] = $this->language->get('bb_' . $name);
+		}
+		$data['config_blackbox_status'] = (bool)$this->config->get('config_blackbox_status');
+		$data['blackbox_key_saved'] = trim((string)$this->config->get('config_blackbox_api_key')) !== '';
+		$data['config_blackbox_cache_days'] = max(1, min(30, (int)($this->config->get('config_blackbox_cache_days') ?: 7)));
+		$data['config_blackbox_threshold'] = max(1, min(100, (int)($this->config->get('config_blackbox_threshold') ?: 3)));
 		$this->response->setOutput($this->load->view('setting/setting', $data));
 	}
 
