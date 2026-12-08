@@ -1,3 +1,10 @@
+# CodeCart 3.0.6.1 — Build 2.6.0 (development)
+
+- Native, opt-in BlackBox integration with red shield bulk-check action and phone indicators in order list and details.
+- Mask API key in settings; configure cache expiry, complaint threshold and automatic checks through the protected scheduler.
+- Deduplicate phone checks and manual non-collection reports, retain report audit state, and distinguish errors from confirmed clean results.
+- Add Ukrainian, Russian and English translations and mocked transport regression coverage. Live API validation and UI tests are required before production release.
+
 # CodeCart 3.0.6.1 — Build 2.5.9 (2026-12-05)
 
 - Highlight unopened new orders in green with persistent store-wide read state; existing orders are grandfathered at activation.
