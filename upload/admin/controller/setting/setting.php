@@ -146,6 +146,7 @@ class ControllerSettingSetting extends Controller {
 			$this->request->post['config_blackbox_status'] = !empty($this->request->post['config_blackbox_status']) && $bbKey !== '' ? 1 : 0;
 			$this->request->post['config_blackbox_cache_days'] = max(1, min(30, (int)($this->request->post['config_blackbox_cache_days'] ?? 7)));
 			$this->request->post['config_blackbox_threshold'] = max(1, min(100, (int)($this->request->post['config_blackbox_threshold'] ?? 3)));
+			$this->request->post['config_blackbox_auto'] = $this->request->post['config_blackbox_status'] && !empty($this->request->post['config_blackbox_auto']) ? 1 : 0;
 			$bbSecret = (string)$this->config->get('config_blackbox_cache_secret');
 			if ($this->request->post['config_blackbox_status'] && (strlen($bbSecret) < 32 || $oldKey !== $bbKey)) {
 				$bbSecret = bin2hex(random_bytes(32));
@@ -154,6 +155,18 @@ class ControllerSettingSetting extends Controller {
 			if ($this->request->post['config_blackbox_status']) {
 				$this->load->model('sale/blackbox');
 				$this->model_sale_blackbox->install();
+				if ($this->request->post['config_blackbox_auto'] && (!$this->config->get('config_blackbox_auto') || $oldKey !== $bbKey)) {
+					$this->model_sale_blackbox->resetAutomaticCursor();
+				}
+			}
+			// Server Cron only: no external requests on storefront visits.
+			if ($this->request->post['config_blackbox_auto'] || $this->config->get('config_blackbox_auto')) {
+				$bbScheduler = new \CodeCart\Core\Scheduler($this->registry);
+				if ($this->request->post['config_blackbox_auto']) {
+					$bbScheduler->register('core.blackbox.check', 'cron/blackbox', 300, true);
+				} else {
+					$bbScheduler->unregister('core.blackbox.check');
+				}
 			}
 			$this->model_setting_setting->editSetting('config', $this->request->post);
 
@@ -1562,10 +1575,11 @@ class ControllerSettingSetting extends Controller {
 		$data['footer'] = $this->load->controller('common/footer');
 
 		$this->load->language('sale/blackbox');
-		foreach (['status', 'api', 'key_saved', 'key_new', 'days', 'help', 'threshold'] as $name) {
+		foreach (['status', 'api', 'key_saved', 'key_new', 'days', 'help', 'threshold', 'auto', 'auto_help'] as $name) {
 			$data['bb_' . $name] = $this->language->get('bb_' . $name);
 		}
 		$data['config_blackbox_status'] = (bool)$this->config->get('config_blackbox_status');
+		$data['config_blackbox_auto'] = (bool)$this->config->get('config_blackbox_auto');
 		$data['blackbox_key_saved'] = trim((string)$this->config->get('config_blackbox_api_key')) !== '';
 		$data['config_blackbox_cache_days'] = max(1, min(30, (int)($this->config->get('config_blackbox_cache_days') ?: 7)));
 		$data['config_blackbox_threshold'] = max(1, min(100, (int)($this->config->get('config_blackbox_threshold') ?: 3)));

@@ -102,6 +102,9 @@ final class Scheduler {
     public function runDue(int $limit = 20, string $source = 'visitor', array $excludeCodes = array()): array {
         $limit = max(1, min(100, $limit));
         $exclude = '';
+        if ($source === 'visitor') {
+            $excludeCodes[] = 'core.blackbox.check';
+        }
         if ($excludeCodes) {
             $exclude = " AND code NOT IN ('" . implode("','", array_map(array($this->db, 'escape'), $excludeCodes)) . "')";
         }
@@ -186,6 +189,13 @@ final class Scheduler {
             if (!is_array($args)) { $args = array(); }
             if ($route === 'cron/codecart_external_http') {
                 $args['_codecart_external_dispatch'] = hash_hmac('sha256', (string)($args['url'] ?? ''), (string)$this->registry->get('config')->get('codecart_scheduler_key'));
+            }
+            if ($route === 'cron/blackbox') {
+                $secret = (string)$this->registry->get('config')->get('codecart_scheduler_key');
+                if (strlen($secret) < 32 || $source === 'visitor') {
+                    throw new \RuntimeException('BlackBox requires protected server Cron.');
+                }
+                $args['_codecart_blackbox_dispatch'] = hash_hmac('sha256', 'cron/blackbox', $secret);
             }
             $result = $this->registry->get('load')->controller($route, $args, true);
             if (is_array($result) && array_key_exists('success', $result)) {
