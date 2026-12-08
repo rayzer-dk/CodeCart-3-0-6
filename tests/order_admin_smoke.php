@@ -62,3 +62,6 @@ checkOrder(strpos($list, 'ccp-filter-help') !== false && strpos($help, 'fa-circl
 checkOrder(strpos($list, '#filter-order .panel-body::before,#filter-order .panel-body::after{content:none!important;display:none!important}') !== false, 'Bootstrap panel clearfix must not consume the first order filter grid column');
 checkOrder(strpos($list, 'id="input-order-id"') !== false && strpos($list, 'name="filter_order_id"') !== false, 'Order ID input must appear first in filter grid');
 echo "PASS: order filters, phone normalization, inclusive sums and ranking.\n";
+
+// Exercise the native BlackBox transport without any live requests.
+require __DIR__ . '/blackbox_client_smoke.php';

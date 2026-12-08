@@ -43,8 +43,24 @@ final class BlackBoxClient {
             return ['state' => 'clean', 'count' => 0];
         }
         if (is_array($data) && $data !== []) {
-            // A match is reported by the legacy integration whenever data is present.
-            // Do not infer the number of complaints from arbitrary metadata fields.
+            // Count only a structured list with distinct waybills; do not count metadata fields.
+            $count = null;
+            if (array_is_list($data)) {
+                $waybills = [];
+                foreach ($data as $entry) {
+                    $record = is_object($entry) ? get_object_vars($entry) : $entry;
+                    $ttn = is_array($record) ? ($record['ttn'] ?? $record['tracking_number'] ?? null) : null;
+                    if ((!is_string($ttn) && !is_int($ttn)) || !preg_match('/^[0-9]{6,30}$/D', (string)$ttn)) {
+                        $waybills = [];
+                        break;
+                    }
+                    $waybills[(string)$ttn] = true;
+                }
+                $count = $waybills ? count($waybills) : null;
+            }
+            return ['state' => 'match', 'count' => $count];
+        }
+        if (is_object($data) && get_object_vars($data) !== []) {
             return ['state' => 'match', 'count' => null];
         }
         return ['state' => 'unknown', 'count' => null];
@@ -124,11 +140,12 @@ final class BlackBoxClient {
             if (curl_exec($curl) === false || curl_getinfo($curl, CURLINFO_HTTP_CODE) !== 200) {
                 throw new \RuntimeException('BlackBox request failed');
             }
-            $data = json_decode($body, true, 64, JSON_THROW_ON_ERROR);
-            if (!is_array($data)) {
+            // Preserve [] versus {}: an empty object is not proof of no complaints.
+            $data = json_decode($body, false, 64, JSON_THROW_ON_ERROR);
+            if (!$data instanceof \stdClass) {
                 throw new \RuntimeException('Unexpected BlackBox response');
             }
-            return $data;
+            return get_object_vars($data);
         } finally {
             // PHP 8.5 deprecates curl_close(); CurlHandle is released automatically.
             unset($curl);

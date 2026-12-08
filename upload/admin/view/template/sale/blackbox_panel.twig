@@ -73,7 +73,7 @@ html.ccp-admin-dark #ccp-blackbox-dialog {background:#202b3b;color:#e5eaf0;borde
     const canModify = dialog.dataset.modify === '1';
     const byId = id => document.getElementById(id);
     const indicators = () => Array.from(document.querySelectorAll('.ccp-bb-indicator[data-order-id]'));
-    let currentId = 0, checking = false, running = false, stop = false;
+    let currentId = 0, checking = false, reporting = false, running = false, stop = false;
 
     async function request(values) {
         const response = await fetch(dialog.dataset.url, {
@@ -129,7 +129,7 @@ html.ccp-admin-dark #ccp-blackbox-dialog {background:#202b3b;color:#e5eaf0;borde
         }
     }
     function openDetail(button) {
-        if (running || checking) return;
+        if (running || checking || reporting) return;
         currentId = Number(button.dataset.orderId);
         if (!currentId) return;
         byId('ccp-bb-detail').hidden = false;
@@ -156,7 +156,8 @@ html.ccp-admin-dark #ccp-blackbox-dialog {background:#202b3b;color:#e5eaf0;borde
         report.addEventListener('submit', async event => {
             event.preventDefault();
             const submit = report.querySelector('button[type="submit"]');
-            if (submit.disabled || checking) return;
+            if (submit.disabled || checking || reporting) return;
+            reporting = true;
             submit.disabled = true;
             const output = byId('ccp-bb-report-result');
             try {
@@ -168,7 +169,7 @@ html.ccp-admin-dark #ccp-blackbox-dialog {background:#202b3b;color:#e5eaf0;borde
                     await check(currentId,false,true);
                 }
             } catch (error) {output.textContent = error.message || labels.error;}
-            finally {submit.disabled = false;}
+            finally {reporting = false;submit.disabled = false;}
         });
     }
     const bulkButton = byId('button-blackbox-bulk');
