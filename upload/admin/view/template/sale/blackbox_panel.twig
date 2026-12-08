@@ -1,0 +1,224 @@
+{# Shared native BlackBox dialog. Data is rendered as text, never as provider HTML. #}
+<style>
+.ccp-bb-indicator { display:inline-flex; align-items:center; gap:3px; padding:2px 5px; background:transparent; border:0; border-radius:4px; font-size:14px; vertical-align:middle; cursor:pointer; }
+.ccp-bb-indicator:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.ccp-bb-indicator[data-state="clean"] {color:#16803c}
+.ccp-bb-indicator[data-state="match"] {color:#b4650a}
+.ccp-bb-indicator[data-state="high"] {color:#dc2626}
+.ccp-bb-indicator:not([data-state="clean"]):not([data-state="match"]):not([data-state="high"]) {color:#68778a}
+html.ccp-admin-dark .ccp-bb-indicator[data-state="clean"]{color:#5cdb89}
+html.ccp-admin-dark .ccp-bb-indicator[data-state="match"]{color:#fbbf24}
+html.ccp-admin-dark .ccp-bb-indicator[data-state="high"]{color:#ff7373}
+html.ccp-admin-dark .ccp-bb-indicator:not([data-state="clean"]):not([data-state="match"]):not([data-state="high"]){color:#a7b3c2}
+#ccp-blackbox-dialog { width:min(510px,calc(100% - 24px)); max-height:90vh; overflow:auto; border:1px solid #d5dce5; border-radius:8px; padding:18px; background:#fff; color:#263344; }
+#ccp-blackbox-dialog::backdrop {background:rgba(15,23,42,.48)}
+html.ccp-admin-dark #ccp-blackbox-dialog {background:#202b3b;color:#e5eaf0;border-color:#485568}
+#ccp-blackbox-dialog header {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+#ccp-blackbox-dialog header h3 {margin:0;font-size:17px}
+#ccp-blackbox-dialog .bb-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#ccp-blackbox-dialog .bb-field {display:block;margin:10px 0}
+#ccp-blackbox-dialog .bb-field label {display:block;margin-bottom:4px}
+#ccp-blackbox-dialog [hidden] {display:none!important}
+#ccp-blackbox-dialog progress {width:100%;margin-top:8px}
+</style>
+<dialog id="ccp-blackbox-dialog" data-url="{{ bb_url|e('html_attr') }}" data-labels="{{ bb_labels|json_encode|e('html_attr') }}" data-threshold="{{ bb_threshold }}" data-modify="{{ bb_can_modify ? '1' : '0' }}">
+  <header>
+    <h3 id="ccp-bb-title"><i class="fa-solid fa-shield-halved text-danger" aria-hidden="true"></i> BlackBox</h3>
+    <button type="button" class="btn btn-default btn-sm" data-bb-close aria-label="{{ bb_labels.close|e('html_attr') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+  </header>
+  <div id="ccp-bb-detail">
+    <p id="ccp-bb-status" role="status" aria-live="polite"></p>
+    <p id="ccp-bb-date" class="text-muted"></p>
+    <p id="ccp-bb-count" hidden></p>
+    <a id="ccp-bb-external" target="_blank" rel="noopener noreferrer" hidden>{{ bb_labels.external }} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+    {% if bb_can_modify %}
+    <div class="bb-actions">
+      <button type="button" id="ccp-bb-check" class="btn btn-primary"><i class="fa-solid fa-rotate" aria-hidden="true"></i> {{ bb_labels.repeat }}</button>
+      {% if not bb_is_list %}
+      <button type="button" id="ccp-bb-report-toggle" class="btn btn-danger"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ bb_labels.report }}</button>
+      {% endif %}
+    </div>
+    {% if not bb_is_list %}
+    <form id="ccp-bb-report" hidden>
+      <div class="bb-field"><label for="ccp-bb-carrier">{{ bb_labels.carrier }}</label><select class="form-control" id="ccp-bb-carrier" name="carrier" required><option value="1">Нова пошта</option><option value="4">Delivery</option></select></div>
+      <div class="bb-field"><label for="ccp-bb-ttn">{{ bb_labels.ttn }}</label><input class="form-control" id="ccp-bb-ttn" name="ttn" inputmode="numeric" pattern="[0-9]{6,30}" maxlength="30" required></div>
+      <div class="bb-field"><label for="ccp-bb-shipped">{{ bb_labels.date }}</label><input class="form-control" id="ccp-bb-shipped" name="date" placeholder="DD.MM.YYYY" maxlength="10"></div>
+      <div class="bb-field"><label for="ccp-bb-cost">{{ bb_labels.cost }}</label><input class="form-control" id="ccp-bb-cost" name="cost" type="number" step="0.01" min="0.01" max="1000000" required></div>
+      <div class="bb-field"><label for="ccp-bb-comment">{{ bb_labels.comment }}</label><textarea class="form-control" id="ccp-bb-comment" name="comment" rows="3" maxlength="1000"></textarea></div>
+      <label class="bb-field"><input type="checkbox" name="confirmed" value="1" required> {{ bb_labels.report_warning }}</label>
+      <button type="submit" class="btn btn-danger">{{ bb_labels.send }}</button>
+      <p id="ccp-bb-report-result" role="status" aria-live="polite"></p>
+    </form>
+    {% endif %}
+    {% endif %}
+  </div>
+  {% if bb_is_list and bb_can_modify %}
+  <div id="ccp-bb-bulk" hidden>
+    <label class="bb-field"><input type="radio" name="bb_scope" value="selected" checked> {{ bb_labels.selected }}</label>
+    <label class="bb-field"><input type="radio" name="bb_scope" value="page"> {{ bb_labels.page }}</label>
+    <label class="bb-field"><input type="radio" name="bb_scope" value="all"> {{ bb_labels.all }}</label>
+    <progress id="ccp-bb-progress" hidden></progress>
+    <p id="ccp-bb-bulk-status" role="status" aria-live="polite"></p>
+    <div class="bb-actions"><button type="button" class="btn btn-primary" id="ccp-bb-start">{{ bb_labels.check }}</button><button type="button" class="btn btn-default" id="ccp-bb-stop" disabled>{{ bb_labels.stop }}</button></div>
+  </div>
+  {% endif %}
+</dialog>
+<script>
+(function () {
+    'use strict';
+    const dialog = document.getElementById('ccp-blackbox-dialog');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+    const labels = JSON.parse(dialog.dataset.labels);
+    const threshold = Number(dialog.dataset.threshold);
+    const canModify = dialog.dataset.modify === '1';
+    const byId = id => document.getElementById(id);
+    const indicators = () => Array.from(document.querySelectorAll('.ccp-bb-indicator[data-order-id]'));
+    let currentId = 0, checking = false, running = false, stop = false;
+
+    async function request(values) {
+        const response = await fetch(dialog.dataset.url, {
+            method:'POST', credentials:'same-origin', cache:'no-store',
+            headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+            body:new URLSearchParams(values)
+        });
+        const json = await response.json();
+        if (!response.ok) throw new Error(json.message || labels.error);
+        return json;
+    }
+    function displayState(result) {
+        return result.state === 'match' && Number.isInteger(result.count) && result.count >= threshold ? 'high' : result.state;
+    }
+    function updateIndicator(button, result) {
+        const state = displayState(result);
+        const icons = {clean:'fa-circle-check',match:'fa-circle-exclamation',high:'fa-circle-xmark',unknown:'fa-circle-question',invalid:'fa-circle-question',stale:'fa-clock',error:'fa-triangle-exclamation',pending:'fa-rotate'};
+        button.dataset.state = state;
+        button.title = result.message || labels[result.state] || labels.unknown;
+        button.setAttribute('aria-label', button.title);
+        button.querySelector('i').className = 'fa-solid ' + (icons[state] || icons.unknown);
+        button.querySelector('span').textContent = Number.isInteger(result.count) && result.count > 0 ? String(result.count) : '';
+    }
+    function showResult(id, result) {
+        for (const button of indicators()) {
+            if (Number(button.dataset.orderId) === Number(id)) updateIndicator(button, result);
+        }
+        if (Number(id) !== currentId) return;
+        byId('ccp-bb-status').textContent = result.message || labels[result.state] || labels.unknown;
+        byId('ccp-bb-date').textContent = result.checked_at ? labels.checked + ': ' + result.checked_at : '';
+        const count = byId('ccp-bb-count');
+        count.hidden = !Number.isInteger(result.count);
+        count.textContent = count.hidden ? '' : labels.count + ': ' + result.count;
+        const link = byId('ccp-bb-external');
+        link.hidden = !/^https:\/\/blackbox\.net\.ua\/0[0-9]{9}$/.test(result.details_url || '');
+        if (!link.hidden) link.href = result.details_url; else link.removeAttribute('href');
+    }
+    async function check(id, force, onlyStatus) {
+        if (checking) return;
+        checking = true;
+        const button = byId('ccp-bb-check');
+        if (button) button.disabled = true;
+        try {
+            const json = await request({action:onlyStatus?'status':'check',order_id:id,force:force?'1':'0'});
+            if (!json.ok) throw new Error(json.message || labels.error);
+            showResult(id, json.result);
+            return json.result;
+        } catch (error) {
+            byId('ccp-bb-status').textContent = error.message || labels.error;
+        } finally {
+            checking = false;
+            if (button) button.disabled = false;
+        }
+    }
+    function openDetail(button) {
+        if (running || checking) return;
+        currentId = Number(button.dataset.orderId);
+        if (!currentId) return;
+        byId('ccp-bb-detail').hidden = false;
+        if (byId('ccp-bb-bulk')) byId('ccp-bb-bulk').hidden = true;
+        if (byId('ccp-bb-report')) {
+            byId('ccp-bb-report').reset();
+            byId('ccp-bb-report').hidden = true;
+            byId('ccp-bb-report-result').textContent = '';
+        }
+        showResult(currentId,{state:button.dataset.state === 'high' ? 'match' : button.dataset.state});
+        if (!dialog.open) dialog.showModal();
+        check(currentId,false,!canModify || !['unknown','stale'].includes(button.dataset.state));
+    }
+    document.addEventListener('click', event => {
+        const button = event.target.closest('.ccp-bb-indicator');
+        if (button) openDetail(button);
+    });
+    dialog.querySelector('[data-bb-close]').addEventListener('click', () => {stop=true;dialog.close();});
+    dialog.addEventListener('cancel', () => {stop=true;});
+    if (byId('ccp-bb-check')) byId('ccp-bb-check').addEventListener('click', () => check(currentId,true,false));
+    const report = byId('ccp-bb-report');
+    if (report) {
+        byId('ccp-bb-report-toggle').addEventListener('click', () => {report.hidden = !report.hidden;});
+        report.addEventListener('submit', async event => {
+            event.preventDefault();
+            const submit = report.querySelector('button[type="submit"]');
+            if (submit.disabled || checking) return;
+            submit.disabled = true;
+            const output = byId('ccp-bb-report-result');
+            try {
+                const fields = Object.fromEntries(new FormData(report));
+                const json = await request({...fields,action:'report',order_id:currentId});
+                output.textContent = json.message || labels.error;
+                if (json.ok || json.state === 'ambiguous' || json.state === 'duplicate') {
+                    report.reset();
+                    await check(currentId,false,true);
+                }
+            } catch (error) {output.textContent = error.message || labels.error;}
+            finally {submit.disabled = false;}
+        });
+    }
+    const bulkButton = byId('button-blackbox-bulk');
+    if (!bulkButton) return;
+    bulkButton.addEventListener('click', () => {
+        if (running || checking) return;
+        currentId = 0;
+        byId('ccp-bb-detail').hidden = true;
+        byId('ccp-bb-bulk').hidden = false;
+        byId('ccp-bb-progress').hidden = true;
+        byId('ccp-bb-bulk-status').textContent = '';
+        if (!dialog.open) dialog.showModal();
+    });
+    byId('ccp-bb-stop').addEventListener('click', () => {stop=true;});
+    byId('ccp-bb-start').addEventListener('click', async () => {
+        if (running) return;
+        const scope = dialog.querySelector('input[name="bb_scope"]:checked').value;
+        const ids = scope === 'selected'
+            ? Array.from(document.querySelectorAll('#form-order input[name="selected[]"]:checked')).map(el=>Number(el.value)).filter(id=>id>0)
+            : indicators().map(el=>Number(el.dataset.orderId)).filter(id=>id>0);
+        if (scope !== 'all' && !ids.length) {byId('ccp-bb-bulk-status').textContent=labels.no_selected;return;}
+        if (scope === 'all' && !window.confirm(labels.confirm_all)) return;
+        running=true;stop=false;
+        byId('ccp-bb-start').disabled=true;byId('ccp-bb-stop').disabled=false;
+        const progress=byId('ccp-bb-progress'), output=byId('ccp-bb-bulk-status');
+        progress.hidden=false;
+        if (scope === 'all') progress.removeAttribute('value');
+        else {progress.max=ids.length;progress.value=0;}
+        let processed=0,cursor=0,last=0;
+        try {
+            if (scope === 'all') {
+                const initial=await request({action:'bulk_start'});
+                if (!initial.ok) throw new Error(initial.message || labels.error);
+                last=initial.last_id;
+            }
+            while (!stop && (scope === 'all' ? cursor<last : processed<ids.length)) {
+                const json=await request(scope==='all'?{action:'bulk_next',cursor,last_id:last}:{action:'check',order_id:ids[processed],force:'0'});
+                if (!json.ok) throw new Error(json.message || labels.error);
+                if (json.finished) break;
+                cursor=Number(json.order_id);
+                showResult(json.order_id,json.result);
+                processed++;
+                output.textContent=labels.done+': '+processed;
+                if (scope !== 'all') progress.value=processed;
+                // Stop on provider failure to avoid exhausting the service's quota.
+                if (json.result.state==='error') throw new Error(labels.error);
+                if (!stop) await new Promise(resolve=>setTimeout(resolve,250));
+            }
+        } catch (error) {output.textContent=labels.done+': '+processed+'. '+(error.message||labels.error);}
+        finally {running=false;byId('ccp-bb-start').disabled=false;byId('ccp-bb-stop').disabled=true;}
+    });
+})();
+</script>
