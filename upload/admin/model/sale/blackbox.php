@@ -17,6 +17,12 @@ class ModelSaleBlackbox extends Model {
             \x60checked_at\x60 DATETIME NOT NULL,
             PRIMARY KEY (\x60phone_key\x60), KEY \x60checked_at\x60 (\x60checked_at\x60)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->db->query("CREATE TABLE IF NOT EXISTS \x60" . DB_PREFIX . "blackbox_report\x60 (
+            report_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+            order_id INT UNSIGNED NOT NULL, user_id INT UNSIGNED NOT NULL,
+            state VARCHAR(16) NOT NULL, created_at DATETIME NOT NULL,
+            PRIMARY KEY (report_key), KEY order_id (order_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
 
     private function key(string $phone): ?string {
@@ -104,6 +110,70 @@ class ModelSaleBlackbox extends Model {
             $count = $result['count'] === null ? 'NULL' : (string)(int)$result['count'];
             $this->db->query("INSERT INTO \x60" . DB_PREFIX . "blackbox_check\x60 SET phone_key='" . $key . "',state='" . $state . "',complaints=" . $count . ",checked_at=NOW() ON DUPLICATE KEY UPDATE state=VALUES(state),complaints=VALUES(complaints),checked_at=NOW()");
             return $this->cached([$order])[$id] ?? $unknown;
+        } finally {
+            $this->db->query("SELECT RELEASE_LOCK('" . $lock . "')");
+        }
+    }
+
+    /**
+     * Report only a confirmed non-collection. Reserve the waybill before
+     * transmission: a timeout does not prove that the provider rejected it.
+     */
+    public function report(array $order, array $fields, int $userId): string {
+        if (!$this->enabled() || $userId < 1) {
+            return 'denied';
+        }
+        $phone = (string)($order['telephone'] ?? '');
+        if ($this->key($phone) === null) {
+            return 'invalid';
+        }
+        $carrier = (int)($fields['carrier'] ?? 0);
+        $ttn = trim((string)($fields['ttn'] ?? ''));
+        $date = trim((string)($fields['date'] ?? ''));
+        $comment = trim((string)($fields['comment'] ?? ''));
+        $cost = $fields['cost'] ?? '';
+        if (!in_array($carrier, [1, 4], true) || !preg_match('/^[0-9]{6,30}$/D', $ttn)
+            || !is_numeric($cost) || !is_finite((float)$cost) || (float)$cost <= 0
+            || (float)$cost > 1000000 || strlen($comment) > 4000
+            || trim((string)($order['lastname'] ?? '')) === '') {
+            return 'invalid';
+        }
+        if ($date !== '') {
+            $parsed = \DateTimeImmutable::createFromFormat('!d.m.Y', $date);
+            if (!$parsed || $parsed->format('d.m.Y') !== $date || $parsed > new \DateTimeImmutable('today')) {
+                return 'invalid';
+            }
+        }
+        // Stable fingerprint across API key changes. No raw TTN is stored here.
+        $key = hash('sha256', $carrier . ':' . $ttn);
+        $lock = 'br:' . substr($key, 0, 60);
+        $locked = $this->db->query("SELECT GET_LOCK('" . $lock . "',0) AS acquired");
+        if ((int)($locked->row['acquired'] ?? 0) !== 1) {
+            return 'duplicate';
+        }
+        try {
+            $table = "\x60" . DB_PREFIX . "blackbox_report\x60";
+            $existing = $this->db->query("SELECT state FROM " . $table . " WHERE report_key='" . $key . "'");
+            if ($existing->num_rows) {
+                return 'duplicate';
+            }
+            $this->db->query("INSERT INTO " . $table . " SET report_key='" . $key . "',order_id=" . (int)$order['order_id'] . ",user_id=" . $userId . ",state='pending',created_at=NOW()");
+            try {
+                $client = new BlackBoxClient((string)$this->config->get('config_blackbox_api_key'));
+                $accepted = $client->report([
+                    'phonenumber' => $phone, 'type_track' => $carrier, 'ttn' => $ttn,
+                    'last_name' => (string)$order['lastname'], 'first_name' => (string)$order['firstname'],
+                    'city' => (string)($order['shipping_city'] ?? ''), 'comment' => $comment,
+                    'date' => $date, 'cost' => (float)$cost
+                ]);
+            } catch (\Throwable $e) {
+                $accepted = false;
+            }
+            $state = $accepted ? 'submitted' : 'ambiguous';
+            $this->db->query("UPDATE " . $table . " SET state='" . $state . "' WHERE report_key='" . $key . "'");
+            // Invalidate all cached orders sharing this phone, even after an uncertain submission.
+            $this->db->query("DELETE FROM \x60" . DB_PREFIX . "blackbox_check\x60 WHERE phone_key='" . $this->key($phone) . "'");
+            return $state;
         } finally {
             $this->db->query("SELECT RELEASE_LOCK('" . $lock . "')");
         }
