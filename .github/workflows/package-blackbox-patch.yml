@@ -1,0 +1,44 @@
+name: Package BlackBox update from 2.5.9
+on:
+  push:
+    branches: ['package/2.6.0-blackbox-patch']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Assemble exact changed installation files
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=abd12872216809d21d92dcbd80b9b500c1d48207
+          target=c946de7b00c5580c1e99fc568a23347be894036b
+          mkdir -p patch
+          git diff --name-only -z --diff-filter=AM "$base" "$target" -- upload/ > files.list
+          while IFS= read -r -d '' path; do
+            relative="${path#upload/}"
+            mkdir -p "patch/$(dirname "$relative")"
+            git show "$target:$path" > "patch/$relative"
+            cmp "patch/$relative" <(git show "$target:$path")
+          done < files.list
+          test "$(find patch -type f | wc -l)" -eq 20
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          root = pathlib.Path('patch')
+          manifest = json.loads((root / 'system/config/codecart_integrity.json').read_text())
+          assert manifest['package_build'] == '2.6.0'
+          for path in root.rglob('*'):
+              if path.is_file() and path.name != 'codecart_integrity.json':
+                  assert hashlib.sha256(path.read_bytes()).hexdigest() == manifest['files'][path.relative_to(root).as_posix()], str(path)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CodeCart_PRO_3.0.6.1_2.5.9-to-2.6.0_BlackBox_TEST
+          path: patch/
+          if-no-files-found: error
+          retention-days: 30
