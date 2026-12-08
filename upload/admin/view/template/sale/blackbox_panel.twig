@@ -30,28 +30,36 @@ html.ccp-admin-dark #ccp-blackbox-dialog {background:#202b3b;color:#e5eaf0;borde
     <p id="ccp-bb-status" role="status" aria-live="polite"></p>
     <p id="ccp-bb-date" class="text-muted"></p>
     <p id="ccp-bb-count" hidden></p>
+    <p id="ccp-bb-quota" class="text-muted" hidden></p>
+    <div id="ccp-bb-records" hidden></div>
+    <details id="ccp-bb-schema" hidden><summary>{{ bb_labels.response_schema }}</summary><code id="ccp-bb-schema-text" style="white-space:pre-wrap;overflow-wrap:anywhere"></code></details>
     <a id="ccp-bb-external" target="_blank" rel="noopener noreferrer" hidden>{{ bb_labels.external }} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
     {% if bb_can_modify %}
     <div class="bb-actions">
       <button type="button" id="ccp-bb-check" class="btn btn-primary"><i class="fa-solid fa-rotate" aria-hidden="true"></i> {{ bb_labels.repeat }}</button>
-      {% if not bb_is_list %}
-      <button type="button" id="ccp-bb-report-toggle" class="btn btn-danger"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ bb_labels.report }}</button>
-      {% endif %}
+
     </div>
-    {% if not bb_is_list %}
+    {% endif %}
+  </div>
+  {% if bb_report_available %}
     <form id="ccp-bb-report" hidden>
+      <h4>{{ bb_labels.report }}</h4>
+      <div class="bb-field"><label for="ccp-bb-firstname">{{ bb_labels.firstname }}</label><input id="ccp-bb-firstname" name="firstname" class="form-control" value="{{ firstname|default('')|e('html_attr') }}" maxlength="100"></div>
+      <div class="bb-field"><label for="ccp-bb-lastname">{{ bb_labels.lastname }}</label><input id="ccp-bb-lastname" name="lastname" class="form-control" value="{{ lastname|default('')|e('html_attr') }}" maxlength="100" required></div>
       <div class="bb-field"><label for="ccp-bb-carrier">{{ bb_labels.carrier }}</label><select class="form-control" id="ccp-bb-carrier" name="carrier" required><option value="1">Нова пошта</option><option value="4">Delivery</option></select></div>
       <div class="bb-field"><label for="ccp-bb-ttn">{{ bb_labels.ttn }}</label><input class="form-control" id="ccp-bb-ttn" name="ttn" inputmode="numeric" pattern="[0-9]{6,30}" maxlength="30" required></div>
       <div class="bb-field"><label for="ccp-bb-shipped">{{ bb_labels.date }}</label><input class="form-control" id="ccp-bb-shipped" name="date" placeholder="DD.MM.YYYY" maxlength="10"></div>
       <div class="bb-field"><label for="ccp-bb-cost">{{ bb_labels.cost }}</label><input class="form-control" id="ccp-bb-cost" name="cost" type="number" step="0.01" min="0.01" max="1000000" required></div>
-      <div class="bb-field"><label for="ccp-bb-comment">{{ bb_labels.comment }}</label><textarea class="form-control" id="ccp-bb-comment" name="comment" rows="3" maxlength="1000"></textarea></div>
+      <div class="bb-field"><label for="ccp-bb-comment">{{ bb_labels.comment }}</label><textarea class="form-control" id="ccp-bb-comment" name="comment" rows="3" maxlength="1000" required></textarea></div>
       <label class="bb-field"><input type="checkbox" name="confirmed" value="1" required> {{ bb_labels.report_warning }}</label>
-      <button type="submit" class="btn btn-danger">{{ bb_labels.send }}</button>
+      <div class="bb-actions"><button type="submit" class="btn btn-danger">{{ bb_labels.send }}</button><button type="button" class="btn btn-default" data-bb-close>{{ bb_labels.report_cancel }}</button></div>
+      <div id="ccp-bb-confirm" hidden role="group" aria-label="{{ bb_labels.report_confirm|e('html_attr') }}">
+        <p>{{ bb_labels.report_confirm }}</p>
+        <div class="bb-actions"><button type="button" class="btn btn-danger" id="ccp-bb-yes">{{ bb_labels.yes }}</button><button type="button" class="btn btn-default" id="ccp-bb-no">{{ bb_labels.no }}</button></div>
+      </div>
       <p id="ccp-bb-report-result" role="status" aria-live="polite"></p>
     </form>
-    {% endif %}
-    {% endif %}
-  </div>
+  {% endif %}
   {% if bb_is_list and bb_can_modify %}
   <div id="ccp-bb-bulk" hidden>
     <label class="bb-field"><input type="radio" name="bb_scope" value="selected" checked> {{ bb_labels.selected }}</label>
@@ -90,7 +98,7 @@ html.ccp-admin-dark #ccp-blackbox-dialog {background:#202b3b;color:#e5eaf0;borde
     }
     function updateIndicator(button, result) {
         const state = displayState(result);
-        const icons = {clean:'fa-circle-check',match:'fa-circle-exclamation',high:'fa-circle-xmark',unknown:'fa-circle-question',invalid:'fa-circle-question',stale:'fa-clock',error:'fa-triangle-exclamation',pending:'fa-rotate'};
+        const icons = {clean:'fa-circle-check',match:'fa-circle-exclamation',high:'fa-circle-xmark',unknown:'fa-circle-question',invalid:'fa-ban',stale:'fa-clock',error:'fa-triangle-exclamation',pending:'fa-rotate'};
         button.dataset.state = state;
         button.title = result.message || labels[result.state] || labels.unknown;
         button.setAttribute('aria-label', button.title);
@@ -105,11 +113,41 @@ html.ccp-admin-dark #ccp-blackbox-dialog {background:#202b3b;color:#e5eaf0;borde
         byId('ccp-bb-status').textContent = result.message || labels[result.state] || labels.unknown;
         byId('ccp-bb-date').textContent = result.checked_at ? labels.checked + ': ' + result.checked_at : '';
         const count = byId('ccp-bb-count');
-        count.hidden = !Number.isInteger(result.count);
-        count.textContent = count.hidden ? '' : labels.count + ': ' + result.count;
+        count.hidden = !Number.isInteger(result.count) && result.state !== 'match';
+        count.textContent = count.hidden ? '' : labels.count + ': ' + (Number.isInteger(result.count) ? result.count : labels.count_unknown);
+        const quota = byId('ccp-bb-quota');
+        quota.hidden = !Number.isInteger(result.quota);
+        quota.textContent = quota.hidden ? '' : labels.quota + ': ' + result.quota;
+        const records = byId('ccp-bb-records');
+        records.replaceChildren();
+        records.hidden = result.state !== 'match';
+        if (!records.hidden) {
+            if (Array.isArray(result.details) && result.details.length) {
+                const title = document.createElement('strong');
+                title.textContent = labels.details_title; records.append(title);
+                for (const record of result.details) {
+                    const section = document.createElement('div');
+                    section.style.cssText = 'border-top:1px solid currentColor;padding:8px 0;margin-top:6px;overflow-wrap:anywhere;white-space:pre-wrap';
+                    for (const [field,label] of [['date','shipment_date'],['reason','reason'],['carrier','record_carrier'],['cost','record_cost']]) {
+                        if (typeof record[field] !== 'string' || !record[field]) continue;
+                        const line = document.createElement('div');
+                        line.textContent = labels[label] + ': ' + (field === 'carrier' ? ({'1':'Нова пошта','4':'Delivery'}[record[field]] || record[field]) : record[field]);
+                        section.append(line);
+                    }
+                    records.append(section);
+                }
+            } else {
+                records.textContent = result.metadata_ready === false ? labels.details_refresh : labels.details_missing;
+            }
+        }
+        const schema = byId('ccp-bb-schema');
+        schema.hidden = typeof result.schema !== 'string' || (result.state === 'clean');
+        schema.open = false;
+        byId('ccp-bb-schema-text').textContent = schema.hidden ? '' : result.schema;
         const link = byId('ccp-bb-external');
         link.hidden = !/^https:\/\/blackbox\.net\.ua\/0[0-9]{9}$/.test(result.details_url || '');
         if (!link.hidden) link.href = result.details_url; else link.removeAttribute('href');
+
     }
     async function check(id, force, onlyStatus) {
         if (checking) return;
@@ -136,6 +174,7 @@ html.ccp-admin-dark #ccp-blackbox-dialog {background:#202b3b;color:#e5eaf0;borde
         if (byId('ccp-bb-bulk')) byId('ccp-bb-bulk').hidden = true;
         if (byId('ccp-bb-report')) {
             byId('ccp-bb-report').reset();
+            byId('ccp-bb-confirm').hidden = true;
             byId('ccp-bb-report').hidden = true;
             byId('ccp-bb-report-result').textContent = '';
         }
@@ -144,32 +183,63 @@ html.ccp-admin-dark #ccp-blackbox-dialog {background:#202b3b;color:#e5eaf0;borde
         check(currentId,false,!canModify || !['unknown','stale'].includes(button.dataset.state));
     }
     document.addEventListener('click', event => {
+        const launch = event.target.closest('.ccp-bb-report-launch');
+        if (launch && byId('ccp-bb-report') && !running && !checking && !reporting) {
+            currentId = Number(launch.dataset.orderId);
+            byId('ccp-bb-detail').hidden = true;
+            if (byId('ccp-bb-bulk')) byId('ccp-bb-bulk').hidden = true;
+            const form = byId('ccp-bb-report');
+            form.reset(); form.hidden = false;
+            byId('ccp-bb-confirm').hidden = true;
+            byId('ccp-bb-report-result').textContent = '';
+            if (!dialog.open) dialog.showModal();
+            return;
+        }
         const button = event.target.closest('.ccp-bb-indicator');
         if (button) openDetail(button);
     });
-    dialog.querySelector('[data-bb-close]').addEventListener('click', () => {stop=true;dialog.close();});
-    dialog.addEventListener('cancel', () => {stop=true;});
+    dialog.querySelectorAll('[data-bb-close]').forEach(button => button.addEventListener('click', () => {if (!reporting) {stop=true;dialog.close();}}));
+    dialog.addEventListener('cancel', event => {if (reporting) event.preventDefault(); else stop=true;});
     if (byId('ccp-bb-check')) byId('ccp-bb-check').addEventListener('click', () => check(currentId,true,false));
     const report = byId('ccp-bb-report');
     if (report) {
-        byId('ccp-bb-report-toggle').addEventListener('click', () => {report.hidden = !report.hidden;});
-        report.addEventListener('submit', async event => {
+        const confirm = byId('ccp-bb-confirm');
+        const submit = report.querySelector('button[type="submit"]');
+        const yes = byId('ccp-bb-yes'), no = byId('ccp-bb-no');
+        let pendingFields = null;
+        // Changing the report after confirmation requires a new explicit confirmation.
+        const clearConfirmation = () => { pendingFields = null; confirm.hidden = true; };
+        report.addEventListener('input', clearConfirmation);
+        report.addEventListener('change', clearConfirmation);
+        report.addEventListener('reset', clearConfirmation);
+        report.addEventListener('submit', event => {
             event.preventDefault();
-            const submit = report.querySelector('button[type="submit"]');
-            if (submit.disabled || checking || reporting) return;
-            reporting = true;
-            submit.disabled = true;
+            if (reporting || !report.reportValidity()) return;
+            pendingFields = Object.fromEntries(new FormData(report));
+            confirm.hidden = false;
+            yes.focus();
+        });
+        no.addEventListener('click', () => { pendingFields = null; confirm.hidden = true; submit.focus(); });
+        yes.addEventListener('click', async () => {
+            if (reporting || confirm.hidden || !pendingFields || !report.reportValidity()) return;
+            const fields = Object.fromEntries(new FormData(report));
+            if (JSON.stringify(fields) !== JSON.stringify(pendingFields)) {
+                clearConfirmation(); submit.focus();
+                return;
+            }
+            const id = currentId;
+            pendingFields = null; confirm.hidden = true;
+            reporting = true; submit.disabled = true; yes.disabled = true; no.disabled = true;
             const output = byId('ccp-bb-report-result');
             try {
-                const fields = Object.fromEntries(new FormData(report));
-                const json = await request({...fields,action:'report',order_id:currentId});
+                const json = await request({...fields,action:'report',order_id:id});
                 output.textContent = json.message || labels.error;
-                if (json.ok || json.state === 'ambiguous' || json.state === 'duplicate') {
+                if (json.ok || json.state === 'ambiguous' || json.state === 'duplicate' || json.state === 'api_152') {
                     report.reset();
-                    await check(currentId,false,true);
+                    await check(id,false,true);
                 }
             } catch (error) {output.textContent = error.message || labels.error;}
-            finally {reporting = false;submit.disabled = false;}
+            finally {reporting = false;submit.disabled = false;yes.disabled = false;no.disabled = false;}
         });
     }
     const bulkButton = byId('button-blackbox-bulk');
@@ -177,6 +247,7 @@ html.ccp-admin-dark #ccp-blackbox-dialog {background:#202b3b;color:#e5eaf0;borde
     bulkButton.addEventListener('click', () => {
         if (running || checking) return;
         currentId = 0;
+        if (report) report.hidden = true;
         byId('ccp-bb-detail').hidden = true;
         byId('ccp-bb-bulk').hidden = false;
         byId('ccp-bb-progress').hidden = true;
@@ -198,7 +269,8 @@ html.ccp-admin-dark #ccp-blackbox-dialog {background:#202b3b;color:#e5eaf0;borde
         progress.hidden=false;
         if (scope === 'all') progress.removeAttribute('value');
         else {progress.max=ids.length;progress.value=0;}
-        let processed=0,cursor=0,last=0;
+        let processed=0,cursor=0,last=0,confirmed=0,skipped=0,unresolved=0,errors=0,consecutiveErrors=0;
+        const summary=()=>labels.done+': '+processed+' · '+labels.bulk_confirmed+': '+confirmed+' · '+labels.bulk_skipped+': '+skipped+' · '+labels.bulk_unresolved+': '+unresolved+' · '+labels.bulk_errors+': '+errors;
         try {
             if (scope === 'all') {
                 const initial=await request({action:'bulk_start'});
@@ -212,13 +284,21 @@ html.ccp-admin-dark #ccp-blackbox-dialog {background:#202b3b;color:#e5eaf0;borde
                 cursor=Number(json.order_id);
                 showResult(json.order_id,json.result);
                 processed++;
-                output.textContent=labels.done+': '+processed;
+                const state=json.result.state;
+                if (state==='invalid') skipped++;
+                else if (state==='clean'||state==='match') {confirmed++;consecutiveErrors=0;}
+                else if (state==='error') {errors++;consecutiveErrors++;}
+                else unresolved++;
+                output.textContent=summary();
                 if (scope !== 'all') progress.value=processed;
-                // Stop on provider failure to avoid exhausting the service's quota.
-                if (json.result.state==='error') throw new Error(labels.error);
+                // Skip individual failures, but protect the API quota on repeated or global errors.
+                if (state==='error' && (['auth','limit','curl','params','missing'].includes(json.result.reason)||consecutiveErrors>=3)) {
+                    throw new Error(labels.bulk_paused+': '+(json.result.message||labels.error));
+                }
+                if (json.result.quota === 0) throw new Error(labels.bulk_paused + ': ' + labels.quota + ': 0');
                 if (!stop) await new Promise(resolve=>setTimeout(resolve,250));
             }
-        } catch (error) {output.textContent=labels.done+': '+processed+'. '+(error.message||labels.error);}
+        } catch (error) {output.textContent=summary()+'. '+(error.message||labels.error);}
         finally {running=false;byId('ccp-bb-start').disabled=false;byId('ccp-bb-stop').disabled=true;}
     });
 })();

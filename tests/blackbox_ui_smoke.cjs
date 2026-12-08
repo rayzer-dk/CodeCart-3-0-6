@@ -1,0 +1,14 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const create=()=>({hidden:false,disabled:false,dataset:{},listeners:{},addEventListener(n,f){(this.listeners[n]??=[]).push(f)},fire(n,e={preventDefault(){}}){return Promise.all((this.listeners[n]||[]).map(f=>f(e)))},focus(){},replaceChildren(){},append(){},setAttribute(){},removeAttribute(){}});
+const ids={};for(const id of ['ccp-blackbox-dialog','ccp-bb-detail','ccp-bb-status','ccp-bb-date','ccp-bb-count','ccp-bb-external','ccp-bb-quota','ccp-bb-records','ccp-bb-schema','ccp-bb-schema-text','ccp-bb-check','ccp-bb-report','ccp-bb-confirm','ccp-bb-yes','ccp-bb-no','ccp-bb-report-result'])ids[id]=create();
+const dlg=ids['ccp-blackbox-dialog'],form=ids['ccp-bb-report'],confirm=ids['ccp-bb-confirm'],submit=create(),doc=create();let calls=[];let fields={firstname:'Fixture',lastname:'Test',carrier:'1',ttn:'00000001',date:'',cost:'35.50',comment:'Synthetic fixture',confirmed:'1'};
+dlg.dataset={labels:JSON.stringify({error:'error',unknown:'unknown',submitted:'submitted'}),threshold:'3',modify:'1',url:'/fixture'};dlg.showModal=function(){this.open=true};dlg.close=function(){this.open=false};dlg.querySelectorAll=()=>[];
+form.querySelector=()=>submit;form.reportValidity=()=>true;form.reset=()=>form.fire('reset');
+doc.getElementById=id=>ids[id]||null;doc.querySelectorAll=()=>[];
+const env={document:doc,window:{},URLSearchParams,FormData:function(){return Object.entries(fields)},fetch:async(url,opt)=>{calls.push(Object.fromEntries(opt.body));return {ok:true,json:async()=>calls.at(-1).action==='report'?{ok:true,state:'submitted',message:'submitted'}:{ok:true,result:{state:'unknown'}}}}};
+vm.runInNewContext(fs.readFileSync(require('path').join(__dirname,'../upload/admin/view/template/sale/blackbox_panel.twig'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1],env);
+(async()=>{let btn={dataset:{orderId:'7'}};await doc.fire('click',{target:{closest:s=>s==='.ccp-bb-report-launch'?btn:null}});assert.equal(dlg.open,true);assert.equal(form.hidden,false);assert.equal(calls.length,0);
+await form.fire('submit');assert.equal(confirm.hidden,false);assert.equal(calls.length,0);
+await ids['ccp-bb-no'].fire('click');assert.equal(confirm.hidden,true);assert.equal(calls.length,0);
+await form.fire('submit');await form.fire('input');assert.equal(confirm.hidden,true);await ids['ccp-bb-yes'].fire('click');assert.equal(calls.length,0);
+await form.fire('submit');await ids['ccp-bb-yes'].fire('click');assert.equal(calls.filter(x=>x.action==='report').length,1);assert.equal(calls[0].order_id,'7');assert.equal(calls[0].confirmed,'1');await ids['ccp-bb-yes'].fire('click');assert.equal(calls.filter(x=>x.action==='report').length,1);console.log('PASS: UI confirmation, cancellation, modification invalidation, one report request (mock DOM/network)');})().catch(e=>{console.error(e);process.exit(1)});

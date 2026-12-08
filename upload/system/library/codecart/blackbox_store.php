@@ -7,7 +7,7 @@ require_once __DIR__ . '/blackbox_client.php';
 
 /**
  * Shared per-phone cache for the default store configuration.
- * Cache entries contain no raw provider response, names or phone numbers.
+ * Cache stores a bounded allowlisted complaint summary; no raw provider response or structured personal identifiers.
  * Install is invoked only by the authorized settings save, not by order lists.
  */
 class BlackBoxStore extends \Model {
@@ -29,6 +29,19 @@ class BlackBoxStore extends \Model {
             worker_id TINYINT UNSIGNED NOT NULL, modified_at DATETIME NOT NULL,
             order_id INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY(worker_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->ensureDetailsSchema();
+    }
+
+    /** Add optional cache metadata on existing installations, without destructive migration. */
+    private function ensureDetailsSchema(): void {
+        $table = "\x60" . DB_PREFIX . "blackbox_check\x60";
+        if (!$this->db->query("SHOW COLUMNS FROM " . $table . " LIKE 'details_json'")->num_rows) {
+            try {
+                $this->db->query("ALTER TABLE " . $table . " ADD COLUMN details_json TEXT NULL");
+            } catch (\Throwable $e) {
+                if (!$this->db->query("SHOW COLUMNS FROM " . $table . " LIKE 'details_json'")->num_rows) { throw $e; }
+            }
+        }
     }
 
     /** Existing order history is checked only on explicit request. */
@@ -86,34 +99,54 @@ class BlackBoxStore extends \Model {
             return [];
         }
         $keys = [];
+        $result = [];
         foreach ($orders as $order) {
             $key = $this->key((string)($order['telephone'] ?? ''));
             if ($key !== null) {
                 $keys[(int)$order['order_id']] = $key;
+            } else {
+                $result[(int)$order['order_id']] = ['state' => 'invalid', 'count' => null, 'checked_at' => null];
             }
         }
         if (!$keys) {
-            return [];
+            return $result;
         }
         $values = implode(',', array_map(static fn(string $key): string => "'" . $key . "'", array_unique($keys)));
         $rows = [];
         $ttl = max(1, min(30, (int)($this->config->get('config_blackbox_cache_days') ?: 7)));
         try {
-            $query = $this->db->query("SELECT phone_key,state,complaints,checked_at, CASE WHEN state='error' THEN checked_at < DATE_SUB(NOW(), INTERVAL 4 MINUTE) ELSE checked_at < DATE_SUB(NOW(), INTERVAL " . $ttl . " DAY) END AS stale FROM \x60" . DB_PREFIX . "blackbox_check\x60 WHERE phone_key IN (" . $values . ")");
+            $query = $this->db->query("SELECT *, CASE WHEN LEFT(state,5)='error' OR state='unknown' THEN checked_at < DATE_SUB(NOW(), INTERVAL 4 MINUTE) ELSE checked_at < DATE_SUB(NOW(), INTERVAL " . $ttl . " DAY) END AS stale FROM \x60" . DB_PREFIX . "blackbox_check\x60 WHERE phone_key IN (" . $values . ")");
             foreach ($query->rows as $row) {
                 $rows[$row['phone_key']] = $row;
             }
         } catch (\Throwable $e) {
             // A missing migration or unavailable cache must not break order processing.
-            return [];
+            return $result;
         }
-        $result = [];
         foreach ($keys as $id => $key) {
             if (isset($rows[$key])) {
                 $row = $rows[$key];
-                $result[$id] = ['state' => (int)$row['stale'] ? 'stale' : $row['state'],
+                $state = (string)$row['state'];
+                $reason = str_starts_with($state, 'error_') ? substr($state, 6) : null;
+                $httpStatus = null;
+                if ($reason !== null && preg_match('/^(http|auth|limit)_([3-5][0-9]{2})$/D', $reason, $parts)) {
+                    $reason = $parts[1];
+                    $httpStatus = (int)$parts[2];
+                }
+                $result[$id] = ['state' => (int)$row['stale'] ? 'stale' : ($reason !== null ? 'error' : $state),
                     'count' => $row['complaints'] === null ? null : (int)$row['complaints'],
                     'checked_at' => $row['checked_at']];
+                $meta = json_decode((string)($row['details_json'] ?? ''), true);
+                $result[$id]['metadata_ready'] = is_array($meta);
+                if (is_array($meta) && !(int)$row['stale']) {
+                    foreach (['details','quota','api_code','schema'] as $field) {
+                        if (isset($meta[$field])) { $result[$id][$field] = $meta[$field]; }
+                    }
+                }
+                if ($reason !== null && !(int)$row['stale']) {
+                    $result[$id]['reason'] = $reason;
+                    if ($httpStatus !== null) { $result[$id]['http_status'] = $httpStatus; }
+                }
             }
         }
         return $result;
@@ -132,7 +165,7 @@ class BlackBoxStore extends \Model {
         }
         $id = (int)$order['order_id'];
         $cached = $this->cached([$order])[$id] ?? $unknown;
-        if (!$force && $cached['checked_at'] !== null && $cached['state'] !== 'stale') {
+        if (!$force && $cached['checked_at'] !== null && !empty($cached['metadata_ready']) && $cached['state'] !== 'stale' && !($cached['state'] === 'error' && ($cached['reason'] ?? '') === 'http' && !isset($cached['http_status']))) {
             return $cached;
         }
         // Only one lookup per phone at a time; repeated orders share the same result.
@@ -143,14 +176,25 @@ class BlackBoxStore extends \Model {
         }
         try {
             $cached = $this->cached([$order])[$id] ?? $unknown;
-            if (!$force && $cached['checked_at'] !== null && $cached['state'] !== 'stale') {
+            if (!$force && $cached['checked_at'] !== null && !empty($cached['metadata_ready']) && $cached['state'] !== 'stale' && !($cached['state'] === 'error' && ($cached['reason'] ?? '') === 'http' && !isset($cached['http_status']))) {
                 return $cached;
             }
+            $this->ensureDetailsSchema();
             $client = new BlackBoxClient((string)$this->config->get('config_blackbox_api_key'));
             $result = $client->lookup($phone);
-            $state = $this->db->escape($result['state']);
+            // Keep the diagnostic category in the existing state column (no schema change).
+            $reason = $result['reason'] ?? '';
+            $state = $result['state'] === 'error' && in_array($reason, ['api','auth','limit','network','schema','curl','http','params','missing','server'], true)
+                ? 'error_' . $reason : $result['state'];
+            $httpStatus = (int)($result['http_status'] ?? 0);
+            if (in_array($reason, ['http', 'auth', 'limit'], true) && $httpStatus >= 300 && $httpStatus <= 599) {
+                $state .= '_' . $httpStatus;
+            }
+            $state = $this->db->escape($state);
             $count = $result['count'] === null ? 'NULL' : (string)(int)$result['count'];
-            $this->db->query("INSERT INTO \x60" . DB_PREFIX . "blackbox_check\x60 SET phone_key='" . $key . "',state='" . $state . "',complaints=" . $count . ",checked_at=NOW() ON DUPLICATE KEY UPDATE state=VALUES(state),complaints=VALUES(complaints),checked_at=NOW()");
+            $meta = array_intersect_key($result, array_flip(['details','quota','api_code','schema']));
+            $meta = $this->db->escape(json_encode((object)$meta, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
+            $this->db->query("INSERT INTO \x60" . DB_PREFIX . "blackbox_check\x60 SET phone_key='" . $key . "',state='" . $state . "',complaints=" . $count . ",details_json='" . $meta . "',checked_at=NOW() ON DUPLICATE KEY UPDATE state=VALUES(state),complaints=VALUES(complaints),details_json=VALUES(details_json),checked_at=NOW()");
             return $this->cached([$order])[$id] ?? $unknown;
         } finally {
             $this->db->query("SELECT RELEASE_LOCK('" . $lock . "')");
@@ -174,10 +218,12 @@ class BlackBoxStore extends \Model {
         $date = trim((string)($fields['date'] ?? ''));
         $comment = trim((string)($fields['comment'] ?? ''));
         $cost = $fields['cost'] ?? '';
+        $lastName = trim((string)($fields['lastname'] ?? $order['lastname'] ?? ''));
+        $firstName = trim((string)($fields['firstname'] ?? $order['firstname'] ?? ''));
         if (!in_array($carrier, [1, 4], true) || !preg_match('/^[0-9]{6,30}$/D', $ttn)
             || !is_numeric($cost) || !is_finite((float)$cost) || (float)$cost <= 0
             || (float)$cost > 1000000 || strlen($comment) > 4000
-            || trim((string)($order['lastname'] ?? '')) === '') {
+            || $lastName === '' || strlen($lastName) > 256 || strlen($firstName) > 256 || $comment === '') {
             return 'invalid';
         }
         if ($date !== '') {
@@ -204,11 +250,22 @@ class BlackBoxStore extends \Model {
                 $client = new BlackBoxClient((string)$this->config->get('config_blackbox_api_key'));
                 $accepted = $client->report([
                     'phonenumber' => $phone, 'type_track' => $carrier, 'ttn' => $ttn,
-                    'last_name' => (string)$order['lastname'], 'first_name' => (string)$order['firstname'],
+                    'last_name' => $lastName, 'first_name' => $firstName,
                     'city' => (string)($order['shipping_city'] ?? ''), 'comment' => $comment,
                     'date' => $date, 'cost' => (float)$cost
                 ]);
             } catch (\Throwable $e) {
+                $code = (int)$e->getCode();
+                // Documented rejection: allow correction; 152 means already present.
+                if (in_array($code, [101,102,103,104,151,153,154], true)) {
+                    $this->db->query("DELETE FROM " . $table . " WHERE report_key='" . $key . "' AND state='pending'");
+                    return 'api_' . $code;
+                }
+                if ($code === 152) {
+                    $this->db->query("UPDATE " . $table . " SET state='duplicate' WHERE report_key='" . $key . "'");
+                    $this->db->query("DELETE FROM \x60" . DB_PREFIX . "blackbox_check\x60 WHERE phone_key='" . $this->key($phone) . "'");
+                    return 'api_152';
+                }
                 $accepted = false;
             }
             $state = $accepted ? 'submitted' : 'ambiguous';

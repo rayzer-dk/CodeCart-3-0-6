@@ -62,7 +62,7 @@ class ControllerSaleOrder extends Controller {
 					return;
 				}
 				$fields = [];
-				foreach (['carrier', 'ttn', 'date', 'comment', 'cost'] as $name) {
+				foreach (['carrier', 'ttn', 'date', 'comment', 'cost', 'firstname', 'lastname'] as $name) {
 					$value = $this->request->post[$name] ?? '';
 					if (!is_string($value)) {
 						$reply(['ok' => false, 'message' => $this->language->get('bb_invalid')], 400);
@@ -71,7 +71,7 @@ class ControllerSaleOrder extends Controller {
 					$fields[$name] = $value;
 				}
 				$state = $this->model_sale_blackbox->report($order, $fields, (int)$this->user->getId());
-				$reply(['ok' => $state === 'submitted', 'state' => $state, 'message' => $this->language->get('bb_' . $state)]);
+				$reply(['ok' => $state === 'submitted', 'state' => $state, 'message' => $this->language->get($state === 'invalid' ? 'bb_report_invalid' : 'bb_' . $state)]);
 				return;
 			}
 			$unknown = ['state' => 'unknown', 'count' => null, 'checked_at' => null];
@@ -85,6 +85,11 @@ class ControllerSaleOrder extends Controller {
 				return;
 			}
 			$result['message'] = $this->language->get('bb_' . $result['state']);
+			if ($result['state'] === 'error' && in_array($result['reason'] ?? '', ['api','auth','limit','network','schema','curl','http','params','missing','server'], true)) {
+				$result['message'] .= ': ' . $this->language->get('bb_reason_' . $result['reason']);
+                if (isset($result['api_code'])) { $result['message'] .= ' (API ' . (int)$result['api_code'] . ')'; }
+                if (isset($result['http_status'])) { $result['message'] .= ' (HTTP ' . (int)$result['http_status'] . ')'; }
+			}
 			if ($result['state'] === 'match') {
 				require_once DIR_SYSTEM . 'library/codecart/blackbox_client.php';
 				$phone = \CodeCart\Integration\BlackBoxClient::normalize((string)$order['telephone']);
@@ -115,7 +120,7 @@ class ControllerSaleOrder extends Controller {
 		$data['bb_threshold'] = max(1, min(100, (int)($this->config->get('config_blackbox_threshold') ?: 3)));
 		$this->load->language('sale/blackbox');
 		$labels = [];
-		foreach (['bulk','detail','unknown','clean','match','error','stale','invalid','pending','check','repeat','checked','count','selected','page','all','stop','close','done','no_selected','confirm_all','external','denied','report','report_warning','carrier','ttn','comment','city','date','cost','send','submitted','ambiguous','duplicate'] as $name) {
+		foreach (['bulk','detail','unknown','clean','match','error','stale','invalid','pending','check','repeat','checked','count','selected','page','all','stop','close','done','no_selected','confirm_all','external','denied','report','report_warning','carrier','ttn','comment','city','date','cost','send','submitted','ambiguous','duplicate','bulk_skipped','bulk_unresolved','bulk_errors','bulk_paused','bulk_confirmed','report_confirm','yes','no','report_invalid','firstname','lastname','report_cancel','quota','count_unknown','details_missing','details_title','shipment_date','reason','record_cost','record_carrier','details_refresh','response_schema'] as $name) {
 			$labels[$name] = $this->language->get('bb_' . $name);
 		}
 		$data['bb_labels'] = $labels;
@@ -130,6 +135,8 @@ class ControllerSaleOrder extends Controller {
 			$data['bb'] = $cached[(int)$data['order_id']] ?? $unknown;
 		}
 		$data['bb_is_list'] = $isList;
+		$data['bb_report_order_id'] = $isList ? 0 : (int)$data['order_id'];
+		$data['bb_report_available'] = !$isList && $data['bb_can_modify'] && ($data['bb']['state'] ?? '') !== 'invalid';
 		$data['bb_url'] = html_entity_decode($this->url->link('sale/order/blackbox', 'user_token=' . $this->session->data['user_token'], true), ENT_QUOTES, 'UTF-8');
 		$data['bb_panel'] = $this->load->view('sale/blackbox_panel', $data);
 	}
@@ -478,7 +485,8 @@ class ControllerSaleOrder extends Controller {
 		// This fetch is scoped to the visible orders and is independent of the live catalog.
 		$orderIds = array_column($results, 'order_id');
 		$orderCounts = $this->model_sale_order->getProductCountsForOrderIds($orderIds);
-		$unreadOrders = \CodeCart\Core\OrderReadState::unreadIds($this->db, $orderIds);
+		// A partial FTP update must not make the entire order list unavailable.
+		$unreadOrders = class_exists('\\CodeCart\\Core\\OrderReadState') ? \CodeCart\Core\OrderReadState::unreadIds($this->db, $orderIds) : [];
 		foreach ($results as $result) {
 			$counts = $orderCounts[(int)$result['order_id']] ?? array('units' => 0, 'positions' => 0);
 		$data['orders'][] = array(
@@ -945,7 +953,9 @@ class ControllerSaleOrder extends Controller {
 
 		$html = $this->load->view('sale/order_form', $data);
 		if (!empty($order_info)) {
-			\CodeCart\Core\OrderReadState::markSeen($this->db, (int)$data['order_id']);
+			if (class_exists('\\CodeCart\\Core\\OrderReadState')) {
+				\CodeCart\Core\OrderReadState::markSeen($this->db, (int)$data['order_id']);
+			}
 		}
 		$this->response->setOutput($html);
 	}
@@ -964,7 +974,8 @@ class ControllerSaleOrder extends Controller {
 		if ($order_info) {
 			$this->load->language('sale/order');
 
-			$this->document->setTitle($this->language->get('heading_title'));
+			$data['heading_title'] = $this->language->get('heading_title');
+			$this->document->setTitle($data['heading_title']);
 
 			$data['text_ip_add'] = sprintf($this->language->get('text_ip_add'), $this->request->server['REMOTE_ADDR']);
 			$data['text_order'] = sprintf($this->language->get('text_order'), $this->request->get['order_id']);
@@ -991,7 +1002,7 @@ class ControllerSaleOrder extends Controller {
 			);
 
 			$data['breadcrumbs'][] = array(
-				'text' => $this->language->get('heading_title'),
+				'text' => $data['heading_title'],
 				'href' => $this->url->link('sale/order', 'user_token=' . $this->session->data['user_token'] . $url, true)
 			);
 
@@ -1468,7 +1479,9 @@ class ControllerSaleOrder extends Controller {
 
 			$this->blackboxView($data, [['order_id' => $data['order_id'], 'telephone' => $data['telephone']]], false);
 			$html = $this->load->view('sale/order_info', $data);
-			\CodeCart\Core\OrderReadState::markSeen($this->db, (int)$order_id);
+			if (class_exists('\\CodeCart\\Core\\OrderReadState')) {
+				\CodeCart\Core\OrderReadState::markSeen($this->db, (int)$order_id);
+			}
 			$this->response->setOutput($html);
 		} else {
 			return new Action('error/not_found');

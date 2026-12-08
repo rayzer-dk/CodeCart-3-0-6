@@ -6,6 +6,10 @@ on:
       - 'upload/admin/view/template/sale/order_*.twig'
       - 'upload/admin/language/*/sale/order.php'
       - 'tests/order_row_actions_smoke.cjs'
+      - 'upload/system/library/codecart/blackbox_*.php'
+      - 'upload/system/library/codecart/src/OrderReadState.php'
+      - 'tests/blackbox_*'
+      - 'tests/order_read_state_smoke.php'
       - '.github/workflows/order-admin-qa.yml'
   push:
     branches: [main]
@@ -51,3 +55,6 @@ jobs:
           php -l tests/order_product_count_smoke.php
           php tests/order_product_count_smoke.php
           node tests/order_row_actions_smoke.cjs
+          php tests/blackbox_details_smoke.php
+          php tests/order_read_state_smoke.php
+          node tests/blackbox_ui_smoke.cjs
