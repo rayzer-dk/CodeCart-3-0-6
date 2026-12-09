@@ -73,4 +73,20 @@ if (\CodeCart\Core\AdminTableAudit::nativeBlogViewsSatisfies($target, $blog, $vi
 }
 checkColumns($blog, $data, [null,null,'Fixture article',null,'Enabled','Indexed','2026-01-01','42',null]);
 
-echo "PASS: native and modified catalog/blog tables retain aligned headers, data and actions.\n";
+// Older Article Writer builds must not insert a second views header or
+// increment an already-correct empty-state colspan.
+if (preg_match('~<td\s+class="text-right(?:\s+[^"]*)?">\s*\{\{\s*column_action\s*\}\}\s*</td>~', $blog)
+    || preg_match('~<td\s+class="text-center"\s+colspan="([0-9]+)">\s*\{\{\s*text_no_results\s*\}\}\s*</td>~', $blog)) {
+    throw new RuntimeException('Legacy views insertion anchors still target the native blog');
+}
+$store = file_get_contents($root . 'admin/view/template/setting/store_list.twig');
+$twig = new \Twig\Environment(new \Twig\Loader\ArrayLoader(['store' => $store]), ['autoescape' => false]);
+$html = $twig->render('store', ['stores'=>[['store_id'=>0, 'name'=>'Example shop', 'default_label'=>'(Default)', 'url'=>'/','edit'=>'/edit']], 'selected'=>[]]);
+$doc = new DOMDocument();
+$doc->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+$xpath = new DOMXPath($doc);
+$cell = $xpath->query('//form[@id="form-store"]//tbody/tr/td[2]')->item(0);
+if (!$cell || $cell->textContent !== "Example shop\u{00a0}(Default)") {
+    throw new RuntimeException('Default store label must retain an explicit separator');
+}
+echo "PASS: native and modified catalog/blog tables retain aligned headers, data and actions; store label spacing.\n";
