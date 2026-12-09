@@ -24,9 +24,19 @@
     if (!label) {
       Array.prototype.some.call(cell.childNodes, function (node) {
         if (node.nodeType !== 3 || !node.textContent.trim()) return false;
+        // Preserve spacing around inline labels (e.g. "Store (Default)").
+        // Trimming the whole text node used to remove the separator before badges.
+        var original = node.textContent;
+        var trimmed = original.trim();
+        var start = original.indexOf(trimmed);
         var span = document.createElement('span');
-        span.textContent = node.textContent.trim();
-        node.parentNode.replaceChild(span, node);
+        span.textContent = trimmed;
+        var fragment = document.createDocumentFragment();
+        if (start > 0) fragment.appendChild(document.createTextNode(original.slice(0, start)));
+        fragment.appendChild(span);
+        var end = start + trimmed.length;
+        if (end < original.length) fragment.appendChild(document.createTextNode(original.slice(end)));
+        node.parentNode.replaceChild(fragment, node);
         label = span;
         return true;
       });
