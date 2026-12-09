@@ -203,7 +203,7 @@
 /* The price column stays compact; the pencil and inline editor cannot collide
    with quantity or action columns. All rules are scoped to Catalog > Products. */
 #ccp-product-list .ccp-qpe-price-cell { position: relative; }
-#ccp-product-list .ccp-qpe-display { display: inline-block; max-width: calc(100% - 20px); vertical-align: middle; }
+#ccp-product-list .ccp-qpe-display { display: inline-block; max-width: calc(100% - 24px); vertical-align: middle; }
 #ccp-product-list .ccp-qpe-old-price { display: block; text-decoration: line-through; }
 #ccp-product-list .ccp-qpe-edit-btn {
   display: inline-flex;
@@ -328,7 +328,9 @@
   overflow: visible;
   min-width: 0;
 }
-#ccp-product-list .ccp-qpe-price-cell { white-space: nowrap; }
+#ccp-product-list .ccp-qpe-price-cell { white-space: nowrap; min-width:128px; }
+#ccp-product-list td.ccp-qpe-price-cell > .ccp-qpe-edit-btn,
+#ccp-product-list td.ccp-qpe-quantity-cell > .ccp-qpe-edit-btn { position:static!important; float:none!important; transform:none!important; }
 #ccp-product-list .ccp-qpe-quantity-cell .ccp-qpe-edit-btn {
   width: 17px;
   height: 20px;

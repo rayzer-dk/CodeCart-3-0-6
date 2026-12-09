@@ -83,18 +83,21 @@
     }
     $table.find('tbody > tr').each(function () {
       var $row = $(this), id = parseInt($row.find('input[name="selected[]"]').first().val(), 10);
-      if (!id) { return; }
+      if (!id || $row.children('td').length !== $headers.length || $row.children('td[colspan],td[rowspan]').length) { return; }
       $row.attr('data-ccp-quick-id', id);
       if (priceCol >= 0 && !legacyPricePlugin) {
         var $price = $row.children('td').eq(priceCol);
-        if (!$price.find('.qpe-price-display,.qpe-edit-price').length) {
+        if ($price.hasClass('ccp-col-price') && !$price.find('.qpe-price-display,.qpe-edit-price,.ccp-qpe-edit-btn').length && !$price.find('a,button,input,select').length) {
           $price.addClass('ccp-qpe-price-cell').data('ccp-qpe-original', $price.html());
           drawPrice($price);
         }
       }
       if (quantityCol >= 0) {
-        var $qty = $row.children('td').eq(quantityCol).addClass('ccp-qpe-quantity-cell');
-        if ($qty.find('.ccp-qpf-quantity-value').length) { drawQuantity($qty); }
+        var $qty = $row.children('td').eq(quantityCol);
+        if ($qty.hasClass('ccp-qpf-quantity-cell') && $qty.find('.ccp-qpf-quantity-value').length) {
+          $qty.addClass('ccp-qpe-quantity-cell');
+          drawQuantity($qty);
+        }
       }
     });
 

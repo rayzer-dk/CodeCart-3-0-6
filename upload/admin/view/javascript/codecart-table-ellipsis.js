@@ -75,7 +75,7 @@
       centerActionHeader(table);
       // Tree names already have native ellipsis/expand controls. Late wrapping
       // of those cells causes visible table-width shifts.
-      if (table.classList.contains('cc-category-list-drag') || table.closest('#ccp-product-list, #ccp-blog-list')) { return; }
+      if (table.classList.contains('cc-category-list-drag') || table.closest('#ccp-product-list, #ccp-blog-list, #form-store, #form-news-list')) { return; }
       var heads = table.querySelectorAll('thead > tr:first-child > th, thead > tr:first-child > td');
       if (!heads.length) return;
       var indexes = [];

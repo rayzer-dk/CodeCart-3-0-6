@@ -117,7 +117,8 @@ class ControllerSettingStore extends Controller {
 
 		$data['stores'][] = array(
 			'store_id' => 0,
-			'name'     => $this->config->get('config_name') . $this->language->get('text_default'),
+			'name'     => $this->config->get('config_name'),
+			'default_label' => trim(strip_tags($this->language->get('text_default'))),
 			'url'      => $this->config->get('config_secure') ? HTTPS_CATALOG : HTTP_CATALOG,
 			'edit'     => $this->url->link('setting/setting', 'user_token=' . $this->session->data['user_token'], true)
 		);

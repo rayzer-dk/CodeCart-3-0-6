@@ -383,3 +383,16 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 .ccp-modal-actions > .close {font-size:24px;opacity:.7;text-shadow:none;}
 .ccp-modal-actions > .close:hover,.ccp-modal-actions > .close:focus {opacity:1;}
 .ccp-modal-actions > :is(.btn,.close):focus-visible {outline:2px solid var(--ccp-admin-accent,#0b6fd3);outline-offset:2px;}
+
+/* Legacy UniShop2 news lists: never let long titles enlarge the filter grid. */
+#content #form-news-list, #content #form-news-list .table-responsive {
+  width:100%; min-width:0; max-width:100%; box-sizing:border-box;
+}
+#content #form-news-list .table-responsive {overflow-x:auto!important; overscroll-behavior-x:contain;}
+#content #form-news-list .table {width:100%; table-layout:auto;}
+#content #form-news-list .table > tbody > tr > td:nth-child(3),
+#content #form-news-list .table > tbody > tr > td:nth-child(3) .ccp-table-ellipsis {
+  white-space:normal!important; overflow-wrap:anywhere!important;
+}
+#content #form-news-list .table > tbody > tr > td:last-child {white-space:nowrap;}
+#content #form-news-list .table > tbody > tr > td:nth-child(2) img {max-width:100%!important; height:auto;}
