@@ -334,6 +334,99 @@
               </div>
             </div>
             <div class="tab-pane" id="tab-option">
+              {# Native BlackBox settings; no OCMOD or separate menu. #}
+              <fieldset id="ccp-blackbox-settings">
+                {# Keep the password field and visibility button distinct; Bootstrap input-group joins them. #}
+                <style>
+                  #ccp-blackbox-settings { margin-bottom: 24px; }
+                  #ccp-blackbox-settings legend { margin-bottom: 16px; }
+                  #ccp-blackbox-settings .bb-key-control { display: flex; align-items: stretch; gap: 8px; width: 100%; }
+                  #ccp-blackbox-settings .bb-key-control .form-control { flex: 1 1 0; min-width: 0; width: auto; margin: 0; }
+                  #ccp-blackbox-settings .bb-key-control .btn { flex: 0 0 40px; width: 40px; margin: 0; display: inline-flex; align-items: center; justify-content: center; }
+                  #ccp-blackbox-settings .help-block { margin-top: 6px; }
+                </style>
+                <legend><i class="fa-solid fa-shield-halved text-danger" aria-hidden="true"></i> BlackBox</legend>
+                <div class="form-group">
+                  <label class="col-sm-2 control-label" for="input-blackbox-status">{{ bb_status }}</label>
+                  <div class="col-sm-10"><select name="config_blackbox_status" id="input-blackbox-status" class="form-control">
+                    <option value="1"{% if config_blackbox_status %} selected{% endif %}>{{ text_enabled }}</option>
+                    <option value="0"{% if not config_blackbox_status %} selected{% endif %}>{{ text_disabled }}</option>
+                  </select><p class="help-block">{{ bb_help }}</p></div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-2 control-label" for="input-blackbox-key">{{ bb_api }}</label>
+                  <div class="col-sm-10">
+                    <div class="bb-key-control">
+                      <input type="password" id="input-blackbox-key" name="config_blackbox_api_key" maxlength="512" autocomplete="new-password" spellcheck="false" class="form-control" placeholder="{% if blackbox_key_saved %}{{ blackbox_key_mask|e('html_attr') }}{% else %}{{ bb_key_new|e('html_attr') }}{% endif %}">
+                      {% if blackbox_key_can_reveal %}
+                      <button type="button" class="btn btn-default" id="blackbox-key-eye" aria-label="{{ bb_key_show|e('html_attr') }}" title="{{ bb_key_show|e('html_attr') }}" aria-controls="input-blackbox-key" aria-pressed="false" data-url="{{ blackbox_key_reveal_url|e('html_attr') }}" data-saved="{{ blackbox_key_saved ? '1' : '0' }}" data-show="{{ bb_key_show|e('html_attr') }}" data-hide="{{ bb_key_hide|e('html_attr') }}" data-error="{{ bb_key_reveal_error|e('html_attr') }}"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                      {% endif %}
+                    </div>
+                    {% if blackbox_key_saved %}<p class="help-block">{{ bb_key_saved }}</p>{% endif %}
+                    <p class="text-danger" id="blackbox-key-error" role="alert" hidden></p>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-2 control-label" for="input-blackbox-auto">{{ bb_auto }}</label>
+                  <div class="col-sm-10"><select name="config_blackbox_auto" id="input-blackbox-auto" class="form-control">
+                    <option value="1"{% if config_blackbox_auto %} selected{% endif %}>{{ text_enabled }}</option>
+                    <option value="0"{% if not config_blackbox_auto %} selected{% endif %}>{{ text_disabled }}</option>
+                  </select><p class="help-block">{{ bb_auto_help }}</p></div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-2 control-label" for="input-blackbox-cache-days">{{ bb_days }}</label>
+                  <div class="col-sm-10"><input type="number" min="1" max="30" id="input-blackbox-cache-days" name="config_blackbox_cache_days" value="{{ config_blackbox_cache_days }}" class="form-control"></div>
+                </div>
+                <div class="form-group">
+                  <label class="col-sm-2 control-label" for="input-blackbox-threshold">{{ bb_threshold }}</label>
+                  <div class="col-sm-10"><input type="number" min="1" max="100" id="input-blackbox-threshold" name="config_blackbox_threshold" value="{{ config_blackbox_threshold }}" class="form-control"></div>
+                </div>
+              </fieldset>
+              <script>
+              (function () {
+                'use strict';
+                const input = document.getElementById('input-blackbox-key');
+                const eye = document.getElementById('blackbox-key-eye');
+                const error = document.getElementById('blackbox-key-error');
+                if (!input || !eye || !error) return;
+                let revealedSaved = null;
+                function setVisible(visible) {
+                  input.type = visible ? 'text' : 'password';
+                  eye.setAttribute('aria-pressed', visible ? 'true' : 'false');
+                  const label = visible ? eye.dataset.hide : eye.dataset.show;
+                  eye.title = label;
+                  eye.setAttribute('aria-label', label);
+                  eye.querySelector('i').className = 'fa-solid ' + (visible ? 'fa-eye-slash' : 'fa-eye');
+                }
+                function conceal() {
+                  if (revealedSaved !== null && input.value === revealedSaved) input.value = '';
+                  revealedSaved = null;
+                  setVisible(false);
+                }
+                eye.addEventListener('click', async function () {
+                  error.hidden = true;
+                  if (input.type === 'text') { conceal(); return; }
+                  if (input.value || eye.dataset.saved !== '1') { setVisible(true); return; }
+                  eye.disabled = true;
+                  try {
+                    const response = await fetch(eye.dataset.url, {method:'POST', credentials:'same-origin', cache:'no-store', headers:{'Accept':'application/json'}});
+                    if (!response.ok) throw new Error('reveal');
+                    const result = await response.json();
+                    if (!result.ok || typeof result.key !== 'string') throw new Error('reveal');
+                    // Do not overwrite a new key typed while the request was in flight.
+                    if (!input.value) { input.value = result.key; revealedSaved = result.key; }
+                    setVisible(true);
+                  } catch (_) {
+                    error.textContent = eye.dataset.error;
+                    error.hidden = false;
+                  } finally { eye.disabled = false; }
+                });
+                input.addEventListener('input', function () { if (input.value !== revealedSaved) revealedSaved = null; });
+                // On form submission preserve the old secret if only viewed, not edited.
+                if (input.form) input.form.addEventListener('submit', conceal);
+                window.addEventListener('pagehide', conceal);
+              })();
+              </script>
               <fieldset id="ccp-cookie-settings">
                 <legend><i class="fa fa-shield"></i> {{ text_cookie_privacy }}</legend>
                 <div class="form-group"><label class="col-sm-2 control-label" for="input-cookie-consent"><span data-toggle="tooltip" title="{{ help_cookie_consent }}">{{ entry_cookie_consent }}</span></label><div class="col-sm-10"><select name="config_cookie_consent_status" id="input-cookie-consent" class="form-control"><option value="1" {% if config_cookie_consent_status %}selected="selected"{% endif %}>{{ text_enabled }}</option><option value="0" {% if not config_cookie_consent_status %}selected="selected"{% endif %}>{{ text_disabled }}</option></select></div></div>

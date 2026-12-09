@@ -483,6 +483,23 @@ jobs:
             --target "$RELEASE_ARCHIVE" \
             --output "artifacts/CodeCart_PRO_2.4.9_to_${RELEASE_BUILD}_changed_files.zip"
 
+      - name: Package changed files since Build 2.5.9
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_BUILD: ${{ steps.package.outputs.build }}
+          RELEASE_ARCHIVE: ${{ steps.package.outputs.archive }}
+        run: |
+          set -euo pipefail
+          mkdir -p baseline259
+          gh release download v2.5.9 --pattern "CodeCart_PRO_v3.0.6.1_Build-2.5.9_full.zip" --dir baseline259
+          test -s baseline259/CodeCart_PRO_v3.0.6.1_Build-2.5.9_full.zip
+          delta="artifacts/CodeCart_PRO_2.5.9_to_${RELEASE_BUILD}_changed_files.zip"
+          python3 tools/package_delta.py --base baseline259/CodeCart_PRO_v3.0.6.1_Build-2.5.9_full.zip --target "$RELEASE_ARCHIVE" --output "$delta"
+          unzip -tq "$delta"
+          (cd artifacts && sha256sum "$(basename "$delta")" > "$(basename "$delta").sha256")
+          (cd artifacts && sha256sum -c "$(basename "$delta").sha256")
+
       - name: Package source-independent protected Core upgrade
         shell: bash
         env:
@@ -529,7 +546,7 @@ jobs:
             echo "Tag already exists; refusing to overwrite a published version." >&2
             exit 1
           fi
-          gh release create "$RELEASE_TAG" "$RELEASE_ARCHIVE" "$RELEASE_ARCHIVE.sha256" "$RELEASE_ARCHIVE.manifest.json" "artifacts/CodeCart_PRO_2.3.32_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.39_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.42_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.47_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.50_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.1_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.2_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.3_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.7_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.8_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.9_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_v3.0.6.1_Build-${RELEASE_BUILD}_safe_upgrade.zip" "artifacts/CodeCart_PRO_v3.0.6.1_Build-${RELEASE_BUILD}_safe_upgrade.zip.sha256" \
+          gh release create "$RELEASE_TAG" "$RELEASE_ARCHIVE" "$RELEASE_ARCHIVE.sha256" "$RELEASE_ARCHIVE.manifest.json" "artifacts/CodeCart_PRO_2.3.32_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.39_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.42_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.47_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.3.50_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.1_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.2_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.3_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.7_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.8_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.4.9_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.5.9_to_${RELEASE_BUILD}_changed_files.zip" "artifacts/CodeCart_PRO_2.5.9_to_${RELEASE_BUILD}_changed_files.zip.sha256" "artifacts/CodeCart_PRO_v3.0.6.1_Build-${RELEASE_BUILD}_safe_upgrade.zip" "artifacts/CodeCart_PRO_v3.0.6.1_Build-${RELEASE_BUILD}_safe_upgrade.zip.sha256" \
             --target "$current" \
             --title "CodeCart PRO 3.0.6.1 — Build $RELEASE_BUILD" \
             --notes "Validated full production archive from main at commit $current. PHP 8.2–8.6, installer, upgrade, dependency audit, schema and catalog performance tests and four browser projects passed. Includes verified Vite assets, SHA-256 checksum, per-file manifest and a separate protected Core upgrade ZIP. Use the protected upgrade ZIP for compatible existing stores after backup and preflight; use full ZIP for clean installations." \

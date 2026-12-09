@@ -20,6 +20,14 @@ $needles = array(
     'Показати','Прибрати','Редагувати','Згорнути','Розгорнути','У кошику','Змінити тему','Відділення','Повідомити','Замовити','Поставити запитання',
     'Умови доставки','Інструкція','Важлива інформація','Таблиця розмірів','Жіночі розміри','Чоловічі розміри'
 );
+// Exact external BlackBox protocol recognition expressions, not localized UI strings.
+ // A changed expression must be reviewed again; the rest of the client is still scanned.
+$protocolPatternLines = array(
+    'system/library/codecart/blackbox_client.php' => array(
+        '1740937b8179d59f2f0e63b69ed4331bdbb327a956bb55f8a00df106142d7b0e',
+        '14ad7948fa7e0018ae3518eac7ca925a521cc8c857f577f5c336298b0df50fa1'
+    )
+);
 $violations = array();
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 foreach ($it as $file) {
@@ -40,6 +48,7 @@ foreach ($it as $file) {
         if (!$hit) {
             foreach ($needles as $needle) { if (strpos($line, $needle) !== false) { $hit = true; break; } }
         }
+        if ($hit && isset($protocolPatternLines[$path]) && in_array(hash('sha256', trim($line)), $protocolPatternLines[$path], true)) continue;
         if ($hit) $violations[] = $path . ':' . ($lineNo + 1) . ':' . trim($line);
     }
 }

@@ -25,10 +25,26 @@ final class OrderReadState {
             AND TABLE_NAME='" . $table . "' AND TABLE_TYPE='BASE TABLE' LIMIT 1")->num_rows;
     }
 
+    /** FTP-only upgrades may not have run the installer migration. Initialize once on demand.
+     * Existing orders become the baseline; never reset an existing baseline or read markers.
+     * If database privileges are insufficient, the optional highlight must not break orders.
+     */
+    private static function ready($db): bool {
+        try {
+            if (self::available($db)) {
+                return true;
+            }
+            self::install($db, DB_PREFIX);
+            return self::available($db);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     /** Fetch only the sentinel and visible order IDs, never the full order history. */
     public static function unreadIds($db, array $orderIds): array {
         $ids = array_values(array_unique(array_filter(array_map('intval', $orderIds), static fn($id) => $id > 0)));
-        if (!$ids || !self::available($db)) {
+        if (!$ids || !self::ready($db)) {
             return array();
         }
         $rows = $db->query("SELECT order_id, baseline_order_id FROM `" . DB_PREFIX . "codecart_order_seen`
@@ -56,7 +72,7 @@ final class OrderReadState {
     }
 
     public static function markSeen($db, int $orderId): void {
-        if ($orderId <= 0 || !self::available($db)) {
+        if ($orderId <= 0 || !self::ready($db)) {
             return;
         }
         $table = DB_PREFIX . 'codecart_order_seen';

@@ -1,0 +1,18 @@
+<?php
+require __DIR__.'/../upload/system/library/codecart/blackbox_client.php';
+use CodeCart\Integration\BlackBoxClient as B;
+$n=0;function ck($x,$m){global $n;if(!$x)throw new RuntimeException($m);$n++;}
+foreach([101=>'params',102=>'auth',103=>'missing',104=>'limit',105=>'server'] as $code=>$reason){$r=B::interpret(['error'=>(object)['code'=>$code,'message'=>'secret']]);ck($r['reason']===$reason&&$r['api_code']===$code&&!str_contains(json_encode($r),'secret'),'documented error '.$code);}
+$r=B::interpret(['success'=>true,'data'=>[],'count_query'=>'9999']);ck($r['state']==='clean'&&$r['count']===0&&$r['quota']===9999,'empty list + quota');
+foreach([null,false,'',new stdClass()] as $d) ck(B::interpret(['success'=>true,'data'=>$d])['state']==='unknown','undocumented negative shape');
+$r=B::interpret(['success'=>true,'data'=>(object)['complaints'=>[(object)['ttn'=>'00000001','date'=>'2026-11-02','comment'=>'<b>Fixture</b>','cost'=>'35.50','type_track'=>1,'phone'=>'0500000000'],(object)['ttn'=>'00000001'],(object)['ttn'=>'00000002','date'=>'05.12.2026','reason'=>'Not collected']]],'count_query'=>42]);
+ck($r['state']==='match'&&$r['count']===2&&count($r['details'])===2,'distinct waybills');ck($r['details'][0]['reason']==='Fixture'&&$r['details'][0]['date']==='2026-11-02'&&$r['details'][0]['cost']==='35.50','allowlisted fields');ck(!str_contains(json_encode($r),'0500000000')&&!str_contains(json_encode($r),'00000001'),'no structured phone or waybill values');
+$r=B::interpret(['success'=>true,'data'=>(object)['complaints'=>[(object)['date'=>'01.12.2026','reason'=>'A'],(object)['date'=>'02.12.2026','reason'=>'B']]]]);ck($r['count']===2,'explicit complaint list');
+$r=B::interpret(['success'=>true,'data'=>(object)['unrecognized'=>'private value']]);ck($r['state']==='match'&&$r['count']===null&&$r['details']===[]&&!str_contains($r['schema'],'private value'),'unknown schema no fabricated count');
+$c=new B('mock',function($url,$payload){ck(str_starts_with($url,'https://blackbox.net.ua/api?data='),'canonical GET route');parse_str(parse_url($url,PHP_URL_QUERY),$q);$p=json_decode($q['data'],true);ck($p['params']['phonenumber']==='0500000000'&&$p['params']['api_key']==='mock','GET fields');return ['success'=>true,'data'=>[]];});$c->lookup('+380500000000');
+foreach([151,152,153,154] as $code){$c=new B('mock',fn()=>['error'=>(object)['code'=>$code]]);try{$c->report(['phonenumber'=>'0500000000','type_track'=>1,'ttn'=>'00000001','last_name'=>'Fixture','cost'=>1]);throw new RuntimeException('missing rejection');}catch(RuntimeException $e){ck($e->getCode()===$code,'report rejection '.$code);}}
+class Model {public $config;public $db;} require __DIR__.'/../upload/system/library/codecart/blackbox_store.php';define('DB_PREFIX','oc_');
+class Config {function get($key){return ['config_blackbox_status'=>1,'config_blackbox_api_key'=>'mock','config_blackbox_cache_secret'=>str_repeat('a',64),'config_blackbox_cache_days'=>7][$key]??null;}}
+class DB {public $calls=0;function query($sql){$this->calls++;return (object)['rows'=>[['phone_key'=>hash_hmac('sha256','0500000000',str_repeat('a',64)),'state'=>'match','complaints'=>2,'checked_at'=>'2026-12-08 19:00:00','stale'=>0,'details_json'=>'{"details":[{"reason":"Fixture"}],"quota":45}']]];}}
+$store=new CodeCart\Integration\BlackBoxStore();$store->config=new Config();$store->db=new DB();$res=$store->cached([['order_id'=>1,'telephone'=>'+45 1234 5678'],['order_id'=>2,'telephone'=>'0500000000'],['order_id'=>3,'telephone'=>'+380500000000']]);ck($res[1]['state']==='invalid'&&$res[2]['quota']===45&&$res[2]['details'][0]['reason']==='Fixture'&&$res[2]===$res[3]&&$store->db->calls===1,'metadata cache shared and single query');
+echo "PASS: $n assertions (mock data only)\n";
