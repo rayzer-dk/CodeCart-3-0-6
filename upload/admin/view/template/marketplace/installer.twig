@@ -260,7 +260,10 @@ $('#history').on('click', '.btn-danger', function(e) {
 			$('.alert-dismissible').remove();
 			
 			if (json['error']) {
-				$('#content > .container-fluid').prepend('<div class="alert alert-danger alert-dismissible"><i class="fa fa-exclamation-circle"></i> ' + json['error'] + ' <button type="button" class="close" data-dismiss="alert">&times;</button></div>');
+				var $failure = $('<div class="alert alert-danger alert-dismissible"><i class="fa fa-exclamation-circle"></i> <span class="cc-uninstall-error"></span> <button type="button" class="close" data-dismiss="alert">&times;</button></div>');
+				$failure.find('.cc-uninstall-error').text(json['error']);
+				if (json['detail']) { $failure.append($('<div style="margin-top:8px;overflow-wrap:anywhere;"></div>').text(json['detail'])); }
+				$('#content > .container-fluid').prepend($failure);
 			}
 
 			if (json['warning']) {
