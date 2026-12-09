@@ -6,4 +6,4 @@ Settings show a masked saved API key. Revealing it requires an explicit same-ori
 
 Unread-order highlighting retains the existing shared baseline and read markers. FTP-only installs initialize the missing table on demand and degrade safely if CREATE permission is unavailable. Existing orders at initialization are treated as read.
 
-UniShop2 is a separate third-party controller, not bundled core source. The optional checkout fix separates regular and special prices per item; apply only to a compatible vendor version and refresh modifications. The Danish blog language is optional. No store credentials or customer information are included.
+The optional vendor checkout is a separate third-party controller, not bundled core source. The optional checkout fix separates regular and special prices per item; apply only to a compatible vendor version and refresh modifications. The Danish blog language is optional. No store credentials or customer information are included.
