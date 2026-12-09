@@ -100,7 +100,7 @@ $_['bb_bulk_last_error'] = 'Last error';
 $_['bb_bulk_finished'] = 'Check completed';
 $_['bb_bulk_stopped'] = 'Check stopped';
 $_['bb_bulk_pending'] = 'Pending check';
-$_['bb_ui_revision'] = 'BlackBox · 2.6.0 R6';
+$_['bb_ui_revision'] = 'BlackBox · 2.6.1';
 
 $_['bb_record_type'] = 'Record type';
 $_['bb_date_missing'] = 'Not provided';

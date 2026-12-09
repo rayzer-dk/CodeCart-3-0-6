@@ -100,7 +100,7 @@ $_['bb_bulk_last_error'] = 'Остання помилка';
 $_['bb_bulk_finished'] = 'Перевірку завершено';
 $_['bb_bulk_stopped'] = 'Перевірку зупинено';
 $_['bb_bulk_pending'] = 'Очікують перевірки';
-$_['bb_ui_revision'] = 'BlackBox · 2.6.0 R6';
+$_['bb_ui_revision'] = 'BlackBox · 2.6.1';
 
 $_['bb_record_type'] = 'Тип запису';
 $_['bb_date_missing'] = 'Не вказано';

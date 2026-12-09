@@ -1,4 +1,12 @@
-# CodeCart 3.0.6.1 — Build 2.6.0 (development)
+# CodeCart 3.0.6.1 — Build 2.6.1 (candidate)
+
+- Protect active extension files and OCMOD records when retiring superseded installations.
+- Preflight database ownership, file hashes and transactional tables; recover filesystem and journal snapshots on recoverable transaction failures.
+- Include installation identity and actionable failure detail in installer diagnostics.
+- Keep the XML editor permanently dark, with separate line numbers, scrolling, responsive sizing and synchronized submission.
+- Add 32 installer regression assertions to the release gate.
+
+# CodeCart 3.0.6.1 — Build 2.6.0 (2026-12-09)
 
 - Native, opt-in BlackBox integration with red shield bulk-check action and phone indicators in order list and details.
 - Mask API key in settings; configure cache expiry, complaint threshold and automatic checks through the protected scheduler.
