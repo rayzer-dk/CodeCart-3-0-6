@@ -134,7 +134,7 @@
       fixedGutter: true,
       lineWrapping: false,
       autofocus: false,
-      theme: document.documentElement.classList.contains('ccp-admin-dark') ? 'xq-dark' : 'default'
+      theme: 'xq-dark'
     });
     var wrapper = editor.getWrapperElement();
     var scroller = editor.getScrollerElement();
@@ -166,16 +166,6 @@
         syncGutter();
       });
     }
-    // Follow the admin theme, including live switching and system mode.
-    if (typeof MutationObserver !== 'undefined') {
-      new MutationObserver(function () {
-        var theme = document.documentElement.classList.contains('ccp-admin-dark') ? 'xq-dark' : 'default';
-        if (editor.getOption('theme') !== theme) {
-          editor.setOption('theme', theme);
-          refreshEditor();
-        }
-      }).observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
-    }
     editor.on('update', syncGutter);
     editor.on('refresh', syncGutter);
     scroller.addEventListener('scroll', syncGutter, {passive: true});
@@ -199,13 +189,10 @@
 
   function update () {
       if (editor) editor.save();
-      var form = document.getElementById('form-modification');
-      if (!form) return;
-      var action = new URL(form.action, document.baseURI);
-      action.searchParams.set('update', '1');
-      form.action = action.href;
-      if (typeof form.requestSubmit === 'function') form.requestSubmit();
-      else form.submit();
+      var form = $('form#form-modification');
+      var action = form.attr('action');
+      if (!/[?&]update=1(?:&|$)/.test(action)) form.attr('action', action + '&update=1');
+      form.submit();
   }
 </script>
 {{footer}}
