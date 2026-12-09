@@ -16,6 +16,7 @@ final class ExtensionInstallJournal {
         if ($installId < 1) { throw new \InvalidArgumentException('Invalid extension install id.'); }
 
         $directory = $this->directory($installId);
+        if ($this->has($installId) && $this->read($installId)['status'] !== 'prepared') { throw new \RuntimeException('Existing installation journal must not be overwritten.'); }
         if (is_dir($directory)) { $this->removeTree($directory); }
         if (!mkdir($directory . '/backup', 0750, true) && !is_dir($directory . '/backup')) {
             throw new \RuntimeException('Unable to create extension installer journal directory.');
@@ -80,6 +81,13 @@ final class ExtensionInstallJournal {
         if ($index < 0) { throw new \RuntimeException('Extension file is missing from prepared journal: ' . $logical); }
         if (!is_file($source)) { throw new \RuntimeException('Extension source file disappeared: ' . $logical); }
         $this->assertDestinationSafe($logical, $destination);
+        $entry = $journal['entries'][$index];
+        $currentHash = is_file($destination) ? hash_file('sha256', $destination) : '';
+        if (!empty($entry['applied'])) {
+            if ($currentHash === $entry['installed_sha256'] && hash_file('sha256', $source) === $currentHash) { return; }
+            throw new \RuntimeException('Previously applied extension file has changed: ' . $logical);
+        }
+        if ($currentHash !== $entry['before_sha256'] || is_dir($destination)) { throw new \RuntimeException('Extension target changed after preflight: ' . $logical); }
 
         $this->ensureParent($destination);
         $temp = $destination . '.codecart-' . bin2hex(random_bytes(6)) . '.tmp';
@@ -149,6 +157,266 @@ final class ExtensionInstallJournal {
         return array('status' => $journal['status'], 'conflicts' => $conflicts, 'count' => count($journal['entries']));
     }
 
+    // Snapshot live files before any uninstall mutation. Keep the snapshot on disk
+    // if recovery fails, so a failed removal never destroys the only usable copy.
+    public function prepareUninstall($installId, array $paths, array $otherOwners) {
+        $installId = (int)$installId;
+        if (glob($this->root . 'uninstall-*-*')) {
+            throw new \RuntimeException('An earlier uninstall recovery is pending for this installation.');
+        }
+        $journal = $this->has($installId) ? $this->read($installId) : null;
+        if ($journal && $journal['status'] !== 'complete' && !($journal['status'] === 'uninstalled' && !$journal['entries'] && !$paths)) {
+            throw new \RuntimeException('Installation journal is not complete; recovery is required before removal.');
+        }
+        $plan = array();
+        $recorded = array();
+        $paths = array_values(array_unique($paths));
+        foreach ($journal ? $journal['entries'] : array() as $entry) {
+            if (empty($entry['applied'])) { continue; }
+            $logical = $entry['path'];
+            if (!in_array($logical, $paths, true)) { throw new \RuntimeException('Journal file has no database owner record: ' . $logical); }
+            $recorded[$logical] = true;
+            $destination = $this->destinationFromLogical($logical);
+            $this->assertDestinationSafe($logical, $destination);
+            if (!is_file($destination) || empty($entry['installed_sha256']) || hash_file('sha256', $destination) !== $entry['installed_sha256']) {
+                throw new \RuntimeException('Installed file has changed or is missing: ' . $logical);
+            }
+            $after = '';
+            if ($entry['state'] === 'overwritten') {
+                $backup = $this->directory($installId) . '/backup/' . $logical;
+                if (!is_file($backup) || is_link($backup) || empty($entry['before_sha256']) || hash_file('sha256', $backup) !== $entry['before_sha256']) {
+                    throw new \RuntimeException('Missing or invalid original backup: ' . $logical);
+                }
+                $after = $entry['before_sha256'];
+            }
+            foreach ($otherOwners[$logical] ?? array() as $owner) {
+                // A newer package may contain identical bytes: hashes alone do not prove ownership.
+                if ($owner >= $installId || $after === '' || !$this->has($owner)) {
+                    throw new \RuntimeException('File is also owned by another installation: ' . $logical . ' (#' . $owner . ')');
+                }
+                $older = $this->read($owner);
+                $index = $this->findEntry($older, $logical);
+                if ($older['status'] !== 'complete' || $index < 0 || empty($older['entries'][$index]['applied']) || $older['entries'][$index]['installed_sha256'] !== $after) {
+                    // Multiple prior owners can have different bytes. Validate the latest below instead.
+                    if ($owner === max($otherOwners[$logical])) {
+                        throw new \RuntimeException('Backup does not match the previous file owner: ' . $logical);
+                    }
+                }
+            }
+            $plan[$logical] = array('before' => $entry['installed_sha256'], 'after' => $after);
+        }
+        foreach ($paths as $logical) {
+            if (isset($recorded[$logical])) { continue; }
+            $destination = $this->destinationFromLogical($logical);
+            $this->assertDestinationSafe($logical, $destination);
+            if ($journal) { throw new \RuntimeException('Unjournalled path in installation: ' . $logical); }
+            if (!empty($otherOwners[$logical])) { throw new \RuntimeException('Legacy file is shared by another installation: ' . $logical); }
+            if (is_file($destination)) { $plan[$logical] = array('before' => hash_file('sha256', $destination), 'after' => ''); }
+        }
+        $directory = $this->root . 'uninstall-' . $installId . '-' . bin2hex(random_bytes(6));
+        try {
+            if (!mkdir($directory, 0700, true)) { throw new \RuntimeException('Unable to create uninstall recovery directory.'); }
+            foreach ($plan as $logical => $entry) {
+                $source = $this->destinationFromLogical($logical);
+                $backup = $directory . '/live/' . $logical;
+                $this->ensureParent($backup);
+                if (!copy($source, $backup) || hash_file('sha256', $backup) !== $entry['before']) {
+                    throw new \RuntimeException('Unable to snapshot live file: ' . $logical);
+                }
+                $plan[$logical]['mode'] = fileperms($source) & 0777;
+            }
+            if ($journal && !copy($this->directory($installId) . '/journal.json', $directory . '/journal.json')) {
+                throw new \RuntimeException('Unable to snapshot installation journal.');
+            }
+            $snapshot = array('directory' => $directory, 'id' => $installId, 'plan' => $plan);
+            if (file_put_contents($directory . '/recovery.json', json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), LOCK_EX) === false) {
+                throw new \RuntimeException('Unable to save uninstall recovery plan.');
+            }
+            return $snapshot;
+        } catch (\Throwable $e) {
+            $this->removeTree($directory);
+            throw $e;
+        }
+    }
+
+    public function applyUninstall(array $snapshot) {
+        if (isset($snapshot['successor'])) { $this->applyRetirement($snapshot); return; }
+        // Recheck all live files immediately before mutation.
+        foreach ($snapshot['plan'] as $logical => $entry) {
+            $destination = $this->destinationFromLogical($logical);
+            $this->assertDestinationSafe($logical, $destination);
+            if (!is_file($destination) || hash_file('sha256', $destination) !== $entry['before']) {
+                throw new \RuntimeException('File changed during uninstall: ' . $logical);
+            }
+        }
+        if ($this->has($snapshot['id'])) {
+            $result = $this->uninstall($snapshot['id']);
+            if (!empty($result['skipped'])) { throw new \RuntimeException('Unable to restore all extension files.'); }
+        } else {
+            foreach ($snapshot['plan'] as $logical => $entry) {
+                if (!unlink($this->destinationFromLogical($logical))) { throw new \RuntimeException('Unable to remove legacy extension file: ' . $logical); }
+            }
+        }
+    }
+
+    public function recoverUninstall(array $snapshot) {
+        if (isset($snapshot['successor'])) { $this->recoverRetirement($snapshot); return; }
+        foreach ($snapshot['plan'] as $logical => $entry) {
+            $destination = $this->destinationFromLogical($logical);
+            $this->assertDestinationSafe($logical, $destination);
+            $current = is_file($destination) ? hash_file('sha256', $destination) : '';
+            if ($current === $entry['before']) { continue; }
+            if ($current !== $entry['after']) { throw new \RuntimeException('Live file changed during recovery: ' . $logical); }
+            $backup = $snapshot['directory'] . '/live/' . $logical;
+            $this->ensureParent($destination);
+            $temp = $destination . '.codecart-recover-' . bin2hex(random_bytes(6));
+            if (!is_file($backup) || hash_file('sha256', $backup) !== $entry['before'] || !copy($backup, $temp)) {
+                throw new \RuntimeException('Unable to stage recovery file: ' . $logical);
+            }
+            chmod($temp, $entry['mode']);
+            if (!$this->activateStagedFile($temp, $destination)) { @unlink($temp); throw new \RuntimeException('Unable to recover file: ' . $logical); }
+        }
+        $backup = $snapshot['directory'] . '/journal.json';
+        if (is_file($backup)) {
+            $this->write($snapshot['id'], json_decode(file_get_contents($backup), true, 512, JSON_THROW_ON_ERROR));
+        }
+    }
+
+    // Retire an older version without touching active files. Only a proven direct
+    // successor with every predecessor path and matching backup may take ownership.
+    public function prepareRetirement($installId, $successorId, array $paths, array $otherOwners) {
+        $installId = (int)$installId; $successorId = (int)$successorId;
+        if (!$this->has($installId) || !$this->has($successorId) || $successorId <= $installId || glob($this->root . 'uninstall-*-*')) {
+            throw new \RuntimeException('Cannot prove a safe replacement chain.');
+        }
+        $older = $this->read($installId); $newer = $this->read($successorId);
+        if ($older['status'] !== 'complete' || $newer['status'] !== 'complete' || (int)($newer['previous_modification']['extension_install_id'] ?? 0) !== $installId) {
+            throw new \RuntimeException('Successor journal does not directly reference this installation.');
+        }
+        $recorded = array(); $rebased = $newer;
+        foreach ($older['entries'] as $entry) {
+            if (empty($entry['applied'])) { throw new \RuntimeException('Incomplete predecessor file journal.'); }
+            $logical = $entry['path']; $recorded[] = $logical;
+            $index = $this->findEntry($newer, $logical);
+            $owners = array_values(array_unique($otherOwners[$logical] ?? array()));
+            // A third, older file owner is allowed; an unrelated later owner is not.
+            if ($index < 0 || !in_array($successorId, $owners, true) || array_filter($owners, function ($owner) use ($installId, $successorId) { return $owner > $installId && $owner !== $successorId; })) {
+                throw new \RuntimeException('Successor does not exclusively supersede file: ' . $logical);
+            }
+            $next = $newer['entries'][$index];
+            $destination = $this->destinationFromLogical($logical);
+            $this->assertDestinationSafe($logical, $destination);
+            if (empty($next['applied']) || $next['state'] !== 'overwritten' || empty($entry['installed_sha256']) || $next['before_sha256'] !== $entry['installed_sha256'] || !is_file($destination) || hash_file('sha256', $destination) !== $next['installed_sha256']) {
+                throw new \RuntimeException('Successor file lineage cannot be verified: ' . $logical);
+            }
+            $backup = $this->directory($successorId) . '/backup/' . $logical;
+            if (!is_file($backup) || is_link($backup) || hash_file('sha256', $backup) !== $next['before_sha256']) { throw new \RuntimeException('Successor backup is invalid: ' . $logical); }
+            if ($entry['state'] === 'overwritten') {
+                $original = $this->directory($installId) . '/backup/' . $logical;
+                if (!is_file($original) || is_link($original) || empty($entry['before_sha256']) || hash_file('sha256', $original) !== $entry['before_sha256']) { throw new \RuntimeException('Predecessor backup is invalid: ' . $logical); }
+            } elseif ($entry['state'] !== 'created') { throw new \RuntimeException('Unknown predecessor file state.'); }
+            $rebased['entries'][$index]['state'] = $entry['state'];
+            $rebased['entries'][$index]['before_sha256'] = $entry['before_sha256'];
+        }
+        if (array_diff($paths, $recorded) || array_diff($recorded, $paths)) { throw new \RuntimeException('Predecessor database paths do not match its journal.'); }
+        $previous = $older['previous_modification'];
+        if ($previous && $previous['code'] !== $newer['previous_modification']['code']) { throw new \RuntimeException('Predecessor modification code mismatch.'); }
+        $rebased['previous_modification'] = $previous;
+        $directory = $this->root . 'uninstall-' . $installId . '-' . bin2hex(random_bytes(6));
+        try {
+            if (!mkdir($directory, 0700, true)) { throw new \RuntimeException('Unable to stage retirement.'); }
+            foreach (array($installId, $successorId) as $id) {
+                if (!copy($this->directory($id) . '/journal.json', $directory . '/journal-' . $id . '.json')) { throw new \RuntimeException('Unable to snapshot retirement journal.'); }
+            }
+            foreach ($recorded as $logical) {
+                $backup = $directory . '/successor/' . $logical;
+                $this->ensureParent($backup);
+                if (!copy($this->directory($successorId) . '/backup/' . $logical, $backup)) { throw new \RuntimeException('Unable to snapshot successor backup.'); }
+            }
+            $snapshot = array('directory' => $directory, 'id' => $installId, 'successor' => $successorId, 'paths' => $recorded, 'rebased' => $rebased, 'plan' => array());
+            if (file_put_contents($directory . '/recovery.json', json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), LOCK_EX) === false) { throw new \RuntimeException('Unable to record retirement recovery plan.'); }
+            return $snapshot;
+        } catch (\Throwable $e) { $this->removeTree($directory); throw $e; }
+    }
+
+    private function applyRetirement(array $snapshot) {
+        $id = $snapshot['id']; $successor = $snapshot['successor'];
+        $older = $this->read($id); $newer = $this->read($successor);
+        foreach ($snapshot['paths'] as $logical) {
+            $entry = $older['entries'][$this->findEntry($older, $logical)];
+            $next = $newer['entries'][$this->findEntry($newer, $logical)];
+            $destination = $this->destinationFromLogical($logical);
+            $this->assertDestinationSafe($logical, $destination);
+            if (!is_file($destination) || hash_file('sha256', $destination) !== $next['installed_sha256']) { throw new \RuntimeException('Active file changed during retirement: ' . $logical); }
+            $target = $this->directory($successor) . '/backup/' . $logical;
+            if (!is_file($target) || hash_file('sha256', $target) !== $next['before_sha256']) { throw new \RuntimeException('Successor backup changed during retirement: ' . $logical); }
+            // A created path needs no backup on final removal. Retain the old bytes
+            // on disk for recovery, but the rebased journal will no longer use them.
+            if ($entry['state'] === 'overwritten') { $this->copyRecoveryFile($this->directory($id) . '/backup/' . $logical, $target, $entry['before_sha256']); }
+        }
+        $this->write($successor, $snapshot['rebased']);
+        $older['status'] = 'uninstalled';
+        $older['retired_into'] = $successor;
+        foreach ($older['entries'] as &$entry) { $entry['applied'] = false; }
+        unset($entry);
+        $this->write($id, $older);
+    }
+
+    private function recoverRetirement(array $snapshot) {
+        $id = $snapshot['id']; $successor = $snapshot['successor'];
+        $old = json_decode(file_get_contents($snapshot['directory'] . '/journal-' . $successor . '.json'), true, 512, JSON_THROW_ON_ERROR);
+        foreach ($snapshot['paths'] as $logical) {
+            $entry = $old['entries'][$this->findEntry($old, $logical)];
+            $this->copyRecoveryFile($snapshot['directory'] . '/successor/' . $logical, $this->directory($successor) . '/backup/' . $logical, $entry['before_sha256']);
+        }
+        $this->write($successor, $old);
+        $this->write($id, json_decode(file_get_contents($snapshot['directory'] . '/journal-' . $id . '.json'), true, 512, JSON_THROW_ON_ERROR));
+    }
+
+    private function copyRecoveryFile($source, $destination, $hash) {
+        if (!is_file($source) || is_link($source) || hash_file('sha256', $source) !== $hash) { throw new \RuntimeException('Invalid recovery source.'); }
+        $temp = $destination . '.codecart-recover-' . bin2hex(random_bytes(6));
+        if (!copy($source, $temp) || !$this->activateStagedFile($temp, $destination)) { @unlink($temp); throw new \RuntimeException('Unable to activate recovery backup.'); }
+    }
+
+    public function finishUninstall(array $snapshot) { $this->removeTree($snapshot['directory']); }
+
+    public function acquireMutationLock() {
+        if (!is_dir($this->root) && !mkdir($this->root, 0750, true) && !is_dir($this->root)) { throw new \RuntimeException('Unable to create installer lock directory.'); }
+        $lock = fopen($this->root . 'mutation.lock', 'c');
+        if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
+            if ($lock) { fclose($lock); }
+            throw new \RuntimeException('Another extension operation is in progress.');
+        }
+        if (glob($this->root . 'uninstall-*-*')) {
+            flock($lock, LOCK_UN); fclose($lock);
+            throw new \RuntimeException('An unfinished extension uninstall recovery requires attention.');
+        }
+        return $lock;
+    }
+
+    public function getSuccessorInstallIds($installId) {
+        $links = array();
+        foreach (glob($this->root . '*/journal.json') ?: array() as $file) {
+            $id = (int)basename(dirname($file));
+            if ($id < 1) { continue; }
+            $previous = $this->getPreviousModification($id);
+            $owner = (int)($previous['extension_install_id'] ?? 0);
+            if ($owner > 0) { $links[$owner][] = $id; }
+        }
+        $seen = array((int)$installId => true);
+        $queue = array((int)$installId);
+        $ids = array();
+        while ($queue) {
+            $owner = array_pop($queue);
+            foreach ($links[$owner] ?? array() as $id) {
+                if (isset($seen[$id])) { throw new \RuntimeException('Circular modification backup chain.'); }
+                $seen[$id] = true; $ids[] = $id; $queue[] = $id;
+            }
+        }
+        return $ids;
+    }
+
     private function restore($installId, $rollback) {
         if (!$this->has($installId)) { return array('restored' => 0, 'removed' => 0, 'skipped' => array()); }
         $journal = $this->read($installId);
@@ -161,17 +429,18 @@ final class ExtensionInstallJournal {
             if (empty($entry['applied'])) { continue; }
             $destination = $this->destinationFromLogical($entry['path']);
             if ($destination === '') { $skipped[] = $entry['path']; continue; }
+            $this->assertDestinationSafe($entry['path'], $destination);
 
             $currentHash = is_file($destination) ? (string)hash_file('sha256', $destination) : '';
             $installedHash = isset($entry['installed_sha256']) ? (string)$entry['installed_sha256'] : '';
-            if (!$rollback && $currentHash !== '' && $installedHash !== '' && !hash_equals($installedHash, $currentHash)) {
+            if ($currentHash !== '' && $installedHash !== '' && !hash_equals($installedHash, $currentHash)) {
                 $skipped[] = $entry['path'];
                 continue;
             }
 
             if ($entry['state'] === 'overwritten') {
                 $backup = $this->directory($installId) . '/backup/' . $entry['path'];
-                if (!is_file($backup)) { $skipped[] = $entry['path']; continue; }
+                if (!is_file($backup) || is_link($backup) || empty($entry['before_sha256']) || hash_file('sha256', $backup) !== $entry['before_sha256']) { $skipped[] = $entry['path']; continue; }
                 $this->ensureParent($destination);
                 $temp = $destination . '.codecart-restore-' . bin2hex(random_bytes(6)) . '.tmp';
                 if (!copy($backup, $temp) || !$this->activateStagedFile($temp, $destination)) {

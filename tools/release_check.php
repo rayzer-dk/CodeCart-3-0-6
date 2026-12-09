@@ -281,6 +281,7 @@ $gates = [
     ['tests/scheduler_runtime_smoke.php'],
     ['tests/scheduler_history_retention_smoke.php'],
     ['tests/pwa_install_smoke.php'],
+    ['tests/extension_uninstall_transaction_smoke.php'],
 ];
 foreach ($gates as $arguments) {
     $gate = implode(' ', $arguments);
