@@ -23,7 +23,9 @@
 #ccp-blog-list #form-article, #ccp-blog-list .table-responsive { width:100%; min-width:0; max-width:100%; }
 #ccp-blog-list .table-responsive { overflow-x:auto!important; overscroll-behavior-x:contain; }
 #ccp-blog-list .table > :is(thead,tbody) > tr > td {padding:6px 4px;}
-#ccp-blog-list .table .ccp-blog-views {width:72px;text-align:right;}
+#ccp-blog-list .table .ccp-blog-views {width:112px;text-align:right;}
+#ccp-blog-list .table > thead > tr > td.ccp-blog-views,
+#ccp-blog-list .table > thead > tr > td.ccp-blog-views > a {white-space:nowrap;overflow-wrap:normal;word-break:normal;}
 #ccp-blog-list .table .ccp-blog-action {width:86px;text-align:center;white-space:nowrap;}
 #ccp-blog-list .table thead td {white-space:normal;overflow-wrap:anywhere;}
 #ccp-blog-list .table thead td:first-child {width:28px!important; text-align:center;}
@@ -46,14 +48,14 @@
 #ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) > a:last-child {margin-right:0;}
 #ccp-blog-list .table thead td {overflow-wrap:normal;word-break:normal;}
 @media(max-width:991px) {
-  #ccp-blog-list .table {min-width:450px;}
+  #ccp-blog-list .table {min-width:500px;}
   #ccp-blog-list .table thead td:first-child {width:24px!important;}
   #ccp-blog-list .table thead td:nth-child(2) {width:56px;}
   #ccp-blog-list .table thead td:has(a[href*='sort=p.sort_order']) {width:58px;}
   #ccp-blog-list .table thead td:has(a[href*='sort=p.status']),
   #ccp-blog-list .table thead td:has(a[href*='sort=p.noindex']) {width:45px;}
   #ccp-blog-list .table thead td:has(a[href*='sort=p.date_added']) {width:72px;}
-  #ccp-blog-list .table .ccp-blog-views {width:54px;}
+  #ccp-blog-list .table .ccp-blog-views {width:104px;}
   #ccp-blog-list .table .ccp-blog-action {width:66px;}
   #ccp-blog-list .ccp-blog-name-layout {gap:4px;flex-direction:column;align-items:flex-start;}
   #ccp-blog-list .ccp-blog-name-text {flex:none;width:100%;}
