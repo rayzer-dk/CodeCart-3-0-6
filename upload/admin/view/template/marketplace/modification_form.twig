@@ -40,8 +40,8 @@
               </div>
               <div class="form-group">
                 <label class="col-sm-2 control-label" for="input-xml">{{entry_xml}}</label>
-                <div class="col-sm-10">
-                  <textarea  name="xml" placeholder="{{entry_xml}}" id="input-xml" class="form-control CodeMirror">{{xml}}</textarea>
+                <div class="col-sm-10 ccp-ocmod-editor-host">
+                  <textarea name="xml" placeholder="{{entry_xml}}" id="input-xml" class="form-control" rows="24" spellcheck="false">{{xml}}</textarea>
                 </div>
               </div>
             </div>
@@ -81,21 +81,131 @@
     </div>
   </div>
 </div>
-<script type="text/javascript"><!--
-  // Initialize codemirrror
-  var editor = CodeMirror.fromTextArea(document.querySelector('.CodeMirror'), {
-    mode: 'xml',
-    height: '300px',
-    lineNumbers: true,
-    autofocus: true,
-    theme: 'xq-dark'
-  });
-  editor.setSize(null, 800);
+<style>
+  /* Only the OCMOD editor: do not modify CodeMirror vendor styles. */
+  #form-modification .ccp-ocmod-editor-host { min-width: 0; }
+  #form-modification #input-xml { font-family: monospace; }
+  #form-modification .ccp-ocmod-code {
+    box-sizing: border-box;
+    width: 100%; max-width: 100%;
+    height: clamp(360px, 70vh, 800px);
+    border: 1px solid #d5dce5; border-radius: 6px;
+    font: 14px/1.5 Consolas, Monaco, 'Liberation Mono', monospace;
+    direction: ltr; text-align: left;
+  }
+  #form-modification .ccp-ocmod-code .CodeMirror-scroll,
+  #form-modification .ccp-ocmod-code .CodeMirror-sizer,
+  #form-modification .ccp-ocmod-code .CodeMirror-gutter,
+  #form-modification .ccp-ocmod-code .CodeMirror-gutters,
+  #form-modification .ccp-ocmod-code .CodeMirror-linenumber { box-sizing: content-box; }
+  #form-modification .ccp-ocmod-code .CodeMirror-linenumber {
+    padding: 0 6px 0 5px; text-align: right; white-space: nowrap;
+    font: inherit; color: #64748b;
+  }
+  #form-modification .ccp-ocmod-code pre.CodeMirror-line,
+  #form-modification .ccp-ocmod-code pre.CodeMirror-line-like {
+    padding: 0 8px; margin: 0; border: 0; font: inherit; line-height: inherit;
+  }
+  /* CM5 normally derives these offsets from bounding rectangles. If a render
+     occurs during a layout transition, the inline left can be 0 although the
+     sizer already has a gutter margin. Use the actual gutter and scroll width. */
+  #form-modification .ccp-ocmod-code[data-ccp-gutter-ready] .CodeMirror-gutter-wrapper {
+    left: var(--ccp-ocmod-gutter-offset) !important;
+  }
+  #form-modification .ccp-ocmod-code[data-ccp-gutter-ready] .CodeMirror-gutters {
+    left: var(--ccp-ocmod-scroll-left) !important;
+  }
+  #form-modification .ccp-ocmod-code.cm-s-xq-dark { border-color: #465363; }
+  #form-modification .ccp-ocmod-code.cm-s-xq-dark .CodeMirror-linenumber { color: #9cacc1; }
+  #form-modification .ccp-ocmod-code.cm-s-xq-dark .CodeMirror-scrollbar-filler,
+  #form-modification .ccp-ocmod-code.cm-s-xq-dark .CodeMirror-gutter-filler { background: #111923; }
+</style>
+<script type="text/javascript">
+  var editor = null;
+  (function () {
+    'use strict';
+    var form = document.getElementById('form-modification');
+    var input = document.getElementById('input-xml');
+    if (!form || !input || typeof CodeMirror === 'undefined') return;
+
+    editor = CodeMirror.fromTextArea(input, {
+      mode: 'xml',
+      lineNumbers: true,
+      fixedGutter: true,
+      lineWrapping: false,
+      autofocus: false,
+      theme: document.documentElement.classList.contains('ccp-admin-dark') ? 'xq-dark' : 'default'
+    });
+    var wrapper = editor.getWrapperElement();
+    var scroller = editor.getScrollerElement();
+    var gutters = editor.getGutterElement();
+    wrapper.classList.add('ccp-ocmod-code');
+    var frame = 0;
+    var lastWidth = -1, lastHeight = -1;
+    var lastGutter = -1, lastScroll = -1;
+
+    function syncGutter() {
+      var width = gutters.offsetWidth;
+      if (!wrapper.clientWidth || !width) return;
+      var scroll = scroller.scrollLeft;
+      if (width === lastGutter && scroll === lastScroll) return;
+      lastGutter = width;
+      lastScroll = scroll;
+      wrapper.style.setProperty('--ccp-ocmod-gutter-offset', (scroll - width) + 'px');
+      wrapper.style.setProperty('--ccp-ocmod-scroll-left', scroll + 'px');
+      wrapper.setAttribute('data-ccp-gutter-ready', '');
+    }
+    function refreshEditor() {
+      if (frame) return;
+      frame = window.requestAnimationFrame(function () {
+        frame = 0;
+        if (!wrapper.clientWidth || !wrapper.clientHeight) return;
+        lastWidth = wrapper.clientWidth;
+        lastHeight = wrapper.clientHeight;
+        editor.refresh();
+        syncGutter();
+      });
+    }
+    // Follow the admin theme, including live switching and system mode.
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(function () {
+        var theme = document.documentElement.classList.contains('ccp-admin-dark') ? 'xq-dark' : 'default';
+        if (editor.getOption('theme') !== theme) {
+          editor.setOption('theme', theme);
+          refreshEditor();
+        }
+      }).observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
+    }
+    editor.on('update', syncGutter);
+    editor.on('refresh', syncGutter);
+    scroller.addEventListener('scroll', syncGutter, {passive: true});
+    window.addEventListener('resize', refreshEditor);
+    if (typeof ResizeObserver !== 'undefined') {
+      var observer = new ResizeObserver(function () {
+        if (wrapper.clientWidth !== lastWidth || wrapper.clientHeight !== lastHeight) refreshEditor();
+        syncGutter();
+      });
+      observer.observe(wrapper);
+      observer.observe(gutters);
+    }
+    if (window.jQuery) {
+      $(form).on('shown.bs.tab', 'a[href="#tab-general"]', refreshEditor);
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshEditor);
+    window.addEventListener('load', refreshEditor, {once: true});
+    form.addEventListener('submit', function () { editor.save(); }, true);
+    refreshEditor();
+  })();
 
   function update () {
-      var action = $('form#form-modification').attr('action');
-      $('form#form-modification').attr('action', action+"&update=1");
-      $('form#form-modification').submit();
+      if (editor) editor.save();
+      var form = document.getElementById('form-modification');
+      if (!form) return;
+      var action = new URL(form.action, document.baseURI);
+      action.searchParams.set('update', '1');
+      form.action = action.href;
+      if (typeof form.requestSubmit === 'function') form.requestSubmit();
+      else form.submit();
   }
---></script>
+</script>
 {{footer}}
