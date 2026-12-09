@@ -9,6 +9,7 @@ namespace CodeCart\Integration;
  * Never log the request URL, key, phone or raw response.
  */
 final class BlackBoxClient {
+    public const RESULT_FORMAT = 4;
     private const LOOKUP = 'https://blackbox.net.ua/api';
     private const REPORT = 'https://blackbox.net.ua/api_v2';
 
@@ -37,8 +38,8 @@ final class BlackBoxClient {
     }
 
     /** Documented envelope; data contents are not specified by the provider. */
-    public static function interpret(array $response): array {
-        $meta = [];
+    public static function interpret(array $response, ?string $expectedPhone = null): array {
+        $meta = ['format' => self::RESULT_FORMAT];
         $quota = self::number($response['count_query'] ?? null);
         if ($quota !== null) { $meta['quota'] = $quota; }
         if (!empty($response['error']) || !in_array($response['success'] ?? null, [true, 1, '1'], true)) {
@@ -48,21 +49,47 @@ final class BlackBoxClient {
             if ($code !== null) { $meta['api_code'] = $code; }
             return ['state'=>'error','count'=>null,'reason'=>$reason] + $meta;
         }
+        if (array_key_exists('request_id', $response) && self::number($response['request_id']) !== 10000) {
+            return ['state'=>'error','count'=>null,'reason'=>'schema','schema'=>'request_id: unexpected'] + $meta;
+        }
         $data = $response['data'] ?? null;
-        $meta['schema'] = self::shape($data);
-        if ($data === []) { return ['state'=>'clean','count'=>0] + $meta; }
-        // Missing/null/false/empty object are undocumented: never infer a clean buyer.
+        $meta['schema'] = (array_key_exists('data', $response) ? 'data: ' . self::shape($data) : 'data: missing')
+            . '; request_id: ' . (self::number($response['request_id'] ?? null) === 10000 ? 'matched' : 'missing or unexpected')
+            . '; count_query: ' . ($quota !== null ? 'present' : 'missing or invalid');
+        // The supplied vendor module uses isset(data) as its match condition.
+        // Accept its absent/null no-match case only for a complete, matching success envelope.
+        if ($data === [] || ($data === null && $quota !== null && self::number($response['request_id'] ?? null) === 10000)) {
+            return ['state'=>'clean','count'=>0] + $meta;
+        }
+        // A provider may return its human-readable search summary instead of structured records.
+        // Extract only an explicit, recognized count phrase. Never expose the raw response or HTML.
+        if (is_string($data)) {
+            $summary = self::summaryCount($data);
+            if ($summary !== null) { return ['state'=>$summary === 0 ? 'clean' : 'match','count'=>$summary] + $meta; }
+        }
         if (!is_array($data) && !is_object($data)) { return ['state'=>'unknown','count'=>null] + $meta; }
         $obj = (array)$data;
         if (!$obj) { return ['state'=>'unknown','count'=>null] + $meta; }
-        $count = null;
-        foreach (['complaints_count','complaint_count','count_complaints','reports_count','report_count'] as $key) {
-            if (($n=self::number($obj[$key] ?? null)) !== null) { $count=$n; break; }
+        // Observed v1 response: data is keyed by a dynamic identifier and each buyer
+        // contains phone, phone_formatted, fios and tracks[]. Track IDs identify records,
+        // not complaint totals. Process this shape before speculative legacy summaries.
+        $tracks = self::buyerTracks($obj, $expectedPhone);
+        if ($tracks !== null) {
+            $meta['schema'] .= '; complaint count source: buyer.tracks';
+            return $tracks + $meta;
         }
+        $summary = self::findSummary($data);
+        $count = $summary['count'];
+        if ($summary['conflict']) { $meta['schema'] .= '; complaint count: conflicting candidates'; }
+        elseif ($summary['source'] !== null) { $meta['schema'] .= '; complaint count source: ' . $summary['source']; }
         $list = is_array($data) && array_is_list($data) ? $data : null;
         $explicitList = false;
         foreach (['complaints','reports','records','reviews'] as $key) {
             if (isset($obj[$key]) && is_array($obj[$key]) && array_is_list($obj[$key])) { $list=$obj[$key]; $explicitList=in_array($key,['complaints','reports'],true); break; }
+        }
+        if (!$explicitList) {
+            $nested = self::findComplaintList($data);
+            if ($nested !== null) { $list = $nested; $explicitList = true; }
         }
         if ($list === null && self::record($obj)) { $list=[$obj]; }
         $details=[]; $seen=[]; $valid=0; $allValid=true;
@@ -79,19 +106,146 @@ final class BlackBoxClient {
             if ($record && count($details)<20) { $details[]=$record; }
         }
         // Count only identifiable distinct waybills, or an explicit complaint count.
-        if ($count === null && $list !== null && $list && $allValid && count($seen)===$valid && $valid>0) { $count=$valid; }
-        if ($count === null && $explicitList && $allValid && $valid>0) { $count=$valid; }
+        if (!$summary['conflict'] && $count === null && $list !== null && $list && $allValid && count($seen)===$valid && $valid>0) { $count=$valid; }
+        if (!$summary['conflict'] && $count === null && $explicitList && $allValid && $valid>0) { $count=$valid; }
         if ($count === 0 && $valid>0) { $count=null; }
-        if ($count === 0 && $valid===0 && ($list===[] || $list===null)) { return ['state'=>'clean','count'=>0] + $meta; }
+        if (!$summary['conflict'] && ($count === 0 || ($explicitList && $list === [] && $count === null)) && $valid===0 && ($list===[] || $list===null)) { return ['state'=>'clean','count'=>0] + $meta; }
         // A nonempty undocumented container is only a provider record, not proof of complaints.
         return ['state'=>'match','count'=>$count,'details'=>$details] + $meta;
     }
 
+    /** Parse the buyer/track shape observed in a real API response diagnostic. */
+    private static function buyerTracks(array $data, ?string $expectedPhone): ?array {
+        $buyers = array_key_exists('tracks', $data) ? [$data] : $data;
+        $found = false; $complete = true; $matched = false;
+        $seen = []; $details = [];
+        foreach ($buyers as $buyer) {
+            if (!is_array($buyer) && !is_object($buyer)) { continue; }
+            $buyer = (array)$buyer;
+            if (!array_key_exists('tracks', $buyer) || (!array_key_exists('phone', $buyer) && !array_key_exists('phone_formatted', $buyer))) { continue; }
+            $found = true;
+            $phone = self::normalize(is_string($buyer['phone'] ?? null) ? $buyer['phone'] : '');
+            $phone ??= self::normalize(is_string($buyer['phone_formatted'] ?? null) ? $buyer['phone_formatted'] : '');
+            if ($expectedPhone !== null && $phone !== $expectedPhone) { $complete = false; continue; }
+            $matched = true;
+            $tracks = $buyer['tracks'];
+            if (!is_array($tracks) || !array_is_list($tracks)) { $complete = false; continue; }
+            foreach ($tracks as $track) {
+                if (!is_array($track) && !is_object($track)) { $complete = false; continue; }
+                $track = (array)$track;
+                $id = self::number($track['id'] ?? null);
+                if ($id === null || $id === 0) { $complete = false; continue; }
+                if (isset($seen[$id])) { continue; }
+                $seen[$id] = true;
+                if (count($details) >= 20) { continue; }
+                $record = self::record($track);
+                unset($record['ttn']);
+                // type is a string in the observed schema; do not assume that it is
+                // a carrier code. Display it as supplied, using the existing safe text filter.
+                if (isset($track['type']) && is_string($track['type'])) {
+                    $type = self::record(['reason' => $track['type']]);
+                    if (isset($type['reason'])) { $record['type'] = $type['reason']; }
+                }
+                $record['source_track'] = true;
+                $details[] = $record;
+            }
+        }
+        if (!$found) { return null; }
+        if (!$matched) { return ['state'=>'unknown','count'=>null]; }
+        // An empty/malformed tracks list is not proof of no complaints. Only count
+        // complete, nonempty lists of identifiable records. Never expose raw IDs.
+        $count = $complete && $seen ? count($seen) : null;
+        return ['state'=>'match','count'=>$count,'details'=>$details];
+    }
+
+    /** Count candidates are restricted to recognized complaint fields and text, not arbitrary numbers. */
+    private static function findSummary(mixed $data): array {
+        $explicit = []; $generic = []; $visited = 0;
+        $keys = ['complaintscount','complaintcount','countcomplaints','reportscount','reportcount',
+            'countreports','refusalscount','refusalcount','countrefusals','noncollectioncount',
+            'noncollectionscount','uncollectedcount','uncollectedorderscount','notreceivedcount',
+            'notpickedupcount','countnotreceived','countnotpickedup','countnoncollection',
+            'countnotreceivedorders','countnotpickeduporders','countuncollected','countrefused',
+            'refusedcount','countrefusedorders'];
+        $identity = ['phone','phonenumber','telephone','name','firstname','lastname','fio','fullname','recipient','customer','buyer','client'];
+        $walk = static function (mixed $node, int $depth, bool $summaryContext) use (&$walk,&$visited,&$explicit,&$generic,$keys,$identity): void {
+            if (++$visited > 300 || $depth > 7) { return; }
+            if (is_string($node)) {
+                $n = self::summaryCount($node);
+                if ($n !== null && $n > 0) { $explicit[] = [$n, 'summary text']; }
+                return;
+            }
+            if (!is_array($node) && !is_object($node)) { return; }
+            $fields = (array)$node;
+            $normalized = [];
+            foreach (array_slice($fields,0,100,true) as $key=>$value) {
+                if (is_string($key)) { $normalized[strtolower(preg_replace('/[^a-zA-Z0-9]/','',$key) ?? '')] = $value; }
+            }
+            $hasIdentity = (bool)array_intersect(array_keys($normalized), $identity);
+            foreach ($normalized as $key=>$value) {
+                $n = self::number($value);
+                if ($n !== null && in_array($key,$keys,true)) { $explicit[] = [$n,$key]; }
+                // Generic count is accepted only in the lookup summary or a buyer record,
+                // never a pagination/metadata object and never as evidence of a clean result.
+                if ($n !== null && $n > 0 && in_array($key,['count','cnt'],true)
+                    && ($summaryContext && ($hasIdentity || count($normalized) === 1))
+                    && !array_intersect(array_keys($normalized), ['page','pages','limit','offset','totalpages','countquery','pagination','perpage','ttn','trackingnumber','waybill'])) {
+                    $generic[] = [$n,$key];
+                }
+            }
+            foreach (array_slice($fields,0,100,true) as $key=>$value) {
+                if (!is_array($value) && !is_object($value) && !is_string($value)) { continue; }
+                $k = is_string($key) ? strtolower(preg_replace('/[^a-zA-Z0-9]/','',$key) ?? '') : '';
+                if (in_array($k,['meta','metadata','pagination','query','params','request','error','errors','countquery','apikey','token'],true)) { continue; }
+                $childSummary = $summaryContext && (is_int($key) || in_array($k,['data','result','results','buyer','customer','client','recipient','summary','buyers','customers','clients','recipients'],true));
+                $walk($value,$depth+1,$childSummary);
+            }
+        };
+        $walk($data,0,true);
+        // Repeated anonymous totals can refer to distinct recipients; only accept one generic summary.
+        if (!$explicit && count($generic)>1) { return ['count'=>null,'source'=>null,'conflict'=>true]; }
+        $candidates = $explicit ?: $generic;
+        $values = array_values(array_unique(array_column($candidates,0)));
+        // Conflicting totals are not added or guessed. Explicit zero cannot override a positive candidate.
+        if (count($values)>1 || ($values === [0] && $generic)) { return ['count'=>null,'source'=>null,'conflict'=>true]; }
+        return ['count'=>$values[0] ?? null,'source'=>$candidates[0][1] ?? null,'conflict'=>false];
+    }
+
+    /** Recognize only explicitly named complaint lists; avoid counting customer rows as complaints. */
+    private static function findComplaintList(mixed $data): ?array {
+        $lists = []; $visited = 0;
+        $walk = static function (mixed $node, int $depth) use (&$walk,&$lists,&$visited): void {
+            if (++$visited>150 || $depth>4 || (!is_array($node) && !is_object($node))) { return; }
+            foreach (array_slice((array)$node,0,50,true) as $key=>$value) {
+                if (in_array($key,['complaints','reports'],true) && is_array($value) && array_is_list($value)) { $lists[]=$value; }
+                elseif (is_int($key) || in_array($key,['data','result','results','buyer','customer','client','recipient','summary'],true)) { $walk($value,$depth+1); }
+            }
+        };
+        $walk($data,0);
+        return count($lists)===1 ? $lists[0] : null;
+    }
+
+    /** Recognize explicit provider summary wording, including HTML-split and NBSP text. */
+    private static function summaryCount(string $value): ?int {
+        if (strlen($value) > 32768) { return null; }
+        $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $value = preg_replace('~<(script|style)\b[^>]*>.*?</\1\s*>~isu', ' ', $value) ?? '';
+        $value = preg_replace('~</?(?:br|p|div|li|td|tr|strong|b|span)\b[^>]*>~iu', ' ', $value) ?? '';
+        $text = trim(preg_replace('/[\s\p{Z}]+/u', ' ', strip_tags($value)) ?? '');
+        if (preg_match('/(?:^|[\s:])(?:Покупець не забрав замовлення (?:наложкою|післяплатою|накладеним платежем)|Покупатель не забрал заказ наложенным платежом)\s*[:–—-]?\s*([1-9][0-9]{0,5})\s*(?:раз(?:ів|и|а)?)(?=$|[\s.!;,])/iu', $text, $m)) {
+            return (int)$m[1];
+        }
+        if (preg_match('/^(?:Покупця (?:не знайдено|не знайдено в базі)|Покупатель не найден(?: в базе)?|Скарг не знайдено|Жалоб не найдено|Клієнта не знайдено(?: в базі)?)[.!]?$/iuD', $text)) { return 0; }
+        return null;
+    }
+
     /** Diagnostic field names/types only, never raw values, credentials or numeric keys. */
     private static function shape(mixed $value, int $depth=0): string {
-        if ($depth>=3) { return get_debug_type($value); }
+        if ($depth>=5) { return get_debug_type($value); }
         if (is_array($value) && array_is_list($value)) {
-            return 'array[' . count($value) . ']' . ($value ? '(' . self::shape($value[0],$depth+1) . ')' : '');
+            $shapes = [];
+            foreach (array_slice($value,0,3) as $entry) { $shapes[] = self::shape($entry,$depth+1); }
+            return substr('array[' . count($value) . ']' . ($shapes ? '(' . implode(' | ',array_unique($shapes)) . ')' : ''),0,1500);
         }
         if (is_array($value) || is_object($value)) {
             $parts=[];
@@ -100,8 +254,11 @@ final class BlackBoxClient {
                 $name=is_string($key) && preg_match('/^[a-zA-Z][a-zA-Z_]{0,31}$/D',$key) ? $key : '[field]';
                 $parts[]=$name . ':' . self::shape($entry,$depth+1);
             }
-            return substr('object{' . implode(', ',$parts) . '}',0,1000);
+            return substr('object{' . implode(', ',$parts) . '}',0,1500);
         }
+        if (is_bool($value)) { return $value ? 'bool(true)' : 'bool(false)'; }
+        if ($value === 0 || $value === '0') { return get_debug_type($value) . '(zero)'; }
+        if ($value === '') { return 'string(empty)'; }
         return get_debug_type($value);
     }
 
@@ -139,7 +296,7 @@ final class BlackBoxClient {
         $payload = ['id' => 10000, 'params' => ['phonenumber' => $phone, 'api_key' => $this->key]];
         try {
             $url = self::LOOKUP . '?' . http_build_query(['data' => json_encode($payload, JSON_THROW_ON_ERROR)], '', '&', PHP_QUERY_RFC3986);
-            return self::interpret($this->request($url, null));
+            return self::interpret($this->request($url, null), $phone);
         } catch (\Throwable $e) {
             // Expose only fixed categories, never provider text, URL, phone or credentials.
             $reason = match ((int)$e->getCode()) {

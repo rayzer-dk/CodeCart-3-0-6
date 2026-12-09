@@ -133,17 +133,21 @@ class BlackBoxStore extends \Model {
                     $reason = $parts[1];
                     $httpStatus = (int)$parts[2];
                 }
-                $result[$id] = ['state' => (int)$row['stale'] ? 'stale' : ($reason !== null ? 'error' : $state),
+                $result[$id] = ['state' => ((int)$row['stale'] && in_array($state, ['clean','match'], true)) ? 'stale' : ($reason !== null ? 'error' : $state),
                     'count' => $row['complaints'] === null ? null : (int)$row['complaints'],
                     'checked_at' => $row['checked_at']];
                 $meta = json_decode((string)($row['details_json'] ?? ''), true);
                 $result[$id]['metadata_ready'] = is_array($meta);
-                if (is_array($meta) && !(int)$row['stale']) {
+                // Parser revisions refresh unresolved matches, without spending quota on already resolved clean results.
+                $olderFormat = ($meta['format'] ?? 0) !== BlackBoxClient::RESULT_FORMAT;
+                $result[$id]['retry_due'] = (bool)$row['stale'] || !is_array($meta) || ($olderFormat && ($state === 'unknown' || ($state === 'match' && $row['complaints'] === null)));
+                // Older responses are refreshed on the next explicit/automatic check, not on page render.
+                if (is_array($meta)) {
                     foreach (['details','quota','api_code','schema'] as $field) {
                         if (isset($meta[$field])) { $result[$id][$field] = $meta[$field]; }
                     }
                 }
-                if ($reason !== null && !(int)$row['stale']) {
+                if ($reason !== null) {
                     $result[$id]['reason'] = $reason;
                     if ($httpStatus !== null) { $result[$id]['http_status'] = $httpStatus; }
                 }
@@ -165,7 +169,7 @@ class BlackBoxStore extends \Model {
         }
         $id = (int)$order['order_id'];
         $cached = $this->cached([$order])[$id] ?? $unknown;
-        if (!$force && $cached['checked_at'] !== null && !empty($cached['metadata_ready']) && $cached['state'] !== 'stale' && !($cached['state'] === 'error' && ($cached['reason'] ?? '') === 'http' && !isset($cached['http_status']))) {
+        if (!$force && $cached['checked_at'] !== null && !empty($cached['metadata_ready']) && empty($cached['retry_due']) && $cached['state'] !== 'stale' && !($cached['state'] === 'error' && ($cached['reason'] ?? '') === 'http' && !isset($cached['http_status']))) {
             return $cached;
         }
         // Only one lookup per phone at a time; repeated orders share the same result.
@@ -176,7 +180,7 @@ class BlackBoxStore extends \Model {
         }
         try {
             $cached = $this->cached([$order])[$id] ?? $unknown;
-            if (!$force && $cached['checked_at'] !== null && !empty($cached['metadata_ready']) && $cached['state'] !== 'stale' && !($cached['state'] === 'error' && ($cached['reason'] ?? '') === 'http' && !isset($cached['http_status']))) {
+            if (!$force && $cached['checked_at'] !== null && !empty($cached['metadata_ready']) && empty($cached['retry_due']) && $cached['state'] !== 'stale' && !($cached['state'] === 'error' && ($cached['reason'] ?? '') === 'http' && !isset($cached['http_status']))) {
                 return $cached;
             }
             $this->ensureDetailsSchema();
@@ -192,7 +196,8 @@ class BlackBoxStore extends \Model {
             }
             $state = $this->db->escape($state);
             $count = $result['count'] === null ? 'NULL' : (string)(int)$result['count'];
-            $meta = array_intersect_key($result, array_flip(['details','quota','api_code','schema']));
+            $meta = array_intersect_key($result, array_flip(['details','quota','api_code','schema','format']));
+            $meta['format'] = BlackBoxClient::RESULT_FORMAT;
             $meta = $this->db->escape(json_encode((object)$meta, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
             $this->db->query("INSERT INTO \x60" . DB_PREFIX . "blackbox_check\x60 SET phone_key='" . $key . "',state='" . $state . "',complaints=" . $count . ",details_json='" . $meta . "',checked_at=NOW() ON DUPLICATE KEY UPDATE state=VALUES(state),complaints=VALUES(complaints),details_json=VALUES(details_json),checked_at=NOW()");
             return $this->cached([$order])[$id] ?? $unknown;

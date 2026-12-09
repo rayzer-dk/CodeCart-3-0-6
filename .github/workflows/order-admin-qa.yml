@@ -58,3 +58,6 @@ jobs:
           php tests/blackbox_details_smoke.php
           php tests/order_read_state_smoke.php
           node tests/blackbox_ui_smoke.cjs
+          php tests/blackbox_tracks_smoke.php
+          php tests/blackbox_cache_revision_smoke.php
+          php tests/blackbox_key_smoke.php

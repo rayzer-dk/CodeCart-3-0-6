@@ -1575,16 +1575,42 @@ class ControllerSettingSetting extends Controller {
 		$data['footer'] = $this->load->controller('common/footer');
 
 		$this->load->language('sale/blackbox');
-		foreach (['status', 'api', 'key_saved', 'key_new', 'days', 'help', 'threshold', 'auto', 'auto_help'] as $name) {
+		foreach (['status', 'api', 'key_saved', 'key_new', 'days', 'help', 'threshold', 'auto', 'auto_help', 'key_show', 'key_hide', 'key_reveal_error'] as $name) {
 			$data['bb_' . $name] = $this->language->get('bb_' . $name);
 		}
 		$data['config_blackbox_status'] = (bool)$this->config->get('config_blackbox_status');
 		$data['config_blackbox_auto'] = (bool)$this->config->get('config_blackbox_auto');
-		$data['blackbox_key_saved'] = trim((string)$this->config->get('config_blackbox_api_key')) !== '';
+		// Render only a mask, never the saved credential in the initial HTML.
+		$bbSavedKey = trim((string)$this->config->get('config_blackbox_api_key'));
+		$data['blackbox_key_saved'] = $bbSavedKey !== '';
+		$data['blackbox_key_mask'] = $bbSavedKey === '' ? '' : '************' . (strlen($bbSavedKey) > 8 && preg_match('/^[a-zA-Z0-9]{4}$/D', substr($bbSavedKey, -4)) ? substr($bbSavedKey, -4) : '');
+		$data['blackbox_key_can_reveal'] = $this->user->hasPermission('access', 'setting/setting') && $this->user->hasPermission('modify', 'setting/setting');
+		$data['blackbox_key_reveal_url'] = html_entity_decode($this->url->link('setting/setting/blackboxKey', 'user_token=' . $this->session->data['user_token'], true), ENT_QUOTES, 'UTF-8');
 		$data['config_blackbox_cache_days'] = max(1, min(30, (int)($this->config->get('config_blackbox_cache_days') ?: 7)));
 		$data['config_blackbox_threshold'] = max(1, min(100, (int)($this->config->get('config_blackbox_threshold') ?: 3)));
 		$this->response->setOutput($this->load->view('setting/setting', $data));
 	}
+
+    /** Reveal the saved BlackBox credential only on an explicit authorized POST. */
+    public function blackboxKey() {
+        $this->response->addHeader('Content-Type: application/json; charset=utf-8');
+        $this->response->addHeader('Cache-Control: no-store, private, max-age=0');
+        $this->response->addHeader('Pragma: no-cache');
+        $this->response->addHeader('X-Content-Type-Options: nosniff');
+        $given = $this->request->get['user_token'] ?? '';
+        $expected = $this->session->data['user_token'] ?? '';
+        if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST'
+            || !$this->user->isLogged() || !is_string($given) || !is_string($expected)
+            || $expected === '' || !hash_equals($expected, $given)
+            || !$this->user->hasPermission('access', 'setting/setting')
+            || !$this->user->hasPermission('modify', 'setting/setting')) {
+            $this->response->setStatusCode(403);
+            $this->response->setOutput('{"ok":false}');
+            return;
+        }
+        $key = (string)$this->config->get('config_blackbox_api_key');
+        $this->response->setOutput(json_encode(['ok' => true, 'key' => $key], JSON_INVALID_UTF8_SUBSTITUTE));
+    }
 
 	protected function validate() {
 		// The core ships one local editor. Keep the setting key only for OpenCart 3 compatibility.

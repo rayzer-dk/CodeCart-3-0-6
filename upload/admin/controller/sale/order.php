@@ -35,8 +35,8 @@ class ControllerSaleOrder extends Controller {
 		try {
 			if ($action === 'bulk_start') {
 				// Freeze the upper order ID; later orders belong to the next run.
-				$row = $this->db->query("SELECT MAX(order_id) AS last_id FROM \x60" . DB_PREFIX . "order\x60 WHERE order_status_id > 0")->row;
-				$reply(['ok' => true, 'last_id' => (int)($row['last_id'] ?? 0)]);
+				$row = $this->db->query("SELECT MAX(order_id) AS last_id, COUNT(*) AS total FROM \x60" . DB_PREFIX . "order\x60 WHERE order_status_id > 0")->row;
+				$reply(['ok' => true, 'last_id' => (int)($row['last_id'] ?? 0), 'total' => (int)($row['total'] ?? 0)]);
 				return;
 			}
 			if ($action === 'bulk_next') {
@@ -84,20 +84,14 @@ class ControllerSaleOrder extends Controller {
 				$reply(['ok' => false, 'message' => $this->language->get('bb_invalid')], 400);
 				return;
 			}
-			$result['message'] = $this->language->get('bb_' . $result['state']);
+			$result['message'] = $this->language->get('bb_' . ($result['state'] === 'unknown' && !empty($result['checked_at']) ? 'unresolved' : $result['state']));
 			if ($result['state'] === 'error' && in_array($result['reason'] ?? '', ['api','auth','limit','network','schema','curl','http','params','missing','server'], true)) {
 				$result['message'] .= ': ' . $this->language->get('bb_reason_' . $result['reason']);
                 if (isset($result['api_code'])) { $result['message'] .= ' (API ' . (int)$result['api_code'] . ')'; }
                 if (isset($result['http_status'])) { $result['message'] .= ' (HTTP ' . (int)$result['http_status'] . ')'; }
 			}
-			if ($result['state'] === 'match') {
-				require_once DIR_SYSTEM . 'library/codecart/blackbox_client.php';
-				$phone = \CodeCart\Integration\BlackBoxClient::normalize((string)$order['telephone']);
-				if ($phone !== null) {
-					// The provider's public result page is opened only by the manager.
-					$result['details_url'] = 'https://blackbox.net.ua/' . $phone;
-				}
-			}
+			// Use the official search form; individual phone paths are not a supported permalink.
+			$result['details_url'] = 'https://blackbox.net.ua/';
 			$reply(['ok' => true, 'order_id' => $id, 'result' => $result]);
 		} catch (\Throwable $e) {
 			// Never log the exception: DB errors can contain customer data.
@@ -120,7 +114,7 @@ class ControllerSaleOrder extends Controller {
 		$data['bb_threshold'] = max(1, min(100, (int)($this->config->get('config_blackbox_threshold') ?: 3)));
 		$this->load->language('sale/blackbox');
 		$labels = [];
-		foreach (['bulk','detail','unknown','clean','match','error','stale','invalid','pending','check','repeat','checked','count','selected','page','all','stop','close','done','no_selected','confirm_all','external','denied','report','report_warning','carrier','ttn','comment','city','date','cost','send','submitted','ambiguous','duplicate','bulk_skipped','bulk_unresolved','bulk_errors','bulk_paused','bulk_confirmed','report_confirm','yes','no','report_invalid','firstname','lastname','report_cancel','quota','count_unknown','details_missing','details_title','shipment_date','reason','record_cost','record_carrier','details_refresh','response_schema'] as $name) {
+		foreach (['bulk','detail','unknown','clean','match','error','stale','invalid','pending','check','repeat','checked','count','selected','page','all','stop','close','done','no_selected','confirm_all','external','denied','report','report_warning','carrier','ttn','comment','city','date','cost','send','submitted','ambiguous','duplicate','bulk_skipped','bulk_unresolved','bulk_errors','bulk_paused','bulk_confirmed','report_confirm','yes','no','report_invalid','firstname','lastname','report_cancel','quota','count_unknown','details_missing','details_title','shipment_date','reason','record_cost','record_carrier','details_refresh','response_schema','unresolved','bulk_clean','bulk_match','bulk_high','bulk_last_error','bulk_finished','bulk_stopped','bulk_pending','ui_revision','record_type','date_missing','record_title'] as $name) {
 			$labels[$name] = $this->language->get('bb_' . $name);
 		}
 		$data['bb_labels'] = $labels;
