@@ -23,7 +23,9 @@
 #ccp-blog-list #form-article, #ccp-blog-list .table-responsive { width:100%; min-width:0; max-width:100%; }
 #ccp-blog-list .table-responsive { overflow-x:auto!important; overscroll-behavior-x:contain; }
 #ccp-blog-list .table > :is(thead,tbody) > tr > td {padding:6px 4px;}
-#ccp-blog-list .table .ccp-blog-views {width:112px;text-align:right;}
+/* Reserve only the space needed by the heading, adding room for active sorting. */
+#ccp-blog-list .table .ccp-blog-views {width:88px;text-align:right;}
+#ccp-blog-list .table > thead > tr > td.ccp-blog-views:has(> a:is(.asc,.desc)) {width:100px;}
 #ccp-blog-list .table > thead > tr > td.ccp-blog-views,
 #ccp-blog-list .table > thead > tr > td.ccp-blog-views > a {white-space:nowrap;overflow-wrap:normal;word-break:normal;}
 #ccp-blog-list .table .ccp-blog-action {width:86px;text-align:center;white-space:nowrap;}
@@ -55,7 +57,6 @@
   #ccp-blog-list .table thead td:has(a[href*='sort=p.status']),
   #ccp-blog-list .table thead td:has(a[href*='sort=p.noindex']) {width:45px;}
   #ccp-blog-list .table thead td:has(a[href*='sort=p.date_added']) {width:72px;}
-  #ccp-blog-list .table .ccp-blog-views {width:104px;}
   #ccp-blog-list .table .ccp-blog-action {width:66px;}
   #ccp-blog-list .ccp-blog-name-layout {gap:4px;flex-direction:column;align-items:flex-start;}
   #ccp-blog-list .ccp-blog-name-text {flex:none;width:100%;}
