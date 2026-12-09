@@ -51,7 +51,7 @@
         "admin/controller/sale/abandoned_cart.php": "1d0e68f205d2e5546b9f23a865f7d4adc27602ee54686a70b41da2a8e6aa002d",
         "admin/controller/sale/order.php": "d33059b61b45715277bd45846dac37b11a5c4973268d01d15a25036508b00884",
         "admin/controller/setting/setting.php": "6ded7ac4f84b5048513b62e9a85e2ea168827bb5deda1834ab409931ff5ceed8",
-        "admin/controller/setting/store.php": "51f1873b5c2a797864993c61956a812f6969e247779635963f82858f7e5818d3",
+        "admin/controller/setting/store.php": "e26fb182ee47a8814ef9ccb9fecc39cfff2fbfd7eda84738d8cc72c63ae84a63",
         "admin/controller/startup/error.php": "f9fe9dee083de7c2ad7b2dba250779482e71cf352148a8d31786fee6edbe549a",
         "admin/controller/startup/event.php": "0bb78271f97a87b386e2b7ebc9cd9e3f589e7613a77b628468543ce8e1d9efa1",
         "admin/controller/startup/login.php": "97e1deab9c473f5858a5e2ef6d380faea9cdb6460227790169a4aee7c82264bd",
