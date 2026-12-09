@@ -70,9 +70,48 @@
       head.classList.add('ccp-table-action-header');
     });
   }
+  function fitNews(table) {
+    if (!table.closest('#form-news-list') || !table.tHead || table.tHead.rows.length !== 1) return;
+    var heads = Array.from(table.tHead.rows[0].cells);
+    if (heads.length !== 7 || heads.some(function (cell) { return cell.colSpan !== 1 || cell.rowSpan !== 1; })) return;
+    var keys = ['nd.name', 'n.date_added', 'n.viewed', 'n.status'];
+    var indexes = keys.map(function (key) {
+      return heads.findIndex(function (cell) { return Array.from(cell.querySelectorAll('a[href]')).some(function (a) {
+        return new URL(a.href, document.baseURI).searchParams.get('sort') === key;
+      }); });
+    });
+    if (indexes.some(function (index) { return index < 0; }) || new Set(indexes).size !== 4) return;
+    var remaining = heads.map(function (_, i) { return i; }).filter(function (i) { return indexes.indexOf(i) < 0; });
+    var select = remaining.find(function (i) { return heads[i].querySelector('input[type="checkbox"]'); });
+    if (select === undefined) return;
+    var rows = Array.from(table.tBodies).flatMap(function (body) { return Array.from(body.rows); }).filter(function (row) {
+      return row.cells.length === heads.length && Array.from(row.cells).every(function (cell) { return cell.colSpan === 1 && cell.rowSpan === 1; });
+    });
+    var action = remaining.find(function (i) { return i !== select && rows.some(function (row) { return row.cells[i].querySelector('a.btn,button.btn'); }); });
+    if (action === undefined) return;
+    var image = remaining.find(function (i) { return i !== select && i !== action; });
+    var roles = [[select,'select'],[image,'image'],[indexes[0],'title-cell'],[indexes[1],'date'],[indexes[2],'views'],[indexes[3],'status'],[action,'action']];
+    roles.forEach(function (role) { heads[role[0]].classList.add('ccp-news-' + role[1]); });
+    rows.forEach(function (row) {
+      roles.forEach(function (role) { row.cells[role[0]].classList.add('ccp-news-' + role[1]); });
+      var cell = row.cells[indexes[0]];
+      if (cell.querySelector('input,button,select,textarea,[contenteditable="true"]')) return;
+      var title = textOf(cell);
+      if (!title) return;
+      cell.setAttribute('title', title);
+      if (!cell.querySelector('.ccp-news-title')) {
+        var span = document.createElement('span');
+        span.className = 'ccp-news-title';
+        while (cell.firstChild) span.appendChild(cell.firstChild);
+        cell.appendChild(span);
+      }
+    });
+    table.classList.add('ccp-news-fit');
+  }
   function scan() {
     Array.prototype.forEach.call(document.querySelectorAll('#content table.table'), function (table) {
       centerActionHeader(table);
+      fitNews(table);
       // Tree names already have native ellipsis/expand controls. Late wrapping
       // of those cells causes visible table-width shifts.
       if (table.classList.contains('cc-category-list-drag') || table.closest('#ccp-product-list, #ccp-blog-list, #form-store, #form-news-list')) { return; }

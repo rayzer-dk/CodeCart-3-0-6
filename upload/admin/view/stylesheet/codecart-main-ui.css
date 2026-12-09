@@ -384,15 +384,34 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 .ccp-modal-actions > .close:hover,.ccp-modal-actions > .close:focus {opacity:1;}
 .ccp-modal-actions > :is(.btn,.close):focus-visible {outline:2px solid var(--ccp-admin-accent,#0b6fd3);outline-offset:2px;}
 
-/* Legacy UniShop2 news lists: never let long titles enlarge the filter grid. */
+/* UniShop2 news: let the title shrink instead of pushing fixed controls outside the grid. */
 #content #form-news-list, #content #form-news-list .table-responsive {
   width:100%; min-width:0; max-width:100%; box-sizing:border-box;
 }
 #content #form-news-list .table-responsive {overflow-x:auto!important; overscroll-behavior-x:contain;}
-#content #form-news-list .table {width:100%; table-layout:auto;}
-#content #form-news-list .table > tbody > tr > td:nth-child(3),
-#content #form-news-list .table > tbody > tr > td:nth-child(3) .ccp-table-ellipsis {
-  white-space:normal!important; overflow-wrap:anywhere!important;
+#content #form-news-list .table.ccp-news-fit {width:100%; table-layout:fixed; min-width:580px;}
+#content #form-news-list .table.ccp-news-fit > :is(thead,tbody) > tr > td {padding:6px;vertical-align:middle;}
+#content #form-news-list .table.ccp-news-fit > thead > tr > td {white-space:normal;overflow-wrap:anywhere;}
+#content #form-news-list .ccp-news-select {width:28px;}
+#content #form-news-list .ccp-news-image {width:108px;}
+#content #form-news-list .ccp-news-date {width:90px;}
+#content #form-news-list .ccp-news-views {width:78px;}
+#content #form-news-list .ccp-news-status {width:76px;}
+#content #form-news-list .ccp-news-action {width:128px;text-align:center;}
+#content #form-news-list .ccp-news-title-cell {min-width:0;overflow:hidden;}
+#content #form-news-list .ccp-news-title {display:block!important;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important;}
+#content #form-news-list .ccp-news-image img {max-width:100%!important;height:auto;}
+#content #form-news-list .ccp-news-action .btn {padding:6px;min-width:32px;margin:1px;}
+#content #form-news-list .table.ccp-news-fit > tbody > tr > td.ccp-news-action {white-space:normal!important;}
+@media (min-width:992px) and (max-width:1350px) {
+  #content .row:has(> .col-md-9 #form-news-list) > :is(.col-md-9,.col-md-3),
+  #ccp-blog-list > .row > :is(.col-md-9,.col-md-3) {width:100%;left:auto;right:auto;float:none;}
 }
-#content #form-news-list .table > tbody > tr > td:last-child {white-space:nowrap;}
-#content #form-news-list .table > tbody > tr > td:nth-child(2) img {max-width:100%!important; height:auto;}
+@media (max-width:991px) {
+  #content #form-news-list .table.ccp-news-fit {min-width:430px;}
+  #content #form-news-list .ccp-news-image {width:64px;}
+  #content #form-news-list .ccp-news-date {width:72px;}
+  #content #form-news-list .ccp-news-views {width:58px;}
+  #content #form-news-list .ccp-news-status {width:62px;}
+  #content #form-news-list .ccp-news-action {width:80px;}
+}

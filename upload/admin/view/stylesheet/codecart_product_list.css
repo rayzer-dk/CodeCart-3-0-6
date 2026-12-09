@@ -428,3 +428,17 @@
 #ccp-product-list .ccp-product-name-layout > .cc-quality {
   flex:0 0 auto;float:none;margin:0;
 }
+
+/* Legacy Quick Price Edit PRO: keep its actual edit control beside the price.
+   Absolute positioning on a table cell is unsafe with third-party table transforms. */
+#ccp-product-list td.ccp-col-price.qpe-price-cell {
+  position:relative!important; padding-right:5px!important; white-space:normal!important;
+}
+#ccp-product-list td.ccp-col-price.qpe-price-cell > .qpe-price-display {
+  display:inline-block!important; max-width:100%; vertical-align:middle;
+}
+#ccp-product-list td.ccp-col-price.qpe-price-cell > button.qpe-edit-price {
+  position:static!important; inset:auto!important; transform:none!important;
+  float:none!important; display:inline-flex!important; vertical-align:middle;
+  margin:0 0 0 3px!important;
+}

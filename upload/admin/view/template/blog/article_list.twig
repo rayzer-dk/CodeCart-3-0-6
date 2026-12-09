@@ -19,18 +19,24 @@
 #ccp-blog-list .ccp-blog-name-layout { display:flex!important; flex-wrap:nowrap!important; align-items:center; gap:8px; width:100%; max-width:100%; min-width:0; overflow:hidden; }
 #ccp-blog-list .ccp-blog-name-text { flex:1 1 0; width:0; max-width:100%; min-width:0; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; display:block!important; }
 #ccp-blog-list .ccp-blog-name-layout > .cc-quality { flex:0 0 auto; margin:0 0 0 auto; }
-#ccp-blog-list .table { table-layout:auto; width:100%; }
+#ccp-blog-list .table { table-layout:fixed; width:100%; min-width:680px; }
 #ccp-blog-list #form-article, #ccp-blog-list .table-responsive { width:100%; min-width:0; max-width:100%; }
 #ccp-blog-list .table-responsive { overflow-x:auto!important; overscroll-behavior-x:contain; }
-#ccp-blog-list .table .ccp-blog-views {min-width:76px;text-align:right;}
-#ccp-blog-list .table .ccp-blog-action {min-width:86px;text-align:center;white-space:nowrap;}
-#ccp-blog-list .table thead td {width:1%; white-space:nowrap;}
-#ccp-blog-list .table thead td:first-child {width:32px!important; min-width:32px; text-align:center;}
+#ccp-blog-list .table > :is(thead,tbody) > tr > td {padding:6px 4px;}
+#ccp-blog-list .table .ccp-blog-views {width:72px;text-align:right;}
+#ccp-blog-list .table .ccp-blog-action {width:86px;text-align:center;white-space:nowrap;}
+#ccp-blog-list .table thead td {white-space:normal;overflow-wrap:anywhere;}
+#ccp-blog-list .table thead td:first-child {width:28px!important; text-align:center;}
+#ccp-blog-list .table thead td:nth-child(2) {width:104px;}
+#ccp-blog-list .table thead td:has(a[href*='sort=p.sort_order']) {width:90px;}
+#ccp-blog-list .table thead td:has(a[href*='sort=p.status']) {width:64px;}
+#ccp-blog-list .table thead td:has(a[href*='sort=p.noindex']) {width:76px;}
+#ccp-blog-list .table thead td:has(a[href*='sort=p.date_added']) {width:86px;}
+#ccp-blog-list .table tbody td:nth-child(2) img {max-width:100%!important;height:auto;}
 #ccp-blog-list .table thead td:first-child input,
 #ccp-blog-list .table tbody td:first-child input {display:block;float:none;margin:2px auto 0;}
-#ccp-blog-list .table thead td:has(a[href*='sort=pd.name']) {width:100%;min-width:180px;}
-#ccp-blog-list .table thead td:has(a[href*='sort=p.sort_order']) {white-space:nowrap;}
-#ccp-blog-list .table thead td:has(a[href*='sort=p.sort_order']) > a {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+#ccp-blog-list .table thead td:has(a[href*='sort=pd.name']) {width:auto;min-width:0;}
+#ccp-blog-list .table thead td:has(a[href*='sort=p.sort_order']) > a {white-space:normal;}
 #ccp-blog-list .table thead td:last-child,
 #ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) {text-align:center;}
 #ccp-blog-list .table tbody td:has(.cc-category-sort-wrap),
@@ -39,6 +45,27 @@
 #ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) > a.btn:has(> i:is(.fa-eye,.fa-pencil)) {display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;box-sizing:border-box;width:35px;height:35px;padding:0;margin:0 2px 0 0;}
 #ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) > a:last-child {margin-right:0;}
 #ccp-blog-list .table thead td {overflow-wrap:normal;word-break:normal;}
+@media(max-width:991px) {
+  #ccp-blog-list .table {min-width:450px;}
+  #ccp-blog-list .table thead td:first-child {width:24px!important;}
+  #ccp-blog-list .table thead td:nth-child(2) {width:56px;}
+  #ccp-blog-list .table thead td:has(a[href*='sort=p.sort_order']) {width:58px;}
+  #ccp-blog-list .table thead td:has(a[href*='sort=p.status']),
+  #ccp-blog-list .table thead td:has(a[href*='sort=p.noindex']) {width:45px;}
+  #ccp-blog-list .table thead td:has(a[href*='sort=p.date_added']) {width:72px;}
+  #ccp-blog-list .table .ccp-blog-views {width:54px;}
+  #ccp-blog-list .table .ccp-blog-action {width:66px;}
+  #ccp-blog-list .ccp-blog-name-layout {gap:4px;flex-direction:column;align-items:flex-start;}
+  #ccp-blog-list .ccp-blog-name-text {flex:none;width:100%;}
+  #ccp-blog-list .ccp-blog-name-layout > .cc-quality {margin:0;}
+  #ccp-blog-list .ccp-blog-switch {width:34px;height:21px;}
+  #ccp-blog-list .ccp-blog-switch .knob {width:15px;height:15px;}
+  #ccp-blog-list .ccp-blog-switch.is-on .knob {transform:translateX(13px);}
+  #ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) > a.btn:has(> i:is(.fa-eye,.fa-pencil)) {width:26px;height:30px;}
+  #ccp-blog-list .cc-category-sort-wrap {gap:2px;}
+  #ccp-blog-list .cc-category-sort-wrap .cc-category-sort {width:29px!important;flex-basis:29px;padding:2px;}
+  #ccp-blog-list .cc-category-sort-wrap .cc-category-sort-pencil {width:17px;flex-basis:17px;padding:0;}
+}
 #ccp-blog-list .ccp-blog-name-layout {overflow:hidden;}
 </style>
   <div class="page-header">
