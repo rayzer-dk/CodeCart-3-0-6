@@ -46,9 +46,11 @@ class ControllerCommonFileManager extends Controller {
 			$filter_name = '';
 		}
 
+		$requested_directory = html_entity_decode($this->request->get['directory'] ?? '', ENT_QUOTES, 'UTF-8');
+
 		// Make sure we have the correct directory
 		if (isset($this->request->get['directory'])) {
-			$directory = rtrim(DIR_IMAGE . 'catalog/' . html_entity_decode($this->request->get['directory'], ENT_QUOTES, 'UTF-8'), '/');
+			$directory = rtrim(DIR_IMAGE . 'catalog/' . $requested_directory, '/');
 		} else {
 			$directory = DIR_IMAGE . 'catalog';
 		}
@@ -147,15 +149,15 @@ class ControllerCommonFileManager extends Controller {
 		$data['user_token'] = $this->session->data['user_token'];
 
 		if (isset($this->request->get['directory'])) {
-			$data['directory'] = urlencode($this->request->get['directory']);
-			$data['current_directory'] = (string)$this->request->get['directory'];
+			$data['directory'] = urlencode($requested_directory);
+			$data['current_directory'] = $requested_directory;
 		} else {
 			$data['directory'] = '';
 			$data['current_directory'] = '';
 		}
 
 		if (isset($this->request->get['filter_name'])) {
-			$data['filter_name'] = $this->request->get['filter_name'];
+			$data['filter_name'] = $filter_name;
 		} else {
 			$data['filter_name'] = '';
 		}
@@ -168,10 +170,10 @@ class ControllerCommonFileManager extends Controller {
 		$url = '';
 
 		if (isset($this->request->get['directory'])) {
-			$pos = strrpos($this->request->get['directory'], '/');
+			$pos = strrpos($requested_directory, '/');
 
-			if ($pos) {
-				$url .= '&directory=' . urlencode(substr($this->request->get['directory'], 0, $pos));
+			if ($pos !== false) {
+				$url .= '&directory=' . urlencode(substr($requested_directory, 0, $pos));
 			}
 		}
 
@@ -197,7 +199,7 @@ class ControllerCommonFileManager extends Controller {
 		$url = '';
 
 		if (isset($this->request->get['directory'])) {
-			$url .= '&directory=' . urlencode($this->request->get['directory']);
+			$url .= '&directory=' . urlencode($requested_directory);
 		}
 
 		if ($target !== '') {
@@ -221,11 +223,11 @@ class ControllerCommonFileManager extends Controller {
 		$url = '';
 
 		if (isset($this->request->get['directory'])) {
-			$url .= '&directory=' . urlencode(html_entity_decode($this->request->get['directory'], ENT_QUOTES, 'UTF-8'));
+			$url .= '&directory=' . urlencode($requested_directory);
 		}
 
 		if (isset($this->request->get['filter_name'])) {
-			$url .= '&filter_name=' . urlencode(html_entity_decode($this->request->get['filter_name'], ENT_QUOTES, 'UTF-8'));
+			$url .= '&filter_name=' . urlencode($filter_name);
 		}
 
 		if ($target !== '') {
@@ -581,7 +583,7 @@ class ControllerCommonFileManager extends Controller {
 				$json['error'] = $this->language->get('error_directory');
 			} else {
 				$this->safeTouch($target . DIRECTORY_SEPARATOR . 'index.html');
-				$json['success'] = $this->language->get('text_directory');
+				$json['success'] = $this->language->get('text_directory') . ': ' . $folder;
 				$json['folder'] = $folder;
 			}
 		}
@@ -725,6 +727,11 @@ class ControllerCommonFileManager extends Controller {
 			$paths = is_array($this->request->post['path']) ? $this->request->post['path'] : array($this->request->post['path']);
 		}
 
+		foreach ($paths as &$path) {
+			if (!is_string($path)) { $json['error'] = $this->language->get('error_delete'); break; }
+			$path = html_entity_decode($path, ENT_QUOTES, 'UTF-8');
+		}
+		unset($path);
 		$root = realpath(DIR_IMAGE . 'catalog');
 
 		if (!$root) {
@@ -773,7 +780,7 @@ class ControllerCommonFileManager extends Controller {
 	}
 
 	/**
-	 * Number of product, additional product image, category and manufacturer records that
+	 * Number of supported core image-column records that
 	 * point at the given files or folders.
 	 */
 	private function countImageUsage(array $paths) {
@@ -797,7 +804,12 @@ class ControllerCommonFileManager extends Controller {
 		$where = implode(' OR ', $conditions);
 		$total = 0;
 
-		foreach (array('product', 'product_image', 'category', 'manufacturer') as $table) {
+		$candidates = array('product', 'product_image', 'category', 'manufacturer', 'banner_image', 'option_value', 'location', 'voucher_theme', 'blog_category', 'article', 'article_image');
+		$names = array_map(static function ($table) { return DB_PREFIX . $table; }, $candidates);
+		$columns = $this->db->query("SELECT TABLE_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'image' AND TABLE_NAME IN ('" . implode("','", array_map(array($this->db, 'escape'), $names)) . "')")->rows;
+		$available = array_column($columns, 'TABLE_NAME');
+		foreach ($candidates as $table) {
+			if (!in_array(DB_PREFIX . $table, $available, true)) { continue; }
 			$query = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . $table . "` WHERE " . $where);
 			$total += (int)$query->row['total'];
 		}

@@ -7,6 +7,10 @@
     #filemanager .ccp-files-sort{margin-left:8px}
     #filemanager .ccp-files-actions .btn,#filemanager .ccp-files-sort .btn{min-width:36px;padding-inline:9px}
     #filemanager .ccp-files-search{flex:1 1 260px;min-width:180px;max-width:360px;margin-left:auto}
+    #filemanager.ccp-drop-active .ccp-files-scroll{outline:2px dashed var(--ccp-admin-tab-accent,#086ad5);outline-offset:-2px}
+    #filemanager .ccp-upload-progress{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+    #filemanager .ccp-upload-progress[hidden]{display:none}
+    #filemanager .ccp-upload-progress progress{flex:1;min-width:0;height:12px}
     #filemanager .ccp-files-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:3px 3px 15px}
     #filemanager[aria-busy="true"] .ccp-files-scroll{cursor:progress;opacity:.65}
     #filemanager .ccp-files-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -62,6 +66,7 @@
             </span>
         </div>
       </div>
+      <div id="ccp-upload-progress" class="ccp-upload-progress" hidden><progress max="100" value="0" aria-label="{{ button_upload|e('html_attr') }}"></progress><span aria-live="polite">0%</span></div>
       <div id="webp-progress" class="alert alert-info" style="display:none; margin-top:15px;"></div>
       {% if webp_supported %}<button type="button" class="btn btn-default" id="button-webp-cancel" style="display:none">{{ button_webp_cancel }}</button>{% endif %}
       <div class="ccp-files-scroll">
@@ -307,49 +312,87 @@ $('#button-webp-selected').on('click', function() {
 //--></script>
 
 <script type="text/javascript"><!--
-$('#button-upload').on('click', function() {
-	$('#form-upload').remove();
-	var $form = $('<form enctype="multipart/form-data" id="form-upload" style="display:none"><input type="file" name="file[]" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.svg,image/*"></form>').prependTo('body');
-	var $input = $form.find('input');
-	$('#modal-image').off('hidden.bs.modal.ccpUpload').one('hidden.bs.modal.ccpUpload', function() { $form.remove(); });
-	$input.one('cancel', function() { $form.remove(); });
-	$input.one('change', function() {
-		if (!this.files || !this.files.length) { $form.remove(); return; }
-			$.ajax({
-				url: 'index.php?route=common/filemanager/upload&user_token={{ user_token }}&directory={{ directory }}',
-				type: 'post',
-				dataType: 'json',
-				data: new FormData($form[0]),
-				cache: false,
-				contentType: false,
-				processData: false,
-				beforeSend: function() {
-					$('#button-upload i').replaceWith('<i class="fa fa-circle-o-notch fa-spin"></i>');
-					$('#button-upload').prop('disabled', true);
-				},
-				complete: function() {
-					$form.remove();
-					$('#button-upload i').replaceWith('<i class="fa fa-upload"></i>');
-					$('#button-upload').prop('disabled', false);
-				},
-				success: function(json) {
-					if (json['error']) {
-						CodeCartAdmin.toast('danger', json['error']);
-					}
-
-					if (json['success']) {
-						CodeCartAdmin.toast('success', json['success']);
-
-						$('#button-refresh').trigger('click');
-					}
-				},
-				error: function(xhr, ajaxOptions, thrownError) {
-					CodeCartAdmin.ajaxError(xhr, thrownError);
-				}
-			});
-	});
-	$input[0].click();
-});
+(function() {
+    var $manager = $('#filemanager');
+    var $button = $('#button-upload');
+    var $progress = $('#ccp-upload-progress');
+    var active = false;
+    var depth = 0;
+    function uploadFiles(files) {
+        if (active || !files || !files.length) { return; }
+        var data = new FormData();
+        Array.from(files).forEach(function(file) { data.append('file[]', file, file.name); });
+        active = true;
+        $progress.prop('hidden', false);
+        $progress.find('progress').val(0);
+        $progress.find('span').text('0%');
+        $.ajax({
+            url: 'index.php?route=common/filemanager/upload&user_token={{ user_token }}&directory={{ directory }}',
+            type: 'post',
+            dataType: 'json',
+            data: data,
+            cache: false,
+            contentType: false,
+            processData: false,
+            xhr: function() {
+                var xhr = $.ajaxSettings.xhr();
+                if (xhr.upload) { xhr.upload.addEventListener('progress', function(e) {
+                    if (e.lengthComputable) {
+                        var percent = Math.floor(e.loaded * 100 / e.total);
+                        $progress.find('progress').val(percent);
+                        $progress.find('span').text(percent + '%');
+                    }
+                }); }
+                return xhr;
+            },
+            beforeSend: function() {
+                $button.find('i').replaceWith('<i class="fa fa-circle-o-notch fa-spin"></i>');
+                $button.prop('disabled', true);
+            },
+            complete: function() {
+                active = false;
+                $progress.prop('hidden', true);
+                $button.find('i').replaceWith('<i class="fa fa-upload"></i>');
+                $button.prop('disabled', false);
+            },
+            success: function(json) {
+                if (json.error) { CodeCartAdmin.toast('danger', json.error); }
+                if (json.success) {
+                    CodeCartAdmin.toast('success', json.success);
+                    if ($manager[0].isConnected) { $manager.find('#button-refresh').trigger('click'); }
+                }
+            },
+            error: function(xhr, ajaxOptions, thrownError) { CodeCartAdmin.ajaxError(xhr, thrownError); }
+        });
+    }
+    $button.on('click', function() {
+        var $input = $('<input type="file" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.svg,image/*">');
+        $input.one('change', function() { uploadFiles(this.files); });
+        $input[0].click();
+    });
+    function hasFiles(e) {
+        var dt = e.originalEvent.dataTransfer;
+        return dt && Array.from(dt.types || []).indexOf('Files') !== -1;
+    }
+    $manager.on('dragenter.ccpImages dragover.ccpImages', function(e) {
+        if (!hasFiles(e)) { return; }
+        e.preventDefault();
+        if (e.type === 'dragenter') { depth++; }
+        $manager.toggleClass('ccp-drop-active', !active);
+        e.originalEvent.dataTransfer.dropEffect = active ? 'none' : 'copy';
+    }).on('dragleave.ccpImages', function(e) {
+        if (!hasFiles(e)) { return; }
+        e.preventDefault();
+        depth = Math.max(0, depth - 1);
+        if (!depth) { $manager.removeClass('ccp-drop-active'); }
+    }).on('drop.ccpImages', function(e) {
+        if (!hasFiles(e)) { return; }
+        e.preventDefault();
+        depth = 0;
+        $manager.removeClass('ccp-drop-active');
+        uploadFiles(e.originalEvent.dataTransfer.files);
+    });
+})();
 
 $('#button-folder').popover({
 	html: true,
