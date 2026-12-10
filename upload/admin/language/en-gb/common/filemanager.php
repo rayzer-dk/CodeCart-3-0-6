@@ -53,3 +53,6 @@ $_['text_in_use'] = 'Warning: the selected files are used as pictures by %d prod
 
 $_['button_webp_cancel'] = 'Cancel conversion';
 $_['error_webp_batch'] = 'WebP job unavailable or busy. Retry to resume.';
+
+$_['text_search_subfolders'] = 'Include subfolders';
+$_['text_search_truncated'] = 'Search limit reached. Results are partial; choose a narrower folder.';

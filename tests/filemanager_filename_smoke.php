@@ -24,6 +24,10 @@ try {
     fmCheck($files === [$dir . '/PHOTO.JPG'], 'Case-insensitive substring search');
     [$folders, $files] = fmCall($c, 'listImageEntries', $dir, '');
     fmCheck(count($files) === 2, 'Only visible images');
+    [$folders, $files, $limited] = fmCall($c, 'listImageEntries', $root, 'photo', true);
+    fmCheck($files === [$dir . '/PHOTO.JPG'] && !$limited, 'Recursive image search');
+    [$folders, $files, $limited] = fmCall($c, 'listImageEntries', $root, 'photo', true, 1);
+    fmCheck($limited, 'Recursive search budget is visible');
     $reserved = fmCall($c, 'existingImageNames', $dir);
     fmCheck(fmCall($c, 'uniqueImageFilename', $dir, 'photo.jpg', $reserved) === 'photo-2.jpg', 'Case-insensitive conflict');
     fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/PHOTO.JPG', ['sanitized_svg' => 'new']), 'Existing file rejected');

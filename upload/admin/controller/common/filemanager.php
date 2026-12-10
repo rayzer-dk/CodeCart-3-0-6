@@ -46,6 +46,8 @@ class ControllerCommonFileManager extends Controller {
 			$filter_name = '';
 		}
 
+		$data['search_recursive'] = $recursive = ($this->request->get['scope'] ?? '') === 'tree' && $filter_name !== '';
+		$data['search_truncated'] = false;
 		$requested_directory = html_entity_decode($this->request->get['directory'] ?? '', ENT_QUOTES, 'UTF-8');
 
 		// Make sure we have the correct directory
@@ -81,7 +83,7 @@ class ControllerCommonFileManager extends Controller {
 		$directory_real = $directory_real !== false ? rtrim(str_replace('\\', '/', $directory_real), '/') : '';
 		if ($catalog_root !== '' && $directory_real !== '' &&
 			($directory_real === $catalog_root || strpos($directory_real, $catalog_root . '/') === 0)) {
-			list($directories, $files) = $this->listImageEntries($directory, $filter_name);
+			list($directories, $files, $data['search_truncated']) = $this->listImageEntries($directory, $filter_name, $recursive);
 		}
 
 		$this->sortImages($files, $sort, $order);
@@ -97,6 +99,7 @@ class ControllerCommonFileManager extends Controller {
 
 		foreach ($images as $image) {
 			$name = basename($image);
+			$relative_parent = $recursive ? substr(dirname($image), strlen(rtrim($directory, '/')) + 1) : '';
 			if (is_dir($image)) {
 				$url = '';
 
@@ -119,6 +122,7 @@ class ControllerCommonFileManager extends Controller {
 				$data['images'][] = array(
 					'thumb' => '',
 					'name'  => $name,
+					'parent_path' => $relative_parent,
 					'type'  => 'directory',
 					'path'  => utf8_substr($image, utf8_strlen(DIR_IMAGE)),
 					'href'  => $this->url->link('common/filemanager', 'user_token=' . $this->session->data['user_token'] . '&directory=' . urlencode(utf8_substr($image, utf8_strlen(DIR_IMAGE . 'catalog/'))) . $url . $sort_query, true)
@@ -136,6 +140,7 @@ class ControllerCommonFileManager extends Controller {
 				$data['images'][] = array(
 					'thumb' => $preview,
 					'name'  => $name,
+					'parent_path' => $relative_parent,
 					'type'  => 'image',
 					'path'  => $relative_image,
 					'href'  => $preview,
@@ -228,6 +233,7 @@ class ControllerCommonFileManager extends Controller {
 
 		if (isset($this->request->get['filter_name'])) {
 			$url .= '&filter_name=' . urlencode($filter_name);
+			if ($recursive) { $url .= '&scope=tree'; }
 		}
 
 		if ($target !== '') {
@@ -259,21 +265,32 @@ class ControllerCommonFileManager extends Controller {
 
 	// Literal directory iteration: commas, braces, brackets and dots in existing names
 	// are not glob syntax. Do not follow symlinks or expose temporary upload files.
-	private function listImageEntries(string $directory, string $filter): array {
+	private function listImageEntries(string $directory, string $filter, bool $recursive = false, int $budget = 20000): array {
 		$directories = array();
 		$files = array();
-		$entries = @scandir($directory, SCANDIR_SORT_NONE);
-		if ($entries === false) { return array($directories, $files); }
 		$needle = utf8_strtolower($filter);
-		foreach ($entries as $name) {
-			if ($name === '' || $name[0] === '.') { continue; }
-			if ($needle !== '' && strpos(utf8_strtolower($name), $needle) === false) { continue; }
-			$path = $directory . DIRECTORY_SEPARATOR . $name;
-			if (is_link($path)) { continue; }
-			if (is_dir($path)) { $directories[] = $path; }
-			elseif (is_file($path) && in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), array('jpg','jpeg','png','gif','webp','avif','svg'), true)) { $files[] = $path; }
+		$pending = array($directory);
+		$seen = 0;
+		$truncated = false;
+		while ($pending) {
+			$current = array_pop($pending);
+			$entries = @scandir($current, SCANDIR_SORT_NONE);
+			if ($entries === false) { continue; }
+			foreach ($entries as $name) {
+				if ($name === '' || $name[0] === '.') { continue; }
+				if (++$seen > $budget && $recursive) { $truncated = true; break 2; }
+				$path = $current . DIRECTORY_SEPARATOR . $name;
+				if (is_link($path)) { continue; }
+				$matches = $needle === '' || strpos(utf8_strtolower($name), $needle) !== false;
+				if (is_dir($path)) {
+					if ($matches) { $directories[] = $path; }
+					if ($recursive && $needle !== '') { $pending[] = $path; }
+				} elseif ($matches && is_file($path) && in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), array('jpg','jpeg','png','gif','webp','avif','svg'), true)) {
+					$files[] = $path;
+				}
+			}
 		}
-		return array($directories, $files);
+		return array($directories, $files, $truncated);
 	}
 
 	private function existingImageNames(string $directory): array {
