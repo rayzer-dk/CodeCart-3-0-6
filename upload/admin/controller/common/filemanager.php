@@ -725,6 +725,127 @@ class ControllerCommonFileManager extends Controller {
 		}
 	}
 
+	// Resolve only literal catalog paths. Reject aliases, traversal and symlink
+	// components rather than letting an alternate spelling bypass reference checks.
+	private function resolveCatalogEntry(string $path, string $root, bool $directory = false): ?string {
+		$path = str_replace('\\', '/', $path);
+		if ($path === 'catalog' && $directory) { return $root; }
+		if (strpos($path, 'catalog/') !== 0 || strpos($path, chr(0)) !== false) { return null; }
+		$parts = explode('/', substr($path, 8));
+		$current = $root;
+		foreach ($parts as $part) {
+			if ($part === '' || $part === '.' || $part === '..' || $part[0] === '.') { return null; }
+			$current .= DIRECTORY_SEPARATOR . $part;
+			if (is_link($current)) { return null; }
+		}
+		$real = realpath($current);
+		if (!$real || !$this->isPathInside($real, $root)) { return null; }
+		if ($directory ? !is_dir($real) : !is_file($real)) { return null; }
+		return $real;
+	}
+
+	private function imageReferenceTables(): array {
+		$candidates = array('product', 'product_image', 'category', 'manufacturer', 'banner_image', 'option_value', 'location', 'voucher_theme', 'blog_category', 'article', 'article_image');
+		$names = array_map(static function ($table) { return DB_PREFIX . $table; }, $candidates);
+		$rows = $this->db->query("SELECT c.TABLE_NAME, t.ENGINE FROM information_schema.COLUMNS c JOIN information_schema.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME WHERE c.TABLE_SCHEMA = DATABASE() AND c.COLUMN_NAME = 'image' AND c.TABLE_NAME IN ('" . implode("','", array_map(array($this->db, 'escape'), $names)) . "')")->rows;
+		$available = array();
+		foreach ($rows as $row) {
+			if (in_array($row['TABLE_NAME'], $names, true)) { $available[$row['TABLE_NAME']] = $row['ENGINE']; }
+		}
+		return $available;
+	}
+
+	// Non-destructive relocation: retain the original even after references are
+	// changed, because arbitrary HTML and third-party settings may still use it.
+	public function copyImages() {
+		$this->load->language('common/filemanager');
+		$json = array();
+		$created = array();
+		$transaction = false;
+		$referenceMode = false;
+		$keepCopies = false;
+		if (!$this->user->hasPermission('modify', 'common/filemanager') || $this->request->server['REQUEST_METHOD'] !== 'POST') {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			try {
+				$root = realpath(DIR_IMAGE . 'catalog');
+				$raw = $this->request->post['path'] ?? array();
+				$destination = $this->request->post['destination'] ?? '';
+				$name = $this->request->post['name'] ?? '';
+				$mode = $this->request->post['mode'] ?? 'copy';
+				if (!$root || !is_array($raw) || !$raw || count($raw) > 50 || !is_string($destination) || !is_string($name) || !in_array($mode, array('copy','relink'), true)) { throw new RuntimeException('Invalid image operation'); }
+				$referenceMode = $mode === 'relink';
+				$destination = html_entity_decode($destination, ENT_QUOTES, 'UTF-8');
+				$name = html_entity_decode($name, ENT_QUOTES, 'UTF-8');
+				if ($name !== '' && (count($raw) !== 1 || strlen($name) > 720 || strpos($name, '/') !== false || strpos($name, chr(92)) !== false || strpos($name, chr(0)) !== false || $name === '.' || $name === '..')) { throw new RuntimeException('Invalid new image name'); }
+				$folder = $this->resolveCatalogEntry($destination === '' ? 'catalog' : 'catalog/' . $destination, $root, true);
+				if (!$folder) { throw new RuntimeException('Invalid destination'); }
+				$names = $this->existingImageNames($folder);
+				$plan = array();
+				$total = 0;
+				foreach ($raw as $value) {
+					if (!is_string($value)) { throw new RuntimeException('Invalid image path'); }
+					$old = html_entity_decode($value, ENT_QUOTES, 'UTF-8');
+					if (isset($plan[$old])) { continue; }
+					$source = $this->resolveCatalogEntry($old, $root);
+					$ext = strtolower(pathinfo($old, PATHINFO_EXTENSION));
+					if (!$source || !in_array($ext, array('jpg','jpeg','png','gif','webp','avif','svg'), true)) { throw new RuntimeException('Invalid image source'); }
+					$size = filesize($source);
+					if ($size === false || $size < 1 || ($total += $size) > 268435456) { throw new RuntimeException('Image operation exceeds size limit'); }
+					$stem = $name !== '' ? $this->normalizeImageStem($name) : $this->normalizeImageStem(pathinfo($old, PATHINFO_FILENAME));
+					$filename = $this->uniqueImageFilename($folder, $stem . '.' . $ext, $names);
+					$names[utf8_strtolower($filename)] = true;
+					$new = 'catalog/' . ($destination !== '' ? $destination . '/' : '') . $filename;
+					if (strlen($new) > 255) { throw new RuntimeException('Destination path exceeds reference length'); }
+					$plan[$old] = array('source' => $source, 'size' => $size, 'target' => $folder . DIRECTORY_SEPARATOR . $filename, 'new' => $new);
+				}
+				$tables = $referenceMode ? $this->imageReferenceTables() : array();
+				if ($referenceMode && (!$tables || array_filter($tables, static function ($engine) { return strcasecmp((string)$engine, 'InnoDB') !== 0; }))) {
+					throw new RuntimeException('Image reference updates require InnoDB tables');
+				}
+				foreach ($plan as $entry) {
+					$file = array('tmp_name' => $entry['source'], 'size' => $entry['size']);
+					if (strtolower(pathinfo($entry['source'], PATHINFO_EXTENSION)) === 'svg') {
+						$reason = '';
+						$file['sanitized_svg'] = \CodeCart\Core\SvgSanitizer::sanitizeFile($entry['source'], $reason);
+						if ($file['sanitized_svg'] === false) { throw new RuntimeException('Unsafe SVG source'); }
+					}
+					if (!$this->storeImageExclusive($entry['target'], $file)) { throw new RuntimeException('Unable to create image copy'); }
+					$created[] = $entry['target'];
+				}
+				$updated = 0;
+				if ($referenceMode) {
+					// Once reference mutation starts, keep both versions even if
+					// commit outcome is uncertain; no reference can lose its file.
+					$keepCopies = true;
+					if ($this->db->beginTransaction() === false) { throw new RuntimeException('Cannot start image reference transaction'); }
+					$transaction = true;
+					foreach ($plan as $old => $entry) {
+						foreach ($tables as $table => $engine) {
+							$this->db->query("UPDATE " . chr(96) . $table . chr(96) . " SET image = '" . $this->db->escape($entry['new']) . "' WHERE BINARY image = '" . $this->db->escape($old) . "'");
+							$updated += (int)$this->db->countAffected();
+						}
+					}
+					if ($this->db->commit() === false) { throw new RuntimeException('Cannot commit image reference transaction'); }
+					$transaction = false;
+					foreach (array('product','category','manufacturer','banner','article','blog_category') as $key) {
+						try { $this->cache->delete($key); } catch (\Throwable $e) { $this->log->write('Image cache invalidation: ' . $key); }
+					}
+				}
+				$json['success'] = $referenceMode ? sprintf($this->language->get('text_relinked'), count($created), $updated) : sprintf($this->language->get('text_copied'), count($created));
+				$json['paths'] = array_column($plan, 'new');
+				$json['updated'] = $updated;
+			} catch (\Throwable $e) {
+				if ($transaction) { try { $this->db->rollback(); } catch (\Throwable $rollback) { $this->log->write('Image reference rollback failed'); } }
+				if (!$keepCopies) { foreach ($created as $target) { $this->safeUnlink($target); } }
+				$this->log->write('Image manager copy: ' . $e->getMessage());
+				$json['error'] = $this->language->get($keepCopies ? 'error_relink_kept' : 'error_copy');
+			}
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json));
+	}
+
 	public function delete() {
 		$this->load->language('common/filemanager');
 
@@ -759,9 +880,9 @@ class ControllerCommonFileManager extends Controller {
 			foreach ($paths as $path) {
 				$path = str_replace('\\', '/', (string)$path);
 				$target = DIR_IMAGE . ltrim($path, '/');
-				$real = realpath($target);
+				$real = $this->resolveCatalogEntry($path, $root, is_dir($target));
 
-				if (!$real || $real === $root || !$this->isPathInside($real, $root)) {
+				if (!$real || $real === $root) {
 					$json['error'] = $this->language->get('error_delete');
 					break;
 				}
@@ -821,13 +942,8 @@ class ControllerCommonFileManager extends Controller {
 		$where = implode(' OR ', $conditions);
 		$total = 0;
 
-		$candidates = array('product', 'product_image', 'category', 'manufacturer', 'banner_image', 'option_value', 'location', 'voucher_theme', 'blog_category', 'article', 'article_image');
-		$names = array_map(static function ($table) { return DB_PREFIX . $table; }, $candidates);
-		$columns = $this->db->query("SELECT TABLE_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'image' AND TABLE_NAME IN ('" . implode("','", array_map(array($this->db, 'escape'), $names)) . "')")->rows;
-		$available = array_column($columns, 'TABLE_NAME');
-		foreach ($candidates as $table) {
-			if (!in_array(DB_PREFIX . $table, $available, true)) { continue; }
-			$query = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . $table . "` WHERE " . $where);
+		foreach ($this->imageReferenceTables() as $table => $engine) {
+			$query = $this->db->query("SELECT COUNT(*) AS total FROM " . chr(96) . $table . chr(96) . " WHERE " . $where);
 			$total += (int)$query->row['total'];
 		}
 

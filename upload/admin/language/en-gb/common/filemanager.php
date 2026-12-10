@@ -56,3 +56,8 @@ $_['error_webp_batch'] = 'WebP job unavailable or busy. Retry to resume.';
 
 $_['text_search_subfolders'] = 'Include subfolders';
 $_['text_search_truncated'] = 'Search limit reached. Results are partial; choose a narrower folder.';
+
+$_['text_copied'] = 'Copied %d image(s).';
+$_['text_relinked'] = 'Created %d image(s), updated %d core references. Originals retained.';
+$_['error_copy'] = 'Unable to copy the selected images. Check paths, permissions and size limits.';
+$_['error_relink_kept'] = 'Reference update failed or could not be confirmed. Both original and copied images were retained.';

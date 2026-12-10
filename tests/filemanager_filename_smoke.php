@@ -28,6 +28,13 @@ try {
     fmCheck($files === [$dir . '/PHOTO.JPG'] && !$limited, 'Recursive image search');
     [$folders, $files, $limited] = fmCall($c, 'listImageEntries', $root, 'photo', true, 1);
     fmCheck($limited, 'Recursive search budget is visible');
+    fmCheck(fmCall($c, 'resolveCatalogEntry', 'catalog/old,folder.[1]/PHOTO.JPG', $root) === $dir . '/PHOTO.JPG', 'Literal canonical source path');
+    fmCheck(fmCall($c, 'resolveCatalogEntry', 'catalog/old,folder.[1]/../old,folder.[1]/PHOTO.JPG', $root) === null, 'Traversal aliases rejected');
+    fmCheck(fmCall($c, 'resolveCatalogEntry', 'catalog', $root, true) === $root, 'Root destination allowed');
+    if (function_exists('symlink') && @symlink($dir, $root . '/alias')) {
+        fmCheck(fmCall($c, 'resolveCatalogEntry', 'catalog/alias/PHOTO.JPG', $root) === null, 'Symlink ancestor rejected');
+        unlink($root . '/alias');
+    }
     $reserved = fmCall($c, 'existingImageNames', $dir);
     fmCheck(fmCall($c, 'uniqueImageFilename', $dir, 'photo.jpg', $reserved) === 'photo-2.jpg', 'Case-insensitive conflict');
     fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/PHOTO.JPG', ['sanitized_svg' => 'new']), 'Existing file rejected');
