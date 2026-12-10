@@ -849,6 +849,68 @@ class ControllerCommonFileManager extends Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
+	// Hash only groups of equal-sized regular images. Bound both directory
+	// enumeration and bytes read; a partial result is explicitly reported.
+	private function findDuplicateImages(string $directory, int $entryLimit = 2000, int $byteLimit = 268435456): array {
+		$sizes = array();
+		$groups = array();
+		$truncated = false;
+		$seen = 0;
+		$bytes = 0;
+		$iterator = new DirectoryIterator($directory);
+		foreach ($iterator as $item) {
+			if ($item->isDot() || $item->getFilename()[0] === '.') { continue; }
+			if (++$seen > $entryLimit) { $truncated = true; break; }
+			if ($item->isLink() || !$item->isFile() || !in_array(strtolower($item->getExtension()), array('jpg','jpeg','png','gif','webp','avif','svg'), true)) { continue; }
+			$size = $item->getSize();
+			if ($size > 0) { $sizes[$size][] = $item->getFilename(); }
+		}
+		foreach ($sizes as $size => $names) {
+			if (count($names) < 2) { continue; }
+			$hashes = array();
+			foreach ($names as $name) {
+				if ($bytes + $size > $byteLimit) { $truncated = true; break; }
+				$path = $directory . DIRECTORY_SEPARATOR . $name;
+				if (is_link($path) || !is_file($path) || filesize($path) !== $size) { $truncated = true; continue; }
+				$bytes += $size;
+				$hash = @hash_file('sha256', $path);
+				if ($hash !== false) { $hashes[$hash][] = $name; }
+			}
+			foreach ($hashes as $matches) {
+				if (count($matches) > 1) {
+					sort($matches, SORT_NATURAL | SORT_FLAG_CASE);
+					$groups[] = array('files' => $matches, 'size' => $size);
+					if (count($groups) >= 100) { $truncated = true; break 2; }
+				}
+			}
+			if ($bytes >= $byteLimit) { $truncated = true; break; }
+		}
+		return array('groups' => $groups, 'truncated' => $truncated);
+	}
+
+	public function duplicates() {
+		$this->load->language('common/filemanager');
+		$json = array();
+		if (!$this->user->hasPermission('access', 'common/filemanager') || $this->request->server['REQUEST_METHOD'] !== 'POST') {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			try {
+				$root = realpath(DIR_IMAGE . 'catalog');
+				$dir = $this->request->post['directory'] ?? '';
+				if (!$root || !is_string($dir)) { throw new RuntimeException('Invalid directory'); }
+				$dir = html_entity_decode($dir, ENT_QUOTES, 'UTF-8');
+				$folder = $this->resolveCatalogEntry($dir === '' ? 'catalog' : 'catalog/' . $dir, $root, true);
+				if (!$folder) { throw new RuntimeException('Invalid directory'); }
+				$json = $this->findDuplicateImages($folder);
+			} catch (\Throwable $e) {
+				$this->log->write('Image duplicate scan: ' . $e->getMessage());
+				$json['error'] = $this->language->get('error_directory');
+			}
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
 	public function delete() {
 		$this->load->language('common/filemanager');
 

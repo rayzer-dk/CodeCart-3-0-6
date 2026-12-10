@@ -35,6 +35,16 @@ try {
         fmCheck(fmCall($c, 'resolveCatalogEntry', 'catalog/alias/PHOTO.JPG', $root) === null, 'Symlink ancestor rejected');
         unlink($root . '/alias');
     }
+    $dupes = fmCall($c, 'findDuplicateImages', $dir);
+    fmCheck(count($dupes['groups']) === 1 && count($dupes['groups'][0]['files']) === 2, 'Identical contents detected across names');
+    file_put_contents($dir . '/other.PNG', 'new');
+    $dupes = fmCall($c, 'findDuplicateImages', $dir);
+    fmCheck(!$dupes['groups'], 'Same size but different bytes not duplicates');
+    file_put_contents($dir . '/other.PNG', 'old');
+    $dupes = fmCall($c, 'findDuplicateImages', $dir, 1);
+    fmCheck($dupes['truncated'], 'Duplicate scan entry budget');
+    $dupes = fmCall($c, 'findDuplicateImages', $dir, 2000, 1);
+    fmCheck($dupes['truncated'], 'Duplicate scan byte budget');
     $reserved = fmCall($c, 'existingImageNames', $dir);
     fmCheck(fmCall($c, 'uniqueImageFilename', $dir, 'photo.jpg', $reserved) === 'photo-2.jpg', 'Case-insensitive conflict');
     fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/PHOTO.JPG', ['sanitized_svg' => 'new']), 'Existing file rejected');

@@ -71,3 +71,8 @@ $_['button_preview_image'] = 'Open full preview';
 $_['text_clipboard_images'] = 'Copied %d image paths. Open destination folder and paste.';
 $_['text_confirm_relink'] = 'Create new files and update known core references? Original files are retained to protect external links.';
 $_['text_rename_stem'] = 'New name without extension:';
+
+$_['button_find_duplicates'] = 'Find identical images in this folder';
+$_['text_duplicate_scanning'] = 'Scanning image contents…';
+$_['text_duplicate_count'] = 'Identical image groups: %d. No files are deleted.';
+$_['text_duplicate_partial'] = 'Scan limit reached; results are partial.';

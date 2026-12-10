@@ -40,6 +40,9 @@
     #filemanager .ccp-view-list .ccp-search-path{grid-column:2/4;margin:0}
     #filemanager .ccp-file-meta{display:flex;justify-content:center;align-items:center;gap:5px;margin-top:3px;font-size:12px}
     #filemanager .ccp-file-meta .btn{padding:2px 6px}
+    #filemanager .ccp-duplicate-results{max-height:160px;overflow:auto;overflow-wrap:anywhere;margin-bottom:8px}
+    #filemanager .ccp-duplicate-results[hidden]{display:none}
+    #filemanager .ccp-duplicate-results p{margin:4px 0}
     #filemanager .ccp-files-limit{display:flex;align-items:center;gap:7px;margin:0;font-weight:500}
     #filemanager .ccp-files-limit select{width:auto}
     @media(max-width:767px){
@@ -63,6 +66,7 @@
           <button type="button" id="ccp-paste-images" class="btn btn-default" data-toggle="tooltip" title="{{ button_paste_images|e('html_attr') }}" aria-label="{{ button_paste_images|e('html_attr') }}" disabled><i class="fa fa-paste"></i></button>
           <button type="button" id="ccp-relink-images" class="btn btn-default" data-toggle="tooltip" title="{{ button_relink_images|e('html_attr') }}" aria-label="{{ button_relink_images|e('html_attr') }}" disabled><i class="fa fa-exchange"></i></button>
           <button type="button" id="ccp-rename-image" class="btn btn-default" data-toggle="tooltip" title="{{ button_rename_image|e('html_attr') }}" aria-label="{{ button_rename_image|e('html_attr') }}" disabled><i class="fa fa-pencil"></i></button>
+          <button type="button" id="ccp-find-duplicates" class="btn btn-default" data-toggle="tooltip" title="{{ button_find_duplicates|e('html_attr') }}" aria-label="{{ button_find_duplicates|e('html_attr') }}"><i class="fa fa-files-o"></i></button>
           <button type="button" id="ccp-toggle-list" class="btn btn-default" data-toggle="tooltip" title="{{ button_toggle_list|e('html_attr') }}" aria-label="{{ button_toggle_list|e('html_attr') }}" aria-pressed="false"><i class="fa fa-list"></i></button>
           <button type="button" data-toggle="tooltip" title="{{ button_delete }}" id="button-delete" class="btn btn-danger"><i class="fa fa-trash-o"></i></button>
           {% if webp_supported %}<button type="button" data-toggle="tooltip" title="{{ button_webp_selected }}" id="button-webp-selected" class="btn btn-default"><i class="fa fa-file-image-o"></i></button>
@@ -84,6 +88,7 @@
         <label class="ccp-search-scope"><input type="checkbox" id="ccp-search-recursive"{% if search_recursive %} checked{% endif %}> {{ text_search_subfolders }}</label>
       </div>
       {% if search_truncated %}<p class="alert alert-warning">{{ text_search_truncated }}</p>{% endif %}
+      <div id="ccp-duplicate-results" class="ccp-duplicate-results alert alert-info" hidden aria-live="polite"></div>
       <div id="ccp-upload-progress" class="ccp-upload-progress" hidden><progress max="100" value="0" aria-label="{{ button_upload|e('html_attr') }}"></progress><span aria-live="polite">0%</span></div>
       <div id="webp-progress" class="alert alert-info" style="display:none; margin-top:15px;"></div>
       {% if webp_supported %}<button type="button" class="btn btn-default" id="button-webp-cancel" style="display:none">{{ button_webp_cancel }}</button>{% endif %}
@@ -174,6 +179,31 @@ function copyRequest(paths, mode, name, destination) {
     });
 }
 var currentFolder = '{{ current_directory|escape('js') }}';
+$manager.find('#ccp-find-duplicates').on('click', function() {
+    var $button = $(this).prop('disabled', true);
+    var $results = $manager.find('#ccp-duplicate-results').empty().prop('hidden', false);
+    $('<p>').text('{{ text_duplicate_scanning|escape('js') }}').appendTo($results);
+    $.ajax({
+        url: 'index.php?route=common/filemanager/duplicates&user_token={{ user_token }}',
+        type: 'post',
+        dataType: 'json',
+        data: {directory: currentFolder},
+        success: function(json) {
+            $results.empty();
+            var $close = $('<button type="button" class="close" aria-label="Close">').text('×').on('click', function() { $results.prop('hidden', true); });
+            $results.append($close);
+            if (json.error) { $('<p>').text(json.error).appendTo($results); return; }
+            var groups = Array.isArray(json.groups) ? json.groups : [];
+            $('<p>').text('{{ text_duplicate_count|escape('js') }}'.replace('%d', groups.length)).appendTo($results);
+            if (json.truncated) { $('<p>').text('{{ text_duplicate_partial|escape('js') }}').appendTo($results); }
+            groups.forEach(function(group) {
+                $('<p>').text(group.files.join(' / ') + ' (' + Math.round(group.size / 1024) + ' KB)').appendTo($results);
+            });
+        },
+        error: function(xhr, status, error) { $results.prop('hidden', true); CodeCartAdmin.ajaxError(xhr, error); },
+        complete: function() { $button.prop('disabled', false); }
+    });
+});
 $manager.find('#ccp-paste-images').on('click', function() { if (clipboard.length) { copyRequest(clipboard, 'copy', '', currentFolder); } });
 $manager.find('#ccp-relink-images').on('click', function() {
     if (clipboard.length && confirm('{{ text_confirm_relink|escape('js') }}')) { copyRequest(clipboard, 'relink', '', currentFolder); }
