@@ -61,3 +61,13 @@ $_['text_copied'] = 'Copied %d image(s).';
 $_['text_relinked'] = 'Created %d image(s), updated %d core references. Originals retained.';
 $_['error_copy'] = 'Unable to copy the selected images. Check paths, permissions and size limits.';
 $_['error_relink_kept'] = 'Reference update failed or could not be confirmed. Both original and copied images were retained.';
+
+$_['button_copy_images'] = 'Copy selected images';
+$_['button_paste_images'] = 'Paste copies here';
+$_['button_relink_images'] = 'Relocate references here (keep originals)';
+$_['button_rename_image'] = 'Rename and update references (keep original)';
+$_['button_toggle_list'] = 'Toggle list / grid';
+$_['button_preview_image'] = 'Open full preview';
+$_['text_clipboard_images'] = 'Copied %d image paths. Open destination folder and paste.';
+$_['text_confirm_relink'] = 'Create new files and update known core references? Original files are retained to protect external links.';
+$_['text_rename_stem'] = 'New name without extension:';

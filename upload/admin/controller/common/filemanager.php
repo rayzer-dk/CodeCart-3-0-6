@@ -133,6 +133,7 @@ class ControllerCommonFileManager extends Controller {
 				if (!$preview) {
 					continue;
 				}
+				$full_preview = strtolower(pathinfo($image, PATHINFO_EXTENSION)) === 'svg' ? $preview : rtrim($image_base, '/') . '/image/' . implode('/', array_map('rawurlencode', explode('/', $relative_image)));
 				$source = $preview;
 				if ($select_event === 'codecart:editor-image-selected' && !is_link($image) && strtolower(pathinfo($image, PATHINFO_EXTENSION)) !== 'svg') {
 					$source = rtrim($image_base, '/') . '/image/' . implode('/', array_map('rawurlencode', explode('/', $relative_image)));
@@ -144,7 +145,9 @@ class ControllerCommonFileManager extends Controller {
 					'type'  => 'image',
 					'path'  => $relative_image,
 					'href'  => $preview,
-					'source' => $source
+					'source' => $source,
+					'full_preview' => $full_preview,
+					'size_bytes' => (int)@filesize($image)
 				);
 			}
 		}
@@ -728,7 +731,7 @@ class ControllerCommonFileManager extends Controller {
 	// Resolve only literal catalog paths. Reject aliases, traversal and symlink
 	// components rather than letting an alternate spelling bypass reference checks.
 	private function resolveCatalogEntry(string $path, string $root, bool $directory = false): ?string {
-		$path = str_replace('\\', '/', $path);
+		if (strpos($path, chr(92)) !== false) { return null; }
 		if ($path === 'catalog' && $directory) { return $root; }
 		if (strpos($path, 'catalog/') !== 0 || strpos($path, chr(0)) !== false) { return null; }
 		$parts = explode('/', substr($path, 8));

@@ -31,6 +31,15 @@
     #filemanager .ccp-files-tile label input{flex:none}
     #filemanager .ccp-search-scope{display:flex;align-items:center;gap:6px;margin:0;font-weight:400;white-space:nowrap}
     #filemanager .ccp-search-path{display:block;font-size:12px;overflow-wrap:anywhere;line-height:1.3;margin-top:3px}
+    #filemanager .ccp-files-grid.ccp-view-list{grid-template-columns:1fr;gap:4px}
+    #filemanager .ccp-view-list .ccp-files-tile{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;border-bottom:1px solid var(--ccp-border,#d8dee6);padding:4px}
+    #filemanager .ccp-view-list .ccp-files-tile>a{height:46px;margin:0}
+    #filemanager .ccp-view-list .ccp-files-tile img{width:44px;height:44px}
+    #filemanager .ccp-view-list .ccp-files-folder{font-size:30px}
+    #filemanager .ccp-view-list .ccp-files-tile label{justify-content:flex-start}
+    #filemanager .ccp-view-list .ccp-search-path{grid-column:2/4;margin:0}
+    #filemanager .ccp-file-meta{display:flex;justify-content:center;align-items:center;gap:5px;margin-top:3px;font-size:12px}
+    #filemanager .ccp-file-meta .btn{padding:2px 6px}
     #filemanager .ccp-files-limit{display:flex;align-items:center;gap:7px;margin:0;font-weight:500}
     #filemanager .ccp-files-limit select{width:auto}
     @media(max-width:767px){
@@ -50,6 +59,11 @@
         <div class="ccp-files-actions"><a href="{{ parent }}" data-toggle="tooltip" title="{{ button_parent }}" id="button-parent" class="btn btn-default"><i class="fa fa-level-up"></i></a> <a href="{{ refresh }}" data-toggle="tooltip" title="{{ button_refresh }}" id="button-refresh" class="btn btn-default"><i class="fa fa-refresh"></i></a>
           <button type="button" data-toggle="tooltip" title="{{ button_upload }}" id="button-upload" class="btn btn-primary"><i class="fa fa-upload"></i></button>
           <button type="button" data-toggle="tooltip" title="{{ text_create_folder }}" id="button-folder" class="btn btn-default"><i class="fa fa-folder"></i></button>
+          <button type="button" id="ccp-copy-images" class="btn btn-default" data-toggle="tooltip" title="{{ button_copy_images|e('html_attr') }}" aria-label="{{ button_copy_images|e('html_attr') }}" disabled><i class="fa fa-copy"></i></button>
+          <button type="button" id="ccp-paste-images" class="btn btn-default" data-toggle="tooltip" title="{{ button_paste_images|e('html_attr') }}" aria-label="{{ button_paste_images|e('html_attr') }}" disabled><i class="fa fa-paste"></i></button>
+          <button type="button" id="ccp-relink-images" class="btn btn-default" data-toggle="tooltip" title="{{ button_relink_images|e('html_attr') }}" aria-label="{{ button_relink_images|e('html_attr') }}" disabled><i class="fa fa-exchange"></i></button>
+          <button type="button" id="ccp-rename-image" class="btn btn-default" data-toggle="tooltip" title="{{ button_rename_image|e('html_attr') }}" aria-label="{{ button_rename_image|e('html_attr') }}" disabled><i class="fa fa-pencil"></i></button>
+          <button type="button" id="ccp-toggle-list" class="btn btn-default" data-toggle="tooltip" title="{{ button_toggle_list|e('html_attr') }}" aria-label="{{ button_toggle_list|e('html_attr') }}" aria-pressed="false"><i class="fa fa-list"></i></button>
           <button type="button" data-toggle="tooltip" title="{{ button_delete }}" id="button-delete" class="btn btn-danger"><i class="fa fa-trash-o"></i></button>
           {% if webp_supported %}<button type="button" data-toggle="tooltip" title="{{ button_webp_selected }}" id="button-webp-selected" class="btn btn-default"><i class="fa fa-file-image-o"></i></button>
           <button type="button" data-toggle="tooltip" title="{{ button_webp_all }}" id="button-webp-all" class="btn btn-default"><i class="fa fa-picture-o"></i></button>{% endif %}
@@ -91,6 +105,7 @@
           <label>
             <input type="checkbox" name="path[]" value="{{ image.path|e('html_attr') }}" />
             {{ image.name|e }}</label>
+          <div class="ccp-file-meta text-muted"><span>{{ (image.size_bytes / 1024)|round(1) }} KB</span><button type="button" class="btn btn-default ccp-image-preview" data-preview="{{ image.full_preview|e('html_attr') }}" title="{{ button_preview_image|e('html_attr') }}" aria-label="{{ button_preview_image|e('html_attr') }}"><i class="fa fa-search-plus"></i></button></div>
           {% endif %}
           {% if image.parent_path %}<small class="ccp-search-path text-muted">{{ image.parent_path|e }}</small>{% endif %}
         </div>
@@ -114,6 +129,80 @@
 <script type="text/javascript"><!--
 (function() {
 var $manager = $('#filemanager');
+var clipboardKey = 'codecart_image_clipboard';
+var listKey = 'codecart_image_list_mode';
+var clipboard = [];
+try {
+    var saved = JSON.parse(sessionStorage.getItem(clipboardKey) || '[]');
+    if (Array.isArray(saved)) { clipboard = saved.filter(function(p) { return typeof p === 'string'; }).slice(0, 50); }
+} catch (e) { /* unavailable storage */ }
+function selectedImages() {
+    return $manager.find('input[name="path[]"]:checked').filter(function() {
+        return $(this).closest('.ccp-files-tile').find('a.thumbnail').length > 0;
+    }).map(function() { return this.value; }).get();
+}
+function updateOperations() {
+    var count = selectedImages().length;
+    $manager.find('#ccp-copy-images').prop('disabled', !count || count > 50);
+    $manager.find('#ccp-rename-image').prop('disabled', count !== 1);
+    $manager.find('#ccp-paste-images,#ccp-relink-images').prop('disabled', !clipboard.length);
+}
+$manager.on('change.ccpImageSelection', 'input[name="path[]"]', updateOperations);
+$manager.find('#ccp-copy-images').on('click', function() {
+    clipboard = selectedImages().slice(0, 50);
+    try { sessionStorage.setItem(clipboardKey, JSON.stringify(clipboard)); } catch (e) { /* same view still works */ }
+    updateOperations();
+    CodeCartAdmin.toast('success', '{{ text_clipboard_images|escape('js') }}'.replace('%d', clipboard.length));
+});
+function copyRequest(paths, mode, name, destination) {
+    var $buttons = $manager.find('#ccp-copy-images,#ccp-paste-images,#ccp-relink-images,#ccp-rename-image');
+    $buttons.prop('disabled', true);
+    $.ajax({
+        url: 'index.php?route=common/filemanager/copyImages&user_token={{ user_token }}',
+        type: 'post',
+        dataType: 'json',
+        data: {path: paths, mode: mode, name: name || '', destination: destination},
+        success: function(json) {
+            if (json.error) { CodeCartAdmin.toast('danger', json.error); }
+            if (json.success) {
+                CodeCartAdmin.toast('success', json.success);
+                $manager.find('#button-refresh').trigger('click');
+            }
+        },
+        error: function(xhr, status, error) { CodeCartAdmin.ajaxError(xhr, error); },
+        complete: updateOperations
+    });
+}
+var currentFolder = '{{ current_directory|escape('js') }}';
+$manager.find('#ccp-paste-images').on('click', function() { if (clipboard.length) { copyRequest(clipboard, 'copy', '', currentFolder); } });
+$manager.find('#ccp-relink-images').on('click', function() {
+    if (clipboard.length && confirm('{{ text_confirm_relink|escape('js') }}')) { copyRequest(clipboard, 'relink', '', currentFolder); }
+});
+$manager.find('#ccp-rename-image').on('click', function() {
+    var paths = selectedImages();
+    if (paths.length !== 1) { return; }
+    var parts = paths[0].split('/');
+    var filename = parts.pop();
+    var stem = filename.replace(/\.[^.]+$/, '');
+    var name = prompt('{{ text_rename_stem|escape('js') }}', stem);
+    if (!name || name === stem) { return; }
+    if (confirm('{{ text_confirm_relink|escape('js') }}')) { copyRequest(paths, 'relink', name, parts.slice(1).join('/')); }
+});
+$manager.find('.ccp-image-preview').on('click', function() {
+    var url = this.dataset.preview;
+    if (url) { window.open(url, '_blank', 'noopener,noreferrer'); }
+});
+function setListMode(value) {
+    $manager.find('.ccp-files-grid').toggleClass('ccp-view-list', value);
+    $manager.find('#ccp-toggle-list').attr('aria-pressed', value ? 'true' : 'false').toggleClass('btn-primary', value).toggleClass('btn-default', !value);
+}
+try { setListMode(localStorage.getItem(listKey) === '1'); } catch (e) { setListMode(false); }
+$manager.find('#ccp-toggle-list').on('click', function() {
+    var value = this.getAttribute('aria-pressed') !== 'true';
+    setListMode(value);
+    try { localStorage.setItem(listKey, value ? '1' : '0'); } catch (e) { /* unavailable storage */ }
+});
+updateOperations();
 
 function loadFileManager(url, focus) {
 	if ($manager.attr('aria-busy') === 'true') {
