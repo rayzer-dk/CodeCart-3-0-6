@@ -272,6 +272,7 @@ $gates = [
     ['tests/catalog_quality_smoke.php'],
     ['tests/catalog_transfer_xlsx_preflight_smoke.php'],
     ['tests/filemanager_usage_smoke.php'],
+    ['tests/filemanager_filename_smoke.php'],
     ['tests/webp_batch_smoke.php'],
     ['tests/admin_permission_smoke.php'],
     ['tests/admin_role_policy_smoke.php'],

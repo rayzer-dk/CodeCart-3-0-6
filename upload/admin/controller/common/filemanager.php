@@ -41,14 +41,14 @@ class ControllerCommonFileManager extends Controller {
 		$sort_query = '&sort=' . $sort . '&order=' . $order . '&limit=' . $limit;
 
 		if (isset($this->request->get['filter_name'])) {
-			$filter_name = rtrim(str_replace(array('*', '/', '\\'), '', $this->request->get['filter_name']), '/');
+			$filter_name = html_entity_decode($this->request->get['filter_name'], ENT_QUOTES, 'UTF-8');
 		} else {
 			$filter_name = '';
 		}
 
 		// Make sure we have the correct directory
 		if (isset($this->request->get['directory'])) {
-			$directory = rtrim(DIR_IMAGE . 'catalog/' . str_replace('*', '', $this->request->get['directory']), '/');
+			$directory = rtrim(DIR_IMAGE . 'catalog/' . html_entity_decode($this->request->get['directory'], ENT_QUOTES, 'UTF-8'), '/');
 		} else {
 			$directory = DIR_IMAGE . 'catalog';
 		}
@@ -79,19 +79,7 @@ class ControllerCommonFileManager extends Controller {
 		$directory_real = $directory_real !== false ? rtrim(str_replace('\\', '/', $directory_real), '/') : '';
 		if ($catalog_root !== '' && $directory_real !== '' &&
 			($directory_real === $catalog_root || strpos($directory_real, $catalog_root . '/') === 0)) {
-			// Get directories
-			$directories = glob($directory . '/' . $filter_name . '*', GLOB_ONLYDIR | GLOB_NOSORT);
-
-			if (!$directories) {
-				$directories = array();
-			}
-
-			// Get files
-			$files = safe_glob($directory . '/' . $filter_name . '*.{jpg,jpeg,png,gif,webp,avif,svg,JPG,JPEG,PNG,GIF,WEBP,AVIF,SVG}', GLOB_BRACE | GLOB_NOSORT);
-
-			if (!$files) {
-				$files = array();
-			}
+			list($directories, $files) = $this->listImageEntries($directory, $filter_name);
 		}
 
 		$this->sortImages($files, $sort, $order);
@@ -267,6 +255,33 @@ class ControllerCommonFileManager extends Controller {
 		$this->response->setOutput($this->load->view('common/filemanager', $data));
 	}
 
+	// Literal directory iteration: commas, braces, brackets and dots in existing names
+	// are not glob syntax. Do not follow symlinks or expose temporary upload files.
+	private function listImageEntries(string $directory, string $filter): array {
+		$directories = array();
+		$files = array();
+		$entries = @scandir($directory, SCANDIR_SORT_NONE);
+		if ($entries === false) { return array($directories, $files); }
+		$needle = utf8_strtolower($filter);
+		foreach ($entries as $name) {
+			if ($name === '' || $name[0] === '.') { continue; }
+			if ($needle !== '' && strpos(utf8_strtolower($name), $needle) === false) { continue; }
+			$path = $directory . DIRECTORY_SEPARATOR . $name;
+			if (is_link($path)) { continue; }
+			if (is_dir($path)) { $directories[] = $path; }
+			elseif (is_file($path) && in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), array('jpg','jpeg','png','gif','webp','avif','svg'), true)) { $files[] = $path; }
+		}
+		return array($directories, $files);
+	}
+
+	private function existingImageNames(string $directory): array {
+		$names = array();
+		$entries = @scandir($directory, SCANDIR_SORT_NONE);
+		if ($entries === false) { throw new RuntimeException('Unable to read image directory'); }
+		foreach ($entries as $name) { $names[utf8_strtolower($name)] = true; }
+		return $names;
+	}
+
 	private function sortImages(array &$paths, string $sort, string $order): void {
 		$values = array();
 		if ($sort !== 'name') {
@@ -308,7 +323,7 @@ class ControllerCommonFileManager extends Controller {
 			$json['error'] = $this->language->get('error_permission');
 		}
 
-		$directory = isset($this->request->get['directory']) ? rtrim(DIR_IMAGE . 'catalog/' . $this->request->get['directory'], '/') : DIR_IMAGE . 'catalog';
+		$directory = isset($this->request->get['directory']) && is_string($this->request->get['directory']) ? rtrim(DIR_IMAGE . 'catalog/' . html_entity_decode($this->request->get['directory'], ENT_QUOTES, 'UTF-8'), '/') : DIR_IMAGE . 'catalog';
 		$root = rtrim(str_replace('\\', '/', realpath(DIR_IMAGE . 'catalog')), '/') . '/';
 		$real_directory = is_dir($directory) ? realpath($directory) : false;
 
@@ -347,6 +362,10 @@ class ControllerCommonFileManager extends Controller {
 		$max_pixels = 50000000;
 		$validated = array();
 		$reserved_names = array();
+		if (!$json) {
+			try { $reserved_names = $this->existingImageNames($real_directory); }
+			catch (RuntimeException $e) { $json['error'] = $this->language->get('error_directory'); }
+		}
 		$renamed = 0;
 
 		// Validate the entire batch before moving any file. This prevents a mixed
@@ -407,16 +426,7 @@ class ControllerCommonFileManager extends Controller {
 		if (!$json) {
 			foreach ($validated as $file) {
 				$target = $real_directory . DIRECTORY_SEPARATOR . $file['filename'];
-				$stored = false;
-				if (isset($file['sanitized_svg'])) {
-					$tmp_target = $target . '.tmp-' . bin2hex(random_bytes(4));
-					if (file_put_contents($tmp_target, $file['sanitized_svg'], LOCK_EX) !== false) {
-						$stored = @rename($tmp_target, $target);
-					}
-					if (is_file($tmp_target)) { @unlink($tmp_target); }
-				} else {
-					$stored = move_uploaded_file($file['tmp_name'], $target);
-				}
+				$stored = $this->storeImageExclusive($target, $file);
 
 				if (!$stored) {
 					$json['error'] = $this->language->get('error_upload');
@@ -438,8 +448,36 @@ class ControllerCommonFileManager extends Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
+	// Exclusive creation prevents a concurrent upload or existing symlink from
+	// being overwritten, including when both requests selected the same suffix.
+	private function storeImageExclusive(string $target, array $file): bool {
+		$out = @fopen($target, 'xb');
+		if (!$out) { return false; }
+		$ok = false;
+		try {
+			if (isset($file['sanitized_svg'])) {
+				$bytes = $file['sanitized_svg'];
+				$ok = fwrite($out, $bytes) === strlen($bytes);
+			} else {
+				$in = @fopen($file['tmp_name'], 'rb');
+				if ($in) {
+					try { $ok = stream_copy_to_stream($in, $out) === (int)$file['size']; }
+					finally { fclose($in); }
+				}
+			}
+			$ok = $ok && fflush($out);
+		} finally {
+			fclose($out);
+			if (!$ok) { @unlink($target); }
+		}
+		return $ok;
+	}
+
 	private function normalizeImageFilename($original, $extension) {
-		$base = pathinfo($original, PATHINFO_FILENAME);
+		return $this->normalizeImageStem(pathinfo($original, PATHINFO_FILENAME)) . '.' . strtolower($extension);
+	}
+
+	private function normalizeImageStem(string $base, string $fallback = 'image', int $limit = 180): string {
 		$base = html_entity_decode($base, ENT_QUOTES, 'UTF-8');
 
 		// Stable Ukrainian/Russian transliteration is used first so filenames do
@@ -471,18 +509,18 @@ class ControllerCommonFileManager extends Controller {
 		$base = preg_replace('/-+/', '-', $base);
 
 		if ($base === '') {
-			$base = 'image-' . date('Ymd-His') . '-' . substr(bin2hex(random_bytes(4)), 0, 8);
+			$base = $fallback . '-' . date('Ymd-His') . '-' . substr(bin2hex(random_bytes(4)), 0, 8);
 		}
 
 		// Keep uploaded names portable when images are later synced to Windows/SMB.
 		if (preg_match('/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i', $base)) {
-			$base = 'image-' . $base;
+			$base = $fallback . '-' . $base;
 		}
 
 		// Keep enough headroom for collision suffixes and the extension.
-		$base = substr($base, 0, 180);
+		$base = substr($base, 0, $limit);
 		$base = rtrim($base, '-');
-		return $base . '.' . strtolower($extension);
+		return $base;
 	}
 
 	private function uniqueImageFilename($directory, $filename, array $reserved_names) {
@@ -491,7 +529,7 @@ class ControllerCommonFileManager extends Controller {
 		$candidate = $filename;
 		$counter = 2;
 
-		while (file_exists($directory . DIRECTORY_SEPARATOR . $candidate) || isset($reserved_names[utf8_strtolower($candidate)])) {
+		while (file_exists($directory . DIRECTORY_SEPARATOR . $candidate) || is_link($directory . DIRECTORY_SEPARATOR . $candidate) || isset($reserved_names[utf8_strtolower($candidate)])) {
 			$suffix = '-' . $counter++;
 			$max = max(1, 180 - strlen($suffix));
 			$candidate = rtrim(substr($base, 0, $max), '-') . $suffix . '.' . $extension;
@@ -508,7 +546,7 @@ class ControllerCommonFileManager extends Controller {
 			$json['error'] = $this->language->get('error_permission');
 		}
 
-		$directory = isset($this->request->get['directory']) ? rtrim(DIR_IMAGE . 'catalog/' . $this->request->get['directory'], '/') : DIR_IMAGE . 'catalog';
+		$directory = isset($this->request->get['directory']) && is_string($this->request->get['directory']) ? rtrim(DIR_IMAGE . 'catalog/' . html_entity_decode($this->request->get['directory'], ENT_QUOTES, 'UTF-8'), '/') : DIR_IMAGE . 'catalog';
 		$root = rtrim(str_replace('\\', '/', realpath(DIR_IMAGE . 'catalog')), '/') . '/';
 		$real_directory = is_dir($directory) ? realpath($directory) : false;
 
@@ -520,15 +558,23 @@ class ControllerCommonFileManager extends Controller {
 			$json['error'] = $this->language->get('error_permission');
 		}
 
-		$folder = isset($this->request->post['folder']) ? basename(html_entity_decode($this->request->post['folder'], ENT_QUOTES, 'UTF-8')) : '';
+		$folder = isset($this->request->post['folder']) && is_string($this->request->post['folder']) ? html_entity_decode($this->request->post['folder'], ENT_QUOTES, 'UTF-8') : '';
+		if (strpos($folder, '/') !== false || strpos($folder, chr(92)) !== false || strpos($folder, chr(0)) !== false || $folder === '.' || $folder === '..') {
+			$json['error'] = $this->language->get('error_folder');
+		}
 		if (!$json && ((utf8_strlen($folder) < 3) || (utf8_strlen($folder) > 128))) {
 			$json['error'] = $this->language->get('error_folder');
 		}
 
-		$target = $real_directory ? $real_directory . DIRECTORY_SEPARATOR . $folder : '';
-		if (!$json && is_dir($target)) {
-			$json['error'] = $this->language->get('error_exists');
+		if (!$json) {
+			$folder = $this->normalizeImageStem($folder, 'folder', 128);
+			try {
+				if (isset($this->existingImageNames($real_directory)[utf8_strtolower($folder)])) {
+					$json['error'] = $this->language->get('error_exists');
+				}
+			} catch (RuntimeException $e) { $json['error'] = $this->language->get('error_directory'); }
 		}
+		$target = $real_directory ? $real_directory . DIRECTORY_SEPARATOR . $folder : '';
 
 		if (!$json) {
 			if (!mkdir($target, 0755)) {
@@ -536,6 +582,7 @@ class ControllerCommonFileManager extends Controller {
 			} else {
 				$this->safeTouch($target . DIRECTORY_SEPARATOR . 'index.html');
 				$json['success'] = $this->language->get('text_directory');
+				$json['folder'] = $folder;
 			}
 		}
 

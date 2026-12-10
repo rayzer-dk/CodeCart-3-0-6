@@ -1,0 +1,41 @@
+<?php
+// Execute real filename and filesystem routines without bootstrapping a shop.
+class Controller {}
+if (!function_exists('utf8_strtolower')) { function utf8_strtolower($s) { return mb_strtolower($s, 'UTF-8'); } }
+require dirname(__DIR__) . '/upload/admin/controller/common/filemanager.php';
+$c = new ControllerCommonFileManager();
+function fmCall($c, $name, ...$args) { return (new ReflectionMethod($c, $name))->invoke($c, ...$args); }
+function fmCheck($value, $message) { if (!$value) { throw new RuntimeException($message); } }
+$root = sys_get_temp_dir() . '/cc-fm-' . bin2hex(random_bytes(6));
+mkdir($root);
+try {
+    fmCheck(fmCall($c, 'normalizeImageFilename', 'Foto_А.JPG', 'JPG') === 'foto-a.jpg', 'Mixed alphabet');
+    fmCheck(fmCall($c, 'normalizeImageStem', 'Насоси, 2.0', 'folder', 128) === 'nasosy-2-0', 'Folder normalization');
+    fmCheck(fmCall($c, 'normalizeImageStem', 'CON', 'folder', 128) === 'folder-con', 'Reserved name');
+    $dir = $root . '/old,folder.[1]';
+    mkdir($dir);
+    file_put_contents($dir . '/PHOTO.JPG', 'old');
+    file_put_contents($dir . '/other.PNG', 'old');
+    file_put_contents($dir . '/.temporary.jpg', 'hidden');
+    file_put_contents($dir . '/text.txt', 'hidden');
+    [$folders, $files] = fmCall($c, 'listImageEntries', $root, 'folder.[1]');
+    fmCheck($folders === [$dir], 'Literal folder search with punctuation');
+    [$folders, $files] = fmCall($c, 'listImageEntries', $dir, 'hOt');
+    fmCheck($files === [$dir . '/PHOTO.JPG'], 'Case-insensitive substring search');
+    [$folders, $files] = fmCall($c, 'listImageEntries', $dir, '');
+    fmCheck(count($files) === 2, 'Only visible images');
+    $reserved = fmCall($c, 'existingImageNames', $dir);
+    fmCheck(fmCall($c, 'uniqueImageFilename', $dir, 'photo.jpg', $reserved) === 'photo-2.jpg', 'Case-insensitive conflict');
+    fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/PHOTO.JPG', ['sanitized_svg' => 'new']), 'Existing file rejected');
+    fmCheck(file_get_contents($dir . '/PHOTO.JPG') === 'old', 'Original intact');
+    fmCheck(fmCall($c, 'storeImageExclusive', $dir . '/new.svg', ['sanitized_svg' => '<svg/>']), 'Exclusive creation');
+    fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/new.svg', ['sanitized_svg' => 'other']), 'Second writer rejected');
+    fmCheck(file_get_contents($dir . '/new.svg') === '<svg/>', 'First writer intact');
+    fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/failed.jpg', ['tmp_name' => $dir . '/PHOTO.JPG', 'size' => 999]), 'Partial copy fails');
+    fmCheck(!file_exists($dir . '/failed.jpg'), 'Partial copy cleaned');
+    echo "PASS image manager literal paths, normalized names and exclusive writes\n";
+} finally {
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($it as $item) { $item->isDir() ? rmdir($item->getPathname()) : unlink($item->getPathname()); }
+    rmdir($root);
+}
