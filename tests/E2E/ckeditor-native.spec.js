@@ -10,12 +10,12 @@ async function fixture(page,choice,missing=false) {
   page.on('pageerror', error=>console.log('[editor pageerror] '+error.stack));
   await page.route(origin+'/**',async route=>{
     const url=new URL(route.request().url());
-    if(url.pathname==='/') return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en" data-ccp-editor="'+choice+'"><head></head><body><form id="description"><textarea id="content" name="description" data-toggle="summernote"></textarea><button type="submit">Save</button></form></body></html>'});
+    if(url.pathname==='/') return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en" data-ccp-editor="'+choice+'"><head><meta charset="utf-8"></head><body><form id="description"><textarea id="content" name="description" data-toggle="summernote"></textarea><button type="submit">Save</button></form></body></html>'});
     requests.push(url.pathname);
     if(missing && url.pathname.includes('/ckeditor5/v'))return route.fulfill({status:404,body:''});
     const file=path.join(admin,url.pathname);
     if(!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
-    return route.fulfill({path:file});
+    return route.fulfill({path:file,...(file.endsWith('.js')?{contentType:'application/javascript; charset=utf-8'}:{})});
   });
   await page.goto(origin+'/');
   await page.evaluate(value=>{document.querySelector('#content').value=value;document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();window.saved=new FormData(e.target).get('description');});},original);

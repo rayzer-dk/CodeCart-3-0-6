@@ -14,7 +14,7 @@
             var timer = window.setTimeout(function(){ node.remove(); reject(new Error('Editor resource timeout')); }, 15000);
             node.onload = function(){ window.clearTimeout(timer); resolve(); };
             node.onerror = function(){ window.clearTimeout(timer); node.remove(); reject(new Error('Editor resource unavailable')); };
-            if (tag === 'script') { node.src = url; node.async = false; }
+            if (tag === 'script') { node.charset = 'UTF-8'; node.src = url; node.async = false; }
             else { node.rel = 'stylesheet'; node.href = url; }
             document.head.appendChild(node);
         });
@@ -135,7 +135,7 @@
             element.hidden = false;
             element.style.display = '';
             element.setAttribute('data-ccp-ckeditor-error','1');
-            console.warn('CKEditor field could not initialize; original textarea retained.',error);
+            console.warn('CKEditor field could not initialize; original textarea retained.',error && (error.stack || error.message) || error);
         });
     }
     function init(root) {

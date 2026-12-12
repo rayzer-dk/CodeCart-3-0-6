@@ -243,30 +243,6 @@
                     table: [['add', ['addRowDown', 'addRowUp', 'addColLeft', 'addColRight']], ['delete', ['deleteRow', 'deleteCol', 'deleteTable']]]
                 },
                 buttons: {
-                    codeview: function() {
-                        return $.summernote.ui.button({
-                            className:'btn-codeview note-codeview-keep',
-                            codeviewButton:true,
-                            contents:'<i class="note-icon-code" aria-hidden="true"></i>',
-                            tooltip:langInfo.options.codeview,
-                            click:function(event){
-                                var context=$element.data('summernote');
-                                if(!context)return;
-                                var module=context.modules.codeview;
-                                if(module.isActivated()){module.toggle();return;}
-                                var button=event && event.currentTarget;
-                                if(button && button.disabled)return;
-                                if(button)button.disabled=true;
-                                var loading=window.CodeCartEditorLoader ? window.CodeCartEditorLoader.loadCodeMirror() : Promise.resolve();
-                                loading.catch(function(error){console.warn('CodeMirror unavailable; using plain HTML mode',error);}).then(function(){
-                                    if(!element.isConnected || $element.data('summernote')!==context || module.isActivated())return;
-                                    module.CodeMirrorConstructor=window.CodeMirror;
-                                    ensureCodeMirrorThemeCss(getCodeMirrorTheme());
-                                    module.toggle();
-                                }).finally(function(){if(button)button.disabled=false;});
-                            }
-                        }).render();
-                    },
                     ccpResize75: function() {
                         return $.summernote.ui.button({
                             contents: '<span class="note-fontsize-10">75%</span>',
@@ -345,6 +321,29 @@
             // exact textarea value unless the user actually changes content.
             if (!changed && element.tagName === 'TEXTAREA') element.value = originalValue;
             $element.off('summernote.change.codecartSource');
+            // The core Buttons module registers its built-in source button
+            // after custom button factories. Wrap the actual module instead.
+            var context = $element.data('summernote');
+            var sourceMode = context && context.modules.codeview;
+            if (sourceMode && window.CodeCartEditorLoader) {
+                var nativeToggle = sourceMode.toggle.bind(sourceMode);
+                var loadingSource = false;
+                sourceMode.toggle = function(){
+                    if (sourceMode.isActivated() || window.CodeMirror && window.CodeMirror.modes && window.CodeMirror.modes.xml) {
+                        if (!sourceMode.isActivated()) sourceMode.CodeMirrorConstructor = window.CodeMirror;
+                        return nativeToggle();
+                    }
+                    if (loadingSource) return;
+                    loadingSource = true;
+                    window.CodeCartEditorLoader.loadCodeMirror().catch(function(error){
+                        console.warn('CodeMirror unavailable; using plain HTML mode', error);
+                    }).then(function(){
+                        if (!element.isConnected || $element.data('summernote') !== context || sourceMode.isActivated()) return;
+                        sourceMode.CodeMirrorConstructor = window.CodeMirror;
+                        return nativeToggle();
+                    }).finally(function(){loadingSource=false;});
+                };
+            }
             attachCodeMirrorThemeSelector($element);
             (function(){
                 var context = $element.data('summernote');

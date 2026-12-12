@@ -6,7 +6,7 @@ const origin='https://editor-lazy.codecart.test';
 const field=(id)=>'<textarea id="'+id+'" name="'+id+'" data-toggle="summernote">&lt;p&gt;'+id+' original&lt;/p&gt;</textarea>';
 async function fixture(page,choice='summernote',legacy=false){
     const requests=[];
-    const html='<!doctype html><html lang="en" data-ccp-editor="'+choice+'"><head><style>.tab-content>.tab-pane{display:none}.tab-content>.active{display:block}</style></head><body>'+
+    const html='<!doctype html><html lang="en" data-ccp-editor="'+choice+'"><head><meta charset="utf-8"><style>.tab-content>.tab-pane{display:none}.tab-content>.active{display:block}</style></head><body>'+
         '<form id="form"><ul class="nav nav-tabs"><li class="active"><a href="#general" data-toggle="tab">General</a></li><li><a id="outer-tab" href="#extra" data-toggle="tab">Extra</a></li></ul>'+
         '<div class="tab-content"><div id="general" class="tab-pane active">'+field('first')+'</div>'+
         '<div id="extra" class="tab-pane"><ul class="nav nav-tabs"><li class="active"><a href="#lang-a" data-toggle="tab">Language A</a></li><li><a id="inner-tab" href="#lang-b" data-toggle="tab">Language B</a></li></ul>'+
@@ -19,7 +19,7 @@ async function fixture(page,choice='summernote',legacy=false){
         requests.push(url.pathname);
         const file=path.join(admin,url.pathname);
         if(!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
-        return route.fulfill({path:file});
+        return route.fulfill({path:file,...(file.endsWith('.js')?{contentType:'application/javascript; charset=utf-8'}:{})});
     });
     page.on('console',msg=>{if(['warning','error'].includes(msg.type()))console.log('[lazy editor] '+msg.text());});
     await page.goto(origin+'/');
@@ -54,7 +54,7 @@ test('Summernote creates only active nested tab editors, leaves hidden source in
     await expect(page.locator('.note-editor')).toHaveCount(3);
     await page.evaluate(()=>{window.CodeCartEditorLoader.request();window.CodeCartEditorLoader.request();});
     await expect(page.locator('.note-editor')).toHaveCount(3);
-    await page.locator('#general').count(); // Existing editors are retained.
+    await expect(page.locator('#general .note-editor')).toHaveCount(1); // Existing editors are retained.
     await page.locator('#lang-b .btn-codeview').click();
     await expect(page.locator('#lang-b .CodeMirror')).toHaveCount(1,{timeout:30000});
     expect(requests.some(url=>url.endsWith('/codemirror.js'))).toBe(true);
