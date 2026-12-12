@@ -25,7 +25,7 @@
             resource('link', 'view/javascript/editor/ckeditor-theme.css?v=1'),
             resource('script', base + 'ckeditor5.umd.js')
         ]).then(function(){
-            if (!window.CKEDITOR || !window.CKEDITOR.ClassicEditor) throw new Error('CKEditor runtime missing');
+            if (!window.CKEDITOR || !window.CKEDITOR.ClassicEditor || window.CKEDITOR_VERSION !== '49.2.1') throw new Error('CKEditor runtime/version mismatch');
             return locale === 'en' ? null : resource('script', base + 'translations/' + locale + '.umd.js').catch(function(){ locale = 'en'; });
         }).then(function(){ return window.CKEDITOR; });
         return runtime;
@@ -74,7 +74,6 @@
         plugins.push(FileManager);
         return {
             licenseKey:'GPL',language:locale,plugins:plugins,
-            translations:window.CKEDITOR_TRANSLATIONS ? [window.CKEDITOR_TRANSLATIONS] : [],
             toolbar:{items:['undo','redo','|','sourceEditing','heading','style','|','bold','italic','underline','strikethrough','subscript','superscript','removeFormat','|','fontFamily','fontSize','fontColor','fontBackgroundColor','|','alignment','bulletedList','numberedList','outdent','indent','|','link','codecartImage','insertTable','blockQuote','codeBlock','horizontalLine','specialCharacters','bookmark','findAndReplace','fullscreen'],shouldNotGroupWhenFull:false},
             heading:{options:[{model:'paragraph',title:'Paragraph',class:'ck-heading_paragraph'}].concat([1,2,3,4,5,6].map(function(n){return {model:'heading'+n,view:'h'+n,title:'Heading '+n,class:'ck-heading_heading'+n};}))},
             image:{resizeUnit:'%',resizeOptions:[{name:'resizeImage:original',value:null,label:'Original'},{name:'resizeImage:25',value:'25',label:'25%'},{name:'resizeImage:50',value:'50',label:'50%'},{name:'resizeImage:75',value:'75',label:'75%'}],toolbar:['imageTextAlternative','toggleImageCaption','|','imageStyle:inline','imageStyle:block','imageStyle:side','|','resizeImage','|','linkImage']},
@@ -119,6 +118,13 @@
             pending.delete(element);
             var state = {editor:editor,original:original,normalized:editor.getData(),dirty:false};
             instances.set(element,state);
+            // ClassicEditor attaches its own form submit/submit() handler. It
+            // calls this method dynamically, so preserve the original there too.
+            var updateSource = editor.updateSourceElement.bind(editor);
+            editor.updateSourceElement = function(value) {
+                if (typeof value !== 'undefined') return updateSource(value);
+                return sync(element,state,false);
+            };
             element.value = original;
             element.setAttribute('data-ccp-ckeditor-ready','1');
             editor.model.document.on('change:data',function(){sync(element,state,false); $(element).trigger('summernote.change',[element.value]);});

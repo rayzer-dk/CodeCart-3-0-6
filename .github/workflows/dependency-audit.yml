@@ -129,6 +129,8 @@ jobs:
           node --check upload/catalog/view/javascript/codecart/captcha/local-captcha.js
           node --check upload/catalog/view/javascript/common.js
           node --check upload/catalog/view/javascript/common.min.js
+      - name: Stage verified local CKEditor assets for advisory inventory
+        run: node tools/vendor_ckeditor.mjs
       - name: Test inventory and advisory response handling
         run: python3 tools/test_audit_frontend_dependencies.py
       - name: Query OSV for the exact shipped versions

@@ -34,9 +34,11 @@ test('native CKEditor preserves untouched HTML, supports code API and persists e
   await expect(page.locator('.note-editor')).toHaveCount(0);
   await page.getByRole('button',{name:'Save',exact:true}).click();
   expect(await page.evaluate(()=>window.saved)).toBe(original);
+  expect(await page.evaluate(()=>new FormData(document.querySelector('form')).get('description'))).toBe(original);
   await page.evaluate(()=>window.jQuery('#content').summernote('code','<p>Edited description</p>'));
   await page.getByRole('button',{name:'Save',exact:true}).click();
   expect(await page.evaluate(()=>window.saved)).toContain('Edited description');
+  expect(await page.evaluate(()=>new FormData(document.querySelector('form')).get('description'))).toContain('Edited description');
   expect(requests.some(url=>url.endsWith('ckeditor5.umd.js'))).toBe(true);
 });
 test('missing CKEditor runtime falls back to native Summernote',async({page})=>{

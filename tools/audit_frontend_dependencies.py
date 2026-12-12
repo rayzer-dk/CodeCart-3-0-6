@@ -72,6 +72,17 @@ def inventory(root):
     base = root / "upload/catalog/view/javascript/photoswipe"
     record("photoswipe", base / "photoswipe.umd.min.js", r"PhotoSwipe " + VERSION, "standard")
     record("photoswipe", base / "photoswipe-lightbox.umd.min.js", r"PhotoSwipe Lightbox " + VERSION, "standard")
+    ck = root / "upload/admin/view/javascript/editor/ckeditor5/v49.2.1"
+    if (ck / "SHA256.json").is_file():
+        manifest = json.loads((ck / "SHA256.json").read_text(encoding="utf-8"))
+        if manifest.get("version") != "49.2.1" or not manifest.get("files"):
+            raise ValueError("Invalid CKEditor vendor manifest")
+        for name, digest in manifest["files"].items():
+            if name.startswith("/") or ".." in Path(name).parts:
+                raise ValueError("Invalid CKEditor vendor path")
+            if hashlib.sha256((ck / name).read_bytes()).hexdigest() != digest:
+                raise ValueError("CKEditor vendor file mismatch: " + name)
+        record("ckeditor5", ck / "ckeditor5.umd.js", r'\bCe=\x60' + VERSION + r'\x60', "optional", "49.2.1")
     return [groups[key] for key in sorted(groups)], sorted(unknown)
 
 def compare(components, response):

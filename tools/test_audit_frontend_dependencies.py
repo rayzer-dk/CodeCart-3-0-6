@@ -14,6 +14,8 @@ class FrontendAuditTest(unittest.TestCase):
         self.assertEqual(len(entries[("bootstrap", "3.4.1")]["files"]), 6)
         self.assertIn(("codemirror", "5.65.21"), entries)
         self.assertIn(("sortablejs", "1.15.7"), entries)
+        if (ROOT / 'upload/admin/view/javascript/editor/ckeditor5/v49.2.1/SHA256.json').is_file():
+            self.assertIn(('ckeditor5', '49.2.1'), entries)
         for item in components:
             for file in item["files"]:
                 self.assertRegex(file["sha256"], r"^[0-9a-f]{64}$")
