@@ -252,6 +252,20 @@
       #filemanager #ccp-unused-results:not([hidden]),#filemanager #ccp-duplicate-results:not([hidden]),#filemanager #ccp-trash-results:not([hidden]){display:block;overflow-y:auto;overflow-x:hidden}
       #filemanager #ccp-unused-results>.ccp-scan-list,#filemanager #ccp-duplicate-results>.ccp-scan-list,#filemanager #ccp-trash-results>.ccp-scan-list{overflow:visible}
     }
+    /* Compact single-line trash rows; full path and timestamp remain available in titles. */
+    #filemanager #ccp-trash-results{width:min(680px,calc(100% - 32px));padding:12px 14px}
+    #filemanager #ccp-trash-results>.ccp-scan-list{gap:0;margin:4px 0}
+    #filemanager #ccp-trash-results .ccp-trash-entry{display:grid;grid-template-columns:32px minmax(0,1fr) 60px 112px max-content;align-items:center;gap:8px;margin:0;padding:5px 0;min-width:0;border-bottom:1px solid rgba(127,127,127,.16);font-size:12px;line-height:1.35}
+    #filemanager #ccp-trash-results .ccp-trash-entry:last-child{border-bottom:0}
+    #filemanager #ccp-trash-results .ccp-trash-entry:hover{background:rgba(127,127,127,.045)}
+    #filemanager #ccp-trash-results .ccp-trash-entry .ccp-scan-thumb{width:32px;height:32px;min-width:32px;border-radius:4px}
+    #filemanager #ccp-trash-results .ccp-trash-entry>span:not(.ccp-scan-thumb){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+    #filemanager #ccp-trash-results .ccp-trash-name{font-weight:500;cursor:default}
+    #filemanager #ccp-trash-results .ccp-trash-size,#filemanager #ccp-trash-results .ccp-trash-date{font-variant-numeric:tabular-nums;opacity:.8}
+    #filemanager #ccp-trash-results .ccp-trash-entry>.btn{white-space:nowrap;min-height:28px;padding:4px 8px;font-size:12px}
+    @media(max-width:767px){ #filemanager #ccp-trash-results{right:8px;width:calc(100% - 16px);padding:10px} }
+    @media(max-width:580px){ #filemanager #ccp-trash-results .ccp-trash-entry{grid-template-columns:32px minmax(0,1fr) 48px max-content;gap:6px} #filemanager #ccp-trash-results .ccp-trash-date{display:none} }
+    @media(max-width:380px){ #filemanager #ccp-trash-results .ccp-trash-entry{grid-template-columns:32px minmax(0,1fr) max-content} #filemanager #ccp-trash-results .ccp-trash-size{display:none} }
   </style>
   <div class="modal-content">
     <div class="modal-header ccp-modal-head">
@@ -982,8 +996,12 @@ function openTrash(page,$previous) {
         (json.items||[]).forEach(function(item){
             var $row=$('<div class="ccp-trash-entry">').appendTo($list);
             $row.append(scanThumbnail(null,item.id));
-            var modified = new Date(item.created*1000).toLocaleString();
-            $('<span>').text(item.path+' · '+Math.round(item.size/1024)+' KB · '+modified).appendTo($row);
+            var modified = new Date(item.created*1000),fullDate=modified.toLocaleString();
+            var size=Math.round(item.size/1024)+' KB',name=item.path.split('/').pop();
+            var details=item.path+' · '+size+' · '+fullDate;
+            $('<span class="ccp-trash-name">').attr({'title':details,'aria-label':details}).text(name).appendTo($row);
+            $('<span class="ccp-trash-size">').text(size).appendTo($row);
+            $('<span class="ccp-trash-date">').attr('title',fullDate).text(modified.toLocaleDateString(undefined,{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+modified.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})).appendTo($row);
             $('<button type="button" class="btn btn-default btn-sm">').text('{{ button_trash_restore|escape('js') }}').on('click',function(){
                 trashRequest({action:'restore',id:item.id},function(result){CodeCartAdmin.toast('success',result.success);setTimeout(function(){openTrash(page,$previous);},0);});
             }).appendTo($row);

@@ -1,5 +1,7 @@
 # CodeCart 3.0.6.1 — Build 2.6.3 (candidate)
 
+- Display recoverable trash entries in compact single-line rows with aligned thumbnails, filenames, sizes, dates and restore actions. Preserve full paths in accessible titles; hide secondary metadata on narrow displays without introducing nested scrollbars.
+
 - Resume read-only image-reference scans from source offset zero when the source plan changes, with three bounded restarts and final plan validation. Unstable scans remain unverified; destructive audits retain strict validation. Synchronize scan protocol and template revision markers.
 
 - Compact image manager settings into two responsive groups without horizontal scrolling. Use normal non-sticky line numbers in wrapped native Summernote source view and normalize visible icon-only toolbar controls.
