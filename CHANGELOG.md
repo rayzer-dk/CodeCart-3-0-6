@@ -1,4 +1,10 @@
-# CodeCart 3.0.6.1 — Build 2.6.2 (candidate)
+# CodeCart 3.0.6.1 — Build 2.6.3 (candidate)
+
+- Expand the native image manager to a responsive near-full-window workspace. Group frequent controls, move secondary actions to labeled menus, and bound context menus to the visible modal.
+- Show properties, reference results, photo editing and manager settings in separate overlay panels rather than shrinking the grid. Preserve existing permission checks and file operations.
+- Defer native Summernote color palettes until the first dropdown opening; retain legacy third-party initialization behavior. Add browser regression coverage for repeated palette openings and modal layout.
+
+# CodeCart 3.0.6.1 — Build 2.6.2 (2026-12-12)
 
 - Extend the native image manager with lazy folder navigation, configurable thumbnail resolutions, compact list view, properties and context actions, drag-and-drop upload, recursive search and exact duplicate detection.
 - Normalize new image and folder names; preserve support for legacy punctuation and prevent filename collisions. Copy and relink known image fields without removing original files.
