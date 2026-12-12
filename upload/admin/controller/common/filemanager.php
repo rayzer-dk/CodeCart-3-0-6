@@ -155,7 +155,8 @@ class ControllerCommonFileManager extends Controller {
 					'format' => $metadata['format'],
 					'width' => $metadata['width'],
 					'height' => $metadata['height'],
-					'modified' => $metadata['modified']
+					'modified' => $metadata['modified'],
+					'writable' => is_writable($image) && is_writable(dirname($image))
 				);
 			}
 		}

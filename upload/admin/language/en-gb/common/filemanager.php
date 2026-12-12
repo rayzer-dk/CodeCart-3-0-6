@@ -119,3 +119,11 @@ $_['text_trash_restored'] = 'Image restored.';
 $_['text_trash_restore_kept'] = 'Image restored; archived copy retained because cleanup failed.';
 $_['error_trash_used'] = 'This image has known references and cannot be moved to trash.';
 $_['error_trash_operation'] = 'Trash operation failed. Check the original folder, name conflict, storage permissions and filesystem.';
+
+$_['button_image_properties'] = 'Properties';
+$_['text_image_filename'] = 'Filename';
+$_['text_image_path'] = 'Path';
+$_['text_image_access'] = 'Access';
+$_['text_image_write'] = 'Read and write';
+$_['text_image_read'] = 'Read only';
+$_['text_image_url'] = 'Image URL';

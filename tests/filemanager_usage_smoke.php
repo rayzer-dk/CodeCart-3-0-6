@@ -27,6 +27,12 @@ foreach (array('public function usage()', 'imageUsageGroups', 'folder_breadcrumb
 foreach (array('ccp-select-page', 'ccp-image-usage', 'ccp-folder-crumb', 'ccpDeleteSelected(true, payload)') as $marker) {
     if (strpos($template, $marker) === false) { $failures[] = 'Missing selection or usage control: ' . $marker; }
 }
+foreach (array('ccp-image-properties-panel', 'ccp-format-tag', 'ccp-list-date', 'data-writable') as $marker) {
+    if (strpos($template, $marker) === false) { $failures[] = 'Missing properties display: ' . $marker; }
+}
+if (strpos($template, '{' . '#filemanager') !== false) {
+    $failures[] = 'CSS selector must not open a Twig comment.';
+}
 if ($failures) {
     foreach ($failures as $failure) {
         fwrite(STDERR, 'FAIL ' . $failure . "\n");
