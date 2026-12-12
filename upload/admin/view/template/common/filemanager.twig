@@ -205,6 +205,14 @@
       #filemanager.ccp-list-active .ccp-files-sort{display:flex}
       #filemanager .ccp-preview-overlay{padding:6px}
     }
+    #filemanager .ccp-scan-progress{display:block;width:100%;height:8px;margin:10px 0 12px;accent-color:#086ad5}
+    #filemanager .ccp-scan-scope{font-size:12px;opacity:.8;margin:6px 0}
+    #filemanager .ccp-scan-list{display:grid;gap:4px;margin:8px 0;max-height:52vh;overflow:auto;overscroll-behavior:contain}
+    #filemanager .ccp-scan-row{display:flex;align-items:flex-start;gap:6px;border-bottom:1px solid rgba(127,127,127,.16);padding:4px 0}
+    #filemanager .ccp-scan-state{font-size:11px;flex:0 0 102px;opacity:.75;padding-top:5px}
+    #filemanager .ccp-scan-path{padding:3px 4px;white-space:normal;overflow-wrap:anywhere;word-break:break-word;text-align:left;min-width:0;font-size:12px}
+    #filemanager .ccp-scan-group{padding:8px;border:1px solid rgba(127,127,127,.25);border-radius:6px}
+    #filemanager .ccp-scan-nav{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0}
   </style>
   <div class="modal-content">
     <div class="modal-header ccp-modal-head">
@@ -642,32 +650,146 @@ function copyRequest(paths, mode, name, destination) {
     });
 }
 var currentFolder = '{{ current_directory|escape('js') }}';
-$manager.find('#ccp-find-unused').on('click',function(){
-    var $panel=$manager.find('#ccp-unused-results').empty().prop('hidden',false);
-    $('<p>').text('{{ text_usage_loading|escape('js') }}').appendTo($panel);
-    managerRequest('unusedImages',{directory:currentFolder},function(json){
-        $panel.empty();
-        $('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').on('click',function(){$panel.prop('hidden',true);}).appendTo($panel);
-        var files=Array.isArray(json.files)?json.files:[];
-        $('<strong>').text('{{ text_unused_count|escape('js') }}'.replace('%d',files.length).replace('%d',json.scanned)).appendTo($panel);
-        var unverified=Array.isArray(json.unverified)?json.unverified:[];
-        if(json.complete !== true){
-            $('<p class="ccp-usage-warning">').text('{{ text_unused_unverified|escape('js') }}'.replace('%d',unverified.length)).appendTo($panel);
-            var $pending=$('<ul>').appendTo($panel);
-            unverified.forEach(function(file){$('<li>').text(file).appendTo($pending);});
-        }else if(json.partial){$('<p>').text('{{ text_unused_partial|escape('js') }}').appendTo($panel);}
-        if(json.notice){var $help=$('<details class="ccp-usage-help">').appendTo($panel);$('<summary class="btn btn-default btn-xs">').attr('aria-label','{{ text_usage_help|escape('js') }}').text('?').appendTo($help);$('<p>').text(json.notice).appendTo($help);}
-        var $list=$('<ul>').appendTo($panel);
-        files.forEach(function(file){$('<li>').text(file).appendTo($list);});
-        if(!files.length || json.complete !== true)return;
-        // Only select visible matches; never delete from this report.
-        $('<button type="button" class="btn btn-default btn-sm">').text('{{ text_select_unused_visible|escape('js') }}').on('click',function(){
-            var candidates=new Set(files);
-            $manager.find('input[name="path[]"]').each(function(){this.checked=candidates.has(this.value);});
-            updateOperations();
-        }).appendTo($panel);
-    },$(this));
-});
+// The scan scope is independent of page size, sort order and text filter.
+// A root scan always covers the catalog; a nested folder follows the toggle.
+var activeImageScan=null;
+function scanRequest(route,data){
+    return $.ajax({url:'index.php?route=common/filemanager/'+route+'&user_token={{ user_token }}',type:'POST',dataType:'json',data:data});
+}
+function scanFormat(text,values){values.forEach(function(value){text=text.replace('%d',String(value));});return text;}
+function scanPathLink(path){
+    return $('<button type="button" class="btn btn-link ccp-scan-path">').text(path).on('click',function(){
+        var parts=path.split('/'),name=parts.pop();parts.shift();
+        var url=new URL($manager.find('#button-refresh')[0].href,window.location.href);
+        url.searchParams.set('directory',parts.join('/'));url.searchParams.set('filter_name',name);
+        url.searchParams.delete('scope');url.searchParams.delete('page');
+        loadFileManager(url.href,'input[name="search"]');
+    });
+}
+function scanResultPager($panel,rows,render){
+    var page=0,limit=30,$list=$('<div class="ccp-scan-list">').appendTo($panel),$nav=$('<div class="ccp-scan-nav">').appendTo($panel);
+    function draw(){
+        $list.empty();$nav.empty();rows.slice(page*limit,(page+1)*limit).forEach(function(row){render($list,row);});
+        if(rows.length<=limit)return;
+        $('<button type="button" class="btn btn-default btn-sm">').text('‹').prop('disabled',page===0).on('click',function(){page--;draw();}).appendTo($nav);
+        $('<span>').text((page+1)+' / '+Math.ceil(rows.length/limit)).appendTo($nav);
+        $('<button type="button" class="btn btn-default btn-sm">').text('›').prop('disabled',(page+1)*limit>=rows.length).on('click',function(){page++;draw();}).appendTo($nav);
+    }
+    draw();
+}
+function scanHelp($panel,notice){
+    if(!notice)return;
+    var $help=$('<details class="ccp-usage-help">').appendTo($panel);
+    $('<summary class="btn btn-default btn-xs">').attr('aria-label','{{ text_usage_help|escape('js') }}').text('?').appendTo($help);
+    $('<p>').text(notice).appendTo($help);
+}
+async function startImageScan(mode){
+    if(activeImageScan)return;
+    var $panel=$manager.find(mode==='unused'?'#ccp-unused-results':'#ccp-duplicate-results').empty().prop('hidden',false);
+    var $buttons=$manager.find('#ccp-find-unused,#ccp-find-duplicates').prop('disabled',true);
+    var recursive=currentFolder===''||$manager.find('#ccp-search-recursive').prop('checked');
+    var scope={directory:currentFolder,scope:recursive?'tree':'folder'};
+    var job={cancelled:false,xhr:null};activeImageScan=job;
+    var $close=$('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').appendTo($panel);
+    var $title=$('<strong>').text(mode==='unused'?'{{ button_find_unused|escape('js') }}':'{{ button_find_duplicates|escape('js') }}').appendTo($panel);
+    var $scope=$('<p class="ccp-scan-scope">').text(recursive?'{{ text_scan_tree|escape('js') }}':'{{ text_scan_folder|escape('js') }}').appendTo($panel);
+    var $status=$('<p role="status">').text('{{ text_usage_loading|escape('js') }}').appendTo($panel);
+    var $progress=$('<progress class="ccp-scan-progress" max="1" value="0">').appendTo($panel);
+    var $cancel=$('<button type="button" class="btn btn-default btn-sm">').text('{{ text_scan_cancel|escape('js') }}').appendTo($panel);
+    function cancel(){job.cancelled=true;if(job.xhr)job.xhr.abort();}
+    $cancel.on('click',cancel);$close.on('click',function(){cancel();$panel.prop('hidden',true);});
+    function alive(){return !job.cancelled&&$manager[0].isConnected&&!$panel.prop('hidden');}
+    var total=0,processed=0,partial=false,notice='',confirmed=[],unverified=[],hashes=new Map(),failure='',inventoryLoaded=false,issues=new Set();
+    async function request(route,data){
+        job.xhr=scanRequest(route,data);
+        try{var json=await job.xhr;if(!json||json.error)throw new Error(json&&json.error||'{{ error_usage_report|escape('js') }}');return json;}
+        finally{job.xhr=null;}
+    }
+    function progress(){
+        $progress.attr('max',Math.max(1,total)).val(processed);
+        $status.text(scanFormat('{{ text_scan_progress|escape('js') }}',[processed,total]));
+    }
+    try{
+        var inventory=await request('scanInventory',scope);inventoryLoaded=true;
+        var entries=Array.isArray(inventory.entries)?inventory.entries:[];
+        total=entries.length;partial=!!inventory.partial;
+        var todo=entries;
+        if(mode==='duplicates'){
+            var sizes=new Map();entries.forEach(function(item){sizes.set(item.size,(sizes.get(item.size)||0)+1);});
+            // Identical byte contents must have identical lengths. Unique-sized
+            // files need no disk read; all matching lengths are hashed globally.
+            todo=entries.filter(function(item){return item.size>0&&sizes.get(item.size)>1;});
+            processed=entries.length-todo.length;
+        }
+        progress();
+        for(var offset=0;offset<todo.length&&alive();){
+            var batch=[],bytes=0;
+            while(offset<todo.length&&batch.length<50){
+                var entry=todo[offset];
+                if(mode==='duplicates'&&batch.length&&bytes+entry.size>64*1024*1024)break;
+                batch.push(entry);bytes+=entry.size;offset++;
+            }
+            var data=$.extend({},scope,{path:batch.map(function(item){return item.path;})});
+            var json=await request(mode==='unused'?'unusedImages':'duplicateHashes',data);
+            if(!alive())break;
+            if(mode==='unused'){
+                confirmed=confirmed.concat(Array.isArray(json.files)?json.files:[]);
+                unverified=unverified.concat(Array.isArray(json.unverified)?json.unverified:[]);
+                partial=partial||!!json.partial||json.complete!==true;
+                if(json.notice&&!notice)notice=json.notice;
+                (Array.isArray(json.issues)?json.issues:[]).forEach(function(issue){issues.add(issue);});
+                processed+=Number(json.scanned)||0;
+            }else{
+                var expected=new Map(batch.map(function(item){return [item.path,item.size];}));
+                (Array.isArray(json.hashes)?json.hashes:[]).forEach(function(item){
+                    if(!expected.has(item.path)||expected.get(item.path)!==item.size||!(/^[a-f0-9]{64}$/).test(item.hash)){partial=true;return;}
+                    if(!hashes.has(item.hash))hashes.set(item.hash,{size:item.size,files:[]});
+                    hashes.get(item.hash).files.push(item.path);processed++;
+                });
+                partial=partial||!!json.partial;
+            }
+            progress();
+        }
+    }catch(error){if(!job.cancelled)failure=error instanceof Error?error.message:'{{ error_usage_report|escape('js') }}';partial=true;}
+    finally{
+        activeImageScan=null;$buttons.prop('disabled',false);
+        if(!$manager[0].isConnected||$panel.prop('hidden'))return;
+        $cancel.remove();$progress.remove();$status.remove();
+        partial=partial||job.cancelled||processed<total||!inventoryLoaded;
+        $close.off('click').on('click',function(){$panel.prop('hidden',true);});
+        if(failure)$('<p class="ccp-usage-warning">').text(failure).appendTo($panel);
+        $('<p>').text(scanFormat('{{ text_scan_progress|escape('js') }}',[processed,total])).appendTo($panel);
+        if(partial)$('<p class="ccp-usage-warning">').text('{{ text_scan_partial|escape('js') }}').appendTo($panel);
+        if(mode==='unused'){
+            $title.text(scanFormat('{{ text_scan_unused_total|escape('js') }}',[confirmed.length,unverified.length]));
+            var rows=confirmed.map(function(path){return {path:path,confirmed:true};}).concat(unverified.map(function(path){return {path:path,confirmed:false};}));
+            scanResultPager($panel,rows,function($list,row){
+                var $row=$('<div class="ccp-scan-row">').appendTo($list);
+                $('<span class="ccp-scan-state">').text(row.confirmed?'{{ text_scan_candidate|escape('js') }}':'{{ text_scan_unverified|escape('js') }}').appendTo($row);
+                $row.append(scanPathLink(row.path));
+            });
+            if(confirmed.length){
+                $('<button type="button" class="btn btn-default btn-sm">').text('{{ text_select_unused_visible|escape('js') }}').on('click',function(){
+                    var candidates=new Set(confirmed);$manager.find('input[name="path[]"]').each(function(){this.checked=candidates.has(this.value);});updateOperations();
+                }).appendTo($panel);
+            }
+            var issueLabels={columns:'{{ text_scan_issue_columns|escape('js') }}',database_time:'{{ text_scan_issue_db_time|escape('js') }}',database_read:'{{ text_scan_issue_db_read|escape('js') }}',sources:'{{ text_scan_issue_sources|escape('js') }}',source_budget:'{{ text_scan_issue_budget|escape('js') }}'};
+            var explanation=Array.from(issues).map(function(issue){return issueLabels[issue]||'';}).filter(Boolean).join(' ');
+            scanHelp($panel,[explanation,notice||'{{ text_usage_scope|escape('js') }}'].filter(Boolean).join(' '));
+        }else{
+            var groups=Array.from(hashes.values()).filter(function(group){return group.files.length>1;});
+            groups.sort(function(a,b){return b.size*(b.files.length-1)-a.size*(a.files.length-1);});
+            $title.text(scanFormat('{{ text_duplicate_count|escape('js') }}',[groups.length]));
+            $('<p class="small">').text('{{ text_scan_exact_duplicates|escape('js') }}').appendTo($panel);
+            scanResultPager($panel,groups,function($list,group){
+                var $group=$('<div class="ccp-scan-group">').appendTo($list);
+                $('<strong>').text(group.files.length+' × '+Math.round(group.size/1024)+' KB').appendTo($group);
+                group.files.forEach(function(path){$('<div>').append(scanPathLink(path)).appendTo($group);});
+            });
+        }
+    }
+}
+$manager.find('#ccp-find-unused').on('click',function(){startImageScan('unused');});
 $manager.find('#ccp-clear-cache').on('click',function(){
     var paths=selectedImages();
     if(!paths.length||!confirm('{{ text_cache_confirm|escape('js') }}'))return;
@@ -830,31 +952,7 @@ $manager.on('keydown',function(e){
     if($visible.length){e.preventDefault();e.stopPropagation();$visible.prop('hidden',true);$more.find('summary').trigger('focus');}
 });
 $manager.find('.ccp-files-scroll').on('scroll',closeMenu);
-$manager.find('#ccp-find-duplicates').on('click', function() {
-    var $button = $(this).prop('disabled', true);
-    var $results = $manager.find('#ccp-duplicate-results').empty().prop('hidden', false);
-    $('<p>').text('{{ text_duplicate_scanning|escape('js') }}').appendTo($results);
-    $.ajax({
-        url: 'index.php?route=common/filemanager/duplicates&user_token={{ user_token }}',
-        type: 'post',
-        dataType: 'json',
-        data: {directory: currentFolder},
-        success: function(json) {
-            $results.empty();
-            var $close = $('<button type="button" class="close" aria-label="Close">').text('×').on('click', function() { $results.prop('hidden', true); });
-            $results.append($close);
-            if (json.error) { $('<p>').text(json.error).appendTo($results); return; }
-            var groups = Array.isArray(json.groups) ? json.groups : [];
-            $('<p>').text('{{ text_duplicate_count|escape('js') }}'.replace('%d', groups.length)).appendTo($results);
-            if (json.truncated) { $('<p>').text('{{ text_duplicate_partial|escape('js') }}').appendTo($results); }
-            groups.forEach(function(group) {
-                $('<p>').text(group.files.join(' / ') + ' (' + Math.round(group.size / 1024) + ' KB)').appendTo($results);
-            });
-        },
-        error: function(xhr, status, error) { $results.prop('hidden', true); CodeCartAdmin.ajaxError(xhr, error); },
-        complete: function() { $button.prop('disabled', false); }
-    });
-});
+$manager.find('#ccp-find-duplicates').on('click', function() { startImageScan('duplicates'); });
 $manager.find('#ccp-paste-images').on('click', function() { if (clipboard.length) { copyRequest(clipboard, 'copy', '', currentFolder); } });
 $manager.find('#ccp-relink-images').on('click', function() {
     if (clipboard.length && confirm('{{ text_confirm_relink|escape('js') }}')) { copyRequest(clipboard, 'relink', '', currentFolder); }
@@ -926,6 +1024,7 @@ $manager.find('#ccp-toggle-list').on('click', function() {
 updateOperations();
 
 function loadFileManager(url, focus) {
+    if(activeImageScan){activeImageScan.cancelled=true;if(activeImageScan.xhr)activeImageScan.xhr.abort();}
 	if ($manager.attr('aria-busy') === 'true') {
 		return;
 	}

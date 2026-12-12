@@ -72,7 +72,7 @@ $_['text_clipboard_images'] = 'Copied %d image paths. Open destination folder an
 $_['text_confirm_relink'] = 'Create new files and update known core references? Original files are retained to protect external links.';
 $_['text_rename_stem'] = 'New name without extension:';
 
-$_['button_find_duplicates'] = 'Find identical images in this folder';
+$_['button_find_duplicates'] = 'Find identical images';
 $_['text_duplicate_scanning'] = 'Scanning image contents…';
 $_['text_duplicate_count'] = 'Identical image groups: %d. No files are deleted.';
 $_['text_duplicate_partial'] = 'Scan limit reached; results are partial.';
@@ -185,3 +185,17 @@ $_['text_usage_none'] = 'No references found in the checked sources.';
 
 $_['text_unused_unverified'] = 'Unverified: %d images with no match so far. The audit is incomplete; deletion is not allowed.';
 $_['text_preview_error'] = 'Unable to open image.';
+$_['text_scan_tree'] = 'Entire folder tree';
+$_['text_scan_folder'] = 'Current folder only';
+$_['text_scan_cancel'] = 'Stop scan';
+$_['text_scan_progress'] = 'Checked: %d / %d images';
+$_['text_scan_partial'] = 'Scan incomplete. Some images or reference sources could not be checked. No files are removed.';
+$_['text_scan_unused_total'] = 'Candidates: %d · Unverified: %d';
+$_['text_scan_candidate'] = 'No known links';
+$_['text_scan_unverified'] = 'Unverified';
+$_['text_scan_exact_duplicates'] = 'Exact byte-for-byte copies, regardless of filename or folder. Re-encoded or resized copies may differ.';
+$_['text_scan_issue_columns'] = 'Database column limit reached.';
+$_['text_scan_issue_db_time'] = 'Database time limit reached.';
+$_['text_scan_issue_db_read'] = 'Some database fields could not be read.';
+$_['text_scan_issue_sources'] = 'Some source files or folders were unavailable.';
+$_['text_scan_issue_budget'] = 'Source-file scan limit reached.';

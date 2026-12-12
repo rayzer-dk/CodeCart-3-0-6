@@ -1,5 +1,7 @@
 # CodeCart 3.0.6.1 — Build 2.6.3 (candidate)
 
+- Run recursive unused-image reports and exact-content duplicate searches across all catalog folders in bounded batches, with progress, cancellation, linked results and explicit incomplete-audit diagnostics. No automatic deletion; existing destructive checks remain in force.
+
 - Expand the native image manager to a responsive near-full-window workspace. Group frequent controls, move secondary actions to labeled menus, and bound context menus to the visible modal.
 - Show properties, reference results, photo editing and manager settings in separate overlay panels rather than shrinking the grid. Preserve existing permission checks and file operations.
 - Defer native Summernote color palettes until the first dropdown opening; retain legacy third-party initialization behavior. Add browser regression coverage for repeated palette openings and modal layout.

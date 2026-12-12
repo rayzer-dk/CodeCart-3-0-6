@@ -1348,6 +1348,111 @@ class ControllerCommonFileManager extends Controller {
 		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
 	}
 
+	// All scan requests are read-only. Re-resolve every client-supplied path and
+	// never let a report authorize moving or deleting a file.
+	private function scanFolder(string $root): array {
+		$dir = $this->request->post['directory'] ?? '';
+		if (!is_string($dir)) { throw new RuntimeException('Invalid directory'); }
+		$dir = html_entity_decode($dir, ENT_QUOTES, 'UTF-8');
+		$prefix = 'catalog' . ($dir !== '' ? '/' . $dir : '');
+		$folder = $this->resolveCatalogEntry($prefix, $root, true);
+		if (!$folder) { throw new RuntimeException('Invalid directory'); }
+		return array($prefix, $folder, $dir === '' || ($this->request->post['scope'] ?? '') === 'tree');
+	}
+
+	private function scanInventoryEntries(string $root, string $folder, bool $recursive, int $budget = 20000): array {
+		$pending = array($folder); $entries = array(); $seen = 0; $partial = false;
+		while ($pending) {
+			$current = array_pop($pending);
+			if (is_link($current) || !$this->isPathInside($current, $root)) { $partial = true; continue; }
+			$names = @scandir($current, SCANDIR_SORT_NONE);
+			if ($names === false) { $partial = true; continue; }
+			foreach ($names as $name) {
+				if ($name === '' || $name[0] === '.') { continue; }
+				if (++$seen > $budget) { $partial = true; break 2; }
+				$absolute = $current . DIRECTORY_SEPARATOR . $name;
+				if (is_link($absolute)) { continue; }
+				if (is_dir($absolute)) { if ($recursive) { $pending[] = $absolute; } continue; }
+				if (!is_file($absolute) || !in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), array('jpg','jpeg','png','gif','webp','avif','svg'), true)) { continue; }
+				$size = @filesize($absolute);
+				if ($size === false) { $partial = true; continue; }
+				$relative = 'catalog/' . str_replace(DIRECTORY_SEPARATOR, '/', substr($absolute, strlen($root) + 1));
+				$entries[] = array('path'=>$relative,'size'=>$size);
+			}
+		}
+		usort($entries, static function ($a, $b) { return strcmp($a['path'], $b['path']); });
+		return array('entries'=>$entries,'total'=>count($entries),'partial'=>$partial,'recursive'=>$recursive);
+	}
+
+	public function scanInventory() {
+		$this->load->language('common/filemanager');
+		$json = array();
+		if (!$this->user->hasPermission('access', 'common/filemanager') || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			try {
+				$root = realpath(DIR_IMAGE . 'catalog');
+				if (!$root || is_link(DIR_IMAGE . 'catalog')) { throw new RuntimeException('Invalid image root'); }
+				list($prefix, $folder, $recursive) = $this->scanFolder($root);
+				$json = $this->scanInventoryEntries($root, $folder, $recursive);
+			} catch (\Throwable $e) {
+				$this->log->write('Image scan inventory: ' . $e->getMessage());
+				$json['error'] = $this->language->get('error_directory');
+			}
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
+	private function scanBatchPaths(string $root, string $prefix, bool $recursive, int $limit = 50): array {
+		$raw = $this->request->post['path'] ?? null;
+		if (!is_array($raw) || count($raw) > $limit || !$raw) { throw new RuntimeException('Invalid scan batch'); }
+		$paths = array(); $skipped = 0;
+		foreach ($raw as $value) {
+			if (!is_string($value)) { throw new RuntimeException('Invalid scan path'); }
+			$path = html_entity_decode($value, ENT_QUOTES, 'UTF-8');
+			if (strpos($path, $prefix . '/') !== 0 || (!$recursive && dirname($path) !== $prefix) || !in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), array('jpg','jpeg','png','gif','webp','avif','svg'), true)) { throw new RuntimeException('Image outside scan scope'); }
+			$absolute = $this->resolveCatalogEntry($path, $root);
+			if (!$absolute) { $skipped++; continue; }
+			$paths[$path] = $absolute;
+		}
+		return array($paths, $skipped);
+	}
+
+	// Equal byte content is independent of extension, filename and folder.
+	// The browser groups hashes across every batch, not merely within one page.
+	public function duplicateHashes() {
+		$this->load->language('common/filemanager');
+		$json = array();
+		if (!$this->user->hasPermission('access', 'common/filemanager') || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			try {
+				$root = realpath(DIR_IMAGE . 'catalog');
+				if (!$root || is_link(DIR_IMAGE . 'catalog')) { throw new RuntimeException('Invalid image root'); }
+				list($prefix, $folder, $recursive) = $this->scanFolder($root);
+				list($paths, $skipped) = $this->scanBatchPaths($root, $prefix, $recursive, 50);
+				$hashes = array(); $bytes = 0;
+				foreach ($paths as $path => $absolute) {
+					clearstatcache(true, $absolute);
+					$size = @filesize($absolute); $modified = @filemtime($absolute);
+					if ($size === false || $size <= 0 || $bytes + $size > 134217728 || $modified === false) { $skipped++; continue; }
+					$bytes += $size;
+					$hash = @hash_file('sha256', $absolute);
+					clearstatcache(true, $absolute);
+					if ($hash === false || @filesize($absolute) !== $size || @filemtime($absolute) !== $modified || $this->resolveCatalogEntry($path, $root) !== $absolute) { $skipped++; continue; }
+					$hashes[] = array('path'=>$path,'size'=>$size,'hash'=>$hash);
+				}
+				$json = array('hashes'=>$hashes,'skipped'=>$skipped,'partial'=>$skipped > 0);
+			} catch (\Throwable $e) {
+				$this->log->write('Image duplicate hash scan: ' . $e->getMessage());
+				$json['error'] = $this->language->get('error_directory');
+			}
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
 	// Bounded candidate report; never treat an absent core image-column match
 	// as proof that a file is unused in HTML or an external module.
 	public function unusedImages() {
@@ -1358,20 +1463,18 @@ class ControllerCommonFileManager extends Controller {
 		} else {
 			try {
 				$root = realpath(DIR_IMAGE . 'catalog');
-				$dir = $this->request->post['directory'] ?? '';
-				if (!$root || !is_string($dir)) { throw new RuntimeException('Invalid directory'); }
-				$dir = html_entity_decode($dir, ENT_QUOTES, 'UTF-8');
-				$prefix = 'catalog' . ($dir !== '' ? '/' . $dir : '');
-				$folder = $this->resolveCatalogEntry($prefix, $root, true);
-				if (!$folder) { throw new RuntimeException('Invalid directory'); }
-				$paths = array(); $seen = 0; $partial = false;
-				foreach (new DirectoryIterator($folder) as $entry) {
-					if ($entry->isDot()) { continue; }
-					if (++$seen > 5000) { $partial = true; break; }
-					$name = $entry->getFilename();
-					if ($name === '' || $name[0] === '.' || $entry->isLink() || !$entry->isFile() || !in_array(strtolower($entry->getExtension()), array('jpg','jpeg','png','gif','webp','avif','svg'), true)) { continue; }
-					if (count($paths) >= 50) { $partial = true; break; }
-					$paths[] = $prefix . '/' . $name;
+				if (!$root || is_link(DIR_IMAGE . 'catalog')) { throw new RuntimeException('Invalid image root'); }
+				list($prefix, $folder, $recursive) = $this->scanFolder($root);
+				$partial = false; $skipped = 0;
+				if (isset($this->request->post['path'])) {
+					list($batch, $skipped) = $this->scanBatchPaths($root, $prefix, $recursive);
+					$paths = array_keys($batch);
+					$partial = $skipped > 0;
+				} else {
+					// Legacy callers get a bounded first batch, explicitly marked partial.
+					$inventory = $this->scanInventoryEntries($root, $folder, $recursive);
+					$paths = array_column(array_slice($inventory['entries'], 0, 50), 'path');
+					$partial = $inventory['partial'] || $inventory['total'] > count($paths);
 				}
 				$tables = $paths ? $this->imageReferenceTables() : array();
 				if ($paths && !$tables) { throw new RuntimeException('No supported image tables'); }
@@ -1391,7 +1494,7 @@ class ControllerCommonFileManager extends Controller {
 				$partial = $partial || !$audit['complete'];
 				natcasesort($unused);
 				natcasesort($unverified);
-				$json = array('files' => array_values($unused), 'unverified' => array_values($unverified), 'complete' => $audit['complete'], 'scanned' => count($paths), 'partial' => $partial, 'notice' => $this->language->get($audit['complete'] ? 'text_usage_scope' : 'error_content_audit_incomplete'));
+				$json = array('files' => array_values($unused), 'unverified' => array_values($unverified), 'complete' => $audit['complete'], 'scanned' => count($paths), 'skipped' => $skipped, 'partial' => $partial, 'issues' => $audit['issues'] ?? array(), 'notice' => $this->language->get($audit['complete'] ? 'text_usage_scope' : 'error_content_audit_incomplete'));
 			} catch (\Throwable $e) {
 				$this->log->write('Image unused scan: ' . $e->getMessage());
 				$json['error'] = $this->language->get('error_usage_report');
@@ -1809,7 +1912,7 @@ class ControllerCommonFileManager extends Controller {
 		if ($paths === null) { return array('groups'=>array(),'matched'=>array(),'complete'=>false); }
 		$needles = array();
 		foreach ($paths as $path) { $needles[$path] = $this->contentReferenceNeedles($path); }
-		$groups = array(); $matched = array(); $complete = true;
+		$groups = array(); $matched = array(); $complete = true; $issues = array();
 		$columns = $this->contentReferenceColumns();
 		// Prioritize known content columns. A large extension schema must not erase the report.
 		$primary = array(); $secondary = array();
@@ -1821,11 +1924,11 @@ class ControllerCommonFileManager extends Controller {
 		}
 		$plan = array_merge($primary, $secondary);
 		$limit = $reportOnly ? 512 : 160;
-		if (count($plan) > $limit) { $complete = false; }
+		if (count($plan) > $limit) { $complete = false; $issues['columns'] = true; }
 		$deadline = microtime(true) + 12;
 		foreach (array_slice($plan, 0, $limit) as list($table, $column)) {
 			if (!$needles) { break; }
-			if (microtime(true) > $deadline) { $complete = false; break; }
+			if (microtime(true) > $deadline) { $complete = false; $issues['database_time'] = true; break; }
 			$expressions = array(); $recordConditions = array(); $names = array_keys($needles);
 			$identifier = chr(96) . $column . chr(96);
 			foreach (array_values($needles) as $i => $variants) {
@@ -1839,17 +1942,17 @@ class ControllerCommonFileManager extends Controller {
 			}
 			try { $row = $this->db->query("SELECT " . implode(',', $expressions) . " FROM " . chr(96) . $table . chr(96))->row; }
 			catch (\Throwable $e) {
-				if (!$withDetails) { throw $e; }
-				$complete = false;
+				if (!$withDetails && !$reportOnly) { throw $e; }
+				$complete = false; $issues['database_read'] = true;
 				$this->log->write('Image content reference scan incomplete: ' . $table . '.' . $column);
 				continue;
 			}
-			if (count($row) !== count($names)) { $complete = false; break; }
-			if (microtime(true) > $deadline) { $complete = false; }
+			if (count($row) !== count($names)) { $complete = false; $issues['database_read'] = true; break; }
+			if (microtime(true) > $deadline) { $complete = false; $issues['database_time'] = true; }
 			$total = 0;
 			foreach ($names as $i => $path) {
 				$count = (int)($row['r' . $i] ?? 0);
-				if ($count) { $matched[$path] = true; $total += $count; }
+				if ($count) { $matched[$path] = true; $total += $count; if ($reportOnly) { unset($needles[$path]); } }
 			}
 			if ($total) {
 				$key = substr($table, strlen(DB_PREFIX));
@@ -1861,10 +1964,11 @@ class ControllerCommonFileManager extends Controller {
 				$groups[] = $group;
 			}
 		}
+		if ($reportOnly && !$needles) { return array('groups'=>$groups,'matched'=>$matched,'complete'=>$complete,'issues'=>array_keys($issues)); }
 		if ($reportOnly) { $deadline = microtime(true) + 8; }
 		// Literal file references in installed storefront templates and code,
 		// including third-party themes. Never follow symbolic links.
-		if (!defined('DIR_CATALOG')) { $complete = false; }
+		if (!defined('DIR_CATALOG')) { $complete = false; $issues['sources'] = true; }
 		else {
 			$seen = 0; $bytes = 0;
 			$catalog = rtrim(DIR_CATALOG, '/\\');
@@ -1879,51 +1983,53 @@ class ControllerCommonFileManager extends Controller {
 				if (is_dir($modified) || is_link($modified)) { $sources['modification/catalog'] = $modified; }
 			}
 			foreach ($sources as $label => $base) {
-				if (!is_dir($base) || is_link($base)) { $complete = false; continue; }
-				$iterator = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS), static function ($entry) use (&$complete) {
-					if ($entry->isLink()) { $complete = false; return false; }
+				if (!is_dir($base) || is_link($base)) { $complete = false; $issues['sources'] = true; continue; }
+				$iterator = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS), static function ($entry) use (&$complete, &$issues) {
+					if ($entry->isLink()) { $complete = false; $issues['sources'] = true; return false; }
 					return !$entry->isDir() || !in_array($entry->getFilename(), array('vendor','node_modules','.git'), true);
 				}));
 				foreach ($iterator as $entry) {
-					if (++$seen > 12000 || microtime(true) > $deadline) { $complete = false; break 2; }
+					if (++$seen > 12000 || microtime(true) > $deadline) { $complete = false; $issues['source_budget'] = true; break 2; }
 					if (!$entry->isFile() || !in_array(strtolower($entry->getExtension()), array('twig','tpl','php','html','htm','css','js','json','xml'), true)) { continue; }
 					$length = $entry->getSize();
-					if ($length > 8388608 || $bytes + $length > 67108864) { $complete = false; continue; }
+					if ($length > 8388608 || $bytes + $length > 67108864) { $complete = false; $issues['source_budget'] = true; continue; }
 					$bytes += $length;
 					$content = @file_get_contents($entry->getPathname());
-					if ($content === false) { $complete = false; continue; }
+					if ($content === false) { $complete = false; $issues['sources'] = true; continue; }
 					$content = utf8_strtolower($content);
 					$total = 0;
 					foreach ($needles as $path => $variants) {
 						foreach ($variants as $variant) {
-							if (strpos($content, $variant) !== false) { $matched[$path] = true; $total++; break; }
+							if (strpos($content, $variant) !== false) { $matched[$path] = true; $total++; if ($reportOnly) { unset($needles[$path]); } break; }
 						}
 					}
+					if ($reportOnly && !$needles) { break 2; }
 					if ($total) {
 						$groups[] = array('type'=>'template: ' . $label . '/' . str_replace(DIRECTORY_SEPARATOR, '/', substr($entry->getPathname(), strlen($base) + 1)), 'total'=>$total);
-						if (count($groups) >= 300) { $complete = false; break 2; }
+						if (!$reportOnly && count($groups) >= 300) { $complete = false; $issues['source_budget'] = true; break 2; }
 					}
 				}
 			}
 			// Standalone HTML pages in the web root may bypass the CMS.
 			foreach (new DirectoryIterator(dirname($catalog)) as $entry) {
+				if ($reportOnly && !$needles) { break; }
 				if ($entry->isDot() || $entry->isLink() || !$entry->isFile() || !in_array(strtolower($entry->getExtension()), array('html','htm','css'), true)) { continue; }
 				$length = $entry->getSize();
-				if (++$seen > 12000 || microtime(true) > $deadline || $length > 8388608 || $bytes + $length > 67108864) { $complete = false; break; }
+				if (++$seen > 12000 || microtime(true) > $deadline || $length > 8388608 || $bytes + $length > 67108864) { $complete = false; $issues['source_budget'] = true; break; }
 				$bytes += $length;
 				$content = @file_get_contents($entry->getPathname());
-				if ($content === false) { $complete = false; continue; }
+				if ($content === false) { $complete = false; $issues['sources'] = true; continue; }
 				$content = utf8_strtolower($content);
 				$total = 0;
 				foreach ($needles as $path => $variants) {
 					foreach ($variants as $variant) {
-						if (strpos($content, $variant) !== false) { $matched[$path] = true; $total++; break; }
+						if (strpos($content, $variant) !== false) { $matched[$path] = true; $total++; if ($reportOnly) { unset($needles[$path]); } break; }
 					}
 				}
 				if ($total) { $groups[] = array('type'=>'html: ' . $entry->getFilename(),'total'=>$total); }
 			}
 		}
-		return array('groups'=>$groups,'matched'=>$matched,'complete'=>$complete);
+		return array('groups'=>$groups,'matched'=>$matched,'complete'=>$complete,'issues'=>array_keys($issues));
 	}
 
 	private function imageUsageGroups(array $paths, bool $withDetails = false): array {
