@@ -251,7 +251,7 @@ class ModelCatalogProduct extends Model {
 				$sql .= " WHEN (" . implode(' OR ', $partial_codes) . ") THEN 2";
 			}
 			$sql .= " WHEN pd.name LIKE '" . $prefix . "%' ESCAPE '=' THEN 3 ELSE 4 END, p.sort_order";
-		} elseif (isset($data['sort']) && in_array($data['sort'], $sort_data)) {
+		} elseif (isset($data['sort']) && in_array($data['sort'], $sort_data, true)) {
 			if ($data['sort'] == 'pd.name' || $data['sort'] == 'p.model') {
 				$sql .= " ORDER BY LCASE(" . $data['sort'] . ")";
 			} elseif ($data['sort'] == 'p.price') {
@@ -263,7 +263,7 @@ class ModelCatalogProduct extends Model {
 			$sql .= " ORDER BY p.sort_order";
 		}
 
-		if (isset($data['order']) && ($data['order'] == 'DESC')) {
+		if (isset($data['order']) && ($data['order'] === 'DESC')) {
 			$sql .= " DESC, LCASE(pd.name) DESC";
 		} else {
 			$sql .= " ASC, LCASE(pd.name) ASC";
@@ -279,13 +279,9 @@ class ModelCatalogProduct extends Model {
 		}
 
 		if (isset($data['start']) || isset($data['limit'])) {
-			if ($data['start'] < 0) {
-				$data['start'] = 0;
-			}
-
-			if ($data['limit'] < 1) {
-				$data['limit'] = 20;
-			}
+			$data['start'] = max(0, is_scalar($data['start'] ?? null) ? (int)$data['start'] : 0);
+			$data['limit'] = is_scalar($data['limit'] ?? null) ? (int)$data['limit'] : 20;
+			if ($data['limit'] < 1) { $data['limit'] = 20; }
 
 			$sql .= " LIMIT " . (int)$data['start'] . "," . (int)$data['limit'];
 		}
@@ -355,7 +351,7 @@ class ModelCatalogProduct extends Model {
 			'p.sort_order'
 		);
 
-		if (isset($data['sort']) && in_array($data['sort'], $sort_data)) {
+		if (isset($data['sort']) && in_array($data['sort'], $sort_data, true)) {
 			if ($data['sort'] == 'pd.name' || $data['sort'] == 'p.model') {
 				$sql .= " ORDER BY LCASE(" . $data['sort'] . ")";
 			} elseif ($data['sort'] == 'ps.price') {
@@ -369,20 +365,16 @@ class ModelCatalogProduct extends Model {
 			$sql .= " ORDER BY p.sort_order";
 		}
 
-		if (isset($data['order']) && ($data['order'] == 'DESC')) {
+		if (isset($data['order']) && ($data['order'] === 'DESC')) {
 			$sql .= " DESC, LCASE(pd.name) DESC";
 		} else {
 			$sql .= " ASC, LCASE(pd.name) ASC";
 		}
 
 		if (isset($data['start']) || isset($data['limit'])) {
-			if ($data['start'] < 0) {
-				$data['start'] = 0;
-			}
-
-			if ($data['limit'] < 1) {
-				$data['limit'] = 20;
-			}
+			$data['start'] = max(0, is_scalar($data['start'] ?? null) ? (int)$data['start'] : 0);
+			$data['limit'] = is_scalar($data['limit'] ?? null) ? (int)$data['limit'] : 20;
+			if ($data['limit'] < 1) { $data['limit'] = 20; }
 
 			$sql .= " LIMIT " . (int)$data['start'] . "," . (int)$data['limit'];
 		}

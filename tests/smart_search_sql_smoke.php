@@ -76,6 +76,15 @@ $explicit_sort = end($model->db->queries);
 $check(strpos($explicit_sort, 'ORDER BY LCASE(pd.name) ASC') !== false, 'explicit name sort preserved');
 $check(strpos($explicit_sort, 'ORDER BY CASE WHEN p.model') === false, 'explicit sort is not overridden');
 
+// Non-string or unrecognized ORDER BY values must never become identifiers.
+foreach (array(true, 1, array('pd.name'), 'pd.name DESC, invalid_column') as $sort) {
+    $model->db->queries = array();
+    $model->getProducts(array('sort' => $sort, 'order' => true, 'limit' => 10));
+    $sql = end($model->db->queries);
+    $check(strpos($sql, 'ORDER BY p.sort_order ASC') !== false, 'invalid sort and order fallback');
+    $check(strpos($sql, 'invalid_column') === false, 'unrecognized identifier excluded');
+    $check(strpos($sql, 'LIMIT 0,10') !== false, 'limit-only pagination is defined');
+}
 if ($failures) {
     fwrite(STDERR, 'FAIL: ' . implode('; ', $failures) . "\n");
     exit(1);

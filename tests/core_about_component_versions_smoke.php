@@ -26,7 +26,7 @@ $rows = [
     'getallheaders' => '3.0.3',
     'Moment.js' => 'CodeCart DateTimePicker 1.9.1',
     'DateTimePicker' => 'CodeCart DateTimePicker 1.9.1',
-    'Flot' => 'CodeCart SVG Chart 1.2.0 (Flot removed)',
+    'Flot' => 'CodeCart SVG Chart 1.2.1 (Flot removed)',
     'jQVMap' => 'CodeCart SVG World Map 1.1.0 (jQVMap removed)',
 ];
 foreach ($locked as $component => [$package, $expected]) {

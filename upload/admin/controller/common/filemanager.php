@@ -932,8 +932,10 @@ class ControllerCommonFileManager extends Controller {
 		foreach ($paths as &$path) {
 			if (!is_string($path)) { $json['error'] = $this->language->get('error_delete'); break; }
 			$path = html_entity_decode($path, ENT_QUOTES, 'UTF-8');
+			if (strpos($path, chr(92)) !== false || strpos($path, chr(0)) !== false) { $json['error'] = $this->language->get('error_delete'); break; }
 		}
 		unset($path);
+		if (!$json) { $paths = array_values(array_unique($paths)); }
 		$root = realpath(DIR_IMAGE . 'catalog');
 
 		if (!$root) {
@@ -995,8 +997,8 @@ class ControllerCommonFileManager extends Controller {
 				continue;
 			}
 
-			$like = addcslashes($path, '\\%_');
-			$conditions[] = "`image` = '" . $this->db->escape($path) . "' OR `image` LIKE '" . $this->db->escape($like . '/%') . "'";
+			$like = str_replace(array('!', '%', '_'), array('!!', '!%', '!_'), $path);
+			$conditions[] = "`image` = '" . $this->db->escape($path) . "' OR `image` LIKE '" . $this->db->escape($like . '/%') . "' ESCAPE '!'";
 		}
 
 		if (!$conditions) {

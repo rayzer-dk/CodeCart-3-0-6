@@ -82,6 +82,7 @@ for (const bundle of ['common.js', 'common.min.js']) {
     await page.route(origin+'/**', route => route.fulfill({contentType:'text/html',body:'<!doctype html><div><input id="probe"></div>'}));
     await page.goto(origin+'/');
     await page.addScriptTag({path:jquery});
+    await page.addScriptTag({path:path.join(view,'bootstrap/js/bootstrap.min.js')});
     await page.addScriptTag({path:path.join(view,bundle)});
     await page.evaluate(() => {
       window.autocompleteProbe = 0;
