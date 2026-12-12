@@ -97,3 +97,10 @@ $_['text_usage_voucher'] = 'Теми сертифікатів';
 $_['text_usage_blog_category'] = 'Категорії блогу';
 $_['text_usage_article'] = 'Статті';
 $_['text_usage_article_image'] = 'Фото статей';
+
+$_['text_thumbnail_size'] = 'Мініатюри';
+$_['text_image_format'] = 'Формат';
+$_['text_image_size'] = 'Розмір файлу';
+$_['text_image_dimensions'] = 'Роздільна здатність';
+$_['text_image_modified'] = 'Змінено';
+$_['text_image_unknown'] = 'Невідомо';

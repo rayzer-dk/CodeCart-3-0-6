@@ -129,6 +129,7 @@ class ControllerCommonFileManager extends Controller {
 				);
 			} elseif (is_file($image)) {
 				$relative_image = utf8_substr($image, utf8_strlen(DIR_IMAGE));
+				$metadata = $this->imageMetadata($image);
 				$preview = $this->model_tool_image->resize($relative_image, 100, 100);
 				if (!$preview) {
 					continue;
@@ -147,7 +148,11 @@ class ControllerCommonFileManager extends Controller {
 					'href'  => $preview,
 					'source' => $source,
 					'full_preview' => $full_preview,
-					'size_bytes' => (int)@filesize($image)
+					'size_bytes' => $metadata['size_bytes'],
+					'format' => $metadata['format'],
+					'width' => $metadata['width'],
+					'height' => $metadata['height'],
+					'modified' => $metadata['modified']
 				);
 			}
 		}
@@ -309,6 +314,20 @@ class ControllerCommonFileManager extends Controller {
 			}
 		}
 		return array($directories, $files, $truncated);
+	}
+
+	// Read image headers only, and only for the current page; no GD decoding
+	// or EXIF traversal is needed for the metadata tooltip.
+	private function imageMetadata(string $path): array {
+		$extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+		$info = $extension === 'svg' ? false : @getimagesize($path);
+		return array(
+			'size_bytes' => (int)@filesize($path),
+			'format' => $extension === 'jpeg' ? 'JPEG' : strtoupper($extension),
+			'width' => $info ? (int)$info[0] : 0,
+			'height' => $info ? (int)$info[1] : 0,
+			'modified' => (int)@filemtime($path)
+		);
 	}
 
 	private function existingImageNames(string $directory): array {

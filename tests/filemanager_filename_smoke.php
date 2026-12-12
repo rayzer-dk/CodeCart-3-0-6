@@ -45,6 +45,12 @@ try {
     fmCheck($dupes['truncated'], 'Duplicate scan entry budget');
     $dupes = fmCall($c, 'findDuplicateImages', $dir, 2000, 1);
     fmCheck($dupes['truncated'], 'Duplicate scan byte budget');
+    $png = $dir . '/metadata.png';
+    file_put_contents($png, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0ioAAAAASUVORK5CYII='));
+    $meta = fmCall($c, 'imageMetadata', $png);
+    fmCheck($meta['width'] === 1 && $meta['height'] === 1 && $meta['format'] === 'PNG', 'Image header dimensions and format');
+    fmCheck($meta['size_bytes'] === filesize($png) && $meta['modified'] === filemtime($png), 'Image size and modification date');
+    unlink($png);
     $reserved = fmCall($c, 'existingImageNames', $dir);
     fmCheck(fmCall($c, 'uniqueImageFilename', $dir, 'photo.jpg', $reserved) === 'photo-2.jpg', 'Case-insensitive conflict');
     fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/PHOTO.JPG', ['sanitized_svg' => 'new']), 'Existing file rejected');

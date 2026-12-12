@@ -85,3 +85,10 @@ $_['text_usage_voucher'] = 'Темы сертификатов';
 $_['text_usage_blog_category'] = 'Категории блога';
 $_['text_usage_article'] = 'Статьи';
 $_['text_usage_article_image'] = 'Фото статей';
+
+$_['text_thumbnail_size'] = 'Миниатюры';
+$_['text_image_format'] = 'Формат';
+$_['text_image_size'] = 'Размер файла';
+$_['text_image_dimensions'] = 'Разрешение';
+$_['text_image_modified'] = 'Изменён';
+$_['text_image_unknown'] = 'Неизвестно';

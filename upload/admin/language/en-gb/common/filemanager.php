@@ -96,3 +96,10 @@ $_['text_usage_voucher'] = 'Voucher themes';
 $_['text_usage_blog_category'] = 'Blog categories';
 $_['text_usage_article'] = 'Articles';
 $_['text_usage_article_image'] = 'Article images';
+
+$_['text_thumbnail_size'] = 'Thumbnails';
+$_['text_image_format'] = 'Format';
+$_['text_image_size'] = 'File size';
+$_['text_image_dimensions'] = 'Dimensions';
+$_['text_image_modified'] = 'Modified';
+$_['text_image_unknown'] = 'Unknown';
