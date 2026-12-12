@@ -1019,6 +1019,136 @@ class ControllerCommonFileManager extends Controller {
 		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
 	}
 
+	// Recoverable removal is separate from the existing permanent-delete action.
+	// Keep the journal and payload outside image/catalog; never overwrite a restore.
+	private function imageTrashRoot(): string {
+		$storage = realpath(DIR_STORAGE);
+		if (!$storage) { throw new RuntimeException('Storage unavailable'); }
+		$directory = $storage;
+		foreach (array('codecart', 'image_trash') as $segment) {
+			$directory .= DIRECTORY_SEPARATOR . $segment;
+			if (is_link($directory) || (!is_dir($directory) && !@mkdir($directory, 0700) && !is_dir($directory)) || is_link($directory)) {
+				throw new RuntimeException('Trash storage unavailable');
+			}
+		}
+		return $directory;
+	}
+
+	private function trashRecord(string $trash, string $id): ?array {
+		if (!preg_match('/^[a-f0-9]{32}$/D', $id)) { return null; }
+		$directory = $trash . DIRECTORY_SEPARATOR . $id;
+		$payload = $directory . DIRECTORY_SEPARATOR . 'image.bin';
+		$journal = $directory . DIRECTORY_SEPARATOR . 'record.json';
+		if (is_link($directory) || !is_dir($directory) || is_link($payload) || !is_file($payload) || is_link($journal) || !is_file($journal) || filesize($journal) > 8192) { return null; }
+		$data = json_decode((string)@file_get_contents($journal), true);
+		if (!is_array($data) || !is_string($data['path'] ?? null) || !is_int($data['created'] ?? null) || !is_int($data['size'] ?? null) || $data['size'] !== filesize($payload)) { return null; }
+		return array('id' => $id, 'path' => $data['path'], 'created' => $data['created'], 'size' => $data['size']);
+	}
+
+	private function trashPut(string $trash, string $root, string $path): string {
+		$source = $this->resolveCatalogEntry($path, $root);
+		$ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+		if (!$source || !in_array($ext, array('jpg','jpeg','png','gif','webp','avif','svg'), true)) { throw new RuntimeException('Invalid image'); }
+		$sourceStat = @stat($source);
+		$trashStat = @stat($trash);
+		if (!$sourceStat || !$trashStat || $sourceStat['dev'] !== $trashStat['dev']) { throw new RuntimeException('Trash requires the same filesystem'); }
+		$id = bin2hex(random_bytes(16));
+		$directory = $trash . DIRECTORY_SEPARATOR . $id;
+		if (!@mkdir($directory, 0700)) { throw new RuntimeException('Cannot create trash entry'); }
+		$journal = $directory . DIRECTORY_SEPARATOR . 'record.json';
+		$payload = $directory . DIRECTORY_SEPARATOR . 'image.bin';
+		try {
+			$record = json_encode(array('path' => $path, 'created' => time(), 'size' => (int)$sourceStat['size']), JSON_THROW_ON_ERROR);
+			if (@file_put_contents($journal, $record, LOCK_EX) !== strlen($record)) { throw new RuntimeException('Cannot create trash journal'); }
+			// Journal first; same-device rename moves the existing bytes without a
+			// partially written destination. No cross-filesystem copy/delete fallback.
+			if (!$this->resolveCatalogEntry($path, $root) || !@rename($source, $payload)) { throw new RuntimeException('Cannot move image to trash'); }
+			return $id;
+		} catch (\Throwable $e) {
+			if (!is_file($payload)) { @unlink($journal); @rmdir($directory); }
+			throw $e;
+		}
+	}
+
+	private function trashRestore(string $trash, string $root, string $id): bool {
+		$record = $this->trashRecord($trash, $id);
+		if (!$record) { throw new RuntimeException('Invalid trash entry'); }
+		$path = $record['path'];
+		$name = basename($path);
+		if (strpos($path, 'catalog/') !== 0 || strpos($path, chr(92)) !== false || strpos($path, chr(0)) !== false || $name === '' || $name[0] === '.' || !in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), array('jpg','jpeg','png','gif','webp','avif','svg'), true)) { throw new RuntimeException('Invalid restore path'); }
+		$folder = $this->resolveCatalogEntry(dirname($path), $root, true);
+		if (!$folder) { throw new RuntimeException('Original folder no longer exists'); }
+		$target = $folder . DIRECTORY_SEPARATOR . $name;
+		if (isset($this->existingImageNames($folder)[utf8_strtolower($name)])) { throw new RuntimeException('Restore name conflict'); }
+		$directory = $trash . DIRECTORY_SEPARATOR . $id;
+		$payload = $directory . DIRECTORY_SEPARATOR . 'image.bin';
+		// Exclusive hard-link creation is atomic and refuses an occupied target.
+		// A failed/unsupported link leaves the archived original untouched.
+		if (!@link($payload, $target)) { throw new RuntimeException('Cannot restore image without overwrite'); }
+		if (!@unlink($payload)) { return false; }
+		@unlink($directory . DIRECTORY_SEPARATOR . 'record.json');
+		@rmdir($directory);
+		return true;
+	}
+
+	public function trash() {
+		$this->load->language('common/filemanager');
+		$json = array();
+		if (!$this->user->hasPermission('modify', 'common/filemanager') || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			$lock = null;
+			try {
+				$trash = $this->imageTrashRoot();
+				$root = realpath(DIR_IMAGE . 'catalog');
+				if (!$root) { throw new RuntimeException('Image root unavailable'); }
+				$lockPath = $trash . DIRECTORY_SEPARATOR . 'operation.lock';
+				if (is_link($lockPath)) { throw new RuntimeException('Invalid trash lock'); }
+				$lock = @fopen($lockPath, 'c');
+				if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) { throw new RuntimeException('Trash busy'); }
+				$action = $this->request->post['action'] ?? '';
+				if ($action === 'list') {
+					$items = array();
+					$seen = 0;
+					$partial = false;
+					foreach (new DirectoryIterator($trash) as $entry) {
+						if ($entry->isDot()) { continue; }
+						if (++$seen > 2000 || count($items) >= 200) { $partial = true; break; }
+						$id = $entry->getFilename();
+						$record = $this->trashRecord($trash, $id);
+						if ($record) { $items[] = $record; }
+					}
+					usort($items, static function ($a, $b) { return $b['created'] <=> $a['created']; });
+					$json['items'] = $items;
+					$json['partial'] = $partial;
+				} elseif ($action === 'put') {
+					$value = $this->request->post['path'] ?? '';
+					if (!is_string($value)) { throw new RuntimeException('Invalid image path'); }
+					$path = html_entity_decode($value, ENT_QUOTES, 'UTF-8');
+					if (!$this->resolveCatalogEntry($path, $root)) { throw new RuntimeException('Invalid image path'); }
+					// Never move known referenced files to trash, even with force.
+					if ($this->countImageUsage(array($path)) > 0) {
+						$json['error'] = $this->language->get('error_trash_used');
+					} else {
+						$json['id'] = $this->trashPut($trash, $root, $path);
+						$json['success'] = $this->language->get('text_trash_moved');
+					}
+				} elseif ($action === 'restore') {
+					$id = $this->request->post['id'] ?? '';
+					if (!is_string($id)) { throw new RuntimeException('Invalid trash ID'); }
+					$json['success'] = $this->trashRestore($trash, $root, $id) ? $this->language->get('text_trash_restored') : $this->language->get('text_trash_restore_kept');
+				} else { throw new RuntimeException('Invalid trash operation'); }
+			} catch (\Throwable $e) {
+				$this->log->write('Image trash: ' . $e->getMessage());
+				$json['error'] = $this->language->get('error_trash_operation');
+			} finally {
+				if (is_resource($lock)) { flock($lock, LOCK_UN); fclose($lock); }
+			}
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
 	public function delete() {
 		$this->load->language('common/filemanager');
 

@@ -68,6 +68,10 @@
     html.ccp-admin-dark #filemanager .ccp-context-menu{background:var(--ccp-admin-dark-surface,#18212b);border-color:var(--ccp-admin-border,#354252)}
     #filemanager .ccp-context-menu button{display:block;width:100%;text-align:left;white-space:normal;margin:2px 0}
     @media(max-width:767px){#filemanager .ccp-workspace{flex-direction:column;gap:6px}#filemanager .ccp-folder-panel{width:100%;flex:0 0 auto;max-height:140px;border-right:0;border-bottom:1px solid var(--ccp-border,#d8dee6)}}
+    #filemanager .ccp-trash-results{max-height:210px;overflow:auto;overflow-wrap:anywhere;margin-bottom:8px}
+    #filemanager .ccp-trash-results[hidden]{display:none}
+    #filemanager .ccp-trash-entry{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
+    #filemanager .ccp-trash-entry span{min-width:0;overflow-wrap:anywhere}
     #filemanager .ccp-files-limit{display:flex;align-items:center;gap:7px;margin:0;font-weight:500}
     #filemanager .ccp-files-limit select{width:auto}
     @media(max-width:767px){
@@ -93,6 +97,10 @@
           <button type="button" id="ccp-rename-image" class="btn btn-default" data-toggle="tooltip" title="{{ button_rename_image|e('html_attr') }}" aria-label="{{ button_rename_image|e('html_attr') }}" disabled><i class="fa fa-pencil"></i></button>
           <button type="button" id="ccp-find-duplicates" class="btn btn-default" data-toggle="tooltip" title="{{ button_find_duplicates|e('html_attr') }}" aria-label="{{ button_find_duplicates|e('html_attr') }}"><i class="fa fa-files-o"></i></button>
           <button type="button" id="ccp-toggle-list" class="btn btn-default" data-toggle="tooltip" title="{{ button_toggle_list|e('html_attr') }}" aria-label="{{ button_toggle_list|e('html_attr') }}" aria-pressed="false"><i class="fa fa-list"></i></button>
+          {% if can_modify %}
+          <button type="button" id="ccp-trash-move" class="btn btn-default" data-toggle="tooltip" title="{{ button_trash_move|e('html_attr') }}" aria-label="{{ button_trash_move|e('html_attr') }}" disabled><i class="fa fa-archive"></i></button>
+          <button type="button" id="ccp-trash-open" class="btn btn-default" data-toggle="tooltip" title="{{ button_trash_open|e('html_attr') }}" aria-label="{{ button_trash_open|e('html_attr') }}"><i class="fa fa-trash"></i></button>
+          {% endif %}
           <button type="button" data-toggle="tooltip" title="{{ button_delete }}" id="button-delete" class="btn btn-danger"><i class="fa fa-trash-o"></i></button>
           {% if webp_supported %}<button type="button" data-toggle="tooltip" title="{{ button_webp_selected }}" id="button-webp-selected" class="btn btn-default"><i class="fa fa-file-image-o"></i></button>
           <button type="button" data-toggle="tooltip" title="{{ button_webp_all }}" id="button-webp-all" class="btn btn-default"><i class="fa fa-picture-o"></i></button>{% endif %}
@@ -127,6 +135,7 @@
           <button type="button" class="btn btn-default btn-sm" id="ccp-image-usage" disabled><i class="fa fa-link" aria-hidden="true"></i> {{ button_image_usage }}</button>
         </div>
       </div>
+      <div id="ccp-trash-results" class="ccp-trash-results alert alert-info" hidden aria-live="polite"></div>
       <div id="ccp-usage-results" class="ccp-usage-results alert alert-info" hidden aria-live="polite"></div>
       {% if search_truncated %}<p class="alert alert-warning">{{ text_search_truncated }}</p>{% endif %}
       <div id="ccp-duplicate-results" class="ccp-duplicate-results alert alert-info" hidden aria-live="polite"></div>
@@ -204,6 +213,7 @@ function updateOperations() {
     $manager.find('#ccp-image-usage').prop('disabled',!allCount || allCount > 50);
     $manager.find('#ccp-copy-images').prop('disabled', !count || count > 50);
     $manager.find('#ccp-rename-image').prop('disabled', count !== 1);
+    $manager.find('#ccp-trash-move').prop('disabled',count !== 1 || allCount !== 1);
     $manager.find('#ccp-paste-images,#ccp-relink-images').prop('disabled', !clipboard.length);
     {% if not can_modify %}$manager.find('#button-upload,#button-folder,#button-delete,#ccp-copy-images,#ccp-paste-images,#ccp-relink-images,#ccp-rename-image,#button-webp-selected,#button-webp-all').prop('disabled',true);{% endif %}
 }
@@ -264,6 +274,46 @@ function copyRequest(paths, mode, name, destination) {
     });
 }
 var currentFolder = '{{ current_directory|escape('js') }}';
+{% if can_modify %}
+var $trash = $manager.find('#ccp-trash-results');
+var trashBusy = false;
+function trashRequest(data,success) {
+    if(trashBusy)return;
+    trashBusy=true;
+    $manager.find('#ccp-trash-open,#ccp-trash-move').prop('disabled',true);
+    $.ajax({
+        url:'index.php?route=common/filemanager/trash&user_token={{ user_token }}',type:'POST',dataType:'json',data:data,
+        success:function(json){if(json.error){CodeCartAdmin.toast('danger',json.error);return;}success(json);},
+        error:function(xhr,status,error){CodeCartAdmin.ajaxError(xhr,error);},
+        complete:function(){trashBusy=false;$manager.find('#ccp-trash-open').prop('disabled',false);updateOperations();}
+    });
+}
+function openTrash() {
+    $trash.empty().prop('hidden',false);
+    $('<p>').text('{{ text_usage_loading|escape('js') }}').appendTo($trash);
+    trashRequest({action:'list'},function(json){
+        $trash.empty();
+        $('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').on('click',function(){$trash.prop('hidden',true);}).appendTo($trash);
+        $('<strong>').text('{{ button_trash_open|escape('js') }}').appendTo($trash);
+        if(!json.items || !json.items.length)$('<p>').text('{{ text_trash_empty|escape('js') }}').appendTo($trash);
+        (json.items||[]).forEach(function(item){
+            var $row=$('<div class="ccp-trash-entry">').appendTo($trash);
+            var modified = new Date(item.created*1000).toLocaleString();
+            $('<span>').text(item.path+' · '+Math.round(item.size/1024)+' KB · '+modified).appendTo($row);
+            $('<button type="button" class="btn btn-default btn-sm">').text('{{ button_trash_restore|escape('js') }}').on('click',function(){
+                trashRequest({action:'restore',id:item.id},function(result){CodeCartAdmin.toast('success',result.success);$manager.find('#button-refresh').trigger('click');});
+            }).appendTo($row);
+        });
+        if(json.partial)$('<p>').text('{{ text_trash_partial|escape('js') }}').appendTo($trash);
+    });
+}
+$manager.find('#ccp-trash-open').on('click',openTrash);
+$manager.find('#ccp-trash-move').on('click',function(){
+    var paths=selectedImages();
+    if(paths.length!==1||!confirm('{{ text_trash_confirm|escape('js') }}'))return;
+    trashRequest({action:'put',path:paths[0]},function(json){CodeCartAdmin.toast('success',json.success);$manager.find('#button-refresh').trigger('click');});
+});
+{% endif %}
 var treeKey = 'codecart_image_folder_tree';
 var $panel = $manager.find('#ccp-folder-panel');
 var $treeButton = $manager.find('#ccp-folder-tree-toggle');
@@ -335,6 +385,7 @@ function openMenu(tile,x,y) {
     action($manager.find('#ccp-image-usage'),'{{ button_image_usage|escape('js') }}');
     action($manager.find('#ccp-copy-images'),'{{ button_copy_images|escape('js') }}');
     action($manager.find('#ccp-rename-image'),'{{ button_rename_image|escape('js') }}');
+    action($manager.find('#ccp-trash-move'),'{{ button_trash_move|escape('js') }}');
     action($manager.find('#button-delete'),'{{ button_delete|escape('js') }}');
     if(!$menu.children().length) return;
     $menu.prop('hidden',false).css({left:0,top:0});

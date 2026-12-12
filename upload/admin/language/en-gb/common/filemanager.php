@@ -107,3 +107,15 @@ $_['text_image_unknown'] = 'Unknown';
 $_['text_folder_tree'] = 'Folders';
 $_['text_tree_partial'] = 'Folder list is partial. Use the main file list to browse more.';
 $_['text_file_actions'] = 'File actions';
+
+$_['button_trash_move'] = 'Move image to trash';
+$_['button_trash_open'] = 'Trash / restore';
+$_['button_trash_restore'] = 'Restore';
+$_['text_trash_confirm'] = 'Move this image to recoverable storage? Known core references are checked, but custom HTML and external links are not.';
+$_['text_trash_empty'] = 'Trash is empty.';
+$_['text_trash_partial'] = 'Showing a limited number of entries.';
+$_['text_trash_moved'] = 'Image moved to trash.';
+$_['text_trash_restored'] = 'Image restored.';
+$_['text_trash_restore_kept'] = 'Image restored; archived copy retained because cleanup failed.';
+$_['error_trash_used'] = 'This image has known references and cannot be moved to trash.';
+$_['error_trash_operation'] = 'Trash operation failed. Check the original folder, name conflict, storage permissions and filesystem.';

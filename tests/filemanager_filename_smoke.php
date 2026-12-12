@@ -57,6 +57,21 @@ try {
     fmCheck($children['folders'] === ['child,1.0'] && !$children['partial'], 'Literal visible folder tree');
     rmdir($dir . '/child,1.0');
     rmdir($dir . '/.hidden');
+    $trash = $root . '/.trash';
+    mkdir($trash, 0700);
+    $id = fmCall($c, 'trashPut', $trash, $root, 'catalog/old,folder.[1]/other.PNG');
+    fmCheck(!file_exists($dir . '/other.PNG'), 'Trash removes original path');
+    $record = fmCall($c, 'trashRecord', $trash, $id);
+    fmCheck($record['path'] === 'catalog/old,folder.[1]/other.PNG' && $record['size'] === 3, 'Trash journal keeps original path and size');
+    file_put_contents($dir . '/other.png', 'replacement');
+    $conflict = false;
+    try { fmCall($c, 'trashRestore', $trash, $root, $id); } catch (RuntimeException $e) { $conflict = true; }
+    fmCheck($conflict && is_file($trash . '/' . $id . '/image.bin') && file_get_contents($dir . '/other.png') === 'replacement', 'Restore refuses case-insensitive conflict');
+    unlink($dir . '/other.png');
+    fmCheck(fmCall($c, 'trashRestore', $trash, $root, $id), 'Restore succeeds');
+    fmCheck(file_get_contents($dir . '/other.PNG') === 'old' && fmCall($c, 'trashRecord', $trash, $id) === null, 'Original bytes restored and journal removed');
+    fmCheck(fmCall($c, 'trashRecord', $trash, '../old,folder.[1]') === null, 'Trash traversal rejected');
+    rmdir($trash);
     $reserved = fmCall($c, 'existingImageNames', $dir);
     fmCheck(fmCall($c, 'uniqueImageFilename', $dir, 'photo.jpg', $reserved) === 'photo-2.jpg', 'Case-insensitive conflict');
     fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/PHOTO.JPG', ['sanitized_svg' => 'new']), 'Existing file rejected');
