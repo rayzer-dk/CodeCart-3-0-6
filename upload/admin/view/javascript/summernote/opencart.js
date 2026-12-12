@@ -210,7 +210,7 @@
             $element.summernote({
                 lang: effectiveLang,
                 disableDragAndDrop: true,
-                tooltip: false,
+                tooltip: true, // Bundled renderer uses native titles, not Bootstrap Tooltip instances.
                 codeviewFilter: true,
                 codeviewFilterRegex: /<\/*(?:applet|b(?:ase|gsound|link)|embed|frame(?:set)?|ilayer|l(?:ayer|ink)|meta|object|s(?:cript|tyle)|t(?:itle|extarea)|xml)[^>]*?>|(?:\s|\/)+on[a-z0-9_:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)|(?:\s|\/)+srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)|(?:\s|\/)+(?:href|src|xlink:href|action|formaction)\s*=\s*(?:"\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^"]*"|'\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^']*'|(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^\s>]*)/gi,
                 codeviewIframeFilter: true,
@@ -344,6 +344,7 @@
             // Summernote initializes its editable from the source; retain the
             // exact textarea value unless the user actually changes content.
             if (!changed && element.tagName === 'TEXTAREA') element.value = originalValue;
+            $element.off('summernote.change.codecartSource');
             attachCodeMirrorThemeSelector($element);
             (function(){
                 var context = $element.data('summernote');
@@ -451,9 +452,13 @@
         $(function(){window.CodeCartSummernoteInit(document);});
         $(document).on('shown.bs.tab.codecartSummernote shown.bs.collapse.codecartSummernote shown.bs.modal.codecartSummernote',function(){window.CodeCartSummernoteInit(document);});
     }
-    $(document).off('submit.codecartSummernote','form').on('submit.codecartSummernote','form',function(){
-        $(this).find('[data-toggle="summernote"]').each(function(){
+    function flushSource(form){
+        $(form).find('[data-toggle="summernote"]').each(function(){
             if($(this).data('summernote') && $(this).summernote('codeview.isActivated'))$(this).summernote('codeview.deactivate');
         });
-    });
+    }
+    // Capture native submit before a third-party FormData handler serializes
+    // the form. Keep the jQuery path for legacy synthetic submit events.
+    document.addEventListener('submit',function(e){flushSource(e.target);},true);
+    $(document).off('submit.codecartSummernote','form').on('submit.codecartSummernote','form',function(){flushSource(this);});
 })(window.jQuery);

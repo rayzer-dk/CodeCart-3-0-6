@@ -44,6 +44,7 @@ $(document).ready(function() {
 		var $scope = scope ? $(scope) : $(document);
 		var $crumbs = $scope.find('.breadcrumb').add($scope.is && $scope.is('.breadcrumb') ? $scope : $());
 		$crumbs.each(function() {
+			if (this.closest(editorScope || '.note-editor,.ck-editor,.ck-balloon-panel')) return;
 			var $last = $(this).children('li').last();
 			if (!$last.length) { return; }
 			var $link = $last.children('a').first();
@@ -78,6 +79,7 @@ $(document).ready(function() {
 		var $scope=scope?$(scope):$(document);
 		$scope.find('button, a.btn, [role="button"]').addBack('button, a.btn, [role="button"]').each(function(){
 			var $el=$(this);
+			if(this.closest(editorScope || '.note-editor,.ck-editor,.ck-balloon-panel'))return;
 			if($el.attr('title')||$el.attr('aria-label')){return;}
 			if(!$el.find('i.fa, i[class*="fa-"], span.fa, span[class*="fa-"]').length){return;}
 			var $clone=$el.clone(); $clone.find('i,svg,.fa,.fas,.far,.fab,.sr-only').remove();
@@ -103,13 +105,43 @@ $(document).ready(function() {
 	function codecartPrepareAlerts(context) {
 		var $alerts = context ? $(context).find('.alert').addBack('.alert') : $('.alert');
 		$alerts.each(function() {
+			if(this.closest(editorScope || '.note-editor,.ck-editor,.ck-balloon-panel'))return;
 			var $alert = $(this);
 			if ($alert.attr('data-no-dismiss') === '1' || $alert.find('> .close[data-dismiss="alert"]').length) { return; }
 			$alert.addClass('alert-dismissible').prepend('<button type="button" class="close" data-dismiss="alert" aria-label="Close" title="Close">&times;</button>');
 		});
 	}
 	codecartPrepareAlerts(document);
-	$(document).ajaxStop(function() { codecartPrepareAlerts(document); codecartNormalizeBreadcrumbCurrent(document); codecartPrepareIconButtonTitles(document); });
+	// Process only inserted subtrees, not every control after every AJAX
+	// request. Never rewrite rich text content or editor-generated controls.
+	var editorScope = '.note-editor,.ck-editor,.ck-balloon-panel';
+	var pendingUi = new Set(), uiScheduled = false;
+	function prepareInsertedUi() {
+		uiScheduled = false;
+		var scopes = Array.from(pendingUi);
+		pendingUi.clear();
+		scopes.forEach(function(scope) {
+			if (!scope.isConnected || scope.closest(editorScope)) return;
+			// A parent's queued scan already includes its children.
+			if (scopes.some(function(parent){return parent !== scope && parent.contains(scope);})) return;
+			codecartPrepareAlerts(scope);
+			codecartNormalizeBreadcrumbCurrent(scope);
+			codecartPrepareIconButtonTitles(scope);
+		});
+	}
+	new MutationObserver(function(records) {
+		records.forEach(function(record) {
+			Array.from(record.addedNodes).forEach(function(node) {
+				if (node.nodeType !== 1 || node.closest(editorScope)) return;
+				var crumb = node.closest('.breadcrumb');
+				pendingUi.add(crumb || node);
+			});
+		});
+		if (pendingUi.size && !uiScheduled) {
+			uiScheduled = true;
+			window.setTimeout(prepareInsertedUi, 0);
+		}
+	}).observe(document.body,{childList:true,subtree:true});
 	// Passive AJAX activity indicator for existing admin requests.
 	if (!document.getElementById('codecart-ajax-progress')) {
 		$('body').append('<div id="codecart-ajax-progress" aria-hidden="true"></div>');

@@ -7,11 +7,11 @@
     var ckUnavailable = false, scheduled = false, running = false, again = false;
     var tail = Promise.resolve();
     function eligible(el) {
-        if (!el || !el.isConnected || !el.getClientRects().length) return false;
+        if (!el || !el.isConnected) return false;
         for (var parent = el; parent && parent.nodeType === 1; parent = parent.parentElement) {
             if (parent.hidden || (parent.classList.contains('tab-pane') && !parent.classList.contains('active'))) return false;
         }
-        return true;
+        return !!el.getClientRects().length && window.getComputedStyle(el).visibility !== 'hidden';
     }
     function candidates(root) {
         var list = Array.from((root || document).querySelectorAll(selector));
@@ -40,9 +40,12 @@
             function finish(error) {
                 window.clearTimeout(timeout);
                 node.removeEventListener('load',loaded);node.removeEventListener('error',failed);
-                if(error)reject(error);else resolve();
+                if(error){if(!existing)node.remove();reject(error);}else resolve();
             }
-            function loaded(){node.dataset.ccpLoaded='1';finish();}
+            function loaded(){
+                if(test && !test()){finish(new Error('Editor script did not expose its API: '+src));return;}
+                node.dataset.ccpLoaded='1';finish();
+            }
             function failed(){finish(new Error('Unable to load '+src));}
             if(existing && (existing.dataset.ccpLoaded==='1' || (test && test()))) {finish();return;}
             // Parser-inserted scripts have completed once DOMContentLoaded fires.

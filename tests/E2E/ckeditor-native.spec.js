@@ -6,6 +6,8 @@ const origin='https://editor.codecart.test';
 const original='<p class="lead">Original &amp; text</p><div class="custom-empty"></div>';
 async function fixture(page,choice,missing=false) {
   const requests=[];
+  page.on('console', msg=>{if(['warning','error'].includes(msg.type()))console.log('[editor browser] '+msg.text());});
+  page.on('pageerror', error=>console.log('[editor pageerror] '+error.stack));
   await page.route(origin+'/**',async route=>{
     const url=new URL(route.request().url());
     if(url.pathname==='/') return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en" data-ccp-editor="'+choice+'"><head></head><body><form id="description"><textarea id="content" name="description" data-toggle="summernote"></textarea><button type="submit">Save</button></form></body></html>'});
