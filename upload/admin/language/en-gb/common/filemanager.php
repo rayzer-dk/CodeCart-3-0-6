@@ -225,3 +225,11 @@ $_['text_scan_issue_missing'] = 'Some images disappeared or could not be opened.
 $_['text_scan_issue_ambiguous'] = 'A bare filename or cached thumbnail may refer to another file with the same name. Such matches require review.';
 
 $_['text_scan_visual_skipped'] = 'Images not compared: %d.';
+
+$_['text_scan_select_all'] = 'Select all candidates';
+$_['text_scan_clear_selection'] = 'Clear selection';
+$_['text_scan_selected'] = 'Selected: %d';
+$_['text_scan_keep_copy'] = 'Keep at least one remaining file in every exact duplicate group.';
+$_['text_trash_batch_confirm'] = 'Move %d selected images to recoverable trash? Each file will be checked again; referenced and unverified files will be skipped.';
+$_['text_trash_batch_result'] = 'Moved: %d · Blocked: %d · Processed: %d / %d';
+$_['text_scan_file_changed'] = 'File changed since verification; run the check again.';

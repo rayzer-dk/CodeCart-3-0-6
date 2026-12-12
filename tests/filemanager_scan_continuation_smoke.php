@@ -3,11 +3,12 @@
 // A database fixture intentionally exposes >512 columns and references after
 // a large source-file boundary. Destructive checks are never relaxed.
 $root = sys_get_temp_dir() . '/ccp-scan7-' . bin2hex(random_bytes(6));
-foreach (['image/catalog/a', 'image/catalog/z/deep', 'catalog/view', 'catalog/controller', 'catalog/model', 'catalog/language', 'admin/view'] as $dir) mkdir($root . '/' . $dir, 0700, true);
+foreach (['image/catalog/a', 'image/catalog/z/deep', 'catalog/view', 'catalog/controller', 'catalog/model', 'catalog/language', 'admin/view', 'storage'] as $dir) mkdir($root . '/' . $dir, 0700, true);
 define('DIR_IMAGE', $root . '/image/');
 define('DIR_CATALOG', $root . '/catalog/');
 define('DIR_APPLICATION', $root . '/admin/');
 define('DB_PREFIX', 'oc_');
+define('DIR_STORAGE',$root.'/storage/');
 class Controller { public $db,$user,$request,$response,$language,$load,$log; }
 if (!function_exists('utf8_strtolower')) { function utf8_strtolower($value) { return function_exists('mb_strtolower') ? mb_strtolower($value,'UTF-8') : strtolower($value); } }
 require dirname(__DIR__) . '/upload/admin/controller/common/filemanager.php';
@@ -62,7 +63,7 @@ try {
     $c->log=new class{function write($m){fwrite(STDERR,$m."\n");}};
     $call=function($method,$post)use($c){$c->request->post=$post;$c->{$method}();return $c->response->json;};
     $inv=$call('scanInventory',['directory'=>'']);
-    scan7Check($inv['scan_revision']===7&&$inv['total']===3615&&$inv['recursive']&&!$inv['partial'],'Root inventory scans 3,615 images; protocol revision 7');
+    scan7Check($inv['scan_revision']===8&&$inv['total']===3615&&$inv['recursive']&&!$inv['partial'],'Root inventory scans 3,615 images; protocol revision 8');
     scan7Check(isset($call('duplicates',['directory'=>''])['error']),'Obsolete duplicate route cannot report a misleading successful result');
     scan7Check(isset($call('unusedImages',['directory'=>''])['error']),'Obsolete root unused route cannot silently return 50 files');
     $all=array_column($inv['entries'],'path');$confirmed=[];$unknown=[];$calls=0;$sourcePages=0;$dbPages=0;$processed=0;
@@ -88,8 +89,26 @@ try {
     $first=$call('referenceScanPage',['directory'=>'','path'=>[$names[0]],'cursor'=>['phase'=>'sources','offset'=>0,'position'=>0,'signature'=>'']]);
     file_put_contents(DIR_CATALOG.'view/changed.php','changed');
     scan7Check(isset($call('referenceScanPage',['directory'=>'','path'=>[$names[0]],'cursor'=>$first['next']])['error']),'Changed source inventory cannot silently complete old cursor');
-    $c->user->allow=false;scan7Check(isset($call('referenceScanPage',['directory'=>'','path'=>[$names[0]]])['error']),'Reference continuation requires permission');
     scan7Check(is_file(DIR_IMAGE.$names[0])&&is_file(DIR_IMAGE.$names[5])&&is_file(DIR_IMAGE.$names[6]),'No scan removes or moves files');
+    $before=hash_file('sha256',DIR_IMAGE.$names[0]);
+    $moved=$call('trash',['action'=>'put_batch','path'=>[$names[0],$names[5],$names[1],$names[2],$names[3],$names[4],$db->used[0],'catalog/../escape.jpg']]);
+    $byPath=array_column($moved['results']??[],'status','path');
+    scan7Check(($byPath[$names[0]]??'')==='moved'&&($byPath[$names[5]]??'')==='moved','Multiple independently rechecked unused files moved to trash');
+    scan7Check($byPath[$names[1]]==='ambiguous'&&$byPath[$names[2]]==='used'&&$byPath[$names[3]]==='used'&&$byPath[$names[4]]==='used'&&$byPath[$db->used[0]]==='used'&&$byPath['catalog/../escape.jpg']==='invalid','Known, ambiguous and invalid paths remain blocked');
+    scan7Check(!is_file(DIR_IMAGE.$names[0])&&!is_file(DIR_IMAGE.$names[5])&&is_file(DIR_IMAGE.$names[6])&&is_file(DIR_IMAGE.$names[1]),'Only authorized originals moved; remaining duplicate preserved');
+    $items=$call('trash',['action'=>'list'])['items'];$ids=array_column($items,'id','path');
+    scan7Check(count($items)===2,'Both moved files listed in recoverable trash');
+    file_put_contents(DIR_IMAGE.$names[0],'conflict');
+    scan7Check(isset($call('trash',['action'=>'restore','id'=>$ids[$names[0]]])['error'])&&file_get_contents(DIR_IMAGE.$names[0])==='conflict','Restore refuses to overwrite a replacement');
+    unlink(DIR_IMAGE.$names[0]);
+    scan7Check(isset($call('trash',['action'=>'restore','id'=>$ids[$names[0]]])['success'])&&hash_file('sha256',DIR_IMAGE.$names[0])===$before,'Restore preserves original path, name and bytes');
+    if(@symlink(DIR_CATALOG.'view',DIR_CATALOG.'view/alias')) {
+        $blocked=$call('trash',['action'=>'put_batch','path'=>[$names[0]]]);
+        scan7Check(($blocked['results'][0]['status']??'')==='incomplete'&&is_file(DIR_IMAGE.$names[0]),'Incomplete audit never moves a file');
+        unlink(DIR_CATALOG.'view/alias');
+    }
+    $c->user->allow=false;scan7Check(isset($call('referenceScanPage',['directory'=>'','path'=>[$names[0]]])['error']),'Reference continuation requires permission');
+    scan7Check(isset($call('trash',['action'=>'put_batch','path'=>[$names[0]]])['error'])&&is_file(DIR_IMAGE.$names[0]),'Bulk move requires modify permission');
     echo "SCAN pages: $calls; database: $dbPages; sources: $sourcePages\n";
 } finally {
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);

@@ -1,4 +1,4 @@
-<div id="filemanager" class="modal-dialog modal-lg" data-ccp-scan-revision="7">
+<div id="filemanager" class="modal-dialog modal-lg" data-ccp-scan-revision="8">
   <style>
     #filemanager .modal-content{display:flex;flex-direction:column;max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
     #filemanager .modal-body{display:flex;flex-direction:column;min-height:0;padding-bottom:0}
@@ -213,11 +213,16 @@
     #filemanager .ccp-scan-state{font-size:11px;flex:0 0 102px;opacity:.75;padding-top:5px}
     #filemanager .ccp-scan-path{padding:3px 4px;white-space:normal;overflow-wrap:anywhere;word-break:break-word;text-align:left;min-width:0;font-size:12px}
     #filemanager .ccp-scan-group{padding:8px;border:1px solid rgba(127,127,127,.25);border-radius:6px}
+    #filemanager .ccp-scan-row input[type=checkbox]{flex:none;margin:7px 2px 0 0}
+    #filemanager .ccp-scan-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid rgba(127,127,127,.25)}
+    #filemanager .ccp-scan-actions .btn{white-space:normal}
+    #filemanager .ccp-scan-row[data-trash-status="moved"]{opacity:.55}
+    #filemanager .ccp-scan-row[data-trash-status="used"],#filemanager .ccp-scan-row[data-trash-status="ambiguous"]{opacity:.8}
     #filemanager .ccp-scan-nav{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0}
   </style>
   <div class="modal-content">
     <div class="modal-header ccp-modal-head">
-      <h4 class="modal-title">{{ heading_title }} <small class="ccp-scan-revision" title="Image scan revision">FM7</small></h4>
+      <h4 class="modal-title">{{ heading_title }} <small class="ccp-scan-revision" title="Image scan revision">FM8</small></h4>
       <div class="ccp-modal-actions">{% if can_manage_settings %}<button type="button" class="btn btn-default btn-sm" id="ccp-manager-settings" title="{{ button_manager_settings|e('html_attr') }}" aria-label="{{ button_manager_settings|e('html_attr') }}"><i class="fa fa-cog"></i></button> {% endif %}<button type="button" class="close" data-dismiss="modal" aria-label="{{ button_close|default('Close') }}">&times;</button></div>
     </div>
     <div class="modal-body">
@@ -411,7 +416,7 @@ $more.find('.ccp-more-menu button').each(function(){
     if(label) $('<span>').text(label).appendTo(this);
     $(this).removeAttr('data-toggle');
 });
-$more.on('click','button',function(){if(!this.disabled){$more.prop('open',false);$more.find('summary').trigger('focus');}});
+$more.on('click','button',function(){$more[0].open=false;$more.removeAttr('open');});
 var overlaySelector='.ccp-manager-panel,.ccp-properties,.ccp-usage-results,.ccp-duplicate-results,.ccp-trash-results';
 var panelActions={
     'ccp-image-properties':'ccp-image-properties-panel','ccp-image-usage':'ccp-usage-results',
@@ -448,7 +453,7 @@ function updateOperations() {
     $manager.find('#ccp-clear-cache').prop('disabled',!count || count > 50 || count !== allCount);
     $manager.find('#ccp-copy-images').prop('disabled', !count || count > 50);
     $manager.find('#ccp-rename-image').prop('disabled', count !== 1);
-    $manager.find('#ccp-trash-move').prop('disabled',count !== 1 || allCount !== 1);
+    $manager.find('#ccp-trash-move').prop('disabled',!count || count !== allCount || (typeof trashBusy !== "undefined" && trashBusy === true));
     $manager.find('#ccp-paste-images,#ccp-relink-images').prop('disabled', !clipboard.length);
     {% if not can_modify %}$manager.find('#button-upload,#button-folder,#button-delete,#ccp-copy-images,#ccp-paste-images,#ccp-relink-images,#ccp-rename-image,#button-webp-selected,#button-webp-all').prop('disabled',true);{% endif %}
 }
@@ -678,6 +683,7 @@ function scanResultPager($panel,rows,render){
         $('<button type="button" class="btn btn-default btn-sm">').text('›').prop('disabled',(page+1)*limit>=rows.length).on('click',function(){page++;draw();}).appendTo($nav);
     }
     draw();
+    return draw;
 }
 function scanHelp($panel,notice){
     if(!notice)return;
@@ -685,8 +691,48 @@ function scanHelp($panel,notice){
     $('<summary class="btn btn-default btn-xs">').attr('aria-label','{{ text_usage_help|escape('js') }}').text('?').appendTo($help);
     $('<p>').text(notice).appendTo($help);
 }
+function scanResultActions($panel,eligible,groups){
+    var selected=new Set(),statuses=new Map(),busy=false,redraw=function(){};
+    var $actions=$('<div class="ccp-scan-actions">'),$summary=$('<span role="status">').appendTo($actions);
+    var $all=$('<button type="button" class="btn btn-default btn-sm">').text('{{ text_scan_select_all|escape('js') }}').appendTo($actions);
+    var $none=$('<button type="button" class="btn btn-default btn-sm">').text('{{ text_scan_clear_selection|escape('js') }}').appendTo($actions);
+    var $move=$('<button type="button" class="btn btn-primary btn-sm">').text('{{ button_trash_move|escape('js') }}').appendTo($actions);
+    var $trashButton=$('<button type="button" class="btn btn-default btn-sm">').text('{{ button_trash_open|escape('js') }}').appendTo($actions);
+    var $report=$('<p role="status">');
+    function available(path){return eligible.has(path)&&!statuses.has(path);}
+    function sync(){
+        $summary.text(scanFormat('{{ text_scan_selected|escape('js') }}',[selected.size]));
+        $move.prop('disabled',busy||!selected.size);$none.prop('disabled',busy||!selected.size);$all.prop('disabled',busy||!Array.from(eligible).some(available));$trashButton.prop('disabled',busy);
+        $panel.find('input.ccp-scan-select').each(function(){var path=this.value;this.checked=selected.has(path);this.disabled=busy||!available(path);});
+    }
+    function row($row,path){
+        var state=statuses.get(path);if(state)$row.attr('data-trash-status',state);
+        if(eligible.has(path)){
+            $('<input type="checkbox" class="ccp-scan-select">').val(path).attr('aria-label',path).prop('checked',selected.has(path)).prop('disabled',busy||!available(path)).on('change',function(){if(this.checked)selected.add(path);else selected.delete(path);sync();}).appendTo($row);
+        }
+        if(state){var labels={moved:'{{ text_trash_moved|escape('js') }}',used:'{{ error_trash_used|escape('js') }}',ambiguous:'{{ text_scan_issue_ambiguous|escape('js') }}',incomplete:'{{ error_content_audit_incomplete|escape('js') }}',invalid:'{{ error_trash_operation|escape('js') }}',changed:'{{ text_scan_file_changed|escape('js') }}',failed:'{{ error_trash_operation|escape('js') }}'};$('<small class="ccp-scan-state">').text(labels[state]||state).appendTo($row);}
+        $row.append(scanPathLink(path));
+    }
+    $all.on('click',function(){
+        if(groups){ // Keep one known remaining copy in each exact group; similar pairs require manual selection.
+            groups.forEach(function(group){var remaining=group.files.filter(function(path){return statuses.get(path)!=='moved';});remaining.slice(1).forEach(function(path){if(available(path))selected.add(path);});});
+        }else eligible.forEach(function(path){if(available(path))selected.add(path);});
+        redraw();sync();
+    });
+    $none.on('click',function(){selected.clear();redraw();sync();});
+    $trashButton.on('click',function(){$panel.prop('hidden',true);openTrash(1,$panel);});
+    $move.on('click',async function(){
+        if(busy||trashBusy||!selected.size)return;
+        if(groups&&groups.some(function(group){var remaining=group.files.filter(function(path){return statuses.get(path)!=='moved';});return remaining.length&&remaining.every(function(path){return selected.has(path);});})){ $report.text('{{ text_scan_keep_copy|escape('js') }}');return; }
+        if(!confirm(scanFormat('{{ text_trash_batch_confirm|escape('js') }}',[selected.size])))return;
+        busy=true;sync();
+        await moveToTrashBatches(Array.from(selected),function(result){statuses.set(result.path,result.status);selected.delete(result.path);},$report);
+        busy=false;redraw();sync();
+    });
+    return {row:row,attach:function(draw){redraw=draw;$actions.appendTo($panel);$report.appendTo($panel);sync();},sync:sync};
+}
 async function startImageScan(mode){
-    if(activeImageScan)return;
+    if(activeImageScan||(typeof trashBusy!=='undefined'&&trashBusy))return;
     var $panel=$manager.find(mode==='unused'?'#ccp-unused-results':'#ccp-duplicate-results').empty().prop('hidden',false);
     var $buttons=$manager.find('#ccp-find-unused,#ccp-find-duplicates,#ccp-find-similar').prop('disabled',true);
     var recursive=currentFolder===''||$manager.find('#ccp-search-recursive').prop('checked');
@@ -704,7 +750,7 @@ async function startImageScan(mode){
     var total=0,processed=0,partial=false,notice='',confirmed=[],unverified=[],hashes=new Map(),visual=[],pairs=[],pairCount=0,visualSkipped=0,failure='',inventoryLoaded=false,issues=new Set();
     async function request(route,data){
         job.xhr=scanRequest(route,data);
-        try{var json=await job.xhr;if(!json||json.error)throw new Error(json&&json.error||'{{ error_usage_report|escape('js') }}');if(json.scan_revision!==7)throw new Error('{{ error_scan_revision|escape('js') }}');return json;}
+        try{var json=await job.xhr;if(!json||json.error)throw new Error(json&&json.error||'{{ error_usage_report|escape('js') }}');if(json.scan_revision!==8)throw new Error('{{ error_scan_revision|escape('js') }}');return json;}
         finally{job.xhr=null;}
     }
     function progress(){
@@ -832,16 +878,13 @@ async function startImageScan(mode){
         if(mode==='unused'){
             $title.text(scanFormat('{{ text_scan_unused_total|escape('js') }}',[confirmed.length,unverified.length]));
             var rows=confirmed.map(function(path){return {path:path,confirmed:true};}).concat(unverified.map(function(path){return {path:path,confirmed:false};}));
-            scanResultPager($panel,rows,function($list,row){
+            {% if can_modify %}var actions=scanResultActions($panel,new Set(confirmed),null);{% endif %}
+            var draw=scanResultPager($panel,rows,function($list,row){
                 var $row=$('<div class="ccp-scan-row">').appendTo($list);
                 $('<span class="ccp-scan-state">').text(row.confirmed?'{{ text_scan_candidate|escape('js') }}':'{{ text_scan_unverified|escape('js') }}').appendTo($row);
-                $row.append(scanPathLink(row.path));
+                {% if can_modify %}actions.row($row,row.path);{% else %}$row.append(scanPathLink(row.path));{% endif %}
             });
-            if(confirmed.length){
-                $('<button type="button" class="btn btn-default btn-sm">').text('{{ text_select_unused_visible|escape('js') }}').on('click',function(){
-                    var candidates=new Set(confirmed);$manager.find('input[name="path[]"]').each(function(){this.checked=candidates.has(this.value);});updateOperations();
-                }).appendTo($panel);
-            }
+            {% if can_modify %}actions.attach(draw);{% endif %}
             var issueLabels={columns:'{{ text_scan_issue_columns|escape('js') }}',database_time:'{{ text_scan_issue_db_time|escape('js') }}',database_read:'{{ text_scan_issue_db_read|escape('js') }}',sources:'{{ text_scan_issue_sources|escape('js') }}',source_budget:'{{ text_scan_issue_budget|escape('js') }}',missing_images:'{{ text_scan_issue_missing|escape('js') }}',ambiguous_names:'{{ text_scan_issue_ambiguous|escape('js') }}'};
             var explanation=Array.from(issues).map(function(issue){return issueLabels[issue]||'';}).filter(Boolean).join(' ');
             scanHelp($panel,[explanation,notice||'{{ text_usage_scope|escape('js') }}'].filter(Boolean).join(' '));
@@ -850,17 +893,21 @@ async function startImageScan(mode){
             if(visualSkipped)$('<p class="ccp-usage-warning">').text(scanFormat('{{ text_scan_visual_skipped|escape('js') }}',[visualSkipped])).appendTo($panel);
             $('<p class="small">').text('{{ text_scan_similar_note|escape('js') }}').appendTo($panel);
             if(pairCount>pairs.length)$('<p>').text(scanFormat('{{ text_scan_result_limit|escape('js') }}',[pairs.length,pairCount])).appendTo($panel);
-            scanResultPager($panel,pairs,function($list,pair){var $group=$('<div class="ccp-scan-group">').appendTo($list);pair.files.forEach(function(path){$('<div>').append(scanPathLink(path)).appendTo($group);});});
+            {% if can_modify %}var actions=scanResultActions($panel,new Set(pairs.flatMap(function(pair){return pair.files;})),null);{% endif %}
+            var draw=scanResultPager($panel,pairs,function($list,pair){var $group=$('<div class="ccp-scan-group">').appendTo($list);pair.files.forEach(function(path){var $row=$('<div class="ccp-scan-row">').appendTo($group);{% if can_modify %}actions.row($row,path);{% else %}$row.append(scanPathLink(path));{% endif %}});});
+            {% if can_modify %}actions.attach(draw);$panel.find('.ccp-scan-actions button').first().hide();{% endif %}
         }else{
             var groups=Array.from(hashes.values()).filter(function(group){return group.files.length>1;});
             groups.sort(function(a,b){return b.size*(b.files.length-1)-a.size*(a.files.length-1);});
             $title.text(scanFormat('{{ text_duplicate_count|escape('js') }}',[groups.length]));
             $('<p class="small">').text('{{ text_scan_exact_duplicates|escape('js') }}').appendTo($panel);
-            scanResultPager($panel,groups,function($list,group){
+            {% if can_modify %}var actions=scanResultActions($panel,new Set(groups.flatMap(function(group){return group.files;})),groups);{% endif %}
+            var draw=scanResultPager($panel,groups,function($list,group){
                 var $group=$('<div class="ccp-scan-group">').appendTo($list);
                 $('<strong>').text(group.files.length+' × '+Math.round(group.size/1024)+' KB').appendTo($group);
-                group.files.forEach(function(path){$('<div>').append(scanPathLink(path)).appendTo($group);});
+                group.files.forEach(function(path){var $row=$('<div class="ccp-scan-row">').appendTo($group);{% if can_modify %}actions.row($row,path);{% else %}$row.append(scanPathLink(path));{% endif %}});
             });
+            {% if can_modify %}actions.attach(draw);{% endif %}
         }
     }
 }
@@ -877,6 +924,29 @@ $manager.find('#ccp-clear-cache').on('click',function(){
 {% if can_modify %}
 var $trash = $manager.find('#ccp-trash-results');
 var trashBusy = false;
+async function moveToTrashBatches(paths,onResult,$report){
+    if(trashBusy)return;
+    trashBusy=true;updateOperations();$manager.find('#ccp-trash-open').prop('disabled',true);
+    var moved=0,blocked=0,done=0;
+    try{
+        for(var offset=0;offset<paths.length;offset+=10){
+            var batch=paths.slice(offset,offset+10),json=await scanRequest('trash',{action:'put_batch',path:batch});
+            if(!json||json.scan_revision!==8||json.error||!Array.isArray(json.results))throw new Error(json&&json.error||'{{ error_trash_operation|escape('js') }}');
+            var expected=new Set(batch);
+            json.results.forEach(function(result){
+                if(!expected.has(result.path)||!['moved','used','ambiguous','incomplete','invalid','changed','failed'].includes(result.status))return;
+                expected.delete(result.path);done++;
+                if(result.status==='moved'){
+                    moved++;$manager.find('.ccp-files-tile input[name="path[]"]').filter(function(){return this.value===result.path;}).closest('.ccp-files-tile').remove();
+                }else blocked++;
+                onResult(result);
+            });
+            if(expected.size)throw new Error('{{ error_trash_operation|escape('js') }}');
+            $report.text(scanFormat('{{ text_trash_batch_result|escape('js') }}',[moved,blocked,done,paths.length]));
+        }
+    }catch(error){$report.text(scanFormat('{{ text_trash_batch_result|escape('js') }}',[moved,blocked,done,paths.length])+' · '+(error instanceof Error?error.message:'{{ error_trash_operation|escape('js') }}'));}
+    finally{trashBusy=false;$manager.find('#ccp-trash-open').prop('disabled',false);updateOperations();}
+}
 function trashRequest(data,success) {
     if(trashBusy)return;
     trashBusy=true;
@@ -888,30 +958,42 @@ function trashRequest(data,success) {
         complete:function(){trashBusy=false;$manager.find('#ccp-trash-open').prop('disabled',false);updateOperations();}
     });
 }
-function openTrash() {
+function openTrash(page,$previous) {
+    if(trashBusy)return;
+    page=Number.isInteger(page)?page:1;
     $trash.empty().prop('hidden',false);
     $('<p>').text('{{ text_usage_loading|escape('js') }}').appendTo($trash);
-    trashRequest({action:'list'},function(json){
+    trashRequest({action:'list',page:page},function(json){
         $trash.empty();
-        $('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').on('click',function(){$trash.prop('hidden',true);}).appendTo($trash);
+        $('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').on('click',function(){$trash.prop('hidden',true);if($previous)$previous.prop('hidden',false);}).appendTo($trash);
         $('<strong>').text('{{ button_trash_open|escape('js') }}').appendTo($trash);
         if(!json.items || !json.items.length)$('<p>').text('{{ text_trash_empty|escape('js') }}').appendTo($trash);
+        var $list=$('<div class="ccp-scan-list">').appendTo($trash);
         (json.items||[]).forEach(function(item){
-            var $row=$('<div class="ccp-trash-entry">').appendTo($trash);
+            var $row=$('<div class="ccp-trash-entry">').appendTo($list);
             var modified = new Date(item.created*1000).toLocaleString();
             $('<span>').text(item.path+' · '+Math.round(item.size/1024)+' KB · '+modified).appendTo($row);
             $('<button type="button" class="btn btn-default btn-sm">').text('{{ button_trash_restore|escape('js') }}').on('click',function(){
-                trashRequest({action:'restore',id:item.id},function(result){CodeCartAdmin.toast('success',result.success);$manager.find('#button-refresh').trigger('click');});
+                trashRequest({action:'restore',id:item.id},function(result){CodeCartAdmin.toast('success',result.success);setTimeout(function(){openTrash(page,$previous);},0);});
             }).appendTo($row);
         });
+        if(json.pages>1){
+            var $nav=$('<div class="ccp-scan-nav">').appendTo($trash);
+            $('<button type="button" class="btn btn-default btn-sm">').text('‹').prop('disabled',json.page<=1).on('click',function(){openTrash(json.page-1,$previous);}).appendTo($nav);
+            $('<span>').text(json.page+' / '+json.pages).appendTo($nav);
+            $('<button type="button" class="btn btn-default btn-sm">').text('›').prop('disabled',json.page>=json.pages).on('click',function(){openTrash(json.page+1,$previous);}).appendTo($nav);
+        }
         if(json.partial)$('<p>').text('{{ text_trash_partial|escape('js') }}').appendTo($trash);
     });
 }
-$manager.find('#ccp-trash-open').on('click',openTrash);
+$manager.find('#ccp-trash-open').on('click',function(){openTrash(1);});
 $manager.find('#ccp-trash-move').on('click',function(){
     var paths=selectedImages();
-    if(paths.length!==1||!confirm('{{ text_trash_confirm|escape('js') }}'))return;
-    trashRequest({action:'put',path:paths[0]},function(json){CodeCartAdmin.toast('success',json.success);$manager.find('#button-refresh').trigger('click');});
+    if(!paths.length||trashBusy||!confirm(scanFormat('{{ text_trash_batch_confirm|escape('js') }}',[paths.length])))return;
+    $trash.empty().prop('hidden',false);
+    $('<button type="button" class="close">').text('×').on('click',function(){$trash.prop('hidden',true);}).appendTo($trash);
+    var $report=$('<p role="status">').text('{{ text_usage_loading|escape('js') }}').appendTo($trash),$details=$('<div class="ccp-scan-list">').appendTo($trash);
+    moveToTrashBatches(paths,function(result){if(result.status!=='moved')$('<div>').text(result.path+' · '+({used:'{{ error_trash_used|escape('js') }}',ambiguous:'{{ text_scan_issue_ambiguous|escape('js') }}',incomplete:'{{ error_content_audit_incomplete|escape('js') }}',changed:'{{ text_scan_file_changed|escape('js') }}'}[result.status]||'{{ error_trash_operation|escape('js') }}')).appendTo($details);},$report);
 });
 {% endif %}
 var treeKey = 'codecart_image_folder_tree';
@@ -1106,7 +1188,7 @@ function loadFileManager(url, focus) {
 	}
 	$manager.attr('aria-busy', 'true');
 	$manager.find('[data-toggle="tooltip"]').tooltip('hide');
-	var freshUrl=new URL(url,window.location.href);freshUrl.searchParams.set('_ccp_fm','7');freshUrl.searchParams.set('_',Date.now().toString());
+	var freshUrl=new URL(url,window.location.href);freshUrl.searchParams.set('_ccp_fm','8');freshUrl.searchParams.set('_',Date.now().toString());
 	$('#modal-image').load(freshUrl.href, function(response, status, xhr) {
 		$manager.removeAttr('aria-busy');
 		if (status === 'error') {
