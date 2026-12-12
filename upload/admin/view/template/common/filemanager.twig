@@ -303,7 +303,24 @@ $manager.find('#ccp-image-usage').on('click',function(){
             $('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').on('click',function(){$results.prop('hidden',true);}).appendTo($results);
             if(json.error){$('<p>').text(json.error).appendTo($results);return;}
             $('<p>').text('{{ text_usage_total|escape('js') }}'.replace('%d',json.total)).appendTo($results);
-            (json.groups || []).forEach(function(group){$('<p>').text((usageNames[group.type] || group.type)+': '+group.total).appendTo($results);});
+            (json.groups || []).forEach(function(group){
+                $('<p>').text((usageNames[group.type] || group.type)+': '+group.total).appendTo($results);
+                if(group.details_unavailable)$('<small>').text('{{ text_usage_details_unavailable|escape('js') }}').appendTo($results);
+                if(!Array.isArray(group.records)||!group.records.length)return;
+                var $list=$('<ul>').appendTo($results);
+                group.records.forEach(function(record){
+                    var $li=$('<li>').appendTo($list),label=record.name||('#'+record.id);
+                    try {
+                        var url=new URL(record.href,window.location.href);
+                        if(url.origin===window.location.origin){
+                            $('<a target="_blank" rel="noopener noreferrer">').attr('href',url.href).text(label).appendTo($li);
+                            return;
+                        }
+                    }catch(e){/* Unusable URL: show the name only. */}
+                    $li.text(label);
+                });
+                if(group.total>group.records.length)$('<small>').text('{{ text_usage_details_limit|escape('js') }}').appendTo($results);
+            });
             $('<p class="small text-muted">').text(json.notice || '').appendTo($results);
         },error:function(xhr,status,error){$results.prop('hidden',true);CodeCartAdmin.ajaxError(xhr,error);},
         complete:function(){updateOperations();}

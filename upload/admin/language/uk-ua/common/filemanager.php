@@ -128,3 +128,6 @@ $_['text_image_access'] = 'Доступ';
 $_['text_image_write'] = 'Читання та запис';
 $_['text_image_read'] = 'Лише читання';
 $_['text_image_url'] = 'Посилання на зображення';
+
+$_['text_usage_details_unavailable'] = 'Назви записів недоступні.';
+$_['text_usage_details_limit'] = 'До 20 окремих доступних записів кожного типу.';

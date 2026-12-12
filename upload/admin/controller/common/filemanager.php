@@ -1007,7 +1007,7 @@ class ControllerCommonFileManager extends Controller {
 					if (!$resolved || $resolved === $root) { throw new RuntimeException('Invalid usage path'); }
 					$paths[] = $path;
 				}
-				$groups = $this->imageUsageGroups(array_values(array_unique($paths)));
+				$groups = $this->imageUsageGroups(array_values(array_unique($paths)), true);
 				$json['total'] = array_sum(array_column($groups, 'total'));
 				$json['groups'] = $groups;
 				$json['notice'] = $this->language->get('text_usage_scope');
@@ -1231,7 +1231,7 @@ class ControllerCommonFileManager extends Controller {
 		return array_sum(array_column($this->imageUsageGroups($paths), 'total'));
 	}
 
-	private function imageUsageGroups(array $paths): array {
+	private function imageUsageGroups(array $paths, bool $withDetails = false): array {
 		$conditions = array();
 
 		foreach ($paths as $path) {
@@ -1253,9 +1253,51 @@ class ControllerCommonFileManager extends Controller {
 			$total = (int)$query->row['total'];
 			if ($total < 1) { continue; }
 			$key = substr($table, strlen(DB_PREFIX));
-			$groups[] = array('type' => $key, 'total' => $total);
+			$group = array('type' => $key, 'total' => $total);
+			if ($withDetails) {
+				try {
+					$group['records'] = $this->imageUsageRecords($key, $table, $where);
+				} catch (\Throwable $e) {
+					$this->log->write('Image usage details unavailable: ' . $key . ': ' . $e->getMessage());
+					$group['details_unavailable'] = true;
+				}
+			}
+			$groups[] = $group;
 		}
 		return $groups;
+	}
+
+	// Resolve a small sample of known references to actual admin records.
+	// All SQL identifiers/routes originate in this fixed map, never from input.
+	private function imageUsageRecords(string $key, string $table, string $where): array {
+		$map = array(
+			'product' => array('product_id','catalog/product','product_description',true),
+			'product_image' => array('product_id','catalog/product','product_description',true),
+			'category' => array('category_id','catalog/category','category_description',true),
+			'manufacturer' => array('manufacturer_id','catalog/manufacturer','manufacturer',false),
+			'banner_image' => array('banner_id','design/banner','banner',false),
+			'blog_category' => array('blog_category_id','blog/category','blog_category_description',true),
+			'article' => array('article_id','blog/article','article_description',true),
+			'article_image' => array('article_id','blog/article','article_description',true)
+		);
+		if (!isset($map[$key]) || $table !== DB_PREFIX . $key) { return array(); }
+		list($id, $route, $nameTable, $translated) = $map[$key];
+		if (!$this->user->hasPermission('access', $route)) { return array(); }
+		$quote = static function (string $identifier): string { return chr(96) . $identifier . chr(96); };
+		$idColumn = $quote($id);
+		$language = $translated ? ' AND n.language_id = ' . (int)$this->config->get('config_language_id') : '';
+		$query = $this->db->query("SELECT p.record_id, n.name FROM (SELECT DISTINCT " . $idColumn . " AS record_id FROM " . $quote($table) . " WHERE " . $where . " ORDER BY " . $idColumn . " LIMIT 20) p LEFT JOIN " . $quote(DB_PREFIX . $nameTable) . " n ON n." . $idColumn . " = p.record_id" . $language . " ORDER BY p.record_id LIMIT 20");
+		$records = array();
+		foreach ($query->rows as $row) {
+			$recordId = (int)$row['record_id'];
+			if ($recordId < 1) { continue; }
+			$records[] = array(
+				'id' => $recordId,
+				'name' => (string)($row['name'] ?? ''),
+				'href' => html_entity_decode($this->url->link($route . '/edit', 'user_token=' . $this->session->data['user_token'] . '&' . $id . '=' . $recordId, true), ENT_QUOTES, 'UTF-8')
+			);
+		}
+		return $records;
 	}
 
 	private function isPathInside($path, $root) {

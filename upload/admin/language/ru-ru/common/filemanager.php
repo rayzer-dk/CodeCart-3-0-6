@@ -116,3 +116,6 @@ $_['text_image_access'] = 'Доступ';
 $_['text_image_write'] = 'Чтение и запись';
 $_['text_image_read'] = 'Только чтение';
 $_['text_image_url'] = 'Ссылка на изображение';
+
+$_['text_usage_details_unavailable'] = 'Названия записей недоступны.';
+$_['text_usage_details_limit'] = 'До 20 отдельных доступных записей каждого типа.';

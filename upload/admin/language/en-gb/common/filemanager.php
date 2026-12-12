@@ -127,3 +127,6 @@ $_['text_image_access'] = 'Access';
 $_['text_image_write'] = 'Read and write';
 $_['text_image_read'] = 'Read only';
 $_['text_image_url'] = 'Image URL';
+
+$_['text_usage_details_unavailable'] = 'Reference names are unavailable.';
+$_['text_usage_details_limit'] = 'Showing up to 20 distinct accessible records per type.';

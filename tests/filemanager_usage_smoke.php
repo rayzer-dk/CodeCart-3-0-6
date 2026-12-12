@@ -33,6 +33,9 @@ foreach (array('ccp-image-properties-panel', 'ccp-format-tag', 'ccp-list-date', 
 if (strpos($template, '{' . '#filemanager') !== false) {
     $failures[] = 'CSS selector must not open a Twig comment.';
 }
+if (strpos($source, 'imageUsageRecords') === false || strpos($source, 'LIMIT 20') === false || strpos($template, 'record.href') === false) {
+    $failures[] = 'Missing bounded image reference details.';
+}
 if ($failures) {
     foreach ($failures as $failure) {
         fwrite(STDERR, 'FAIL ' . $failure . "\n");
