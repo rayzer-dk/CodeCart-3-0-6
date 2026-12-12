@@ -15,7 +15,7 @@ class ControllerSettingSetting extends Controller {
 		$h1 = \CodeCart\Core\StorefrontH1Colors::fromSettings($h1_settings, $h1_prefix, $this->request->post);
 
 		if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validate()) {
-			// Single built-in editor: local Summernote with its native plain Code View. Keep config_editor for legacy compatibility.
+			// Keep the legacy config_editor key for extension compatibility; the native loader has a separate selector.
 			$this->request->post['config_editor'] = 'summernote';
 			$this->request->post['codecart_internal_linking_status'] = !empty($this->request->post['codecart_internal_linking_status']) ? 1 : 0;
 			$this->request->post['config_codecart_quick_price_edit'] = !empty($this->request->post['config_codecart_quick_price_edit']) ? 1 : 0;
@@ -1367,6 +1367,9 @@ class ControllerSettingSetting extends Controller {
         }
 
 		$data['config_editor'] = 'summernote';
+		$editorChoice = $this->request->post['config_codecart_editor'] ?? $this->config->get('config_codecart_editor');
+		$data['config_codecart_editor'] = $editorChoice === 'ckeditor5' ? 'ckeditor5' : 'summernote';
+		$data['codecart_ckeditor_available'] = is_file(DIR_APPLICATION . 'view/javascript/editor/ckeditor5/v49.2.1/ckeditor5.umd.js') && is_file(DIR_APPLICATION . 'view/javascript/editor/ckeditor5/v49.2.1/ckeditor5.css');
 
 		if (isset($this->request->post['config_image_webp'])) {
 			$data['config_image_webp'] = (int)$this->request->post['config_image_webp'];
@@ -1613,8 +1616,10 @@ class ControllerSettingSetting extends Controller {
     }
 
 	protected function validate() {
-		// The core ships one local editor. Keep the setting key only for OpenCart 3 compatibility.
+		// The old key remains stable for third-party templates and extensions.
 		$this->request->post['config_editor'] = 'summernote';
+		$editorChoice = $this->request->post['config_codecart_editor'] ?? $this->config->get('config_codecart_editor');
+		$this->request->post['config_codecart_editor'] = $editorChoice === 'ckeditor5' ? 'ckeditor5' : 'summernote';
 
 		if (isset($this->request->post['config_image_webp'])) {
 			$this->request->post['config_image_webp'] = (int)(bool)$this->request->post['config_image_webp'];

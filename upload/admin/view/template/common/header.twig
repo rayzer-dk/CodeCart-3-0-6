@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html dir="{{ direction }}" lang="{{ lang }}" data-ccp-table-actions="{{ text_table_actions|e('html_attr') }}" data-ccp-motion="{{ codecart_admin_motion|default('balanced')|e('html_attr') }}">
+<html dir="{{ direction }}" lang="{{ lang }}" data-ccp-table-actions="{{ text_table_actions|e('html_attr') }}" data-ccp-motion="{{ codecart_admin_motion|default('balanced')|e('html_attr') }}" data-ccp-editor="{{ codecart_editor|default('summernote')|e('html_attr') }}">
 <head>
 <meta charset="UTF-8" />
 <script>(function(){try{var m=localStorage.getItem('codecart_admin_theme')||'light';var d=m==='dark'||(m==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('ccp-admin-dark',d);document.documentElement.setAttribute('data-ccp-admin-theme',m);}catch(e){}})();</script>

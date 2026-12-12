@@ -3,7 +3,8 @@
 
     var loadedScripts = {};
     var loadedStyles = {};
-    var VERSION = '3.0.6.0';
+    var VERSION = '3.0.6.0-editor2';
+    var ckUnavailable = false;
 
     function editorNodes(root) {
         return (root || document).querySelectorAll('[data-toggle="summernote"]');
@@ -91,7 +92,15 @@
         if (!hasEditors()) {
             return;
         }
-        initSummernote().catch(function(error) {
+        var useCK = document.documentElement.getAttribute('data-ccp-editor') === 'ckeditor5' && !ckUnavailable;
+        var job = useCK ? loadScript('view/javascript/editor/ckeditor-adapter.js', function(){ return !!window.CodeCartCKEditor; })
+            .then(function(){ return window.CodeCartCKEditor.init(document); })
+            .catch(function(error) {
+                ckUnavailable = true;
+                if (window.console && console.warn) { console.warn('CodeCart CKEditor unavailable; using Summernote.', error); }
+                return initSummernote();
+            }) : initSummernote();
+        job.catch(function(error) {
             if (window.console && console.error) {
                 console.error('CodeCart PRO Editor initialization failed.', error);
             }

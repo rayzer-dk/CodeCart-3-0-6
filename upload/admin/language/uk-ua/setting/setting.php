@@ -614,3 +614,8 @@ $_['entry_codecart_checkout_route'] = 'Маршрут оформлення за�
 $_['help_codecart_checkout_route'] = 'Залиште порожнім для автоматичного вибору сумісного оформлення замовлення. checkout/checkout — явно використовувати стандартний маршрут; checkout/uni_checkout або extension/module/quick_checkout — стороннє оформлення, якщо контролер встановлено.';
 $_['text_codecart_checkout_route_auto'] = 'Автоматичний вибір';
 $_['error_codecart_checkout_route'] = 'Недопустимий маршрут оформлення замовлення. Вкажіть маршрут контролера checkout/... або extension/... без параметрів URL.';
+
+$_['entry_codecart_editor'] = 'Текстовий редактор';
+$_['text_codecart_editor_default'] = 'за замовчуванням';
+$_['help_codecart_editor'] = 'CKEditor 5 — додатковий редактор. Під час редагування опису він може перетворювати HTML. Незмінені описи зберігаються у вихідному вигляді. Сторонні розширення з прямою ініціалізацією Summernote можуть продовжувати використовувати його.';
+$_['text_codecart_editor_missing'] = 'Локальні файли CKEditor відсутні. До їх встановлення використовуватиметься Summernote.';
