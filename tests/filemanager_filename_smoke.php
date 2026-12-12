@@ -85,6 +85,10 @@ try {
         fmCheck($size[0] === 48 && $size[1] === 64 && hash_file('sha256', $src) === $hash, 'Crop rotate resize preserves source');
         unlink($target); unlink($src);
     }
+    fmCheck(fmCall($c, 'isImageCacheVariant', 'photo-100x100-vabc-123-cover-q85.webp', 'photo'), 'Recognizes generated cache');
+    fmCheck(fmCall($c, 'isImageCacheVariant', 'photo-svg-1234567890abcdef.svg', 'photo'), 'Recognizes sanitized SVG cache');
+    fmCheck(!fmCall($c, 'isImageCacheVariant', 'photo-other-100x100-vabc-123.jpg', 'photo'), 'Does not match other image stem');
+    fmCheck(!fmCall($c, 'isImageCacheVariant', 'photo.jpg', 'photo'), 'Does not match original');
     $reserved = fmCall($c, 'existingImageNames', $dir);
     fmCheck(fmCall($c, 'uniqueImageFilename', $dir, 'photo.jpg', $reserved) === 'photo-2.jpg', 'Case-insensitive conflict');
     fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/PHOTO.JPG', ['sanitized_svg' => 'new']), 'Existing file rejected');

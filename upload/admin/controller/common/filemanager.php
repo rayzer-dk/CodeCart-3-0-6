@@ -1204,6 +1204,117 @@ class ControllerCommonFileManager extends Controller {
 		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
 	}
 
+	// Bounded candidate report; never treat an absent core image-column match
+	// as proof that a file is unused in HTML or an external module.
+	public function unusedImages() {
+		$this->load->language('common/filemanager');
+		$json = array();
+		if (!$this->user->hasPermission('access', 'common/filemanager') || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			try {
+				$root = realpath(DIR_IMAGE . 'catalog');
+				$dir = $this->request->post['directory'] ?? '';
+				if (!$root || !is_string($dir)) { throw new RuntimeException('Invalid directory'); }
+				$dir = html_entity_decode($dir, ENT_QUOTES, 'UTF-8');
+				$prefix = 'catalog' . ($dir !== '' ? '/' . $dir : '');
+				$folder = $this->resolveCatalogEntry($prefix, $root, true);
+				if (!$folder) { throw new RuntimeException('Invalid directory'); }
+				$paths = array(); $seen = 0; $partial = false;
+				foreach (new DirectoryIterator($folder) as $entry) {
+					if ($entry->isDot()) { continue; }
+					if (++$seen > 5000) { $partial = true; break; }
+					$name = $entry->getFilename();
+					if ($name === '' || $name[0] === '.' || $entry->isLink() || !$entry->isFile() || !in_array(strtolower($entry->getExtension()), array('jpg','jpeg','png','gif','webp','avif','svg'), true)) { continue; }
+					if (count($paths) >= 300) { $partial = true; break; }
+					$paths[] = $prefix . '/' . $name;
+				}
+				$tables = $this->imageReferenceTables();
+				if (!$tables) { throw new RuntimeException('No supported image tables'); }
+				$used = array();
+				foreach (array_chunk($paths, 100) as $batch) {
+					$quoted = array_map(function ($path) { return "'" . $this->db->escape($path) . "'"; }, $batch);
+					foreach ($tables as $table => $engine) {
+						$rows = $this->db->query("SELECT DISTINCT image FROM " . chr(96) . $table . chr(96) . " WHERE image IN (" . implode(',', $quoted) . ")")->rows;
+						foreach ($rows as $row) { $used[utf8_strtolower((string)$row['image'])] = true; }
+					}
+				}
+				$unused = array_values(array_filter($paths, static function ($path) use ($used) { return !isset($used[utf8_strtolower($path)]); }));
+				natcasesort($unused);
+				$json = array('files' => array_values($unused), 'scanned' => count($paths), 'partial' => $partial, 'notice' => $this->language->get('text_usage_scope'));
+			} catch (\Throwable $e) {
+				$this->log->write('Image unused scan: ' . $e->getMessage());
+				$json['error'] = $this->language->get('error_usage_report');
+			}
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
+	private function isImageCacheVariant(string $name, string $stem): bool {
+		$prefix = preg_quote($stem, '~');
+		return preg_match('~^' . $prefix . '-(?:[0-9]+x[0-9]+-v[0-9a-f]+-[0-9a-f]+(?:-(?:contain|cover))?(?:-q[0-9]+)?\\.(?:jpg|jpeg|png|gif|webp|avif)|svg-[0-9a-f]{16}\\.svg)$~iD', $name) === 1;
+	}
+
+	private function imageCacheFolder(string $root, string $relative): ?string {
+		$current = $root;
+		foreach (explode('/', $relative) as $segment) {
+			if ($segment === '' || $segment === '.' || $segment === '..' || $segment[0] === '.' || strpos($segment, chr(92)) !== false || strpos($segment, chr(0)) !== false) { throw new RuntimeException('Invalid cache path'); }
+			$current .= DIRECTORY_SEPARATOR . $segment;
+			if (is_link($current)) { throw new RuntimeException('Cache symlink rejected'); }
+			if (!is_dir($current)) { return null; }
+		}
+		$real = realpath($current);
+		if (!$real || !$this->isPathInside($real, $root)) { throw new RuntimeException('Cache path outside root'); }
+		return $real;
+	}
+
+	public function clearImageCache() {
+		$this->load->language('common/filemanager');
+		$json = array();
+		if (!$this->user->hasPermission('modify', 'common/filemanager') || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			try {
+				$root = realpath(DIR_IMAGE . 'catalog');
+				$cache = realpath(DIR_IMAGE . 'cache');
+				$raw = $this->request->post['path'] ?? array();
+				if (!$root || !is_array($raw) || !$raw || count($raw) > 50 || is_link(DIR_IMAGE . 'cache')) { throw new RuntimeException('Invalid cache selection'); }
+				$folders = array();
+				foreach ($raw as $value) {
+					if (!is_string($value)) { throw new RuntimeException('Invalid image path'); }
+					$path = html_entity_decode($value, ENT_QUOTES, 'UTF-8');
+					if (!$this->resolveCatalogEntry($path, $root)) { throw new RuntimeException('Invalid source'); }
+					$folders[dirname($path)][pathinfo($path, PATHINFO_FILENAME)] = true;
+				}
+				$removed = 0; $failed = 0; $seen = 0; $partial = false;
+				if ($cache) {
+					foreach ($folders as $relative => $stems) {
+						$folder = $this->imageCacheFolder($cache, $relative);
+						if (!$folder) { continue; }
+						foreach (new DirectoryIterator($folder) as $entry) {
+							if ($entry->isDot()) { continue; }
+							if (++$seen > 10000) { $partial = true; break 2; }
+							if ($entry->isLink() || !$entry->isFile()) { continue; }
+							$name = $entry->getFilename();
+							foreach ($stems as $stem => $unused) {
+								if (!$this->isImageCacheVariant($name, (string)$stem)) { continue; }
+								if ($this->safeUnlink($entry->getPathname())) { $removed++; } else { $failed++; }
+								break;
+							}
+						}
+					}
+				}
+				$json = array('removed' => $removed, 'failed' => $failed, 'partial' => $partial, 'success' => sprintf($this->language->get('text_cache_removed'), $removed));
+			} catch (\Throwable $e) {
+				$this->log->write('Image cache cleanup: ' . $e->getMessage());
+				$json['error'] = $this->language->get('error_cache_cleanup');
+			}
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
 	public function usage() {
 		$this->load->language('common/filemanager');
 		$json = array();

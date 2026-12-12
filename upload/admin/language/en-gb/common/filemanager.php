@@ -154,3 +154,13 @@ $_['text_edit_copy_saved'] = 'Edited copy saved.';
 $_['error_edit_image'] = 'Unable to edit image. Check format, dimensions, orientation and watermark.';
 $_['text_processed_copies'] = 'Processed copies: %d.';
 $_['text_processing_skipped'] = 'Images skipped during processing: %d. Originals retained.';
+
+$_['button_find_unused'] = 'Find images without known references';
+$_['button_clear_image_cache'] = 'Clear selected image cache';
+$_['text_unused_count'] = 'Candidates: %d / %d checked';
+$_['text_unused_partial'] = 'Scan limited to part of this folder.';
+$_['text_select_unused_visible'] = 'Select visible candidates';
+$_['text_cache_confirm'] = 'Remove generated cache variants for selected images? Originals remain unchanged.';
+$_['text_cache_removed'] = 'Cache files removed: %d.';
+$_['text_cache_partial'] = 'Cache cleanup was partial or some files could not be removed.';
+$_['error_cache_cleanup'] = 'Unable to clean image cache.';
