@@ -6648,6 +6648,17 @@ var Buttons = /*#__PURE__*/function () {
       var _this = this;
       return this.ui.buttonGroup({
         className: 'note-color ' + className,
+        callback: function callback($group) {
+          if (!_this.options.codecartLazyPalette) return;
+          var $dropdown = $group.find('.note-dropdown-menu');
+          $group.one('show.bs.dropdown.ccpPalette', function () {
+            var build = $dropdown.data('ccpBuildPalette');
+            if (build) {
+              build();
+              $dropdown.removeData('ccpBuildPalette');
+            }
+          });
+        },
         children: [this.button({
           className: 'note-current-color-button',
           contents: this.ui.icon(this.options.icons.font + ' note-recent-color'),
@@ -6694,6 +6705,7 @@ var Buttons = /*#__PURE__*/function () {
           // Fix missing Div, Commented to find easily if it's wrong
           '<div class="note-holder-custom" id="foreColorPalette-' + this.options.id + '" data-event="foreColor"></div>', '</div>'].join('') : ''),
           callback: function callback($dropdown) {
+            function buildPalette() {
             $dropdown.find('.note-holder').each(function (idx, item) {
               var $holder = external_root_jQuery_commonjs_jquery_commonjs2_jquery_amd_jquery_default()(item);
               $holder.append(_this.ui.palette({
@@ -6724,10 +6736,13 @@ var Buttons = /*#__PURE__*/function () {
                 $chip.trigger('click');
               });
             });
+            }
+            if (_this.options.codecartLazyPalette) $dropdown.data('ccpBuildPalette', buildPalette);
+            else buildPalette();
           },
           click: function click(event) {
             event.stopPropagation();
-            var $parent = external_root_jQuery_commonjs_jquery_commonjs2_jquery_amd_jquery_default()('.' + className).find('.note-dropdown-menu');
+            var $parent = external_root_jQuery_commonjs_jquery_commonjs2_jquery_amd_jquery_default()(event.currentTarget);
             var $button = external_root_jQuery_commonjs_jquery_commonjs2_jquery_amd_jquery_default()(event.target);
             var eventName = $button.data('event');
             var value = $button.attr('data-value');

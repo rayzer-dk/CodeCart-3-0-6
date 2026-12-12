@@ -211,6 +211,7 @@
                 lang: effectiveLang,
                 disableDragAndDrop: true,
                 tooltip: true, // Bundled renderer uses native titles, not Bootstrap Tooltip instances.
+                codecartLazyPalette: true, // Build color swatches only when the native toolbar palette opens.
                 codeviewFilter: true,
                 codeviewFilterRegex: /<\/*(?:applet|b(?:ase|gsound|link)|embed|frame(?:set)?|ilayer|l(?:ayer|ink)|meta|object|s(?:cript|tyle)|t(?:itle|extarea)|xml)[^>]*?>|(?:\s|\/)+on[a-z0-9_:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)|(?:\s|\/)+srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)|(?:\s|\/)+(?:href|src|xlink:href|action|formaction)\s*=\s*(?:"\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^"]*"|'\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^']*'|(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^\s>]*)/gi,
                 codeviewIframeFilter: true,

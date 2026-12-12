@@ -86,3 +86,27 @@ test('CKEditor creates only opened nested tab fields and retains untouched hidde
     await expect(page.locator('[data-ccp-ckeditor-ready="1"]')).toHaveCount(3,{timeout:30000});
     await expect(page.locator('.note-editor')).toHaveCount(0);
 });
+
+
+test('native Summernote color palettes are created on demand, once per editor',async({page})=>{
+    await fixture(page);
+    const first=page.locator('#general .note-toolbar .note-color-all');
+    await expect(first).toHaveCount(1,{timeout:30000});
+    await expect(first.locator('.note-color-btn')).toHaveCount(0);
+    await first.locator('.dropdown-toggle').click();
+    await expect(first.locator('.note-color-btn').first()).toBeVisible();
+    const count=await first.locator('.note-color-btn').count();
+    expect(count).toBeGreaterThan(16);
+    await first.locator('.dropdown-toggle').click();
+    await first.locator('.dropdown-toggle').click();
+    await expect(first.locator('.note-color-btn')).toHaveCount(count);
+    await first.locator('.dropdown-toggle').click();
+    await page.locator('#outer-tab').click();
+    const second=page.locator('#lang-a .note-toolbar .note-color-all');
+    await expect(second).toHaveCount(1,{timeout:30000});
+    await expect(second.locator('.note-color-btn')).toHaveCount(0);
+    await second.locator('.dropdown-toggle').click();
+    await expect(second.locator('.note-color-btn')).toHaveCount(count);
+    await expect(first.locator('.note-color-btn')).toHaveCount(count);
+    await expect(page.locator('#lang-b .note-editor')).toHaveCount(0);
+});
