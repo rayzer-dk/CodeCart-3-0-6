@@ -946,6 +946,45 @@ class ControllerCommonFileManager extends Controller {
 
 	// Read-only usage report. This is intentionally a bounded, on-demand query,
 	// not a scan of all HTML descriptions or arbitrary extension configuration.
+	private function folderChildren(string $directory, int $limit = 200, int $budget = 10000): array {
+		$folders = array();
+		$seen = 0;
+		$partial = false;
+		foreach (new DirectoryIterator($directory) as $entry) {
+			if ($entry->isDot()) { continue; }
+			if (++$seen > $budget) { $partial = true; break; }
+			$name = $entry->getFilename();
+			if ($name === '' || $name[0] === '.' || $entry->isLink() || !$entry->isDir()) { continue; }
+			if (count($folders) >= $limit) { $partial = true; break; }
+			$folders[] = $name;
+		}
+		natcasesort($folders);
+		return array('folders' => array_values($folders), 'partial' => $partial);
+	}
+
+	public function folders() {
+		$this->load->language('common/filemanager');
+		$json = array();
+		if (!$this->user->hasPermission('access', 'common/filemanager') || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			try {
+				$path = $this->request->post['directory'] ?? '';
+				$root = realpath(DIR_IMAGE . 'catalog');
+				if (!is_string($path) || !$root) { throw new RuntimeException('Invalid folder'); }
+				$path = html_entity_decode($path, ENT_QUOTES, 'UTF-8');
+				$folder = $this->resolveCatalogEntry($path === '' ? 'catalog' : 'catalog/' . $path, $root, true);
+				if (!$folder) { throw new RuntimeException('Invalid folder'); }
+				$json = $this->folderChildren($folder);
+			} catch (\Throwable $e) {
+				$this->log->write('Image folder navigation: ' . $e->getMessage());
+				$json['error'] = $this->language->get('error_directory');
+			}
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
 	public function usage() {
 		$this->load->language('common/filemanager');
 		$json = array();

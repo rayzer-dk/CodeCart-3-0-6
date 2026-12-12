@@ -103,3 +103,7 @@ $_['text_image_size'] = 'File size';
 $_['text_image_dimensions'] = 'Dimensions';
 $_['text_image_modified'] = 'Modified';
 $_['text_image_unknown'] = 'Unknown';
+
+$_['text_folder_tree'] = 'Folders';
+$_['text_tree_partial'] = 'Folder list is partial. Use the main file list to browse more.';
+$_['text_file_actions'] = 'File actions';

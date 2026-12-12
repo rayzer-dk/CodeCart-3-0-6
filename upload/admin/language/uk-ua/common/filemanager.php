@@ -104,3 +104,7 @@ $_['text_image_size'] = 'Розмір файлу';
 $_['text_image_dimensions'] = 'Роздільна здатність';
 $_['text_image_modified'] = 'Змінено';
 $_['text_image_unknown'] = 'Невідомо';
+
+$_['text_folder_tree'] = 'Папки';
+$_['text_tree_partial'] = 'Показано частину папок. Решта доступна в основному списку.';
+$_['text_file_actions'] = 'Дії з файлами';

@@ -54,6 +54,20 @@
     #filemanager .ccp-thumb-control select{width:auto}
     #filemanager .ccp-file-details{font-size:11px;line-height:1.35;overflow-wrap:anywhere}
     #filemanager .ccp-view-list .ccp-file-details{grid-column:2/4;text-align:left}
+    #filemanager .ccp-workspace{display:flex;flex:1;min-height:0;gap:12px}
+    #filemanager .ccp-workspace>.ccp-files-scroll{flex:1;min-width:0}
+    #filemanager .ccp-folder-panel{width:205px;flex:0 0 205px;overflow:auto;min-height:0;padding:4px 8px 10px 0;border-right:1px solid var(--ccp-border,#d8dee6)}
+    #filemanager .ccp-folder-panel[hidden],#filemanager .ccp-context-menu[hidden]{display:none}
+    #filemanager .ccp-tree-row{display:flex;gap:3px;align-items:center;min-width:0}
+    #filemanager .ccp-tree-row>a{flex:1;min-width:0;overflow-wrap:anywhere;padding:4px 3px}
+    #filemanager .ccp-tree-row>a[aria-current="location"]{font-weight:600;background:rgba(11,111,211,.10);border-radius:4px}
+    #filemanager .ccp-tree-children{padding-left:12px}
+    #filemanager .ccp-tree-children[hidden]{display:none}
+    #filemanager .ccp-tree-toggle{padding:2px 6px}
+    #filemanager .ccp-context-menu{position:fixed;z-index:1070;min-width:180px;max-width:260px;max-height:70vh;overflow:auto;padding:5px;border:1px solid var(--ccp-border,#d8dee6);background:var(--ccp-admin-surface,#fff);color:inherit;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.2)}
+    html.ccp-admin-dark #filemanager .ccp-context-menu{background:var(--ccp-admin-dark-surface,#18212b);border-color:var(--ccp-admin-border,#354252)}
+    #filemanager .ccp-context-menu button{display:block;width:100%;text-align:left;white-space:normal;margin:2px 0}
+    @media(max-width:767px){#filemanager .ccp-workspace{flex-direction:column;gap:6px}#filemanager .ccp-folder-panel{width:100%;flex:0 0 auto;max-height:140px;border-right:0;border-bottom:1px solid var(--ccp-border,#d8dee6)}}
     #filemanager .ccp-files-limit{display:flex;align-items:center;gap:7px;margin:0;font-weight:500}
     #filemanager .ccp-files-limit select{width:auto}
     @media(max-width:767px){
@@ -106,6 +120,7 @@
           {% endfor %}
         </nav>
         <div class="ccp-selection-tools">
+          <button type="button" class="btn btn-default btn-sm" id="ccp-folder-tree-toggle" aria-expanded="false" aria-controls="ccp-folder-panel"><i class="fa fa-sitemap" aria-hidden="true"></i> {{ text_folder_tree }}</button>
           <label class="ccp-thumb-control">{{ text_thumbnail_size }} <select id="ccp-thumbnail-size" class="form-control input-sm" aria-label="{{ text_thumbnail_size|e('html_attr') }}"><option value="72">72 px</option><option value="100" selected>100 px</option><option value="144">144 px</option><option value="192">192 px</option></select></label>
           <label><input type="checkbox" id="ccp-select-page"> {{ text_select_page_images }}</label>
           <span id="ccp-selection-count" class="text-muted" aria-live="polite"></span>
@@ -118,6 +133,8 @@
       <div id="ccp-upload-progress" class="ccp-upload-progress" hidden><progress max="100" value="0" aria-label="{{ button_upload|e('html_attr') }}"></progress><span aria-live="polite">0%</span></div>
       <div id="webp-progress" class="alert alert-info" style="display:none; margin-top:15px;"></div>
       {% if webp_supported %}<button type="button" class="btn btn-default" id="button-webp-cancel" style="display:none">{{ button_webp_cancel }}</button>{% endif %}
+      <div class="ccp-workspace">
+      <aside class="ccp-folder-panel" id="ccp-folder-panel" hidden aria-label="{{ text_folder_tree|e('html_attr') }}"></aside>
       <div class="ccp-files-scroll">
       {% if not images %}
       <p class="text-center text-muted">{{ text_no_results }}</p>
@@ -145,7 +162,9 @@
         {% endfor %}
       </div>
       </div>
+      </div>
     </div>
+    <div id="ccp-context-menu" class="ccp-context-menu" hidden role="group" aria-label="{{ text_file_actions|e('html_attr') }}"></div>
     <div class="modal-footer ccp-filemanager-footer">
       {% if multiple %}<button type="button" id="button-select-multiple" class="btn btn-primary ccp-filemanager-select"><i class="fa fa-check"></i> {{ button_select }}</button>{% endif %}
       <label class="ccp-files-limit">{{ entry_page_size }}
@@ -245,6 +264,88 @@ function copyRequest(paths, mode, name, destination) {
     });
 }
 var currentFolder = '{{ current_directory|escape('js') }}';
+var treeKey = 'codecart_image_folder_tree';
+var $panel = $manager.find('#ccp-folder-panel');
+var $treeButton = $manager.find('#ccp-folder-tree-toggle');
+function folderURL(path) {
+    var url = new URL($manager.find('#button-refresh')[0].href,window.location.href);
+    url.searchParams.delete('directory');
+    url.searchParams.delete('filter_name');
+    url.searchParams.delete('scope');
+    url.searchParams.delete('page');
+    if(path) url.searchParams.set('directory',path);
+    return url.href;
+}
+function folderNode(parent,path,name) {
+    var $node=$('<div>').appendTo(parent),$row=$('<div class="ccp-tree-row">').appendTo($node);
+    var $toggle=$('<button type="button" class="btn btn-default btn-xs ccp-tree-toggle">').text('+').attr({'aria-expanded':'false','aria-label':'{{ text_folder_tree|escape('js') }}: '+name}).appendTo($row);
+    var $link=$('<a>').attr('href',folderURL(path)).text(name).appendTo($row);
+    if(path===currentFolder) $link.attr('aria-current','location');
+    $link.on('click',function(e){e.preventDefault();loadFileManager(this.href);});
+    var $children=$('<div class="ccp-tree-children">').prop('hidden',true).appendTo($node);
+    var loaded=false;
+    $toggle.on('click',function(){
+        var open=this.getAttribute('aria-expanded')!=='true';
+        $toggle.attr('aria-expanded',open?'true':'false').text(open?'−':'+');
+        $children.prop('hidden',!open);
+        if(!open || loaded) return;
+        $toggle.prop('disabled',true);
+        $children.text('{{ text_usage_loading|escape('js') }}');
+        $.ajax({url:'index.php?route=common/filemanager/folders&user_token={{ user_token }}',type:'POST',dataType:'json',data:{directory:path},
+            success:function(json){
+                $children.empty();
+                if(json.error){$children.text(json.error);return;}
+                loaded=true;
+                (json.folders||[]).forEach(function(child){folderNode($children,path?path+'/'+child:child,child);});
+                if(json.partial)$('<small>').text('{{ text_tree_partial|escape('js') }}').appendTo($children);
+            },error:function(xhr,status,error){$children.empty();CodeCartAdmin.ajaxError(xhr,error);},
+            complete:function(){$toggle.prop('disabled',false);}
+        });
+    });
+    return $toggle;
+}
+function showTree(open) {
+    $panel.prop('hidden',!open);
+    $treeButton.attr('aria-expanded',open?'true':'false');
+    if(open && !$panel.children().length) folderNode($panel,'','catalog').trigger('click');
+    try{localStorage.setItem(treeKey,open?'1':'0');}catch(e){/* storage disabled */}
+}
+$treeButton.on('click',function(){showTree($panel.prop('hidden'));});
+try{showTree(localStorage.getItem(treeKey)==='1');}catch(e){showTree(false);}
+var $menu=$manager.find('#ccp-context-menu');
+function closeMenu(){ $menu.prop('hidden',true).empty(); }
+function openMenu(tile,x,y) {
+    var $tile=$(tile),$box=$tile.find('input[name="path[]"]');
+    if(!$box.length) return;
+    if(!$box.prop('checked')){
+        $manager.find('input[name="path[]"]').prop('checked',false);
+        $box.prop('checked',true);
+        updateOperations();
+    }
+    closeMenu();
+    function action($source,label) {
+        if(!$source.length || $source.prop('disabled')) return;
+        $('<button type="button" class="btn btn-default btn-sm">').text(label).on('click',function(){closeMenu();$source.trigger('click');}).appendTo($menu);
+    }
+    action($tile.find('.ccp-image-preview'),'{{ button_preview_image|escape('js') }}');
+    action($manager.find('#ccp-image-usage'),'{{ button_image_usage|escape('js') }}');
+    action($manager.find('#ccp-copy-images'),'{{ button_copy_images|escape('js') }}');
+    action($manager.find('#ccp-rename-image'),'{{ button_rename_image|escape('js') }}');
+    action($manager.find('#button-delete'),'{{ button_delete|escape('js') }}');
+    if(!$menu.children().length) return;
+    $menu.prop('hidden',false).css({left:0,top:0});
+    $menu.css({left:Math.max(4,Math.min(x,window.innerWidth-$menu.outerWidth()-8)),top:Math.max(4,Math.min(y,window.innerHeight-$menu.outerHeight()-8))});
+    $menu.find('button').first().trigger('focus');
+}
+$manager.on('contextmenu','.ccp-files-tile',function(e){e.preventDefault();openMenu(this,e.clientX,e.clientY);});
+$manager.on('keydown','.ccp-files-tile',function(e){
+    if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){
+        e.preventDefault();var rect=this.getBoundingClientRect();openMenu(this,rect.left,rect.top);
+    }
+});
+$manager.on('click',function(e){if(!$(e.target).closest('#ccp-context-menu').length)closeMenu();});
+$menu.on('keydown',function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeMenu();}});
+$manager.find('.ccp-files-scroll').on('scroll',closeMenu);
 $manager.find('#ccp-find-duplicates').on('click', function() {
     var $button = $(this).prop('disabled', true);
     var $results = $manager.find('#ccp-duplicate-results').empty().prop('hidden', false);

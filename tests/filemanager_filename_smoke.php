@@ -51,6 +51,12 @@ try {
     fmCheck($meta['width'] === 1 && $meta['height'] === 1 && $meta['format'] === 'PNG', 'Image header dimensions and format');
     fmCheck($meta['size_bytes'] === filesize($png) && $meta['modified'] === filemtime($png), 'Image size and modification date');
     unlink($png);
+    mkdir($dir . '/child,1.0');
+    mkdir($dir . '/.hidden');
+    $children = fmCall($c, 'folderChildren', $dir);
+    fmCheck($children['folders'] === ['child,1.0'] && !$children['partial'], 'Literal visible folder tree');
+    rmdir($dir . '/child,1.0');
+    rmdir($dir . '/.hidden');
     $reserved = fmCall($c, 'existingImageNames', $dir);
     fmCheck(fmCall($c, 'uniqueImageFilename', $dir, 'photo.jpg', $reserved) === 'photo-2.jpg', 'Case-insensitive conflict');
     fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/PHOTO.JPG', ['sanitized_svg' => 'new']), 'Existing file rejected');
