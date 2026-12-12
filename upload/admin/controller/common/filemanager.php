@@ -1,6 +1,6 @@
 <?php
 class ControllerCommonFileManager extends Controller {
-	private const IMAGE_SCAN_REVISION = 10; // CCP_IMAGE_SCAN_REVISION_10
+	private const IMAGE_SCAN_REVISION = 11; // CCP_IMAGE_SCAN_REVISION_11
 	public function index() {
 		foreach (array('directory', 'filter_name') as $key) {
 			if (isset($this->request->get[$key]) && !is_string($this->request->get[$key])) {
@@ -293,7 +293,7 @@ class ControllerCommonFileManager extends Controller {
 		$this->response->addHeader('X-CodeCart-Image-Scan: ' . self::IMAGE_SCAN_REVISION);
 		$html = $this->load->view('common/filemanager', $data);
 		// An old modified template must not silently run an old scan endpoint.
-		if (strpos($html, 'data-ccp-scan-revision="9"') === false) {
+		if (strpos($html, 'data-ccp-scan-revision="' . self::IMAGE_SCAN_REVISION . '"') === false) {
 			$message = htmlspecialchars($this->language->get('error_scan_revision'), ENT_QUOTES, 'UTF-8');
 			$html = '<div class="modal-dialog"><div class="modal-content"><div class="modal-header"><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button></div><div class="modal-body"><div class="alert alert-warning">' . $message . '</div></div></div></div>';
 		}
@@ -1420,6 +1420,7 @@ class ControllerCommonFileManager extends Controller {
 	// The cursor is tied to a deterministic plan; a changed plan is reported,
 	// never silently skipped. Each request is limited, not the whole scan.
 	private function referenceSourcePlan(): array {
+		clearstatcache(true);
 		$files = array(); $issues = array(); $bases = array(); $seen = 0;
 		if (defined('DIR_CATALOG')) {
 			$catalog = rtrim(DIR_CATALOG, '/\\');
@@ -1544,7 +1545,11 @@ class ControllerCommonFileManager extends Controller {
 			foreach ($planIssues as $issue) $issues[$issue]=true;
 			$fingerprint = $plans['source_signature'] ?? hash('sha256', serialize($plan));
 			if ($plans !== null) { $plans['sources'] = array($plan, $planIssues); $plans['source_signature'] = $fingerprint; }
-			if ($signature !== '' && !hash_equals($fingerprint, $signature)) throw new RuntimeException('Reference source plan changed');
+			if ($signature !== '' && !hash_equals($fingerprint, $signature)) {
+				if ($plans !== null) throw new RuntimeException('Reference source plan changed');
+				// Read-only scans can restart the source phase, but must never skip files.
+				return array('matched'=>array(),'ambiguous'=>array(),'skipped'=>$skipped,'issues'=>array_keys($issues),'next'=>array('phase'=>'sources','offset'=>0,'position'=>0,'signature'=>$fingerprint),'phase'=>'sources','source_restart'=>true);
+			}
 			$names = array_keys($plan); if ($offset > count($names)) throw new RuntimeException('Invalid source offset');
 			$bytes = 0; $steps = 0; $overlap = 1024;
 			foreach ($needles as $variants) foreach ($variants as $list) foreach ($list as $variant) $overlap=max($overlap, strlen($variant)*4+8);
@@ -1566,6 +1571,15 @@ class ControllerCommonFileManager extends Controller {
 				if ($position >= $size) { $offset++; $position=0; }
 			}
 			if ($offset < count($names)) $next=array('phase'=>'sources','offset'=>$offset,'position'=>$position,'signature'=>$fingerprint);
+			elseif ($needles && $plans === null) {
+				// Validate the last page as well: a source may have changed during reading.
+				list($finalPlan,$finalIssues)=$this->referenceSourcePlan();
+				foreach ($finalIssues as $issue) $issues[$issue]=true;
+				$finalSignature=hash('sha256',serialize($finalPlan));
+				if (!hash_equals($fingerprint,$finalSignature)) {
+					return array('matched'=>array_keys($matched),'ambiguous'=>array_values(array_diff(array_keys($ambiguous),array_keys($matched))),'skipped'=>$skipped,'issues'=>array_keys($issues),'next'=>array('phase'=>'sources','offset'=>0,'position'=>0,'signature'=>$finalSignature),'phase'=>'sources','source_restart'=>true);
+				}
+			}
 		}
 		if (count($matched) === count($paths)) $next = null;
 		return array('matched'=>array_keys($matched),'ambiguous'=>array_values(array_diff(array_keys($ambiguous),array_keys($matched))),'skipped'=>$skipped,'issues'=>array_keys($issues),'next'=>$next,'phase'=>$phase);

@@ -201,7 +201,7 @@ $_['text_scan_issue_sources'] = 'Some source files or folders were unavailable.'
 $_['text_scan_issue_budget'] = 'Source-file scan limit reached.';
 
 
-$_['error_scan_revision'] = 'Image Manager files are out of sync. Replace the controller, template and language files; refresh Modifications, clear Twig/OPcache and reopen the manager (FM9).';
+$_['error_scan_revision'] = 'Image Manager files are out of sync. Replace the controller, template and language files; refresh Modifications, clear Twig/OPcache and reopen the manager (FM11).';
 
 $_['error_scan_continue'] = 'Could not continue the reference scan. The remaining files are unverified.';
 
@@ -227,3 +227,5 @@ $_['text_scan_keep_copy'] = 'Keep at least one remaining file in every exact dup
 $_['text_trash_batch_confirm'] = 'Move %d selected images to recoverable trash? Each file will be checked again; referenced and unverified files will be skipped.';
 $_['text_trash_batch_result'] = 'Moved: %d · Blocked: %d · Processed: %d / %d';
 $_['text_scan_file_changed'] = 'File changed since verification; run the check again.';
+$_['text_scan_source_restart'] = 'Site files changed. Restarting source checks:';
+$_['error_scan_source_unstable'] = 'Site files keep changing. The remaining images are unverified.';

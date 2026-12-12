@@ -1,4 +1,4 @@
-<div id="filemanager" class="modal-dialog modal-lg" data-ccp-scan-revision="9">
+<div id="filemanager" class="modal-dialog modal-lg" data-ccp-scan-revision="11">
   <style>
     #filemanager .modal-content{display:flex;flex-direction:column;max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
     #filemanager .modal-body{display:flex;flex-direction:column;min-height:0;padding-bottom:0}
@@ -255,7 +255,7 @@
   </style>
   <div class="modal-content">
     <div class="modal-header ccp-modal-head">
-      <h4 class="modal-title">{{ heading_title }} <small class="ccp-scan-revision" title="Image scan revision">FM10</small></h4>
+      <h4 class="modal-title">{{ heading_title }} <small class="ccp-scan-revision" title="Image scan revision">FM11</small></h4>
       <div class="ccp-modal-actions">{% if can_manage_settings %}<button type="button" class="btn btn-default btn-sm" id="ccp-manager-settings" title="{{ button_manager_settings|e('html_attr') }}" aria-label="{{ button_manager_settings|e('html_attr') }}"><i class="fa fa-cog"></i></button> {% endif %}<button type="button" class="close" data-dismiss="modal" aria-label="{{ button_close|default('Close') }}">&times;</button></div>
     </div>
     <div class="modal-body">
@@ -798,7 +798,7 @@ async function startImageScan(mode){
     var total=0,processed=0,partial=false,notice='',confirmed=[],unverified=[],usedPaths=new Set(),hashes=new Map(),failure='',inventoryLoaded=false,issues=new Set();
     async function request(route,data){
         job.xhr=scanRequest(route,data);
-        try{var json=await job.xhr;if(!json||json.error)throw new Error(json&&json.error||'{{ error_usage_report|escape('js') }}');if(json.scan_revision!==10)throw new Error('{{ error_scan_revision|escape('js') }}');return json;}
+        try{var json=await job.xhr;if(!json||json.error)throw new Error(json&&json.error||'{{ error_usage_report|escape('js') }}');if(json.scan_revision!==11)throw new Error('{{ error_scan_revision|escape('js') }}');return json;}
         finally{job.xhr=null;}
     }
     function progress(){
@@ -830,7 +830,7 @@ async function startImageScan(mode){
             }
             var data=$.extend({},scope,{path:batch.map(function(item){return item.path;})});
             if(mode==='unused'){
-                var remaining=data.path.slice(),cursor=null,seenCursors=new Set(),batchIssues=new Set(),ambiguous=new Set(),batchFailed=false;
+                var remaining=data.path.slice(),cursor=null,seenCursors=new Set(),batchIssues=new Set(),ambiguous=new Set(),batchFailed=false,sourceRestarts=0;
                 try{
                     do{
                         if(!alive())break;
@@ -844,11 +844,16 @@ async function startImageScan(mode){
                         json.issues.forEach(function(issue){batchIssues.add(issue);issues.add(issue);});
                         if(json.skipped)batchIssues.add('missing_images');
                         cursor=json.next;
+                        if(json.source_restart===true){
+                            if(!cursor||cursor.phase!=='sources'||cursor.offset!==0||cursor.position!==0||typeof cursor.signature!=='string'||++sourceRestarts>3)throw new Error('{{ error_scan_source_unstable|escape('js') }}');
+                            seenCursors.clear();
+                            $status.text('{{ text_scan_source_restart|escape('js') }}'+' '+sourceRestarts+'/3');
+                        }
                         if(cursor!==null){
                             if(!cursor||!['database','sources'].includes(cursor.phase)||!Number.isSafeInteger(cursor.offset)||cursor.offset<0||!Number.isSafeInteger(cursor.position)||cursor.position<0||typeof cursor.signature!=='string')throw new Error('{{ error_scan_continue|escape('js') }}');
                             var key=JSON.stringify(cursor);if(seenCursors.has(key))throw new Error('{{ error_scan_continue|escape('js') }}');seenCursors.add(key);
                             if(seenCursors.size>20000)throw new Error('{{ error_scan_continue|escape('js') }}');
-                            $status.text(scanFormat('{{ text_scan_progress|escape('js') }}',[processed,total])+' · '+(cursor.phase==='sources'?'{{ text_scan_sources_stage|escape('js') }}':'{{ text_scan_database_stage|escape('js') }}')+' · '+cursor.offset);
+                            if(json.source_restart!==true)$status.text(scanFormat('{{ text_scan_progress|escape('js') }}',[processed,total])+' · '+(cursor.phase==='sources'?'{{ text_scan_sources_stage|escape('js') }}':'{{ text_scan_database_stage|escape('js') }}')+' · '+cursor.offset);
                         }
                     }while(cursor&&remaining.length&&alive());
                 }catch(error){if(!alive())break;batchFailed=true;failure=error instanceof Error?error.message:'{{ error_usage_report|escape('js') }}';}
@@ -936,7 +941,7 @@ async function moveToTrashBatches(paths,onResult,$report){
             var batch=paths.slice(offset,offset+20);
             $report.text(scanFormat('{{ text_trash_batch_result|escape('js') }}',[moved,blocked,done,paths.length])+' · '+ '{{ text_scan_database_stage|escape('js') }} / {{ text_scan_sources_stage|escape('js') }}');
             var json=await scanRequest('trash',{action:'put_batch',path:batch});
-            if(!json||json.scan_revision!==10||json.error||!Array.isArray(json.results))throw new Error(json&&json.error||'{{ error_trash_operation|escape('js') }}');
+            if(!json||json.scan_revision!==11||json.error||!Array.isArray(json.results))throw new Error(json&&json.error||'{{ error_trash_operation|escape('js') }}');
             var expected=new Set(batch);
             json.results.forEach(function(result){
                 if(!expected.has(result.path)||!['moved','used','ambiguous','incomplete','invalid','changed','failed'].includes(result.status))return;

@@ -64,7 +64,7 @@ try {
     $call=function($method,$post)use($c){$c->request->post=$post;$c->{$method}();return $c->response->json;};
     scan7Check(!method_exists($c,'visualSignatures'),'Perceptual search endpoint removed');
     $inv=$call('scanInventory',['directory'=>'']);
-    scan7Check($inv['scan_revision']===10&&$inv['total']===3615&&$inv['recursive']&&!$inv['partial'],'Root inventory scans 3,615 images; protocol revision 10');
+    scan7Check($inv['scan_revision']===11&&$inv['total']===3615&&$inv['recursive']&&!$inv['partial'],'Root inventory scans 3,615 images; protocol revision 11');
     scan7Check(isset($call('duplicates',['directory'=>''])['error']),'Obsolete duplicate route cannot report a misleading successful result');
     scan7Check(isset($call('unusedImages',['directory'=>''])['error']),'Obsolete root unused route cannot silently return 50 files');
     $all=array_column($inv['entries'],'path');$confirmed=[];$unknown=[];$calls=0;$sourcePages=0;$dbPages=0;$processed=0;
@@ -88,8 +88,17 @@ try {
     scan7Check($a['hashes'][0]['hash']===$b['hashes'][0]['hash'],'Exact cross-folder duplicate hashes match');
     $bad=$call('referenceScanPage',['directory'=>'a','path'=>[$names[6]]]);scan7Check(isset($bad['error']),'Nested folder scope blocks sibling paths');
     $first=$call('referenceScanPage',['directory'=>'','path'=>[$names[0]],'cursor'=>['phase'=>'sources','offset'=>0,'position'=>0,'signature'=>'']]);
+    // A reference appears in a previously scanned file, and a new file changes sort order.
+    file_put_contents(DIR_APPLICATION.'view/logo.twig','<img src="/image/'.$names[0].'">');
     file_put_contents(DIR_CATALOG.'view/changed.php','changed');
-    scan7Check(isset($call('referenceScanPage',['directory'=>'','path'=>[$names[0]],'cursor'=>$first['next']])['error']),'Changed source inventory cannot silently complete old cursor');
+    $restart=$call('referenceScanPage',['directory'=>'','path'=>[$names[0]],'cursor'=>$first['next']]);
+    scan7Check(($restart['source_restart']??false)===true&&$restart['next']['offset']===0&&$restart['next']['position']===0,'Changed source plan restarts at zero rather than skipping earlier files');
+    $continued=$call('referenceScanPage',['directory'=>'','path'=>[$names[0]],'cursor'=>$restart['next']]);
+    scan7Check(in_array($names[0],$continued['matched'],true)&&$continued['next']===null,'Restart detects newly added reference in previously scanned source');
+    file_put_contents(DIR_APPLICATION.'view/logo.twig','<img src="/image/'.$names[4].'">');
+    unlink(DIR_CATALOG.'view/changed.php');
+    $removed=$call('referenceScanPage',['directory'=>'','path'=>[$names[0]],'cursor'=>$restart['next']]);
+    scan7Check(($removed['source_restart']??false)===true&&$removed['next']['offset']===0,'Removed source also restarts without falsely completing');
     scan7Check(is_file(DIR_IMAGE.$names[0])&&is_file(DIR_IMAGE.$names[5])&&is_file(DIR_IMAGE.$names[6]),'No scan removes or moves files');
     $before=hash_file('sha256',DIR_IMAGE.$names[0]);
     $moved=$call('trash',['action'=>'put_batch','path'=>[$names[0],$names[5],$names[1],$names[2],$names[3],$names[4],$db->used[0],'catalog/../escape.jpg']]);
