@@ -122,3 +122,6 @@ $_['ui_view_modified'] = 'Дата зміни';
 $_['ui_view_total'] = 'Разом';
 $_['ui_view_customer'] = 'Клієнт';
 $_['text_table_actions'] = 'Дії';
+$_['ui_special_characters'] = 'Спеціальні символи';
+$_['ui_insert_code_block'] = 'Вставити блок коду';
+$_['ui_insert_code'] = 'Вставити';

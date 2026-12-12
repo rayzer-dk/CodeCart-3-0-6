@@ -2,7 +2,7 @@
     'use strict';
     if (window.CodeCartEditorLoader) return;
     var scripts = Object.create(null), styles = Object.create(null);
-    var VERSION = '3.0.6.1-editor9';
+    var VERSION = '3.0.6.1-editor10';
     var selector = '[data-toggle="summernote"]';
     var ckUnavailable = false, scheduled = false, running = false, again = false;
     var tail = Promise.resolve();

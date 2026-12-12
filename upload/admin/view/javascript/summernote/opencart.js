@@ -276,7 +276,7 @@
                         }).render().attr('aria-label', label);
                     },
                     ccpSpecialCharacters: function() {
-                        var label = ({uk:'Спеціальні символи',ru:'Специальные символы',da:'Specialtegn',de:'Sonderzeichen',pl:'Znaki specjalne'})[effectiveLang.split('-')[0]] || 'Special characters';
+                        var label = (window.CodeCartI18n || {}).ui_special_characters || ({da:'Specialtegn',de:'Sonderzeichen',pl:'Znaki specjalne'})[effectiveLang.split('-')[0]] || 'Special characters';
                         return $.summernote.ui.button({
                             contents:'<span aria-hidden="true">Ω</span>', tooltip:label,
                             click:function(){
@@ -298,8 +298,8 @@
                     },
                     ccpCodeBlock: function() {
                         var language=effectiveLang.split('-')[0];
-                        var label=({uk:'Вставити блок коду',ru:'Вставить блок кода',da:'Indsæt kodeblok',de:'Codeblock einfügen',pl:'Wstaw blok kodu'})[language] || 'Insert code block';
-                        var apply=({uk:'Вставити',ru:'Вставить',da:'Indsæt',de:'Einfügen',pl:'Wstaw'})[language] || 'Insert';
+                        var label=(window.CodeCartI18n || {}).ui_insert_code_block || ({da:'Indsæt kodeblok',de:'Codeblock einfügen',pl:'Wstaw blok kodu'})[language] || 'Insert code block';
+                        var apply=(window.CodeCartI18n || {}).ui_insert_code || ({da:'Indsæt',de:'Einfügen',pl:'Wstaw'})[language] || 'Insert';
                         return $.summernote.ui.button({
                             contents:'<i class="fa fa-file-code-o" aria-hidden="true"></i>', tooltip:label,
                             click:function(){
