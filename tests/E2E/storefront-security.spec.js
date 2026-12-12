@@ -75,3 +75,48 @@ test('AJAX catalog validates active markup and retains native controls', async (
     expect(await page.evaluate(()=>window.catalogProbe)).toBe(2);
   }
 });
+
+
+for (const bundle of ['common.js', 'common.min.js']) {
+  test('autocomplete renders untrusted labels as text: ' + bundle, async ({page}) => {
+    await page.route(origin+'/**', route => route.fulfill({contentType:'text/html',body:'<!doctype html><div><input id="probe"></div>'}));
+    await page.goto(origin+'/');
+    await page.addScriptTag({path:jquery});
+    await page.addScriptTag({path:path.join(view,bundle)});
+    await page.evaluate(() => {
+      window.autocompleteProbe = 0;
+      const el = document.getElementById('probe');
+      window.jQuery(el).autocomplete({source:()=>{},select:item=>{window.selectedItem=item.value;}});
+      el.response([
+        {value:'" onclick="window.autocompleteProbe++',label:'<img src=x onerror="window.autocompleteProbe++">'},
+        {value:'__proto__',label:'Safe & name',category:'<script>window.autocompleteProbe++</script>'},
+        {value:'2',label:'Category item',category:'__proto__'}
+      ]);
+    });
+    const menu = page.locator('ul.dropdown-menu');
+    await expect(menu.locator('li[data-value]')).toHaveCount(3);
+    await expect(menu.locator('img,script,[onclick],[onerror]')).toHaveCount(0);
+    await expect(menu.locator('li.dropdown-header').first()).toHaveText('<script>window.autocompleteProbe++</script>');
+    await expect(menu.locator('li[data-value]').first()).toHaveText('<img src=x onerror="window.autocompleteProbe++">');
+    await menu.locator('li[data-value]').nth(1).locator('a').click();
+    expect(await page.evaluate(()=>window.selectedItem)).toBe('__proto__');
+    expect(await page.evaluate(()=>window.autocompleteProbe)).toBe(0);
+    await page.evaluate(()=>document.getElementById('probe').response([]));
+    await expect(menu.locator('li')).toHaveCount(0);
+  });
+}
+
+test('dashboard chart creates inert SVG text and keeps bars', async ({page}) => {
+  await page.setContent('<div id="chart" style="width:800px;height:300px"></div>');
+  await page.addScriptTag({path:path.resolve(__dirname,'../../upload/admin/view/javascript/chart/codecart-chart.js')});
+  await page.evaluate(()=>{
+    window.CodeCartChart.render(document.getElementById('chart'), {
+      xaxis:[['__proto__','<img src=x onerror=alert(1)>']],
+      order:{label:'<script>marker</script>',data:[['__proto__',12]]}
+    }, [{key:'order'}]);
+  });
+  const chart = page.locator('#chart svg');
+  await expect(chart).toHaveCount(1);
+  await expect(chart.locator('rect title')).toHaveText('<script>marker</script>: 12');
+  await expect(chart.locator('script,img,[onerror]')).toHaveCount(0);
+});

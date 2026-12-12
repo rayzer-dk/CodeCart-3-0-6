@@ -48,7 +48,7 @@
         var incompleteDrags = 0;
         var maxAttempts = Math.max(1, parseInt(root.getAttribute('data-max-attempts') || '5', 10) || 5);
         var originalSliderText = sliderText ? sliderText.textContent : '';
-        var originalHandleHtml = handle ? handle.innerHTML : '';
+        var originalHandleNodes = handle ? Array.from(handle.childNodes, function (node) { return node.cloneNode(true); }) : [];
 
         function setStatus(text, ok) {
             if (!humanStatus) { return; }
@@ -61,7 +61,7 @@
             dragging = false;
             root.classList.remove('is-verified');
             if (hidden) { hidden.value = ''; }
-            if (handle) { handle.style.transform = ''; handle.innerHTML = originalHandleHtml; }
+            if (handle) { handle.style.transform = ''; handle.replaceChildren.apply(handle, originalHandleNodes.map(function (node) { return node.cloneNode(true); })); }
             if (fill) { fill.style.width = ''; }
             if (sliderText) { sliderText.textContent = originalSliderText; }
             if (slider) {
@@ -216,7 +216,9 @@
                     }
                     if (handle) {
                         handle.style.transform = 'translateX(var(--ccp-captcha-slide-max, 0px))';
-                        handle.innerHTML = '<i class="fa-solid fa-check"></i>';
+                        var check = document.createElement('i');
+                        check.className = 'fa-solid fa-check';
+                        handle.replaceChildren(check);
                         incompleteDrags = 0;
                     }
                     if (fill) { fill.style.width = '100%'; }

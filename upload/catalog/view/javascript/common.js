@@ -1042,12 +1042,12 @@ $(document).delegate('.agree', 'click', function(e) {
 		type: 'get',
 		dataType: 'html',
 		success: function(data) {
-			html  = '<div id="modal-agree" class="modal">';
+			var html  = '<div id="modal-agree" class="modal">';
 			html += '  <div class="modal-dialog">';
 			html += '    <div class="modal-content">';
 			html += '      <div class="modal-header">';
 			html += '        <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>';
-			html += '        <h4 class="modal-title">' + $(element).text() + '</h4>';
+			html += '        <h4 class="modal-title"></h4>';
 			html += '      </div>';
 			html += '      <div class="modal-body">' + data + '</div>';
 			html += '    </div>';
@@ -1056,7 +1056,8 @@ $(document).delegate('.agree', 'click', function(e) {
 
 			$('body').append(html);
 
-			$('#modal-agree').modal('show');
+			$('#modal-agree .modal-title').text($(element).text());
+            $('#modal-agree').modal('show');
 		}
 	});
 });
@@ -1066,7 +1067,7 @@ $(document).delegate('.agree', 'click', function(e) {
 	$.fn.autocomplete = function(option) {
 		return this.each(function() {
 			this.timer = null;
-			this.items = new Array();
+			this.items = Object.create(null);
 
 			$.extend(this, option);
 
@@ -1100,7 +1101,7 @@ $(document).delegate('.agree', 'click', function(e) {
 			this.click = function(event) {
 				event.preventDefault();
 
-				value = $(event.target).parent().attr('data-value');
+				var value = $(event.target).closest('li').attr('data-value');
 
 				if (value && this.items[value]) {
 					this.select(this.items[value]);
@@ -1135,51 +1136,40 @@ $(document).delegate('.agree', 'click', function(e) {
 
 			// Response
 			this.response = function(json) {
-				html = '';
+                var menu = document.createDocumentFragment();
+                var categories = Object.create(null);
+                var order = [];
+                var items = this.items = Object.create(null);
+                function append(item, grouped) {
+                    var li = document.createElement('li');
+                    var link = document.createElement('a');
+                    li.setAttribute('data-value', String(item.value));
+                    link.setAttribute('href', '#');
+                    link.textContent = (grouped ? '\u00a0\u00a0\u00a0' : '') + String(item.label == null ? '' : item.label);
+                    li.appendChild(link);
+                    menu.appendChild(li);
+                }
+                (Array.isArray(json) ? json : []).forEach(function(item) {
+                    if (!item || item.value == null) { return; }
+                    items[String(item.value)] = item;
+                    if (!item.category) { append(item, false); return; }
+                    var key = String(item.category);
+                    if (!categories[key]) { categories[key] = []; order.push(key); }
+                    categories[key].push(item);
+                });
+                order.forEach(function(key) {
+                    var header = document.createElement('li');
+                    header.className = 'dropdown-header';
+                    header.textContent = key;
+                    menu.appendChild(header);
+                    categories[key].forEach(function(item) { append(item, true); });
+                });
+                var dropdown = $(this).siblings('ul.dropdown-menu')[0];
+                if (!dropdown) { return; }
+                dropdown.replaceChildren(menu);
+                if (dropdown.childNodes.length) { this.show(); } else { this.hide(); }
+            }
 
-				if (json.length) {
-					for (i = 0; i < json.length; i++) {
-						this.items[json[i]['value']] = json[i];
-					}
-
-					for (i = 0; i < json.length; i++) {
-						if (!json[i]['category']) {
-							html += '<li data-value="' + json[i]['value'] + '"><a href="#">' + json[i]['label'] + '</a></li>';
-						}
-					}
-
-					// Get all the ones with a categories
-					var category = new Array();
-
-					for (i = 0; i < json.length; i++) {
-						if (json[i]['category']) {
-							if (!category[json[i]['category']]) {
-								category[json[i]['category']] = new Array();
-								category[json[i]['category']]['name'] = json[i]['category'];
-								category[json[i]['category']]['item'] = new Array();
-							}
-
-							category[json[i]['category']]['item'].push(json[i]);
-						}
-					}
-
-					for (i in category) {
-						html += '<li class="dropdown-header">' + category[i]['name'] + '</li>';
-
-						for (j = 0; j < category[i]['item'].length; j++) {
-							html += '<li data-value="' + category[i]['item'][j]['value'] + '"><a href="#">&nbsp;&nbsp;&nbsp;' + category[i]['item'][j]['label'] + '</a></li>';
-						}
-					}
-				}
-
-				if (html) {
-					this.show();
-				} else {
-					this.hide();
-				}
-
-				$(this).siblings('ul.dropdown-menu').html(html);
-			}
 
 			$(this).after('<ul class="dropdown-menu"></ul>');
 			$(this).siblings('ul.dropdown-menu').delegate('a', 'click', $.proxy(this.click, this));
