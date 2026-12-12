@@ -68,7 +68,7 @@ try {
     scan7Check(isset($call('duplicates',['directory'=>''])['error']),'Obsolete duplicate route cannot report a misleading successful result');
     scan7Check(isset($call('unusedImages',['directory'=>''])['error']),'Obsolete root unused route cannot silently return 50 files');
     $all=array_column($inv['entries'],'path');$confirmed=[];$unknown=[];$calls=0;$sourcePages=0;$dbPages=0;$processed=0;
-    foreach(array_chunk($all,50) as $paths){
+    foreach(array_chunk($all,100) as $paths){
         $remaining=$paths;$cursor=null;$ambiguous=[];$issues=[];
         do {
             $post=['directory'=>'','path'=>$remaining];if($cursor)$post['cursor']=$cursor;
@@ -83,7 +83,7 @@ try {
     }
     $expected=[$names[0],$names[5],$names[6]];sort($expected);sort($confirmed);
     scan7Check($processed===3615&&$confirmed===$expected&&$unknown===[$names[1]],'No false unused result for late DB/source/admin/encoded reference; ambiguous basename separated');
-    scan7Check($dbPages>=23&&$sourcePages>=9,'Continuation crosses >512 database columns and >64 MiB of source code');
+    scan7Check($dbPages>=23&&$sourcePages>=5,'Continuation crosses >512 database columns and >64 MiB of source code');
     $a=$call('duplicateHashes',['directory'=>'','path'=>[$names[5]]]);$b=$call('duplicateHashes',['directory'=>'','path'=>[$names[6]]]);
     scan7Check($a['hashes'][0]['hash']===$b['hashes'][0]['hash'],'Exact cross-folder duplicate hashes match');
     $bad=$call('referenceScanPage',['directory'=>'a','path'=>[$names[6]]]);scan7Check(isset($bad['error']),'Nested folder scope blocks sibling paths');
@@ -108,6 +108,21 @@ try {
         scan7Check(($blocked['results'][0]['status']??'')==='incomplete'&&is_file(DIR_IMAGE.$names[0]),'Incomplete audit never moves a file');
         unlink(DIR_CATALOG.'view/alias');
     }
+    // Preview only actual raster content, never arbitrary or archived active files.
+    $savedResponse=$c->response;
+    $c->response=new class {public array $headers=[];public string $body='';function addHeader($v){$this->headers[]=$v;}function setOutput($v){$this->body=$v;}};
+    $preview=function(array $get)use($c){$c->request->get=$get;$c->request->server['REQUEST_METHOD']='GET';$c->response->headers=[];$c->response->body='';$c->scanThumbnail();return $c->response;};
+    $r=$preview(['path'=>'catalog/../escape.jpg']);scan7Check($r->body===''&&in_array('HTTP/1.1 404 Not Found',$r->headers,true),'Preview refuses traversal');
+    if(function_exists('imagecreatetruecolor')&&function_exists('imagejpeg')){
+        $raster=DIR_IMAGE.'catalog/a/preview.png';$im=imagecreatetruecolor(120,80);imagepng($im,$raster);
+        $r=$preview(['path'=>'catalog/a/preview.png']);$info=getimagesizefromstring($r->body);
+        scan7Check($info&&$info[0]===64&&$info[1]===43&&$info['mime']==='image/jpeg','Live preview is bounded raster thumbnail');
+        $trashRoot=DIR_STORAGE.'codecart/image_trash';
+        $id=(new ReflectionMethod($c,'trashPut'))->invoke($c,$trashRoot,realpath(DIR_IMAGE.'catalog'),'catalog/a/preview.png');
+        $r=$preview(['id'=>$id]);scan7Check(str_starts_with($r->body,chr(255).chr(216)),'Archived preview generated without public storage URL');
+        $c->user->allow=false;$r=$preview(['id'=>$id]);scan7Check($r->body==='','Archived preview requires permission');$c->user->allow=true;
+    }
+    $c->response=$savedResponse;$c->request->server['REQUEST_METHOD']='POST';
     $c->user->allow=false;scan7Check(isset($call('referenceScanPage',['directory'=>'','path'=>[$names[0]]])['error']),'Reference continuation requires permission');
     scan7Check(isset($call('trash',['action'=>'put_batch','path'=>[$names[0]]])['error'])&&is_file(DIR_IMAGE.$names[0]),'Bulk move requires modify permission');
     echo "SCAN pages: $calls; database: $dbPages; sources: $sourcePages\n";

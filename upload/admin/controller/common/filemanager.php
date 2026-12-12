@@ -1492,7 +1492,7 @@ class ControllerCommonFileManager extends Controller {
 		return array('full'=>$full,'hint'=>$this->contentReferenceNeedles($path));
 	}
 
-	private function referenceScanResult(array $batch, int $skipped, array $cursor): array {
+	private function referenceScanResult(array $batch, int $skipped, array $cursor, ?array &$plans = null): array {
 		$paths = array_keys($batch); $matched = array(); $ambiguous = array(); $issues = array();
 		if ($skipped) $issues['missing_images'] = true;
 		$phase = $cursor['phase'] ?? 'direct';
@@ -1517,7 +1517,9 @@ class ControllerCommonFileManager extends Controller {
 			}
 			$next = array('phase'=>'database','offset'=>0,'position'=>0,'signature'=>'');
 		} elseif ($phase === 'database') {
-			$plan = $this->referenceColumnPlan(); $fingerprint = hash('sha256', serialize($plan));
+			$plan = $plans['columns'] ?? $this->referenceColumnPlan();
+			$fingerprint = $plans['column_signature'] ?? hash('sha256', serialize($plan));
+			if ($plans !== null) { $plans['columns'] = $plan; $plans['column_signature'] = $fingerprint; }
 			if ($signature !== '' && !hash_equals($fingerprint, $signature)) throw new RuntimeException('Reference database plan changed');
 			if ($offset > count($plan)) throw new RuntimeException('Invalid database offset');
 			$begin = $offset; $end = min(count($plan), $offset + 24);
@@ -1538,19 +1540,21 @@ class ControllerCommonFileManager extends Controller {
 			}
 			$next = $offset < count($plan) ? array('phase'=>'database','offset'=>$offset,'position'=>0,'signature'=>$fingerprint) : array('phase'=>'sources','offset'=>0,'position'=>0,'signature'=>'');
 		} else {
-			list($plan, $planIssues) = $this->referenceSourcePlan(); foreach ($planIssues as $issue) $issues[$issue]=true;
-			$fingerprint = hash('sha256', serialize($plan));
+			list($plan, $planIssues) = $plans['sources'] ?? $this->referenceSourcePlan();
+			foreach ($planIssues as $issue) $issues[$issue]=true;
+			$fingerprint = $plans['source_signature'] ?? hash('sha256', serialize($plan));
+			if ($plans !== null) { $plans['sources'] = array($plan, $planIssues); $plans['source_signature'] = $fingerprint; }
 			if ($signature !== '' && !hash_equals($fingerprint, $signature)) throw new RuntimeException('Reference source plan changed');
 			$names = array_keys($plan); if ($offset > count($names)) throw new RuntimeException('Invalid source offset');
 			$bytes = 0; $steps = 0; $overlap = 1024;
 			foreach ($needles as $variants) foreach ($variants as $list) foreach ($list as $variant) $overlap=max($overlap, strlen($variant)*4+8);
-			while ($offset < count($names) && $needles && $bytes < 8388608 && $steps < 256 && ($steps === 0 || microtime(true) < $deadline)) {
+			while ($offset < count($names) && $needles && $bytes < 16777216 && $steps < 512 && ($steps === 0 || microtime(true) < $deadline)) {
 				$steps++; $file = $names[$offset]; list($size,$mtime) = $plan[$file];
 				if ($position > $size) throw new RuntimeException('Invalid source position');
 				clearstatcache(true,$file);
 				if (is_link($file) || @filesize($file)!==$size || @filemtime($file)!==$mtime) { $issues['sources']=true; $offset++; $position=0; continue; }
 				if ($position === $size) { $offset++; $position=0; continue; }
-				$from=max(0,$position-$overlap); $amount=min($size-$position,1048576,8388608-$bytes);
+				$from=max(0,$position-$overlap); $amount=min($size-$position,1048576,16777216-$bytes);
 				$read=@file_get_contents($file,false,null,$from,$position-$from+$amount);
 				if ($read===false || strlen($read)!==$position-$from+$amount) { $issues['sources']=true; $offset++; $position=0; continue; }
 				$text=utf8_strtolower($read);
@@ -1576,7 +1580,7 @@ class ControllerCommonFileManager extends Controller {
 			$root = realpath(DIR_IMAGE . 'catalog');
 			if (!$root || is_link(DIR_IMAGE . 'catalog')) throw new RuntimeException('Invalid image root');
 			list($prefix, , $recursive) = $this->scanFolder($root);
-			list($batch, $skipped) = $this->scanBatchPaths($root, $prefix, $recursive);
+			list($batch, $skipped) = $this->scanBatchPaths($root, $prefix, $recursive, 100);
 			$cursor = $this->request->post['cursor'] ?? array();
 			if (!is_array($cursor)) throw new RuntimeException('Invalid reference cursor');
 			$json = $this->referenceScanResult($batch, $skipped, $cursor);
@@ -1814,9 +1818,12 @@ class ControllerCommonFileManager extends Controller {
 	private function trashAuditBatch(array $batch): array {
 		$remaining=$batch; $blocked=array(); $ambiguous=array(); $cursor=array(); $seen=array(); $incomplete=false;
 		$deadline=microtime(true)+18;
+		// Reuse plans only within this single server-owned repeat audit.
+		// Never trust browser results or a cache from an earlier request.
+		$plans=array();
 		while ($remaining) {
 			if (microtime(true)>$deadline || count($seen)>=4096) { $incomplete=true; break; }
-			try { $page=$this->referenceScanResult($remaining,0,$cursor); }
+			try { $page=$this->referenceScanResult($remaining,0,$cursor,$plans); }
 			catch (\Throwable $e) { $incomplete=true; break; }
 			foreach ($page['matched'] as $path) { $blocked[$path]='used'; unset($remaining[$path]); }
 			foreach ($page['ambiguous'] as $path) $ambiguous[$path]=true;
@@ -1826,6 +1833,15 @@ class ControllerCommonFileManager extends Controller {
 			if (isset($seen[$key])) { $incomplete=true; break; }
 			$seen[$key]=true;
 		}
+		if ($remaining && !$incomplete) {
+			try {
+				if (isset($plans['column_signature']) && !hash_equals($plans['column_signature'], hash('sha256', serialize($this->referenceColumnPlan())))) $incomplete=true;
+				if (isset($plans['source_signature'])) {
+					list($currentSources, $currentIssues)=$this->referenceSourcePlan();
+					if ($currentIssues || !hash_equals($plans['source_signature'],hash('sha256',serialize($currentSources)))) $incomplete=true;
+				}
+			} catch (\Throwable $e) { $incomplete=true; }
+		}
 		foreach ($remaining as $path=>$absolute) {
 			if (isset($ambiguous[$path])) $blocked[$path]='ambiguous';
 			elseif ($incomplete) $blocked[$path]='incomplete';
@@ -1834,7 +1850,7 @@ class ControllerCommonFileManager extends Controller {
 	}
 
 	private function trashPutBatch(string $trash, string $root, array $raw): array {
-		if (!$raw || count($raw)>10) throw new RuntimeException('Invalid trash batch');
+		if (!$raw || count($raw)>20) throw new RuntimeException('Invalid trash batch');
 		$batch=array(); $snapshots=array(); $results=array();
 		foreach ($raw as $value) {
 			if (!is_string($value)) throw new RuntimeException('Invalid image path');
@@ -1862,6 +1878,53 @@ class ControllerCommonFileManager extends Controller {
 			$results[$path]=$result;
 		}
 		return array_values($results);
+	}
+
+	// On-demand raster preview; never expose storage paths or serve original SVG.
+	// A failed preview is non-destructive and the UI retains a file icon.
+	public function scanThumbnail(): void {
+		$this->response->addHeader('Cache-Control: no-store, private');
+		$this->response->addHeader('X-Content-Type-Options: nosniff');
+		$this->response->addHeader('Referrer-Policy: no-referrer');
+		try {
+			if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'GET' || !$this->user->hasPermission('access','common/filemanager')) throw new RuntimeException('Preview unavailable');
+			$id=$this->request->get['id'] ?? null;
+			$path=$this->request->get['path'] ?? null;
+			if (is_string($id) && $path===null) {
+				if (!$this->user->hasPermission('modify','common/filemanager')) throw new RuntimeException('Preview unavailable');
+				$trash=$this->imageTrashRoot();
+				if (!$this->trashRecord($trash,$id)) throw new RuntimeException('Preview unavailable');
+				$source=$trash . DIRECTORY_SEPARATOR . $id . DIRECTORY_SEPARATOR . 'image.bin';
+			} elseif (is_string($path) && $id===null) {
+				$root=realpath(DIR_IMAGE . 'catalog');
+				if (!$root || is_link(DIR_IMAGE . 'catalog') || !in_array(strtolower(pathinfo($path,PATHINFO_EXTENSION)),array('jpg','jpeg','png','gif','webp','avif'),true)) throw new RuntimeException('Preview unavailable');
+				$source=$this->resolveCatalogEntry($path,$root);
+				if (!$source) throw new RuntimeException('Preview unavailable');
+			} else throw new RuntimeException('Preview unavailable');
+			$size=@filesize($source);
+			if ($size===false || $size<1 || $size>16777216 || !function_exists('imagecreatefromstring')) throw new RuntimeException('Preview unavailable');
+			$info=@getimagesize($source);
+			if (!$info || !in_array($info['mime'] ?? '',array('image/jpeg','image/png','image/gif','image/webp','image/avif'),true) || $info[0]<1 || $info[1]<1 || $info[0]*$info[1]>8000000) throw new RuntimeException('Preview unavailable');
+			$bytes=@file_get_contents($source,false,null,0,16777217);
+			if ($bytes===false || strlen($bytes)!==$size) throw new RuntimeException('Preview unavailable');
+			$image=@imagecreatefromstring($bytes);
+			if (!$image) throw new RuntimeException('Preview unavailable');
+			$ratio=min(1,64/$info[0],64/$info[1]);
+			$width=max(1,(int)round($info[0]*$ratio)); $height=max(1,(int)round($info[1]*$ratio));
+			$thumb=imagecreatetruecolor($width,$height);
+			if (!$thumb) throw new RuntimeException('Preview unavailable');
+			imagefill($thumb,0,0,imagecolorallocate($thumb,255,255,255));
+			if (!imagecopyresampled($thumb,$image,0,0,0,0,$width,$height,$info[0],$info[1])) throw new RuntimeException('Preview unavailable');
+			ob_start();
+			try { $written=imagejpeg($thumb,null,80); } finally { $output=ob_get_clean(); }
+			if (!$written || !is_string($output) || $output==='') throw new RuntimeException('Preview unavailable');
+			$this->response->addHeader('Content-Type: image/jpeg');
+			$this->response->setOutput($output);
+		} catch (\Throwable $e) {
+			$this->response->addHeader('HTTP/1.1 404 Not Found');
+			$this->response->addHeader('Content-Type: text/plain');
+			$this->response->setOutput('');
+		}
 	}
 
 	public function trash() {

@@ -1,5 +1,7 @@
 # CodeCart 3.0.6.1 — Build 2.6.3 (candidate)
 
+- Reduce repeated image-reference scan work using larger bounded read-only batches and request-local audit plans, with fresh plan validation before trash operations. Add lazy, authenticated raster thumbnails for scan results and trash, and clarify the copy-and-relink action.
+
 - Remove perceptual image matching and its endpoint; retain exact byte-content duplicate scanning and guarded bulk trash. Await the selected CodeMirror theme before first source activation and rebuild gutter geometry after the layout settles, including same-theme opens.
 
 - Add selectable scan results, bulk recoverable trash operations across folders, per-file outcome reports and paginated restoration. Server-owned repeat reference checks reuse the continuation audit and block ambiguous, incomplete, referenced or changed files. Exact duplicate result selection retains at least one group member in the interface.

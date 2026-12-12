@@ -214,6 +214,11 @@
     #filemanager .ccp-scan-path{padding:3px 4px;white-space:normal;overflow-wrap:anywhere;word-break:break-word;text-align:left;min-width:0;font-size:12px}
     #filemanager .ccp-scan-group{padding:8px;border:1px solid rgba(127,127,127,.25);border-radius:6px}
     #filemanager .ccp-scan-row input[type=checkbox]{flex:none;margin:7px 2px 0 0}
+    #filemanager .ccp-scan-thumb{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;position:relative;overflow:hidden;border:1px solid var(--ccp-border,#d8dee6);border-radius:5px;background:rgba(127,127,127,.06)}
+    #filemanager .ccp-scan-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+    #filemanager .ccp-scan-thumb i{color:#8992a1}
+    #filemanager .ccp-trash-entry>span:not(.ccp-scan-thumb){flex:1}
+    #filemanager .ccp-scan-row{align-items:center}
     #filemanager .ccp-scan-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid rgba(127,127,127,.25)}
     #filemanager .ccp-scan-actions .btn{white-space:normal}
     #filemanager .ccp-scan-row[data-trash-status="moved"]{opacity:.55}
@@ -663,6 +668,13 @@ function scanRequest(route,data){
     return $.ajax({url:'index.php?route=common/filemanager/'+route+'&user_token={{ user_token }}',type:'POST',dataType:'json',data:data});
 }
 function scanFormat(text,values){values.forEach(function(value){text=text.replace('%d',String(value));});return text;}
+function scanThumbnail(path,id){
+    var $thumb=$('<span class="ccp-scan-thumb" aria-hidden="true">').append($('<i class="fa fa-image">'));
+    var query=id?{id:id}:{path:path};
+    var $img=$('<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="44" height="44">').on('error',function(){$(this).remove();});
+    $img.attr('src','index.php?route=common/filemanager/scanThumbnail&user_token={{ user_token|escape('js') }}&'+$.param(query)).appendTo($thumb);
+    return $thumb;
+}
 function scanPathLink(path){
     return $('<button type="button" class="btn btn-link ccp-scan-path">').text(path).on('click',function(){
         var parts=path.split('/'),name=parts.pop();parts.shift();
@@ -710,6 +722,7 @@ function scanResultActions($panel,eligible,groups){
             $('<input type="checkbox" class="ccp-scan-select">').val(path).attr('aria-label',path).prop('checked',selected.has(path)).prop('disabled',busy||!available(path)).on('change',function(){if(this.checked)selected.add(path);else selected.delete(path);sync();}).appendTo($row);
         }
         if(state){var labels={moved:'{{ text_trash_moved|escape('js') }}',used:'{{ error_trash_used|escape('js') }}',ambiguous:'{{ text_scan_issue_ambiguous|escape('js') }}',incomplete:'{{ error_content_audit_incomplete|escape('js') }}',invalid:'{{ error_trash_operation|escape('js') }}',changed:'{{ text_scan_file_changed|escape('js') }}',failed:'{{ error_trash_operation|escape('js') }}'};$('<small class="ccp-scan-state">').text(labels[state]||state).appendTo($row);}
+        if(state!=='moved')$row.append(scanThumbnail(path));
         $row.append(scanPathLink(path));
     }
     $all.on('click',function(){
@@ -774,7 +787,7 @@ async function startImageScan(mode){
         progress();
         for(var offset=0;offset<todo.length&&alive();){
             var batch=[],bytes=0;
-            while(offset<todo.length&&batch.length<50){
+            while(offset<todo.length&&batch.length<(mode==='unused'?100:50)){
                 var entry=todo[offset];
                 if(mode==='duplicates'&&batch.length&&bytes+entry.size>64*1024*1024)break;
                 batch.push(entry);bytes+=entry.size;offset++;
@@ -799,7 +812,7 @@ async function startImageScan(mode){
                             if(!cursor||!['database','sources'].includes(cursor.phase)||!Number.isSafeInteger(cursor.offset)||cursor.offset<0||!Number.isSafeInteger(cursor.position)||cursor.position<0||typeof cursor.signature!=='string')throw new Error('{{ error_scan_continue|escape('js') }}');
                             var key=JSON.stringify(cursor);if(seenCursors.has(key))throw new Error('{{ error_scan_continue|escape('js') }}');seenCursors.add(key);
                             if(seenCursors.size>20000)throw new Error('{{ error_scan_continue|escape('js') }}');
-                            $status.text(scanFormat('{{ text_scan_progress|escape('js') }}',[processed,total])+' · '+(cursor.phase==='sources'?'{{ text_scan_sources_stage|escape('js') }}':'{{ text_scan_database_stage|escape('js') }}'));
+                            $status.text(scanFormat('{{ text_scan_progress|escape('js') }}',[processed,total])+' · '+(cursor.phase==='sources'?'{{ text_scan_sources_stage|escape('js') }}':'{{ text_scan_database_stage|escape('js') }}')+' · '+cursor.offset);
                         }
                     }while(cursor&&remaining.length&&alive());
                 }catch(error){if(!alive())break;batchFailed=true;failure=error instanceof Error?error.message:'{{ error_usage_report|escape('js') }}';}
@@ -839,7 +852,7 @@ async function startImageScan(mode){
             var draw=scanResultPager($panel,rows,function($list,row){
                 var $row=$('<div class="ccp-scan-row">').appendTo($list);
                 $('<span class="ccp-scan-state">').text(row.confirmed?'{{ text_scan_candidate|escape('js') }}':'{{ text_scan_unverified|escape('js') }}').appendTo($row);
-                {% if can_modify %}actions.row($row,row.path);{% else %}$row.append(scanPathLink(row.path));{% endif %}
+                {% if can_modify %}actions.row($row,row.path);{% else %}$row.append(scanThumbnail(row.path),scanPathLink(row.path));{% endif %}
             });
             {% if can_modify %}actions.attach(draw);{% endif %}
             var issueLabels={columns:'{{ text_scan_issue_columns|escape('js') }}',database_time:'{{ text_scan_issue_db_time|escape('js') }}',database_read:'{{ text_scan_issue_db_read|escape('js') }}',sources:'{{ text_scan_issue_sources|escape('js') }}',source_budget:'{{ text_scan_issue_budget|escape('js') }}',missing_images:'{{ text_scan_issue_missing|escape('js') }}',ambiguous_names:'{{ text_scan_issue_ambiguous|escape('js') }}'};
@@ -854,7 +867,7 @@ async function startImageScan(mode){
             var draw=scanResultPager($panel,groups,function($list,group){
                 var $group=$('<div class="ccp-scan-group">').appendTo($list);
                 $('<strong>').text(group.files.length+' × '+Math.round(group.size/1024)+' KB').appendTo($group);
-                group.files.forEach(function(path){var $row=$('<div class="ccp-scan-row">').appendTo($group);{% if can_modify %}actions.row($row,path);{% else %}$row.append(scanPathLink(path));{% endif %}});
+                group.files.forEach(function(path){var $row=$('<div class="ccp-scan-row">').appendTo($group);{% if can_modify %}actions.row($row,path);{% else %}$row.append(scanThumbnail(path),scanPathLink(path));{% endif %}});
             });
             {% if can_modify %}actions.attach(draw);{% endif %}
         }
@@ -878,8 +891,10 @@ async function moveToTrashBatches(paths,onResult,$report){
     trashBusy=true;updateOperations();$manager.find('#ccp-trash-open').prop('disabled',true);
     var moved=0,blocked=0,done=0;
     try{
-        for(var offset=0;offset<paths.length;offset+=10){
-            var batch=paths.slice(offset,offset+10),json=await scanRequest('trash',{action:'put_batch',path:batch});
+        for(var offset=0;offset<paths.length;offset+=20){
+            var batch=paths.slice(offset,offset+20);
+            $report.text(scanFormat('{{ text_trash_batch_result|escape('js') }}',[moved,blocked,done,paths.length])+' · '+ '{{ text_scan_database_stage|escape('js') }} / {{ text_scan_sources_stage|escape('js') }}');
+            var json=await scanRequest('trash',{action:'put_batch',path:batch});
             if(!json||json.scan_revision!==9||json.error||!Array.isArray(json.results))throw new Error(json&&json.error||'{{ error_trash_operation|escape('js') }}');
             var expected=new Set(batch);
             json.results.forEach(function(result){
@@ -920,6 +935,7 @@ function openTrash(page,$previous) {
         var $list=$('<div class="ccp-scan-list">').appendTo($trash);
         (json.items||[]).forEach(function(item){
             var $row=$('<div class="ccp-trash-entry">').appendTo($list);
+            $row.append(scanThumbnail(null,item.id));
             var modified = new Date(item.created*1000).toLocaleString();
             $('<span>').text(item.path+' · '+Math.round(item.size/1024)+' KB · '+modified).appendTo($row);
             $('<button type="button" class="btn btn-default btn-sm">').text('{{ button_trash_restore|escape('js') }}').on('click',function(){

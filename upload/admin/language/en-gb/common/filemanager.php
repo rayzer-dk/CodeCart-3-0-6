@@ -64,7 +64,7 @@ $_['error_relink_kept'] = 'Reference update failed or could not be confirmed. Bo
 
 $_['button_copy_images'] = 'Copy selected images';
 $_['button_paste_images'] = 'Paste copies here';
-$_['button_relink_images'] = 'Relocate references here (keep originals)';
+$_['button_relink_images'] = 'Copy here and update references (keep originals)';
 $_['button_rename_image'] = 'Rename and update references (keep original)';
 $_['button_toggle_list'] = 'Toggle list / grid';
 $_['button_preview_image'] = 'Open full preview';
