@@ -560,6 +560,14 @@ class ControllerCommonFileManager extends Controller {
 	}
 
 	public function upload() {
+		$json = $this->processImageUpload();
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
+	// Assembled files may only be supplied by the private chunk staging path,
+	// never by a request parameter. Both upload modes use identical validation.
+	private function processImageUpload(?array $assembled = null, ?string $destination = null): array {
 		$this->load->language('common/filemanager');
 		$json = array();
 
@@ -571,16 +579,16 @@ class ControllerCommonFileManager extends Controller {
 			$json['error'] = $this->language->get('error_permission');
 		}
 
-		$directory = isset($this->request->get['directory']) && is_string($this->request->get['directory']) ? rtrim(DIR_IMAGE . 'catalog/' . html_entity_decode($this->request->get['directory'], ENT_QUOTES, 'UTF-8'), '/') : DIR_IMAGE . 'catalog';
-		$root = rtrim(str_replace('\\', '/', realpath(DIR_IMAGE . 'catalog')), '/') . '/';
-		$real_directory = is_dir($directory) ? realpath($directory) : false;
-
-		if (!$real_directory || strpos(rtrim(str_replace('\\', '/', $real_directory), '/') . '/', $root) !== 0) {
-			$json['error'] = $this->language->get('error_directory');
-		}
+		$root = realpath(DIR_IMAGE . 'catalog');
+		$relative = $destination ?? $this->request->get['directory'] ?? '';
+		if ($assembled === null && is_string($relative)) { $relative = html_entity_decode($relative, ENT_QUOTES, 'UTF-8'); }
+		$real_directory = $root && is_string($relative) ? $this->resolveCatalogEntry($relative === '' ? 'catalog' : 'catalog/' . $relative, $root, true) : null;
+		if (!$real_directory) { $json['error'] = $this->language->get('error_directory'); }
 
 		$files = array();
-		if (!$json && isset($this->request->files['file'])) {
+		if (!$json && $assembled !== null) {
+			$files[] = $assembled;
+		} elseif (!$json && isset($this->request->files['file'])) {
 			$upload = $this->request->files['file'];
 			if (is_array($upload['name'])) {
 				foreach (array_keys($upload['name']) as $key) {
@@ -623,7 +631,7 @@ class ControllerCommonFileManager extends Controller {
 				break;
 			}
 
-			if ($file['error'] != UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+			if ($file['error'] != UPLOAD_ERR_OK || ($assembled === null ? !is_uploaded_file($file['tmp_name']) : (!is_file($file['tmp_name']) || is_link($file['tmp_name']) || filesize($file['tmp_name']) !== $file['size']))) {
 				$json['error'] = $file['error'] != UPLOAD_ERR_OK ? $this->language->get('error_upload_' . $file['error']) : $this->language->get('error_upload');
 				break;
 			}
@@ -649,7 +657,7 @@ class ControllerCommonFileManager extends Controller {
 						$file['sanitized_svg'] = $sanitized_svg;
 					}
 				} else {
-					$image_info = getimagesize($file['tmp_name']);
+					$image_info = @getimagesize($file['tmp_name']);
 					if (!$mime || !$image_info || $mime !== $allowed_types[$extension]['mime'] || (int)$image_info[2] !== $allowed_types[$extension]['type']) {
 						$json['error'] = $this->language->get('error_filetype');
 					} elseif ((int)$image_info[0] <= 0 || (int)$image_info[1] <= 0 || (int)$image_info[0] > 16000 || (int)$image_info[1] > 16000 || ((int)$image_info[0] * (int)$image_info[1]) > $max_pixels) {
@@ -704,7 +712,7 @@ class ControllerCommonFileManager extends Controller {
 							if (!$options['auto_watermark'] && $info[0] <= $options['max_width'] && $info[1] <= $options['max_height']) { continue; }
 							$active = $options;
 							if (!$active['auto_resize']) { $active['max_width'] = $info[0]; $active['max_height'] = $info[1]; }
-							$json['processed'][] = basename($this->createEditedImage($source, realpath(DIR_IMAGE . 'catalog'), $active, array('watermark' => $options['auto_watermark'])));
+							$json['processed'][] = basename($this->createEditedImage($source, $root, $active, array('watermark' => $options['auto_watermark'])));
 						} catch (\Throwable $e) {
 							$json['processing_skipped']++;
 							$this->log->write('Automatic image derivative: ' . $e->getMessage());
@@ -719,8 +727,117 @@ class ControllerCommonFileManager extends Controller {
 			}
 		}
 
+		return $json;
+	}
+
+	private function chunkDirectory(): string {
+		$storage = realpath(DIR_STORAGE);
+		$user = (int)$this->user->getId();
+		if (!$storage || $user < 1) { throw new RuntimeException('Invalid upload storage'); }
+		$directory = $storage;
+		foreach (array('codecart','image_upload_chunks','user-' . $user) as $segment) {
+			$directory .= DIRECTORY_SEPARATOR . $segment;
+			if (is_link($directory) || (!is_dir($directory) && !@mkdir($directory, 0700) && !is_dir($directory)) || is_link($directory)) { throw new RuntimeException('Upload staging unavailable'); }
+		}
+		return $directory;
+	}
+
+	private function appendChunkData(string $payload, string $part, int $offset, int $length): void {
+		if ($length < 1 || $length > 524288 || is_link($payload) || !is_file($payload) || filesize($payload) !== $offset || filesize($part) !== $length) { throw new RuntimeException('Chunk offset or length mismatch'); }
+		$out = @fopen($payload, 'r+b');
+		if (!$out) { throw new RuntimeException('Cannot open staged upload'); }
+		$in = @fopen($part, 'rb');
+		try {
+			if (!$in || fseek($out, $offset) !== 0 || stream_copy_to_stream($in, $out, $length) !== $length || !fflush($out)) {
+				ftruncate($out, $offset);
+				throw new RuntimeException('Chunk write failed');
+			}
+		} finally {
+			if (is_resource($in)) { fclose($in); }
+			fclose($out);
+			clearstatcache(true, $payload);
+		}
+	}
+
+	public function chunkUpload() {
+		$this->load->language('common/filemanager');
+		$json = array();
+		if (!$this->user->hasPermission('modify', 'common/filemanager') || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			$lock = null;
+			try {
+				$token = $this->session->data['user_token'] ?? '';
+				if (!is_string($token) || $token === '') { throw new RuntimeException('Missing upload session'); }
+				$owner = hash('sha256', $token);
+				$directory = $this->chunkDirectory();
+				$journal = $directory . DIRECTORY_SEPARATOR . 'record.json';
+				$payload = $directory . DIRECTORY_SEPARATOR . 'upload.bin';
+				$lockPath = $directory . DIRECTORY_SEPARATOR . 'upload.lock';
+				foreach (array($journal,$payload,$lockPath) as $path) {
+					if (is_link($path)) { throw new RuntimeException('Upload staging symlink rejected'); }
+				}
+				$lock = @fopen($lockPath, 'c');
+				if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) { throw new RuntimeException('Another upload operation is active'); }
+				$record = is_file($journal) && filesize($journal) <= 8192 ? json_decode((string)@file_get_contents($journal), true) : null;
+				$action = $this->request->post['action'] ?? '';
+				$maximum = min(67108864, (int)$this->config->get('config_file_max_size'));
+				if ($action === 'start') {
+					$size = filter_var($this->request->post['size'] ?? null, FILTER_VALIDATE_INT);
+					$name = $this->request->post['name'] ?? '';
+					$dest = $this->request->post['directory'] ?? '';
+					if (!is_string($name) || !is_string($dest) || $size === false || $size < 1 || $size > $maximum || strlen($name) > 1020 || strpos($name, chr(0)) !== false) { throw new RuntimeException('Invalid staged upload metadata'); }
+					$name = html_entity_decode($name, ENT_QUOTES, 'UTF-8');
+					$dest = html_entity_decode($dest, ENT_QUOTES, 'UTF-8');
+					$root = realpath(DIR_IMAGE . 'catalog');
+					if (!$root || !$this->resolveCatalogEntry($dest === '' ? 'catalog' : 'catalog/' . $dest, $root, true)) { throw new RuntimeException('Invalid destination'); }
+					if (!in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), array('jpg','jpeg','png','gif','webp','avif','svg'), true)) { throw new RuntimeException('Invalid image extension'); }
+					// One upload per administrator. A new start in the same login
+					// supersedes its abandoned staging file; another login cannot.
+					if (is_array($record) && ($record['owner'] ?? '') !== $owner && is_file($payload) && filemtime($payload) > time() - 900) { throw new RuntimeException('Another login has an active upload'); }
+					@unlink($journal); @unlink($payload);
+					$id = bin2hex(random_bytes(16));
+					$handle = @fopen($payload, 'xb');
+					if (!$handle) { throw new RuntimeException('Cannot start staged upload'); }
+					fclose($handle);
+					$record = array('id'=>$id,'owner'=>$owner,'name'=>$name,'size'=>$size,'directory'=>$dest);
+					$encoded = json_encode($record, JSON_THROW_ON_ERROR);
+					if (@file_put_contents($journal, $encoded, LOCK_EX) !== strlen($encoded)) {
+						@unlink($journal); @unlink($payload); throw new RuntimeException('Cannot write upload journal');
+					}
+					$json = array('id'=>$id,'offset'=>0,'chunk_size'=>524288);
+				} else {
+					$id = $this->request->post['id'] ?? '';
+					if (!is_string($id) || !is_array($record) || !is_string($record['id'] ?? null) || !hash_equals($record['id'], $id) || ($record['owner'] ?? '') !== $owner || !is_file($payload) || filemtime($payload) <= time() - 900) { throw new RuntimeException('Expired or unknown upload'); }
+					if ($action === 'cancel') {
+						@unlink($journal); @unlink($payload);
+						$json['cancelled'] = true;
+					} elseif ($action === 'append') {
+						$offset = filter_var($this->request->post['offset'] ?? null, FILTER_VALIDATE_INT);
+						$file = $this->request->files['chunk'] ?? null;
+						if (!is_array($file) || !is_string($file['tmp_name'] ?? null) || ($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name']) || $offset === false || $offset < 0 || !is_int($record['size'] ?? null) || $record['size'] > $maximum || $offset >= $record['size']) { throw new RuntimeException('Invalid upload chunk'); }
+						$length = (int)$file['size'];
+						if ($length !== min(524288, $record['size'] - $offset)) { throw new RuntimeException('Unexpected chunk length'); }
+						$this->appendChunkData($payload, $file['tmp_name'], $offset, $length);
+						$next = $offset + $length;
+						if ($next === $record['size']) {
+							try {
+								$json = $this->processImageUpload(array('name'=>$record['name'],'tmp_name'=>$payload,'size'=>$record['size'],'error'=>UPLOAD_ERR_OK), $record['directory']);
+								$json['complete'] = true;
+								$json['offset'] = $next;
+							} finally { @unlink($journal); @unlink($payload); }
+						} else { $json = array('offset'=>$next,'complete'=>false); }
+					} else { throw new RuntimeException('Invalid upload action'); }
+				}
+			} catch (\Throwable $e) {
+				$this->log->write('Image chunk upload: ' . $e->getMessage());
+				$json['error'] = $this->language->get('error_chunk_upload');
+			} finally {
+				if (is_resource($lock)) { flock($lock, LOCK_UN); fclose($lock); }
+			}
+		}
 		$this->response->addHeader('Content-Type: application/json');
-		$this->response->setOutput(json_encode($json));
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
 	}
 
 	// Exclusive creation prevents a concurrent upload or existing symlink from

@@ -89,6 +89,18 @@ try {
     fmCheck(fmCall($c, 'isImageCacheVariant', 'photo-svg-1234567890abcdef.svg', 'photo'), 'Recognizes sanitized SVG cache');
     fmCheck(!fmCall($c, 'isImageCacheVariant', 'photo-other-100x100-vabc-123.jpg', 'photo'), 'Does not match other image stem');
     fmCheck(!fmCall($c, 'isImageCacheVariant', 'photo.jpg', 'photo'), 'Does not match original');
+    $staged = $dir . '/.staged';
+    $part = $dir . '/.part';
+    file_put_contents($staged, ''); file_put_contents($part, 'abc');
+    fmCall($c, 'appendChunkData', $staged, $part, 0, 3);
+    fmCheck(file_get_contents($staged) === 'abc', 'First chunk stored');
+    $rejected = false;
+    try { fmCall($c, 'appendChunkData', $staged, $part, 0, 3); } catch (RuntimeException $e) { $rejected = true; }
+    fmCheck($rejected && file_get_contents($staged) === 'abc', 'Repeated chunk cannot corrupt data');
+    file_put_contents($part, 'def');
+    fmCall($c, 'appendChunkData', $staged, $part, 3, 3);
+    fmCheck(file_get_contents($staged) === 'abcdef', 'Sequential chunks assembled');
+    unlink($staged); unlink($part);
     $reserved = fmCall($c, 'existingImageNames', $dir);
     fmCheck(fmCall($c, 'uniqueImageFilename', $dir, 'photo.jpg', $reserved) === 'photo-2.jpg', 'Case-insensitive conflict');
     fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/PHOTO.JPG', ['sanitized_svg' => 'new']), 'Existing file rejected');

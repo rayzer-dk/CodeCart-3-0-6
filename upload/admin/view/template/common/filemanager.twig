@@ -892,9 +892,61 @@ $('#button-webp-selected').on('click', function() {
     var $progress = $('#ccp-upload-progress');
     var active = false;
     var depth = 0;
+    async function uploadInChunks(files) {
+        var list=Array.from(files),total=list.reduce(function(sum,file){return sum+file.size;},0),done=0,uploaded=0,id='';
+        var url='index.php?route=common/filemanager/chunkUpload&user_token={{ user_token }}';
+        function send(data) {
+            return $.ajax({url:url,type:'POST',dataType:'json',data:data,cache:false,contentType:false,processData:false});
+        }
+        function fields(values) {
+            var form=new FormData();
+            Object.keys(values).forEach(function(key){form.append(key,values[key]);});
+            return form;
+        }
+        active=true;
+        $progress.prop('hidden',false);
+        $button.prop('disabled',true);
+        try {
+            for(var i=0;i<list.length;i++){
+                if(!$manager[0].isConnected) throw new Error('{{ error_chunk_upload|escape('js') }}');
+                var file=list[i];
+                var start=await send(fields({action:'start',name:file.name,size:file.size,directory:currentFolder}));
+                if(start.error||!start.id||start.chunk_size!==524288)throw new Error(start.error||'{{ error_chunk_upload|escape('js') }}');
+                id=start.id;
+                var offset=0;
+                while(offset<file.size){
+                    if(!$manager[0].isConnected)throw new Error('{{ error_chunk_upload|escape('js') }}');
+                    var end=Math.min(offset+start.chunk_size,file.size);
+                    var form=fields({action:'append',id:id,offset:offset});
+                    form.append('chunk',file.slice(offset,end),'chunk.bin');
+                    var result=await send(form);
+                    if(result.error||result.offset!==end)throw new Error(result.error||'{{ error_chunk_upload|escape('js') }}');
+                    offset=end;
+                    var percent=Math.floor((done+offset)*100/Math.max(1,total));
+                    $progress.find('progress').val(percent);
+                    $progress.find('span').text(percent+'%');
+                    if(offset===file.size){
+                        if(!result.complete||!result.success)throw new Error('{{ error_chunk_upload|escape('js') }}');
+                        id='';uploaded++;
+                        if(result.warning)CodeCartAdmin.toast('warning',result.warning);
+                    }
+                }
+                done+=file.size;
+            }
+            CodeCartAdmin.toast('success','{{ text_chunk_uploaded|escape('js') }}'.replace('%d',uploaded));
+        }catch(error){
+            if(id){try{await send(fields({action:'cancel',id:id}));}catch(ignore){/* Expired staging is replaced on next start. */}}
+            CodeCartAdmin.toast('danger',(error&&error.message)||'{{ error_chunk_upload|escape('js') }}');
+            if(uploaded)CodeCartAdmin.toast('warning','{{ text_chunk_partial|escape('js') }}'.replace('%d',uploaded));
+        }finally{
+            active=false;$button.prop('disabled',false);$progress.prop('hidden',true);
+            if(uploaded&&$manager[0].isConnected)$manager.find('#button-refresh').trigger('click');
+        }
+    }
     function uploadFiles(files) {
         {% if not can_modify %}return;{% endif %}
         if (active || !files || !files.length) { return; }
+        if(Array.from(files).reduce(function(sum,file){return sum+file.size;},0)>2097152 || files.length>10){uploadInChunks(files);return;}
         var data = new FormData();
         Array.from(files).forEach(function(file) { data.append('file[]', file, file.name); });
         active = true;

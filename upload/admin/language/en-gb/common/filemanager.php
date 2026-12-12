@@ -164,3 +164,7 @@ $_['text_cache_confirm'] = 'Remove generated cache variants for selected images?
 $_['text_cache_removed'] = 'Cache files removed: %d.';
 $_['text_cache_partial'] = 'Cache cleanup was partial or some files could not be removed.';
 $_['error_cache_cleanup'] = 'Unable to clean image cache.';
+
+$_['error_chunk_upload'] = 'Chunked upload failed. Check file size, server limits and connection, then retry.';
+$_['text_chunk_uploaded'] = 'Uploaded images: %d.';
+$_['text_chunk_partial'] = 'Already uploaded before the error: %d.';
