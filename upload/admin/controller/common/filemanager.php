@@ -1686,12 +1686,11 @@ class ControllerCommonFileManager extends Controller {
 			}
 		}
 
-		if (!$json && empty($this->request->post['force'])) {
+		if (!$json) {
 			$in_use = $this->countImageUsage($paths);
 
 			if ($in_use) {
-				$json['in_use'] = $in_use;
-				$json['warning'] = sprintf($this->language->get('text_in_use'), $in_use);
+				$json['error'] = $this->language->get('error_content_image_used');
 			}
 		}
 
@@ -1732,14 +1731,24 @@ class ControllerCommonFileManager extends Controller {
 		$base = $isFolder ? rtrim($path, '/') . '/' : $name;
 		$encoded = $isFolder ? implode('/', array_map('rawurlencode', explode('/', $base))) : rawurlencode($base);
 		$json = json_encode($base, JSON_UNESCAPED_SLASHES);
-		$variants = array($base, $encoded, htmlspecialchars($base, ENT_QUOTES, 'UTF-8'), str_replace('/', '\\/', $base));
+		$variants = array($base, $encoded, str_replace('%20', '+', $encoded), htmlspecialchars($base, ENT_QUOTES, 'UTF-8'), str_replace('/', '\\/', $base));
+		// JSON and HTML may encode a literal ampersand, quote or Unicode name.
+		$hexJson = json_encode($base, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+		if (is_string($hexJson)) { $variants[] = substr($hexJson, 1, -1); }
+		if (function_exists('mb_encode_numericentity')) {
+			$variants[] = mb_encode_numericentity($base, array(0x80, 0x10ffff, 0, 0xffffff), 'UTF-8');
+			$variants[] = mb_encode_numericentity($base, array(0x80, 0x10ffff, 0, 0xffffff), 'UTF-8', true);
+		}
 		if (is_string($json)) { $variants[] = substr($json, 1, -1); }
 		if ($isFolder) {
 			$variants[] = $name . '/';
 			$variants[] = $name . '\\/';
 		} else {
 			// Generated thumbnails may be hardcoded instead of the original.
-			$variants[] = pathinfo($name, PATHINFO_FILENAME) . '-';
+			$stem = pathinfo($name, PATHINFO_FILENAME) . '-';
+			$variants[] = $stem;
+			$variants[] = rawurlencode($stem);
+			$variants[] = str_replace('%20', '+', rawurlencode($stem));
 		}
 		return array_values(array_unique(array_filter(array_map('utf8_strtolower', $variants), static function ($value) { return $value !== ''; })));
 	}
@@ -1753,10 +1762,13 @@ class ControllerCommonFileManager extends Controller {
 			'uni_setting'=>array('data'), 'uni_news_story_description'=>array('description'),
 			'uni_news_category_description'=>array('description'), 'uni_gallery_description'=>array('description'),
 			'uni_gallery_image_description'=>array('link'), 'uni_banner_in_category_description'=>array('description','link'),
-			'product_video_gallery'=>array('thumbnail','content_url'), 'product_video_gallery_description'=>array('description'),
+			'product_video_gallery_description'=>array('description'),
 			'ccp_article_writer_article'=>array('image','description_html','excerpt'),
 			'ccp_article_writer_translation'=>array('description_html','excerpt'),
-			'product_attribute'=>array('text')
+			'product_attribute'=>array('text'), 'review'=>array('images','text','plus','minus','admin_reply'),
+			'user'=>array('image'), 'customer'=>array('image','avatar'), 'customer_group_description'=>array('description'),
+			'product_video_gallery'=>array('thumbnail','content_url','source_url','embed_url'),
+			'codecart_ai_manufacturer_research'=>array('description','description_html','image')
 		);
 		$rows = $this->db->query("SELECT TABLE_NAME,COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND DATA_TYPE IN ('char','varchar','tinytext','text','mediumtext','longtext','json')")->rows;
 		$columns = array();
@@ -1780,7 +1792,7 @@ class ControllerCommonFileManager extends Controller {
 		foreach ($paths as $path) {
 			$directory = DIR_IMAGE . $path;
 			if (!is_dir($directory)) { continue; }
-			$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
+			$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
 			foreach ($iterator as $entry) {
 				if (++$seen > 5000 || $entry->isLink()) { return null; }
 				if (!$entry->isFile()) { continue; }
@@ -1818,6 +1830,7 @@ class ControllerCommonFileManager extends Controller {
 					$expressions[] = "COALESCE(SUM(CASE WHEN " . ($conditions ? implode(' OR ', $conditions) : '0') . " THEN 1 ELSE 0 END),0) AS r" . $i;
 				}
 				$row = $this->db->query("SELECT " . implode(',', $expressions) . " FROM " . chr(96) . $table . chr(96))->row;
+				if (microtime(true) > $deadline || count($row) !== count($names)) { $complete = false; break 2; }
 				$total = 0;
 				foreach ($names as $i => $path) {
 					$count = (int)($row['r' . $i] ?? 0);
@@ -1832,10 +1845,21 @@ class ControllerCommonFileManager extends Controller {
 		else {
 			$seen = 0; $bytes = 0;
 			$catalog = rtrim(DIR_CATALOG, '/\\');
-			foreach (array($catalog . '/view/theme', $catalog . '/controller', $catalog . '/model') as $base) {
+			$sources = array(
+				'catalog/view' => $catalog . '/view',
+				'catalog/controller' => $catalog . '/controller',
+				'catalog/model' => $catalog . '/model',
+				'catalog/language' => $catalog . '/language'
+			);
+			if (defined('DIR_MODIFICATION')) {
+				$modified = rtrim(DIR_MODIFICATION, '/\\') . '/catalog';
+				if (is_dir($modified) || is_link($modified)) { $sources['modification/catalog'] = $modified; }
+			}
+			foreach ($sources as $label => $base) {
 				if (!is_dir($base) || is_link($base)) { $complete = false; continue; }
-				$iterator = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS), static function ($entry) {
-					return !$entry->isLink() && (!$entry->isDir() || !in_array($entry->getFilename(), array('vendor','node_modules','.git'), true));
+				$iterator = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS), static function ($entry) use (&$complete) {
+					if ($entry->isLink()) { $complete = false; return false; }
+					return !$entry->isDir() || !in_array($entry->getFilename(), array('vendor','node_modules','.git'), true);
 				}));
 				foreach ($iterator as $entry) {
 					if (++$seen > 12000 || microtime(true) > $deadline) { $complete = false; break 2; }
@@ -1853,7 +1877,7 @@ class ControllerCommonFileManager extends Controller {
 						}
 					}
 					if ($total) {
-						$groups[] = array('type'=>'template: ' . str_replace(DIRECTORY_SEPARATOR, '/', substr($entry->getPathname(), strlen($catalog) + 1)), 'total'=>$total);
+						$groups[] = array('type'=>'template: ' . $label . '/' . str_replace(DIRECTORY_SEPARATOR, '/', substr($entry->getPathname(), strlen($base) + 1)), 'total'=>$total);
 						if (count($groups) >= 300) { $complete = false; break 2; }
 					}
 				}

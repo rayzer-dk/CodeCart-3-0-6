@@ -112,6 +112,10 @@ try {
     fmCheck(fmCall($c, 'expandContentReferencePaths', ['folder-check']) === ['folder-check','folder-check/picture.png'], 'Folder audit includes descendants with bare references');
     unlink($root . '/folder-check/picture.png');
     rmdir($root . '/folder-check');
+    $needles = fmCall($c, 'contentReferenceNeedles', 'catalog/legacy/My photo.JPG');
+    fmCheck(in_array('my+photo.jpg', $needles, true) && in_array('my%20photo-', $needles, true), 'Form-encoded name and encoded cached stem protected');
+    $needles = fmCall($c, 'contentReferenceNeedles', 'catalog/legacy/логотип.png');
+    fmCheck(in_array('\\u043b\\u043e\\u0433\\u043e\\u0442\\u0438\\u043f.png', $needles, true), 'JSON Unicode filename protected');
     $reserved = fmCall($c, 'existingImageNames', $dir);
     fmCheck(fmCall($c, 'uniqueImageFilename', $dir, 'photo.jpg', $reserved) === 'photo-2.jpg', 'Case-insensitive conflict');
     fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/PHOTO.JPG', ['sanitized_svg' => 'new']), 'Existing file rejected');
