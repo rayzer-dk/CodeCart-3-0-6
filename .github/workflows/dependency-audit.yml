@@ -16,6 +16,10 @@ on:
       - 'tests/htmlpurifier_patch_smoke.php'
       - 'package.json'
       - 'tests/vendor_runtime_lock_smoke.php'
+      - 'upload/**/view/javascript/**'
+      - 'upload/**/view/**/common/header.twig'
+      - 'tools/audit_frontend_dependencies.py'
+      - 'tools/test_audit_frontend_dependencies.py'
       - '.github/workflows/dependency-audit.yml'
   pull_request:
     paths:
@@ -27,6 +31,10 @@ on:
       - 'tests/htmlpurifier_patch_smoke.php'
       - 'package.json'
       - 'tests/vendor_runtime_lock_smoke.php'
+      - 'upload/**/view/javascript/**'
+      - 'upload/**/view/**/common/header.twig'
+      - 'tools/audit_frontend_dependencies.py'
+      - 'tools/test_audit_frontend_dependencies.py'
       - '.github/workflows/dependency-audit.yml'
 
 permissions:
@@ -100,3 +108,22 @@ jobs:
             printf '%s: ' "$name"
             npm view "$name" dist-tags --json
           done
+
+
+  bundled-frontend-advisories:
+    name: Bundled frontend advisory inventory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test inventory and advisory response handling
+        run: python3 tools/test_audit_frontend_dependencies.py
+      - name: Query OSV for the exact shipped versions
+        run: python3 tools/audit_frontend_dependencies.py --output build/frontend-advisories.json
+      - name: Upload advisory inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundled-frontend-advisories
+          path: build/frontend-advisories.json
+          if-no-files-found: warn
