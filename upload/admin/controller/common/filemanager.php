@@ -765,7 +765,6 @@ class ControllerCommonFileManager extends Controller {
 		$json = array();
 		$created = array();
 		$transaction = false;
-		$referenceMode = false;
 		$keepCopies = false;
 		if (!$this->user->hasPermission('modify', 'common/filemanager') || $this->request->server['REQUEST_METHOD'] !== 'POST') {
 			$json['error'] = $this->language->get('error_permission');
