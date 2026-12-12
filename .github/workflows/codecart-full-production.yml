@@ -3,6 +3,12 @@ on:
   push:
     branches: [main, perf/catalog-247, fix/package-schema-extra-tab]
     paths:
+      - 'CHANGELOG.md'
+      - 'README.md'
+      - 'README.uk.md'
+      - 'README_FIRST.txt'
+      - 'documentation/**'
+      - 'docs/**'
       - 'upload/index.php'
       - 'upload/cron.php'
       - 'upload/cli.php'

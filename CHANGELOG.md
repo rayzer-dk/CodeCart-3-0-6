@@ -2,7 +2,7 @@
 
 - Extend the native image manager with lazy folder navigation, configurable thumbnail resolutions, compact list view, properties and context actions, drag-and-drop upload, recursive search and exact duplicate detection.
 - Normalize new image and folder names; preserve support for legacy punctuation and prevent filename collisions. Copy and relink known image fields without removing original files.
-- Protect references in core image columns, descriptions, information pages, blog, UniShop2 settings, reviews, installed storefront templates and effective OCMOD files. Block deletion when references are detected or the bounded audit cannot finish. Dynamic and external references remain outside guaranteed coverage.
+- Protect references in core image columns, descriptions, information pages, blog, third-party theme settings, reviews, installed storefront templates and effective OCMOD files. Block deletion when references are detected or the bounded audit cannot finish. Dynamic and external references remain outside guaranteed coverage.
 - Add recoverable single-image trash, exclusive restoration, non-destructive JPEG/static PNG crop, rotation, resizing and watermark copies, a bounded unused-image candidate report and selected image cache cleanup.
 - Upload large images in validated 512 KiB chunks within the configured maximum and 64 MiB staging limit. Interrupted transfers require retry; no automatic deletion of unused originals.
 - Offer local optional CKEditor 5 with Summernote as the default. Preserve untouched HTML, support the native image manager and fall back when the optional runtime is unavailable.
