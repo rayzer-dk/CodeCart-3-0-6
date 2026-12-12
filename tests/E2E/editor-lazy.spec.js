@@ -158,8 +158,44 @@ test('native Summernote inserts special characters and escaped literal code',asy
     await editor.locator('.btn-codeview').click();
     await expect(editor.locator('.CodeMirror')).toHaveCount(1,{timeout:30000});
     await expect.poll(()=>editor.evaluate(el=>{
-        const line=el.querySelector('.CodeMirror-line').getBoundingClientRect();
+        const line=el.querySelector('.CodeMirror-code .CodeMirror-line').getBoundingClientRect();
         const gutter=el.querySelector('.CodeMirror-gutters').getBoundingClientRect();
-        return line.left-gutter.right;
+        const number=el.querySelector('.CodeMirror-gutter-wrapper .CodeMirror-linenumber').getBoundingClientRect();
+        return line.left-Math.max(gutter.right,number.right);
     })).toBeGreaterThanOrEqual(-1);
+});
+
+
+test('saved source theme loads before initial CodeMirror layout and visible numbers do not overlap code',async({page})=>{
+    await page.addInitScript(()=>localStorage.setItem('codecart_codemirror_theme','cobalt'));
+    await fixture(page);
+    const editor=page.locator('#general .note-editor');
+    await expect(editor).toHaveCount(1,{timeout:30000});
+    // Exercise real delayed CSS, with the original theme already selected.
+    const themePattern='**/view/javascript/codemirror/theme/cobalt.css*';
+    await page.route(themePattern,async route=>{
+        await new Promise(resolve=>setTimeout(resolve,300));
+        await route.fulfill({path:path.join(admin,'view/javascript/codemirror/theme/cobalt.css'),contentType:'text/css'});
+    });
+    const check=async theme=>{
+        await expect(editor.locator('.CodeMirror')).toHaveClass(new RegExp('cm-s-'+theme+'(?: |$)'),{timeout:30000});
+        await expect.poll(()=>editor.evaluate(el=>{
+            const gutter=el.querySelector('.CodeMirror-gutters').getBoundingClientRect();
+            const numbers=Array.from(el.querySelectorAll('.CodeMirror-gutter-wrapper .CodeMirror-linenumber'));
+            const lines=Array.from(el.querySelectorAll('.CodeMirror-code .CodeMirror-line'));
+            if(!numbers.length||!lines.length||!gutter.width||gutter.width>100)return -100;
+            return Math.min(...lines.map(line=>line.getBoundingClientRect().left))-Math.max(gutter.right,...numbers.map(number=>number.getBoundingClientRect().right));
+        })).toBeGreaterThanOrEqual(-1);
+    };
+    await editor.locator('.btn-codeview').click();
+    await check('cobalt');
+    await expect.poll(()=>page.evaluate(()=>Array.from(document.styleSheets).some(sheet=>sheet.href&&sheet.href.includes('/theme/cobalt.css')))).toBe(true);
+    for(const theme of ['default','monokai','dracula','cobalt']){
+        await editor.locator('.ccp-codemirror-theme').selectOption(theme);
+        await check(theme);
+    }
+    await editor.locator('.btn-codeview').click();
+    await expect(editor.locator('.CodeMirror')).toHaveCount(0);
+    await editor.locator('.btn-codeview').click();
+    await check('cobalt');
 });

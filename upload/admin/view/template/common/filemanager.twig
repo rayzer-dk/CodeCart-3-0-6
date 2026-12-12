@@ -1,4 +1,4 @@
-<div id="filemanager" class="modal-dialog modal-lg" data-ccp-scan-revision="8">
+<div id="filemanager" class="modal-dialog modal-lg" data-ccp-scan-revision="9">
   <style>
     #filemanager .modal-content{display:flex;flex-direction:column;max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
     #filemanager .modal-body{display:flex;flex-direction:column;min-height:0;padding-bottom:0}
@@ -222,7 +222,7 @@
   </style>
   <div class="modal-content">
     <div class="modal-header ccp-modal-head">
-      <h4 class="modal-title">{{ heading_title }} <small class="ccp-scan-revision" title="Image scan revision">FM8</small></h4>
+      <h4 class="modal-title">{{ heading_title }} <small class="ccp-scan-revision" title="Image scan revision">FM9</small></h4>
       <div class="ccp-modal-actions">{% if can_manage_settings %}<button type="button" class="btn btn-default btn-sm" id="ccp-manager-settings" title="{{ button_manager_settings|e('html_attr') }}" aria-label="{{ button_manager_settings|e('html_attr') }}"><i class="fa fa-cog"></i></button> {% endif %}<button type="button" class="close" data-dismiss="modal" aria-label="{{ button_close|default('Close') }}">&times;</button></div>
     </div>
     <div class="modal-body">
@@ -240,7 +240,6 @@
           <button type="button" id="ccp-find-unused" class="btn btn-default" title="{{ button_find_unused|e('html_attr') }}" aria-label="{{ button_find_unused|e('html_attr') }}"><i class="fa fa-file-circle-question"></i></button>
           {% if can_modify %}<button type="button" id="ccp-clear-cache" class="btn btn-default" title="{{ button_clear_image_cache|e('html_attr') }}" aria-label="{{ button_clear_image_cache|e('html_attr') }}" disabled><i class="fa fa-eraser"></i></button>{% endif %}
           <button type="button" id="ccp-find-duplicates" class="btn btn-default" data-toggle="tooltip" title="{{ button_find_duplicates|e('html_attr') }}" aria-label="{{ button_find_duplicates|e('html_attr') }}"><i class="fa fa-object-group"></i></button>
-          <button type="button" id="ccp-find-similar" class="btn btn-default" title="{{ button_find_similar|e('html_attr') }}" aria-label="{{ button_find_similar|e('html_attr') }}"><i class="fa fa-images"></i></button>
           {% if can_modify %}
           <button type="button" id="ccp-trash-move" class="btn btn-default" data-toggle="tooltip" title="{{ button_trash_move|e('html_attr') }}" aria-label="{{ button_trash_move|e('html_attr') }}" disabled><i class="fa fa-archive"></i></button>
           <button type="button" id="ccp-trash-open" class="btn btn-default" data-toggle="tooltip" title="{{ button_trash_open|e('html_attr') }}" aria-label="{{ button_trash_open|e('html_attr') }}"><i class="fa fa-inbox"></i></button>
@@ -421,7 +420,7 @@ var overlaySelector='.ccp-manager-panel,.ccp-properties,.ccp-usage-results,.ccp-
 var panelActions={
     'ccp-image-properties':'ccp-image-properties-panel','ccp-image-usage':'ccp-usage-results',
     'ccp-manager-settings':'ccp-manager-settings-panel','ccp-image-edit':'ccp-image-edit-panel',
-    'ccp-find-unused':'ccp-unused-results','ccp-find-duplicates':'ccp-duplicate-results','ccp-find-similar':'ccp-duplicate-results','ccp-trash-open':'ccp-trash-results'
+    'ccp-find-unused':'ccp-unused-results','ccp-find-duplicates':'ccp-duplicate-results','ccp-trash-open':'ccp-trash-results'
 };
 Object.keys(panelActions).forEach(function(id){
     $manager.find('#'+id).on('click',function(){if(!this.disabled)$manager.find(overlaySelector).not('#'+panelActions[id]).prop('hidden',true);});
@@ -714,7 +713,7 @@ function scanResultActions($panel,eligible,groups){
         $row.append(scanPathLink(path));
     }
     $all.on('click',function(){
-        if(groups){ // Keep one known remaining copy in each exact group; similar pairs require manual selection.
+        if(groups){ // Keep one known remaining copy in each exact group.
             groups.forEach(function(group){var remaining=group.files.filter(function(path){return statuses.get(path)!=='moved';});remaining.slice(1).forEach(function(path){if(available(path))selected.add(path);});});
         }else eligible.forEach(function(path){if(available(path))selected.add(path);});
         redraw();sync();
@@ -734,12 +733,12 @@ function scanResultActions($panel,eligible,groups){
 async function startImageScan(mode){
     if(activeImageScan||(typeof trashBusy!=='undefined'&&trashBusy))return;
     var $panel=$manager.find(mode==='unused'?'#ccp-unused-results':'#ccp-duplicate-results').empty().prop('hidden',false);
-    var $buttons=$manager.find('#ccp-find-unused,#ccp-find-duplicates,#ccp-find-similar').prop('disabled',true);
+    var $buttons=$manager.find('#ccp-find-unused,#ccp-find-duplicates').prop('disabled',true);
     var recursive=currentFolder===''||$manager.find('#ccp-search-recursive').prop('checked');
     var scope={directory:currentFolder,scope:recursive?'tree':'folder'};
     var job={cancelled:false,xhr:null};activeImageScan=job;
     var $close=$('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').appendTo($panel);
-    var $title=$('<strong>').text(mode==='unused'?'{{ button_find_unused|escape('js') }}':mode==='similar'?'{{ button_find_similar|escape('js') }}':'{{ button_find_duplicates|escape('js') }}').appendTo($panel);
+    var $title=$('<strong>').text(mode==='unused'?'{{ button_find_unused|escape('js') }}':'{{ button_find_duplicates|escape('js') }}').appendTo($panel);
     var $scope=$('<p class="ccp-scan-scope">').text(recursive?'{{ text_scan_tree|escape('js') }}':'{{ text_scan_folder|escape('js') }}').appendTo($panel);
     var $status=$('<p role="status">').text('{{ text_usage_loading|escape('js') }}').appendTo($panel);
     var $progress=$('<progress class="ccp-scan-progress" max="1" value="0">').appendTo($panel);
@@ -747,10 +746,10 @@ async function startImageScan(mode){
     function cancel(){job.cancelled=true;if(job.xhr)job.xhr.abort();}
     $cancel.on('click',cancel);$close.on('click',function(){cancel();$panel.prop('hidden',true);});
     function alive(){return !job.cancelled&&$manager[0].isConnected&&!$panel.prop('hidden');}
-    var total=0,processed=0,partial=false,notice='',confirmed=[],unverified=[],hashes=new Map(),visual=[],pairs=[],pairCount=0,visualSkipped=0,failure='',inventoryLoaded=false,issues=new Set();
+    var total=0,processed=0,partial=false,notice='',confirmed=[],unverified=[],hashes=new Map(),failure='',inventoryLoaded=false,issues=new Set();
     async function request(route,data){
         job.xhr=scanRequest(route,data);
-        try{var json=await job.xhr;if(!json||json.error)throw new Error(json&&json.error||'{{ error_usage_report|escape('js') }}');if(json.scan_revision!==8)throw new Error('{{ error_scan_revision|escape('js') }}');return json;}
+        try{var json=await job.xhr;if(!json||json.error)throw new Error(json&&json.error||'{{ error_usage_report|escape('js') }}');if(json.scan_revision!==9)throw new Error('{{ error_scan_revision|escape('js') }}');return json;}
         finally{job.xhr=null;}
     }
     function progress(){
@@ -775,7 +774,7 @@ async function startImageScan(mode){
         progress();
         for(var offset=0;offset<todo.length&&alive();){
             var batch=[],bytes=0;
-            while(offset<todo.length&&batch.length<(mode==='similar'?12:50)){
+            while(offset<todo.length&&batch.length<50){
                 var entry=todo[offset];
                 if(mode==='duplicates'&&batch.length&&bytes+entry.size>64*1024*1024)break;
                 batch.push(entry);bytes+=entry.size;offset++;
@@ -820,50 +819,8 @@ async function startImageScan(mode){
                     hashes.get(item.hash).files.push(item.path);processed++;
                 });
                 partial=partial||!!json.partial||received.size!==batch.length;
-            }else{
-                var pending=data.path.slice();
-                while(pending.length&&alive()){
-                    var json=await request('visualSignatures',$.extend({},scope,{path:pending}));if(!alive())break;
-                    if(!Array.isArray(json.signatures)||!Array.isArray(json.deferred))throw new Error('{{ error_scan_continue|escape('js') }}');
-                    var allowed=new Set(pending),received=new Set();
-                    json.signatures.forEach(function(item){
-                        if(!allowed.has(item.path)||received.has(item.path))throw new Error('{{ error_scan_continue|escape('js') }}');
-                        received.add(item.path);processed++;
-                        if(item.unsupported||!(/^[a-f0-9]{32}$/).test(item.hash)||!(/^[a-f0-9]{384}$/).test(item.rgb)||!Number.isFinite(item.ratio)||item.ratio<=0||!Array.isArray(item.mean)||item.mean.length!==3||item.mean.some(function(value){return !Number.isInteger(value)||value<0||value>255;})){partial=true;visualSkipped++;return;}
-                        item.pixels=Uint8Array.from(item.rgb.match(/../g),function(hex){return parseInt(hex,16);});
-                        item.nibbles=Uint8Array.from(item.hash,function(hex){return parseInt(hex,16);});
-                        visual.push(item);
-                    });
-                    var deferred=new Set(json.deferred);
-                    if(deferred.size!==json.deferred.length||json.deferred.some(function(path){return !allowed.has(path)||received.has(path);})||deferred.size>=pending.length)throw new Error('{{ error_scan_continue|escape('js') }}');
-                    if(json.skipped||received.size+deferred.size!==pending.length){partial=true;visualSkipped+=Math.max(0,pending.length-received.size-deferred.size);}
-                    pending=pending.filter(function(path){return deferred.has(path);});
-                }
             }
             progress();
-        }
-        if(mode==='similar'&&alive()){
-            $status.text('{{ text_scan_comparing|escape('js') }}');
-            var bits=[0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4];
-            visual.sort(function(a,b){return a.ratio-b.ratio;});
-            // Pairwise candidates, not transitive groups. A≈B and B≈C do not imply A≈C.
-            for(var i=0;i<visual.length&&alive();i++){
-                var a=visual[i];
-                for(var j=i+1;j<visual.length;j++){
-                    var b=visual[j];
-                    if(Math.log(b.ratio/a.ratio)>.10)break;
-                    if(a.mean.some(function(value,k){return Math.abs(value-b.mean[k])>14;}))continue;
-                    var distance=0;
-                    for(var k=0;k<32&&distance<=10;k++)distance+=bits[a.nibbles[k]^b.nibbles[k]];
-                    // Near-identical normalized pixels may have unstable edge bits in
-                    // flat JPEG regions. Require much closer color in that case.
-                    var limit=distance>10?576:1920;
-                    var error=0;for(var k=0;k<192&&error<=limit;k++)error+=Math.abs(a.pixels[k]-b.pixels[k]);
-                    if(error>limit)continue;
-                    pairCount++;if(pairs.length<1000)pairs.push({files:[a.path,b.path]});
-                }
-                if(i%24===0)await new Promise(function(resolve){setTimeout(resolve,0);});
-            }
         }
     }catch(error){if(!job.cancelled)failure=error instanceof Error?error.message:'{{ error_usage_report|escape('js') }}';partial=true;}
     finally{
@@ -888,14 +845,6 @@ async function startImageScan(mode){
             var issueLabels={columns:'{{ text_scan_issue_columns|escape('js') }}',database_time:'{{ text_scan_issue_db_time|escape('js') }}',database_read:'{{ text_scan_issue_db_read|escape('js') }}',sources:'{{ text_scan_issue_sources|escape('js') }}',source_budget:'{{ text_scan_issue_budget|escape('js') }}',missing_images:'{{ text_scan_issue_missing|escape('js') }}',ambiguous_names:'{{ text_scan_issue_ambiguous|escape('js') }}'};
             var explanation=Array.from(issues).map(function(issue){return issueLabels[issue]||'';}).filter(Boolean).join(' ');
             scanHelp($panel,[explanation,notice||'{{ text_usage_scope|escape('js') }}'].filter(Boolean).join(' '));
-        }else if(mode==='similar'){
-            $title.text(scanFormat('{{ text_scan_similar_count|escape('js') }}',[pairCount]));
-            if(visualSkipped)$('<p class="ccp-usage-warning">').text(scanFormat('{{ text_scan_visual_skipped|escape('js') }}',[visualSkipped])).appendTo($panel);
-            $('<p class="small">').text('{{ text_scan_similar_note|escape('js') }}').appendTo($panel);
-            if(pairCount>pairs.length)$('<p>').text(scanFormat('{{ text_scan_result_limit|escape('js') }}',[pairs.length,pairCount])).appendTo($panel);
-            {% if can_modify %}var actions=scanResultActions($panel,new Set(pairs.flatMap(function(pair){return pair.files;})),null);{% endif %}
-            var draw=scanResultPager($panel,pairs,function($list,pair){var $group=$('<div class="ccp-scan-group">').appendTo($list);pair.files.forEach(function(path){var $row=$('<div class="ccp-scan-row">').appendTo($group);{% if can_modify %}actions.row($row,path);{% else %}$row.append(scanPathLink(path));{% endif %}});});
-            {% if can_modify %}actions.attach(draw);$panel.find('.ccp-scan-actions button').first().hide();{% endif %}
         }else{
             var groups=Array.from(hashes.values()).filter(function(group){return group.files.length>1;});
             groups.sort(function(a,b){return b.size*(b.files.length-1)-a.size*(a.files.length-1);});
@@ -931,7 +880,7 @@ async function moveToTrashBatches(paths,onResult,$report){
     try{
         for(var offset=0;offset<paths.length;offset+=10){
             var batch=paths.slice(offset,offset+10),json=await scanRequest('trash',{action:'put_batch',path:batch});
-            if(!json||json.scan_revision!==8||json.error||!Array.isArray(json.results))throw new Error(json&&json.error||'{{ error_trash_operation|escape('js') }}');
+            if(!json||json.scan_revision!==9||json.error||!Array.isArray(json.results))throw new Error(json&&json.error||'{{ error_trash_operation|escape('js') }}');
             var expected=new Set(batch);
             json.results.forEach(function(result){
                 if(!expected.has(result.path)||!['moved','used','ambiguous','incomplete','invalid','changed','failed'].includes(result.status))return;
@@ -1110,7 +1059,6 @@ $manager.on('keydown',function(e){
 });
 $manager.find('.ccp-files-scroll').on('scroll',closeMenu);
 $manager.find('#ccp-find-duplicates').on('click', function() { startImageScan('duplicates'); });
-$manager.find('#ccp-find-similar').on('click', function() { startImageScan('similar'); });
 $manager.find('#ccp-paste-images').on('click', function() { if (clipboard.length) { copyRequest(clipboard, 'copy', '', currentFolder); } });
 $manager.find('#ccp-relink-images').on('click', function() {
     if (clipboard.length && confirm('{{ text_confirm_relink|escape('js') }}')) { copyRequest(clipboard, 'relink', '', currentFolder); }

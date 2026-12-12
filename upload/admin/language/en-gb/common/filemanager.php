@@ -200,23 +200,18 @@ $_['text_scan_issue_db_read'] = 'Some database fields could not be read.';
 $_['text_scan_issue_sources'] = 'Some source files or folders were unavailable.';
 $_['text_scan_issue_budget'] = 'Source-file scan limit reached.';
 
-$_['button_find_similar'] = 'Find visually similar images';
 
-$_['error_scan_revision'] = 'Image Manager files are out of sync. Replace the controller, template and language files; refresh Modifications, clear Twig/OPcache and reopen the manager (FM7).';
+$_['error_scan_revision'] = 'Image Manager files are out of sync. Replace the controller, template and language files; refresh Modifications, clear Twig/OPcache and reopen the manager (FM9).';
 
 $_['error_scan_continue'] = 'Could not continue the reference scan. The remaining files are unverified.';
 
-$_['error_scan_visual_unavailable'] = 'Visual scanning requires PHP GD.';
 
 $_['text_scan_database_stage'] = 'Database references';
 
 $_['text_scan_sources_stage'] = 'Site source references';
 
-$_['text_scan_comparing'] = 'Comparing visual fingerprints…';
 
-$_['text_scan_similar_count'] = 'Similar image pairs: %d';
 
-$_['text_scan_similar_note'] = 'Potential visual matches, including resized and re-encoded copies. Review the images; no files are removed. Unsupported files are marked as unverified.';
 
 $_['text_scan_result_limit'] = 'Showing %d of %d pairs.';
 
@@ -224,7 +219,6 @@ $_['text_scan_issue_missing'] = 'Some images disappeared or could not be opened.
 
 $_['text_scan_issue_ambiguous'] = 'A bare filename or cached thumbnail may refer to another file with the same name. Such matches require review.';
 
-$_['text_scan_visual_skipped'] = 'Images not compared: %d.';
 
 $_['text_scan_select_all'] = 'Select all candidates';
 $_['text_scan_clear_selection'] = 'Clear selection';

@@ -62,8 +62,9 @@ try {
     $c->response=new class{public array $json=[];function addHeader($v){}function setOutput($v){$this->json=json_decode($v,true,512,JSON_THROW_ON_ERROR);}};
     $c->log=new class{function write($m){fwrite(STDERR,$m."\n");}};
     $call=function($method,$post)use($c){$c->request->post=$post;$c->{$method}();return $c->response->json;};
+    scan7Check(!method_exists($c,'visualSignatures'),'Perceptual search endpoint removed');
     $inv=$call('scanInventory',['directory'=>'']);
-    scan7Check($inv['scan_revision']===8&&$inv['total']===3615&&$inv['recursive']&&!$inv['partial'],'Root inventory scans 3,615 images; protocol revision 8');
+    scan7Check($inv['scan_revision']===9&&$inv['total']===3615&&$inv['recursive']&&!$inv['partial'],'Root inventory scans 3,615 images; protocol revision 9');
     scan7Check(isset($call('duplicates',['directory'=>''])['error']),'Obsolete duplicate route cannot report a misleading successful result');
     scan7Check(isset($call('unusedImages',['directory'=>''])['error']),'Obsolete root unused route cannot silently return 50 files');
     $all=array_column($inv['entries'],'path');$confirmed=[];$unknown=[];$calls=0;$sourcePages=0;$dbPages=0;$processed=0;

@@ -1,6 +1,6 @@
 <?php
 class ControllerCommonFileManager extends Controller {
-	private const IMAGE_SCAN_REVISION = 8; // CCP_IMAGE_SCAN_REVISION_8
+	private const IMAGE_SCAN_REVISION = 9; // CCP_IMAGE_SCAN_REVISION_9
 	public function index() {
 		foreach (array('directory', 'filter_name') as $key) {
 			if (isset($this->request->get[$key]) && !is_string($this->request->get[$key])) {
@@ -293,7 +293,7 @@ class ControllerCommonFileManager extends Controller {
 		$this->response->addHeader('X-CodeCart-Image-Scan: ' . self::IMAGE_SCAN_REVISION);
 		$html = $this->load->view('common/filemanager', $data);
 		// An old modified template must not silently run an old scan endpoint.
-		if (strpos($html, 'data-ccp-scan-revision="8"') === false) {
+		if (strpos($html, 'data-ccp-scan-revision="9"') === false) {
 			$message = htmlspecialchars($this->language->get('error_scan_revision'), ENT_QUOTES, 'UTF-8');
 			$html = '<div class="modal-dialog"><div class="modal-content"><div class="modal-header"><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button></div><div class="modal-body"><div class="alert alert-warning">' . $message . '</div></div></div></div>';
 		}
@@ -1586,56 +1586,6 @@ class ControllerCommonFileManager extends Controller {
 			$json=array('error'=>$this->language->get('error_scan_continue'));
 		}
 		$this->scanResponse($json);
-	}
-
-	// Perceptual candidates are not proof of identity. Normalize RGB on white,
-	// compare structure and color in the browser, and never delete automatically.
-	private function visualSignature(string $file): ?array {
-		$info=@getimagesize($file);
-		if (!$info || $info[0]<16 || $info[1]<16 || $info[0]*$info[1]>16000000 || @filesize($file)>25165824) return null;
-		$loaders=array(IMAGETYPE_JPEG=>'imagecreatefromjpeg',IMAGETYPE_PNG=>'imagecreatefrompng',IMAGETYPE_WEBP=>'imagecreatefromwebp',IMAGETYPE_GIF=>'imagecreatefromgif');
-		if (defined('IMAGETYPE_AVIF')) $loaders[IMAGETYPE_AVIF]='imagecreatefromavif';
-		$loader=$loaders[$info[2]] ?? ''; if (!$loader || !function_exists($loader)) return null;
-		// Avoid decoding a large bitmap when little PHP memory is available.
-		$limit=trim((string)ini_get('memory_limit')); $unit=strtolower(substr($limit,-1));
-		$max=(float)$limit * ($unit==='g'?1073741824:($unit==='m'?1048576:($unit==='k'?1024:1)));
-		if ($max>0 && memory_get_usage(true)+$info[0]*$info[1]*6+8388608>$max) return null;
-		$source=@$loader($file); if (!$source) return null;
-		$small=null;
-		try {
-			$small=imagecreatetruecolor(9,9); if (!$small) return null;
-			imagealphablending($small,true); imagefilledrectangle($small,0,0,8,8,0xffffff);
-			if (!imagecopyresampled($small,$source,0,0,0,0,9,9,$info[0],$info[1])) return null;
-			$gray=array(); $rgb=''; $sum=array(0,0,0);
-			for ($y=0;$y<9;$y++) for ($x=0;$x<9;$x++) {
-				$v=imagecolorat($small,$x,$y); $red=($v>>16)&255; $green=($v>>8)&255; $blue=$v&255;
-				$gray[$y][$x]=299*$red+587*$green+114*$blue;
-				if ($x<8 && $y<8) { $rgb.=sprintf('%02x%02x%02x',$red,$green,$blue); $sum[0]+=$red;$sum[1]+=$green;$sum[2]+=$blue; }
-			}
-			$bits=''; for($y=0;$y<8;$y++)for($x=0;$x<8;$x++)$bits.=($gray[$y][$x]>$gray[$y][$x+1]?'1':'0').($gray[$y][$x]>$gray[$y+1][$x]?'1':'0');
-			$hash=''; foreach(str_split($bits,4) as $part)$hash.=dechex(bindec($part));
-			return array('hash'=>$hash,'rgb'=>$rgb,'ratio'=>round($info[0]/$info[1],5),'mean'=>array_map(static function($v){return (int)round($v/64);},$sum));
-		} finally { if ($small) imagedestroy($small); imagedestroy($source); }
-	}
-
-	public function visualSignatures() {
-		$this->load->language('common/filemanager');
-		if (!$this->user->hasPermission('access','common/filemanager') || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') { $this->scanResponse(array('error'=>$this->language->get('error_permission'))); return; }
-		if (!function_exists('imagecreatetruecolor')) { $this->scanResponse(array('error'=>$this->language->get('error_scan_visual_unavailable'))); return; }
-		try {
-			$root=realpath(DIR_IMAGE . 'catalog'); if (!$root || is_link(DIR_IMAGE . 'catalog')) throw new RuntimeException('Invalid root');
-			list($prefix,$folder,$recursive)=$this->scanFolder($root); list($paths,$skipped)=$this->scanBatchPaths($root,$prefix,$recursive,12);
-			$signatures=array(); $deferred=array(); $deadline=microtime(true)+5;
-			foreach($paths as $path=>$absolute) {
-				if ($signatures && microtime(true)>$deadline) { $deferred[]=$path; continue; }
-				clearstatcache(true,$absolute); $size=@filesize($absolute); $mtime=@filemtime($absolute);
-				try { $signature=$this->visualSignature($absolute); } catch (\Throwable $e) { $signature=null; }
-				clearstatcache(true,$absolute);
-				if (!$signature || @filesize($absolute)!==$size || @filemtime($absolute)!==$mtime || $this->resolveCatalogEntry($path,$root)!==$absolute) { $skipped++; $signatures[]=array('path'=>$path,'unsupported'=>true); continue; }
-				$signature['path']=$path; $signatures[]=$signature;
-			}
-			$this->scanResponse(array('signatures'=>$signatures,'skipped'=>$skipped,'deferred'=>$deferred));
-		} catch (\Throwable $e) { $this->log->write('Image visual scan: '.$e->getMessage()); $this->scanResponse(array('error'=>$this->language->get('error_scan_continue'))); }
 	}
 
 	// Bounded candidate report; never treat an absent core image-column match

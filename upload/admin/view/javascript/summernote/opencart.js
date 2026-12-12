@@ -107,45 +107,63 @@
         return theme;
     }
 
+    // Theme CSS must be ready before CodeMirror measures its gutters.
+    var themeStyles = Object.create(null);
     function ensureCodeMirrorThemeCss(theme) {
-        if (codeMirrorThemes.indexOf(theme) === -1 || theme === 'default') {
-            return;
+        if (codeMirrorThemes.indexOf(theme) === -1 || theme === 'default') return Promise.resolve();
+        var href = 'view/javascript/codemirror/theme/' + encodeURIComponent(theme) + '.css?v=5.65.21';
+        if (window.CodeCartEditorLoader && window.CodeCartEditorLoader.loadStyle) {
+            return window.CodeCartEditorLoader.loadStyle(href);
         }
-        var id = 'ccp-codemirror-theme-' + theme;
-        if (document.getElementById(id)) {
-            return;
-        }
-        var link = document.createElement('link');
-        link.id = id;
-        link.rel = 'stylesheet';
-        link.href = 'view/javascript/codemirror/theme/' + encodeURIComponent(theme) + '.css?v=5.65.21';
-        document.head.appendChild(link);
+        if (themeStyles[theme]) return themeStyles[theme];
+        themeStyles[theme] = new Promise(function(resolve,reject){
+            var link=document.createElement('link'),timer;
+            function finish(error){window.clearTimeout(timer);link.onload=link.onerror=null;if(error){link.remove();reject(error);}else resolve();}
+            link.rel='stylesheet';link.href=href;
+            link.onload=function(){finish();};link.onerror=function(){finish(new Error('Cannot load CodeMirror theme'));};
+            timer=window.setTimeout(function(){finish(new Error('CodeMirror theme timeout'));},15000);
+            document.head.appendChild(link);
+        }).catch(function(error){delete themeStyles[theme];throw error;});
+        return themeStyles[theme];
+    }
+
+    function refreshSourceGeometry(cm) {
+        var wrapper=cm.getWrapperElement();
+        if (!wrapper.isConnected || !wrapper.getClientRects().length || !wrapper.offsetWidth) return;
+        // Refresh alone can retain a stale fixed-gutter offset. A fresh array
+        // invokes CodeMirror's gutter rebuild even if the theme is unchanged.
+        cm.operation(function(){
+            cm.setOption('gutters',cm.getOption('gutters').slice());
+            cm.refresh();
+        });
+    }
+    function scheduleSourceGeometry(cm) {
+        window.requestAnimationFrame(function(){
+            refreshSourceGeometry(cm);
+            window.requestAnimationFrame(function(){refreshSourceGeometry(cm);});
+        });
     }
 
     function applyCodeMirrorTheme($element, theme) {
-        if (codeMirrorThemes.indexOf(theme) === -1) {
-            return;
-        }
-        ensureCodeMirrorThemeCss(theme);
-        try {
-            if (window.localStorage) {
-                window.localStorage.setItem('codecart_codemirror_theme', theme);
-            }
-        } catch (e) {}
-
+        if (codeMirrorThemes.indexOf(theme) === -1) return Promise.resolve();
         var context = $element.data('summernote');
-        if (context && context.options && context.options.codemirror) {
-            context.options.codemirror.theme = theme;
-        }
-        if (context && context.layoutInfo && context.layoutInfo.codable) {
-            var cm = context.layoutInfo.codable.data('cmEditor');
-            if (cm && typeof cm.setOption === 'function') {
-                cm.setOption('theme', theme);
-                if (typeof cm.refresh === 'function') {
-                    cm.refresh();
-                }
+        if (!context || !context.options || !context.options.codemirror) return Promise.resolve();
+        var request = (context.ccpThemeRequest || 0) + 1;
+        context.ccpThemeRequest=request;
+        return ensureCodeMirrorThemeCss(theme).then(function(){return theme;},function(error){
+            console.warn('CodeMirror theme unavailable; using Default',error);return 'default';
+        }).then(function(loadedTheme){
+            if ($element.data('summernote')!==context || context.ccpThemeRequest!==request) return;
+            context.options.codemirror.theme=loadedTheme;
+            try {window.localStorage.setItem('codecart_codemirror_theme',loadedTheme);} catch(e) {}
+            context.layoutInfo.toolbar.find('.ccp-codemirror-theme').val(loadedTheme);
+            var cm=context.layoutInfo.codable.data('cmEditor');
+            if (context.modules.codeview.isActivated() && cm && cm.getWrapperElement().isConnected) {
+                cm.setOption('theme',loadedTheme);
+                refreshSourceGeometry(cm);
+                scheduleSourceGeometry(cm);
             }
-        }
+        });
     }
 
     function attachCodeMirrorThemeSelector($element) {
@@ -170,9 +188,7 @@
         });
         $wrap.append($select).appendTo($toolbar);
 
-        $element.off('summernote.codeview.toggled.codecartTheme').on('summernote.codeview.toggled.codecartTheme', function() {
-            applyCodeMirrorTheme($element, String($select.val() || current));
-        });
+        // Source activation loads the selected theme before constructing CodeMirror.
     }
 
     function ccpAnchorSlug(value) {
@@ -376,7 +392,7 @@
             var sourceMode = context && context.modules.codeview;
             $element.on('summernote.codeview.toggled.codecartGeometry',function(){
                 var cm=context.layoutInfo.codable.data('cmEditor');
-                if(cm)window.requestAnimationFrame(function(){if(cm.getWrapperElement().isConnected)cm.refresh();});
+                if(sourceMode.isActivated() && cm) scheduleSourceGeometry(cm);
             });
             if (sourceMode && window.CodeCartEditorLoader) {
                 var nativeToggle = sourceMode.toggle.bind(sourceMode);
@@ -391,7 +407,12 @@
                     }).then(function(result){
                         if (!element.isConnected || $element.data('summernote') !== context || sourceMode.isActivated()) return;
                         sourceMode.CodeMirrorConstructor = result === false ? null : window.CodeMirror;
-                        return nativeToggle();
+                        if (result === false) return nativeToggle();
+                        var chosen=context.layoutInfo.toolbar.find('.ccp-codemirror-theme').val() || getCodeMirrorTheme();
+                        return applyCodeMirrorTheme($element,String(chosen)).then(function(){
+                            if (!element.isConnected || $element.data('summernote') !== context || sourceMode.isActivated()) return;
+                            return nativeToggle();
+                        });
                     }).finally(function(){loadingSource=false;});
                 };
             }

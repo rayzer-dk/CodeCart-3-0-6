@@ -2,7 +2,7 @@
     'use strict';
     if (window.CodeCartEditorLoader) return;
     var scripts = Object.create(null), styles = Object.create(null);
-    var VERSION = '3.0.6.1-editor6';
+    var VERSION = '3.0.6.1-editor9';
     var selector = '[data-toggle="summernote"]';
     var ckUnavailable = false, scheduled = false, running = false, again = false;
     var tail = Promise.resolve();
@@ -97,7 +97,7 @@
         if(scheduled)return;
         scheduled=true;window.setTimeout(initialize,0);
     }
-    window.CodeCartEditorLoader={eligible:eligible,candidates:candidates,enqueue:enqueue,loadCodeMirror:loadCodeMirror,request:request};
+    window.CodeCartEditorLoader={eligible:eligible,candidates:candidates,enqueue:enqueue,loadCodeMirror:loadCodeMirror,loadStyle:loadStyle,request:request};
     function ready(){
         request();
         if(window.jQuery)window.jQuery(document).on('shown.bs.tab.codecartEditors shown.bs.collapse.codecartEditors shown.bs.modal.codecartEditors',request);
