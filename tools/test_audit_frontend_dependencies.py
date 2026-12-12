@@ -27,6 +27,8 @@ class FrontendAuditTest(unittest.TestCase):
             compare(packages, {"results":[{}]})
         with self.assertRaises(ValueError):
             compare(packages, {"results":[{}, {"vulns":[{}]}]})
+        with self.assertRaises(ValueError):
+            compare(packages, {"results":[{}, {"next_page_token":"next"}]})
 
 if __name__ == "__main__":
     unittest.main()

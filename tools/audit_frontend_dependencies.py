@@ -81,6 +81,8 @@ def compare(components, response):
     for component, result in zip(components, results):
         if not isinstance(result, dict):
             raise ValueError("Malformed OSV result")
+        if result.get("next_page_token"):
+            raise ValueError("OSV returned a paginated result; audit cannot claim completeness")
         advisories = result.get("vulns", [])
         if not isinstance(advisories, list) or any(
             not isinstance(item, dict) or not isinstance(item.get("id"), str)

@@ -116,6 +116,17 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Check hardened first-party scripts and generated storefront variant
+        run: |
+          node --check upload/admin/view/javascript/chart/codecart-chart.js
+          node --check upload/admin/view/javascript/codecart-form-builder.js
+          node --check upload/admin/view/javascript/codecart-purchase-blocks.js
+          node --check upload/catalog/view/javascript/codecart/captcha/local-captcha.js
+          node --check upload/catalog/view/javascript/common.js
+          node --check upload/catalog/view/javascript/common.min.js
       - name: Test inventory and advisory response handling
         run: python3 tools/test_audit_frontend_dependencies.py
       - name: Query OSV for the exact shipped versions
