@@ -57,6 +57,13 @@ def build(root, output):
     workbox = root / 'upload/catalog/view/javascript/codecart/workbox/v7.4.1'
     if not (workbox / 'SHA256.json').is_file():
         raise ValueError('Verified Workbox runtime is missing')
+    subprocess.run(['node', str(root / 'tools/vendor_ckeditor.mjs')], cwd=root, check=True)
+    ckeditor = root / 'upload/admin/view/javascript/editor/ckeditor5/v49.2.1'
+    ck_manifest = json.loads((ckeditor / 'SHA256.json').read_text(encoding='utf-8'))
+    ck_files = set(ck_manifest['files']) | {'SHA256.json', 'SOURCE.txt'}
+    for name, digest in ck_manifest['files'].items():
+        if hashlib.sha256((ckeditor / name).read_bytes()).hexdigest() != digest:
+            raise ValueError('CKEditor checksum mismatch: ' + name)
     # Documentation ZIP is derived from tracked sources and has just been rebuilt.
     # Refresh the signed-off file hash manifest AFTER every generated asset exists.
     # Every other file is still checked byte-for-byte by the packaging guard below.
@@ -76,6 +83,7 @@ def build(root, output):
             if (root / name).is_file():
                 selected.add(name)
     selected.update(p.relative_to(root).as_posix() for p in workbox.rglob('*') if p.is_file())
+    selected.update((ckeditor / name).relative_to(root).as_posix() for name in ck_files)
     # Include exact browser-tested Vite siblings when their report is supplied.
     selected.update(verified_vite_assets(root))
     # Rebuild the optional compatibility OCMOD from auditable source.

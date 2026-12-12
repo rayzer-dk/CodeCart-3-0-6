@@ -19,6 +19,7 @@ on:
       - 'upload/**/view/javascript/**'
       - 'upload/**/view/**/common/header.twig'
       - 'tools/audit_frontend_dependencies.py'
+      - 'tools/vendor_ckeditor.mjs'
       - 'tools/test_audit_frontend_dependencies.py'
       - '.github/workflows/dependency-audit.yml'
   pull_request:
@@ -34,6 +35,7 @@ on:
       - 'upload/**/view/javascript/**'
       - 'upload/**/view/**/common/header.twig'
       - 'tools/audit_frontend_dependencies.py'
+      - 'tools/vendor_ckeditor.mjs'
       - 'tools/test_audit_frontend_dependencies.py'
       - '.github/workflows/dependency-audit.yml'
 
