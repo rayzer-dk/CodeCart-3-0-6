@@ -1358,7 +1358,7 @@ class ControllerCommonFileManager extends Controller {
 			try {
 				$root = realpath(DIR_IMAGE . 'catalog');
 				if (!$root || is_link(DIR_IMAGE . 'catalog')) { throw new RuntimeException('Invalid image root'); }
-				list($prefix, $folder, $recursive) = $this->scanFolder($root);
+				list(, $folder, $recursive) = $this->scanFolder($root);
 				$json = $this->scanInventoryEntries($root, $folder, $recursive);
 			} catch (\Throwable $e) {
 				$this->log->write('Image scan inventory: ' . $e->getMessage());
@@ -1394,7 +1394,7 @@ class ControllerCommonFileManager extends Controller {
 			try {
 				$root = realpath(DIR_IMAGE . 'catalog');
 				if (!$root || is_link(DIR_IMAGE . 'catalog')) { throw new RuntimeException('Invalid image root'); }
-				list($prefix, $folder, $recursive) = $this->scanFolder($root);
+				list($prefix, , $recursive) = $this->scanFolder($root);
 				list($paths, $skipped) = $this->scanBatchPaths($root, $prefix, $recursive, 50);
 				$hashes = array(); $bytes = 0;
 				foreach ($paths as $path => $absolute) {
@@ -1495,7 +1495,6 @@ class ControllerCommonFileManager extends Controller {
 	private function referenceScanResult(array $batch, int $skipped, array $cursor): array {
 		$paths = array_keys($batch); $matched = array(); $ambiguous = array(); $issues = array();
 		if ($skipped) $issues['missing_images'] = true;
-		if (!is_array($cursor)) throw new RuntimeException('Invalid reference cursor');
 		$phase = $cursor['phase'] ?? 'direct';
 		$offset = filter_var($cursor['offset'] ?? 0, FILTER_VALIDATE_INT, array('options'=>array('min_range'=>0)));
 		$position = filter_var($cursor['position'] ?? 0, FILTER_VALIDATE_INT, array('options'=>array('min_range'=>0)));
@@ -1569,14 +1568,14 @@ class ControllerCommonFileManager extends Controller {
 	}
 
 	public function referenceScanPage() {
-		$this->load->language('common/filemanager'); $json = array();
+		$this->load->language('common/filemanager');
 		if (!$this->user->hasPermission('access', 'common/filemanager') || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
 			$this->scanResponse(array('error'=>$this->language->get('error_permission'))); return;
 		}
 		try {
 			$root = realpath(DIR_IMAGE . 'catalog');
 			if (!$root || is_link(DIR_IMAGE . 'catalog')) throw new RuntimeException('Invalid image root');
-			list($prefix, $folder, $recursive) = $this->scanFolder($root);
+			list($prefix, , $recursive) = $this->scanFolder($root);
 			list($batch, $skipped) = $this->scanBatchPaths($root, $prefix, $recursive);
 			$cursor = $this->request->post['cursor'] ?? array();
 			if (!is_array($cursor)) throw new RuntimeException('Invalid reference cursor');
@@ -1600,7 +1599,7 @@ class ControllerCommonFileManager extends Controller {
 				$root = realpath(DIR_IMAGE . 'catalog');
 				if (!$root || is_link(DIR_IMAGE . 'catalog')) { throw new RuntimeException('Invalid image root'); }
 				list($prefix, $folder, $recursive) = $this->scanFolder($root);
-				$partial = false; $skipped = 0;
+				$skipped = 0;
 				if (isset($this->request->post['path'])) {
 					list($batch, $skipped) = $this->scanBatchPaths($root, $prefix, $recursive);
 					$paths = array_keys($batch);
