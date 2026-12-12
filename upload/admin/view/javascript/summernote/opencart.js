@@ -211,7 +211,7 @@
                 lang: effectiveLang,
                 disableDragAndDrop: true,
                 tooltip: true, // Bundled renderer uses native titles, not Bootstrap Tooltip instances.
-                codecartLazyPalette: true, // Build color swatches only when the native toolbar palette opens.
+                codecartLazyPalette: true, // Build color swatches on the first opening of the native dropdown.
                 codeviewFilter: true,
                 codeviewFilterRegex: /<\/*(?:applet|b(?:ase|gsound|link)|embed|frame(?:set)?|ilayer|l(?:ayer|ink)|meta|object|s(?:cript|tyle)|t(?:itle|extarea)|xml)[^>]*?>|(?:\s|\/)+on[a-z0-9_:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)|(?:\s|\/)+srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)|(?:\s|\/)+(?:href|src|xlink:href|action|formaction)\s*=\s*(?:"\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^"]*"|'\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^']*'|(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^\s>]*)/gi,
                 codeviewIframeFilter: true,
@@ -234,7 +234,7 @@
                     ['fontname', ['fontname']], ['fontsize', ['fontsize']], ['height', ['height']], ['color', ['color']],
                     ['para', ['ul', 'ol', 'paragraph']], ['table', ['table']],
                     ['insert', ['link', 'image', 'video', 'hr']],
-                    ['codecart', ['ccpAnchor', 'ccpToc']],
+                    ['codecart', ['ccpAnchor', 'ccpToc', 'ccpSpecialCharacters', 'ccpCodeBlock']],
                     ['history', ['undo', 'redo']],
                     ['view', ['fullscreen', 'codeview', 'help']]
                 ],
@@ -258,6 +258,54 @@
                             tooltip: label,
                             click: function() { showImageSpacing($element.data('summernote')); }
                         }).render().attr('aria-label', label);
+                    },
+                    ccpSpecialCharacters: function() {
+                        var label = ({uk:'Спеціальні символи',ru:'Специальные символы',da:'Specialtegn',de:'Sonderzeichen',pl:'Znaki specjalne'})[effectiveLang.split('-')[0]] || 'Special characters';
+                        return $.summernote.ui.button({
+                            contents:'<span aria-hidden="true">Ω</span>', tooltip:label,
+                            click:function(){
+                                var context=$element.data('summernote');
+                                context.invoke('editor.saveRange');
+                                var $dialog=$.summernote.ui.dialog({title:label,body:'',footer:''}).render().appendTo(document.body);
+                                var $grid=$('<div role="group" class="ccp-special-grid">').attr('aria-label',label).appendTo($dialog.find('.modal-body'));
+                                var chars=Array.from('©®™€£¥₴₽¢§¶°±×÷≠≤≥≈∞√∑πΩαβγδμ–—…«»„“”‘’•·✓✗★☆♥→←↑↓↔¼½¾²³¹');
+                                var chosen=null;
+                                chars.forEach(function(ch){$('<button type="button" class="btn btn-default">').text(ch).attr('aria-label',ch).on('click',function(){chosen=ch;$.summernote.ui.hideDialog($dialog);}).appendTo($grid);});
+                                $.summernote.ui.onDialogHidden($dialog,function(){
+                                    $dialog.remove();
+                                    if(chosen!==null){context.invoke('editor.restoreRange');context.invoke('editor.insertText',chosen);}
+                                });
+                                $.summernote.ui.onDialogShown($dialog,function(){$grid.find('button').first().trigger('focus');});
+                                $.summernote.ui.showDialog($dialog);
+                            }
+                        }).render().attr('aria-label',label);
+                    },
+                    ccpCodeBlock: function() {
+                        var language=effectiveLang.split('-')[0];
+                        var label=({uk:'Вставити блок коду',ru:'Вставить блок кода',da:'Indsæt kodeblok',de:'Codeblock einfügen',pl:'Wstaw blok kodu'})[language] || 'Insert code block';
+                        var apply=({uk:'Вставити',ru:'Вставить',da:'Indsæt',de:'Einfügen',pl:'Wstaw'})[language] || 'Insert';
+                        return $.summernote.ui.button({
+                            contents:'<i class="fa fa-file-code-o" aria-hidden="true"></i>', tooltip:label,
+                            click:function(){
+                                var context=$element.data('summernote');
+                                context.invoke('editor.saveRange');
+                                var $dialog=$.summernote.ui.dialog({title:label,body:'',footer:''}).render().appendTo(document.body);
+                                var $input=$('<textarea class="form-control ccp-code-block-input" rows="8" spellcheck="false">').attr('aria-label',label).appendTo($dialog.find('.modal-body'));
+                                var value=null;
+                                $('<button type="button" class="btn btn-primary ccp-code-block-insert">').text(apply).on('click',function(){value=$input.val();$.summernote.ui.hideDialog($dialog);}).appendTo($dialog.find('.modal-body'));
+                                $.summernote.ui.onDialogHidden($dialog,function(){
+                                    $dialog.remove();
+                                    if(value!==null && value!==''){
+                                        var pre=document.createElement('pre'),code=document.createElement('code');
+                                        code.textContent=value;pre.appendChild(code);
+                                        context.invoke('editor.restoreRange');
+                                        context.invoke('editor.pasteHTML',pre.outerHTML);
+                                    }
+                                });
+                                $.summernote.ui.onDialogShown($dialog,function(){$input.trigger('focus');});
+                                $.summernote.ui.showDialog($dialog);
+                            }
+                        }).render().attr('aria-label',label);
                     },
                     ccpAnchor: function() {
                         var ui = $.summernote.ui;
@@ -326,21 +374,23 @@
             // after custom button factories. Wrap the actual module instead.
             var context = $element.data('summernote');
             var sourceMode = context && context.modules.codeview;
+            $element.on('summernote.codeview.toggled.codecartGeometry',function(){
+                var cm=context.layoutInfo.codable.data('cmEditor');
+                if(cm)window.requestAnimationFrame(function(){if(cm.getWrapperElement().isConnected)cm.refresh();});
+            });
             if (sourceMode && window.CodeCartEditorLoader) {
                 var nativeToggle = sourceMode.toggle.bind(sourceMode);
                 var loadingSource = false;
                 sourceMode.toggle = function(){
-                    if (sourceMode.isActivated() || window.CodeMirror && window.CodeMirror.modes && window.CodeMirror.modes.xml) {
-                        if (!sourceMode.isActivated()) sourceMode.CodeMirrorConstructor = window.CodeMirror;
-                        return nativeToggle();
-                    }
+                    if (sourceMode.isActivated()) return nativeToggle();
                     if (loadingSource) return;
                     loadingSource = true;
                     window.CodeCartEditorLoader.loadCodeMirror().catch(function(error){
                         console.warn('CodeMirror unavailable; using plain HTML mode', error);
-                    }).then(function(){
+                        return false;
+                    }).then(function(result){
                         if (!element.isConnected || $element.data('summernote') !== context || sourceMode.isActivated()) return;
-                        sourceMode.CodeMirrorConstructor = window.CodeMirror;
+                        sourceMode.CodeMirrorConstructor = result === false ? null : window.CodeMirror;
                         return nativeToggle();
                     }).finally(function(){loadingSource=false;});
                 };

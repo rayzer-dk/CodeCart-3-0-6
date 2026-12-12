@@ -49,7 +49,7 @@ class ControllerCommonFileManager extends Controller {
 			$filter_name = '';
 		}
 
-		$data['search_recursive'] = $recursive = ($this->request->get['scope'] ?? '') === 'tree' && $filter_name !== '';
+		$data['search_recursive'] = $recursive = ($this->request->get['scope'] ?? '') === 'tree';
 		$data['search_truncated'] = false;
 		$requested_directory = html_entity_decode($this->request->get['directory'] ?? '', ENT_QUOTES, 'UTF-8');
 
@@ -235,6 +235,8 @@ class ControllerCommonFileManager extends Controller {
 			$url .= '&select_event=' . urlencode($select_event);
 		}
 
+		if ($filter_name !== '') { $url .= '&filter_name=' . urlencode($filter_name); }
+		if ($recursive) { $url .= '&scope=tree'; }
 		$data['refresh'] = $this->url->link('common/filemanager', 'user_token=' . $this->session->data['user_token'] . $url . $sort_query, true);
 
 		$url = '';
@@ -243,10 +245,8 @@ class ControllerCommonFileManager extends Controller {
 			$url .= '&directory=' . urlencode($requested_directory);
 		}
 
-		if (isset($this->request->get['filter_name'])) {
-			$url .= '&filter_name=' . urlencode($filter_name);
-			if ($recursive) { $url .= '&scope=tree'; }
-		}
+		if ($filter_name !== '') { $url .= '&filter_name=' . urlencode($filter_name); }
+		if ($recursive) { $url .= '&scope=tree'; }
 
 		if ($target !== '') {
 			$url .= '&target=' . $target;
@@ -311,8 +311,8 @@ class ControllerCommonFileManager extends Controller {
 				if (is_link($path)) { continue; }
 				$matches = $needle === '' || strpos(utf8_strtolower($name), $needle) !== false;
 				if (is_dir($path)) {
-					if ($matches) { $directories[] = $path; }
-					if ($recursive && $needle !== '') { $pending[] = $path; }
+					if ($matches && (!$recursive || $needle !== '')) { $directories[] = $path; }
+					if ($recursive) { $pending[] = $path; }
 				} elseif ($matches && is_file($path) && in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), array('jpg','jpeg','png','gif','webp','avif','svg'), true)) {
 					$files[] = $path;
 				}
@@ -1373,8 +1373,8 @@ class ControllerCommonFileManager extends Controller {
 					if (count($paths) >= 50) { $partial = true; break; }
 					$paths[] = $prefix . '/' . $name;
 				}
-				$tables = $this->imageReferenceTables();
-				if (!$tables) { throw new RuntimeException('No supported image tables'); }
+				$tables = $paths ? $this->imageReferenceTables() : array();
+				if ($paths && !$tables) { throw new RuntimeException('No supported image tables'); }
 				$used = array();
 				foreach (array_chunk($paths, 100) as $batch) {
 					$quoted = array_map(function ($path) { return "'" . $this->db->escape($path) . "'"; }, $batch);
@@ -1383,11 +1383,15 @@ class ControllerCommonFileManager extends Controller {
 						foreach ($rows as $row) { $used[utf8_strtolower((string)$row['image'])] = true; }
 					}
 				}
-				$audit = $this->contentReferenceAudit($paths);
-				$unused = $audit['complete'] ? array_values(array_filter($paths, static function ($path) use ($used, $audit) { return !isset($used[utf8_strtolower($path)]) && !isset($audit['matched'][$path]); })) : array();
+				$remaining = array_values(array_filter($paths, static function ($path) use ($used) { return !isset($used[utf8_strtolower($path)]); }));
+				$audit = $remaining ? $this->contentReferenceAudit($remaining, false, true) : array('complete'=>true,'matched'=>array());
+				$unmatched = array_values(array_filter($remaining, static function ($path) use ($audit) { return !isset($audit['matched'][$path]); }));
+				$unused = $audit['complete'] ? $unmatched : array();
+				$unverified = $audit['complete'] ? array() : $unmatched;
 				$partial = $partial || !$audit['complete'];
 				natcasesort($unused);
-				$json = array('files' => array_values($unused), 'scanned' => count($paths), 'partial' => $partial, 'notice' => $this->language->get($audit['complete'] ? 'text_usage_scope' : 'error_content_audit_incomplete'));
+				natcasesort($unverified);
+				$json = array('files' => array_values($unused), 'unverified' => array_values($unverified), 'complete' => $audit['complete'], 'scanned' => count($paths), 'partial' => $partial, 'notice' => $this->language->get($audit['complete'] ? 'text_usage_scope' : 'error_content_audit_incomplete'));
 			} catch (\Throwable $e) {
 				$this->log->write('Image unused scan: ' . $e->getMessage());
 				$json['error'] = $this->language->get('error_usage_report');
@@ -1481,11 +1485,12 @@ class ControllerCommonFileManager extends Controller {
 				}
 				$paths = array_values(array_unique($paths));
 				$groups = $this->imageUsageGroups($paths, true);
-				$audit = $this->contentReferenceAudit($paths);
+				$audit = $this->contentReferenceAudit($paths, true);
 				$groups = array_merge($groups, $audit['groups']);
 				$json['total'] = array_sum(array_column($groups, 'total'));
 				$json['groups'] = $groups;
-				$json['notice'] = $this->language->get($audit['complete'] ? 'text_usage_scope' : 'error_content_audit_incomplete');
+				$json['complete'] = $audit['complete'];
+				$json['notice'] = $this->language->get('text_usage_scope');
 			} catch (\Throwable $e) {
 				$this->log->write('Image usage report: ' . $e->getMessage());
 				$json['error'] = $this->language->get('error_usage_report');
@@ -1772,7 +1777,7 @@ class ControllerCommonFileManager extends Controller {
 			$known = isset($map[$key]) && in_array($column, $map[$key], true);
 			$extra = !preg_match('/^(?:customer|order|user)(?:_|$)/i', $key) && !preg_match('/^(?:meta_|image_(?:prompt|style|provider|model)$)/i', $column) && !preg_match('/(?:^|_)(?:log|logs|queue|history|audit|backup|snapshot|session|cache|trace|rename|vector)(?:_|$)/i', $key) &&
 				preg_match('/(?:^|_)(?:image|images|icon|icons|logo|thumbnail|picture|photo|background|watermark|banner|poster|html|description|setting|settings|content_html)(?:_|$)/i', $column);
-			if ($known || $extra) { $columns[$table][$column] = true; }
+			if ($known || $extra) { $columns[$table][$column] = $known; }
 		}
 		return $columns;
 	}
@@ -1798,7 +1803,7 @@ class ControllerCommonFileManager extends Controller {
 		return array_keys($expanded);
 	}
 
-	private function contentReferenceAudit(array $paths): array {
+	private function contentReferenceAudit(array $paths, bool $withDetails = false, bool $reportOnly = false): array {
 		if (count($paths) > 50) { throw new RuntimeException('Content audit selection limit'); }
 		$paths = $this->expandContentReferencePaths($paths);
 		if ($paths === null) { return array('groups'=>array(),'matched'=>array(),'complete'=>false); }
@@ -1806,32 +1811,57 @@ class ControllerCommonFileManager extends Controller {
 		foreach ($paths as $path) { $needles[$path] = $this->contentReferenceNeedles($path); }
 		$groups = array(); $matched = array(); $complete = true;
 		$columns = $this->contentReferenceColumns();
-		$columnCount = array_sum(array_map('count', $columns));
-		if ($columnCount > 160) { return array('groups'=>array(),'matched'=>array(),'complete'=>false); }
-		$deadline = microtime(true) + 12;
+		// Prioritize known content columns. A large extension schema must not erase the report.
+		$primary = array(); $secondary = array();
 		foreach ($columns as $table => $fields) {
-			foreach (array_keys($fields) as $column) {
-				if (!$needles) { break 2; }
-				if (microtime(true) > $deadline) { $complete = false; break 2; }
-				$expressions = array(); $names = array_keys($needles);
-				$identifier = chr(96) . $column . chr(96);
-				foreach (array_values($needles) as $i => $variants) {
-					$conditions = array();
-					foreach ($variants as $variant) {
-						$conditions[] = "LOCATE('" . $this->db->escape($variant) . "', LOWER(" . $identifier . ")) > 0";
-					}
-					$expressions[] = "COALESCE(SUM(CASE WHEN " . ($conditions ? implode(' OR ', $conditions) : '0') . " THEN 1 ELSE 0 END),0) AS r" . $i;
-				}
-				$row = $this->db->query("SELECT " . implode(',', $expressions) . " FROM " . chr(96) . $table . chr(96))->row;
-				if (microtime(true) > $deadline || count($row) !== count($names)) { $complete = false; break 2; }
-				$total = 0;
-				foreach ($names as $i => $path) {
-					$count = (int)($row['r' . $i] ?? 0);
-					if ($count) { $matched[$path] = true; $total += $count; }
-				}
-				if ($total) { $groups[] = array('type'=>substr($table, strlen(DB_PREFIX)) . '.' . $column,'total'=>$total); }
+			foreach ($fields as $column => $known) {
+				if ($known) { $primary[] = array($table, $column); }
+				else { $secondary[] = array($table, $column); }
 			}
 		}
+		$plan = array_merge($primary, $secondary);
+		$limit = $reportOnly ? 512 : 160;
+		if (count($plan) > $limit) { $complete = false; }
+		$deadline = microtime(true) + 12;
+		foreach (array_slice($plan, 0, $limit) as list($table, $column)) {
+			if (!$needles) { break; }
+			if (microtime(true) > $deadline) { $complete = false; break; }
+			$expressions = array(); $recordConditions = array(); $names = array_keys($needles);
+			$identifier = chr(96) . $column . chr(96);
+			foreach (array_values($needles) as $i => $variants) {
+				$conditions = array();
+				foreach ($variants as $variant) {
+					$conditions[] = "LOCATE('" . $this->db->escape($variant) . "', LOWER(" . $identifier . ")) > 0";
+				}
+				$condition = $conditions ? implode(' OR ', $conditions) : '0';
+				$expressions[] = "COALESCE(SUM(CASE WHEN " . $condition . " THEN 1 ELSE 0 END),0) AS r" . $i;
+				$recordConditions[] = '(' . $condition . ')';
+			}
+			try { $row = $this->db->query("SELECT " . implode(',', $expressions) . " FROM " . chr(96) . $table . chr(96))->row; }
+			catch (\Throwable $e) {
+				if (!$withDetails) { throw $e; }
+				$complete = false;
+				$this->log->write('Image content reference scan incomplete: ' . $table . '.' . $column);
+				continue;
+			}
+			if (count($row) !== count($names)) { $complete = false; break; }
+			if (microtime(true) > $deadline) { $complete = false; }
+			$total = 0;
+			foreach ($names as $i => $path) {
+				$count = (int)($row['r' . $i] ?? 0);
+				if ($count) { $matched[$path] = true; $total += $count; }
+			}
+			if ($total) {
+				$key = substr($table, strlen(DB_PREFIX));
+				$group = array('type'=>$key . '.' . $column,'total'=>$total);
+				if ($withDetails && microtime(true) < $deadline) {
+					try { $group['records'] = $this->imageUsageRecords($key, $table, implode(' OR ', $recordConditions)); }
+					catch (\Throwable $e) { $group['details_unavailable'] = true; $this->log->write('Image content reference details unavailable: ' . $key); }
+				}
+				$groups[] = $group;
+			}
+		}
+		if ($reportOnly) { $deadline = microtime(true) + 8; }
 		// Literal file references in installed storefront templates and code,
 		// including third-party themes. Never follow symbolic links.
 		if (!defined('DIR_CATALOG')) { $complete = false; }
@@ -1906,8 +1936,23 @@ class ControllerCommonFileManager extends Controller {
 				continue;
 			}
 
-			$like = str_replace(array('!', '%', '_'), array('!!', '!%', '!_'), $path);
-			$conditions[] = "`image` = '" . $this->db->escape($path) . "' OR `image` LIKE '" . $this->db->escape($like . '/%') . "' ESCAPE '!'";
+			$variants = array($path);
+			if ($withDetails) {
+				$encoded = implode('/', array_map('rawurlencode', explode('/', $path)));
+				$variants = array($path, $encoded, 'image/' . $path, '/image/' . $path, 'image/' . $encoded, '/image/' . $encoded);
+				foreach (array('HTTP_CATALOG', 'HTTPS_CATALOG') as $constant) {
+					if (defined($constant)) {
+						$base = rtrim((string)constant($constant), '/') . '/image/';
+						$variants[] = $base . $path;
+						$variants[] = $base . $encoded;
+					}
+				}
+				$variants = array_unique($variants);
+			}
+			foreach ($variants as $variant) {
+				$like = str_replace(array('!', '%', '_'), array('!!', '!%', '!_'), $variant);
+				$conditions[] = "`image` = '" . $this->db->escape($variant) . "' OR `image` LIKE '" . $this->db->escape($like . '/%') . "' ESCAPE '!'";
+			}
 		}
 
 		if (!$conditions) { return array(); }
@@ -1938,6 +1983,11 @@ class ControllerCommonFileManager extends Controller {
 		$map = array(
 			'product' => array('product_id','catalog/product','product_description',true),
 			'product_image' => array('product_id','catalog/product','product_description',true),
+			'product_description' => array('product_id','catalog/product','product_description',true),
+			'category_description' => array('category_id','catalog/category','category_description',true),
+			'information_description' => array('information_id','catalog/information','information_description',true,'title'),
+			'blog_category_description' => array('blog_category_id','blog/category','blog_category_description',true),
+			'article_description' => array('article_id','blog/article','article_description',true),
 			'category' => array('category_id','catalog/category','category_description',true),
 			'manufacturer' => array('manufacturer_id','catalog/manufacturer','manufacturer',false),
 			'banner_image' => array('banner_id','design/banner','banner',false),
@@ -1953,7 +2003,8 @@ class ControllerCommonFileManager extends Controller {
 		$quote = static function (string $identifier): string { return chr(96) . $identifier . chr(96); };
 		$idColumn = $quote($id);
 		$language = $translated ? ' AND n.language_id = ' . (int)$this->config->get('config_language_id') : '';
-		$query = $this->db->query("SELECT p.record_id, n.name FROM (SELECT DISTINCT " . $idColumn . " AS record_id FROM " . $quote($table) . " WHERE " . $where . " ORDER BY " . $idColumn . " LIMIT 20) p LEFT JOIN " . $quote(DB_PREFIX . $nameTable) . " n ON n." . $idColumn . " = p.record_id" . $language . " ORDER BY p.record_id LIMIT 20");
+		$nameColumn = $quote($map[$key][4] ?? 'name');
+		$query = $this->db->query("SELECT p.record_id, n." . $nameColumn . " AS name FROM (SELECT DISTINCT " . $idColumn . " AS record_id FROM " . $quote($table) . " WHERE " . $where . " ORDER BY " . $idColumn . " LIMIT 20) p LEFT JOIN " . $quote(DB_PREFIX . $nameTable) . " n ON n." . $idColumn . " = p.record_id" . $language . " ORDER BY p.record_id LIMIT 20");
 		$records = array();
 		foreach ($query->rows as $row) {
 			$recordId = (int)$row['record_id'];

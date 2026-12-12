@@ -9,3 +9,11 @@
     .note-image-popover { max-width: calc(100vw - 44px); }
     .note-image-popover .popover-content { display: flex; flex-wrap: wrap; gap: 4px; }
 }
+
+/* Scope fixes to native editor dialogs and source view. */
+.ccp-special-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(36px,1fr));gap:5px}
+.ccp-special-grid .btn{min-height:36px;font-size:17px;padding:4px}
+.note-editor.codeview .note-editing-area .CodeMirror{direction:ltr;min-width:0;width:100%;max-width:100%}
+.note-editor.codeview .note-editing-area .CodeMirror pre.CodeMirror-line,.note-editor.codeview .note-editing-area .CodeMirror pre.CodeMirror-line-like{padding:0 6px;border:0;background:transparent;box-shadow:none}
+
+.ccp-code-block-input{font-family:monospace;resize:vertical;margin-bottom:10px}

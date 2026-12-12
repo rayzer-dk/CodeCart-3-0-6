@@ -54,7 +54,7 @@ $_['text_in_use'] = 'Warning: the selected files are used as pictures by %d prod
 $_['button_webp_cancel'] = 'Cancel conversion';
 $_['error_webp_batch'] = 'WebP job unavailable or busy. Retry to resume.';
 
-$_['text_search_subfolders'] = 'Include subfolders';
+$_['text_search_subfolders'] = 'All images in subfolders';
 $_['text_search_truncated'] = 'Search limit reached. Results are partial; choose a narrower folder.';
 
 $_['text_copied'] = 'Copied %d image(s).';
@@ -178,3 +178,10 @@ $_['text_usage_uni_news'] = 'UniShop news';
 $_['text_usage_uni_news_category'] = 'UniShop news categories';
 $_['text_usage_uni_gallery'] = 'UniShop galleries';
 $_['text_usage_uni_banner'] = 'UniShop category banners';
+$_['text_usage_information'] = 'Information pages';
+$_['text_usage_help'] = 'What is checked?';
+$_['text_usage_report_incomplete'] = 'The search is incomplete; further references may exist.';
+$_['text_usage_none'] = 'No references found in the checked sources.';
+
+$_['text_unused_unverified'] = 'Unverified: %d images with no match so far. The audit is incomplete; deletion is not allowed.';
+$_['text_preview_error'] = 'Unable to open image.';

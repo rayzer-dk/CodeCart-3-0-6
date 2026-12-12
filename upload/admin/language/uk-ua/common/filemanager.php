@@ -55,7 +55,7 @@ $_['text_in_use'] = 'Увага: вибрані файли використов�
 $_['button_webp_cancel'] = 'Скасувати перетворення';
 $_['error_webp_batch'] = 'Завдання WebP недоступне або зайняте. Повторіть для продовження.';
 
-$_['text_search_subfolders'] = 'Шукати у вкладених папках';
+$_['text_search_subfolders'] = 'Усі фото з підпапками';
 $_['text_search_truncated'] = 'Досягнуто ліміту пошуку. Показано не всі результати; оберіть вужчу папку.';
 
 $_['text_copied'] = 'Скопійовано зображень: %d.';
@@ -179,3 +179,10 @@ $_['text_usage_uni_news'] = 'Новини UniShop';
 $_['text_usage_uni_news_category'] = 'Категорії новин UniShop';
 $_['text_usage_uni_gallery'] = 'Галереї UniShop';
 $_['text_usage_uni_banner'] = 'Банери категорій UniShop';
+$_['text_usage_information'] = 'Інформаційні сторінки';
+$_['text_usage_help'] = 'Що перевіряється?';
+$_['text_usage_report_incomplete'] = 'Пошук не завершено: можливі додаткові прив’язки.';
+$_['text_usage_none'] = 'У перевірених джерелах прив’язок не знайдено.';
+
+$_['text_unused_unverified'] = 'Не перевірено повністю: %d фото без знайдених зв’язків. Перевірку не завершено; видалення заборонено.';
+$_['text_preview_error'] = 'Не вдалося відкрити зображення.';
