@@ -1115,12 +1115,8 @@ $('#button-folder').on('shown.bs.popover', function() {
 	});
 });
 
-function ccpDeleteSelected(force, selected) {
-	var payload = (selected || $('#filemanager input[name="path[]"]:checked').serializeArray()).slice();
-
-	if (force) {
-		payload.push({name: 'force', value: '1'});
-	}
+function ccpDeleteSelected() {
+	var payload = $('#filemanager input[name="path[]"]:checked').serializeArray();
 
 	$.ajax({
 		url: 'index.php?route=common/filemanager/delete&user_token={{ user_token }}',
@@ -1138,13 +1134,6 @@ function ccpDeleteSelected(force, selected) {
 				CodeCartAdmin.toast('danger', json['error']);
 			}
 
-			if (json['warning']) {
-				if (confirm(json['warning'])) {
-					ccpDeleteSelected(true, payload);
-				}
-
-				return;
-			}
 
 			if (json['success']) {
 				CodeCartAdmin.toast('success', json['success']);
@@ -1160,7 +1149,7 @@ function ccpDeleteSelected(force, selected) {
 
 $('#modal-image #button-delete').on('click', function(e) {
 	if (confirm('{{ text_confirm }}')) {
-		ccpDeleteSelected(false);
+		ccpDeleteSelected();
 	}
 });
 //--></script>

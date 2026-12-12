@@ -1679,20 +1679,13 @@ class ControllerCommonFileManager extends Controller {
 				if (!$paths || count($paths) > 50) { throw new RuntimeException('Invalid deletion batch'); }
 				$audit = $this->contentReferenceAudit($paths);
 				if (!$audit['complete']) { $json['error'] = $this->language->get('error_content_audit_incomplete'); }
-				elseif ($audit['matched']) { $json['error'] = $this->language->get('error_content_image_used'); }
+				elseif ($audit['matched'] || $this->countImageUsage($paths) > 0) { $json['error'] = $this->language->get('error_content_image_used'); }
 			} catch (\Throwable $e) {
 				$this->log->write('Image deletion content audit: ' . $e->getMessage());
 				$json['error'] = $this->language->get('error_content_audit_incomplete');
 			}
 		}
 
-		if (!$json) {
-			$in_use = $this->countImageUsage($paths);
-
-			if ($in_use) {
-				$json['error'] = $this->language->get('error_content_image_used');
-			}
-		}
 
 		if (!$json) {
 			foreach ($paths as $path) {
