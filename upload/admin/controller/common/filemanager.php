@@ -273,6 +273,7 @@ class ControllerCommonFileManager extends Controller {
 		$data['pagination'] = $pagination->render();
 		$data['image_total'] = $image_total;
 		$data['can_modify'] = $this->user->hasPermission('modify', 'common/filemanager');
+		$data['can_manage_settings'] = $data['can_modify'] && $this->user->hasPermission('modify', 'setting/setting');
 		$breadcrumbQuery = 'user_token=' . $this->session->data['user_token'] . $sort_query;
 		if ($target !== '') { $breadcrumbQuery .= '&target=' . $target; }
 		if ($thumb !== '') { $breadcrumbQuery .= '&thumb=' . $thumb; }
@@ -369,6 +370,193 @@ class ControllerCommonFileManager extends Controller {
 			$by_name = strnatcasecmp($a, $b) ?: strcmp($a, $b);
 			return $order === 'desc' ? -$by_name : $by_name;
 		});
+	}
+
+	private function imageManagerOptions(array $input): array {
+		$int = static function ($value, int $min, int $max, int $default): int {
+			$number = filter_var($value, FILTER_VALIDATE_INT);
+			return $number !== false && $number >= $min && $number <= $max ? $number : $default;
+		};
+		$path = $input['watermark'] ?? '';
+		$position = $input['position'] ?? 'rb';
+		return array(
+			'auto_resize' => $int($input['auto_resize'] ?? 0, 0, 1, 0),
+			'max_width' => $int($input['max_width'] ?? 1920, 64, 4096, 1920),
+			'max_height' => $int($input['max_height'] ?? 1920, 64, 4096, 1920),
+			'quality' => $int($input['quality'] ?? 85, 40, 100, 85),
+			'auto_watermark' => $int($input['auto_watermark'] ?? 0, 0, 1, 0),
+			'watermark' => is_string($path) && strlen($path) <= 255 ? $path : '',
+			'position' => in_array($position, array('lt','ct','rt','lc','cc','rc','lb','cb','rb'), true) ? $position : 'rb',
+			'watermark_size' => $int($input['watermark_size'] ?? 20, 5, 50, 20)
+		);
+	}
+
+	private function getImageManagerOptions(): array {
+		$this->load->model('setting/setting');
+		$values = $this->model_setting_setting->getSetting('codecart_image_manager', 0);
+		$options = $values['codecart_image_manager_options'] ?? array();
+		return $this->imageManagerOptions(is_array($options) ? $options : array());
+	}
+
+	private function watermarkSource(string $path, string $root): string {
+		$source = $this->resolveCatalogEntry($path, $root);
+		$info = $source ? @getimagesize($source) : false;
+		if (!$source || !$info || $info[2] !== IMAGETYPE_PNG || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > 1000000) {
+			throw new RuntimeException('Watermark must be a catalog PNG of at most one megapixel');
+		}
+		return $source;
+	}
+
+	public function managerSettings() {
+		$this->load->language('common/filemanager');
+		$json = array();
+		if (!$this->user->hasPermission('modify', 'common/filemanager') || !$this->user->hasPermission('modify', 'setting/setting') || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			try {
+				$action = $this->request->post['action'] ?? '';
+				if ($action === 'load') {
+					$json['options'] = $this->getImageManagerOptions();
+				} elseif ($action === 'save') {
+					$raw = $this->request->post['options'] ?? null;
+					if (!is_array($raw)) { throw new RuntimeException('Invalid settings'); }
+					$options = $this->imageManagerOptions($raw);
+					if ($options['watermark'] !== '') {
+						$root = realpath(DIR_IMAGE . 'catalog');
+						if (!$root) { throw new RuntimeException('Invalid catalog root'); }
+						$this->watermarkSource($options['watermark'], $root);
+					} elseif ($options['auto_watermark']) { throw new RuntimeException('Watermark required'); }
+					$this->load->model('setting/setting');
+					$this->model_setting_setting->editSetting('codecart_image_manager', array('codecart_image_manager_options' => $options), 0);
+					$json['success'] = $this->language->get('text_manager_saved');
+					$json['options'] = $options;
+				} else { throw new RuntimeException('Invalid settings operation'); }
+			} catch (\Throwable $e) {
+				$this->log->write('Image manager settings: ' . $e->getMessage());
+				$json['error'] = $this->language->get('error_manager_settings');
+			}
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
+	// Non-destructive JPEG/PNG processing only. Never flatten animated formats.
+	// Limit decoded pixel count and output dimensions before allocating buffers.
+	private function createEditedImage(string $source, string $root, array $options, array $edit): string {
+		$info = @getimagesize($source);
+		if (!$info || !in_array($info[2], array(IMAGETYPE_JPEG, IMAGETYPE_PNG), true) || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > 8000000 || !function_exists('imagecreatetruecolor')) {
+			throw new RuntimeException('Unsupported image or pixel limit');
+		}
+		// Avoid flattening APNG. A bounded streaming search is not sufficient to
+		// validate arbitrary chunks, so reject PNGs containing the animation marker.
+		if ($info[2] === IMAGETYPE_PNG) {
+			$size = filesize($source);
+			if ($size === false || $size > 33554432 || strpos((string)file_get_contents($source), 'acTL') !== false) { throw new RuntimeException('Animated or oversized PNG'); }
+		}
+		$extension = $info[2] === IMAGETYPE_JPEG ? 'jpg' : 'png';
+		$w = (int)$info[0]; $h = (int)$info[1];
+		// Refuse automatic processing of non-normal EXIF orientations rather
+		// than stripping orientation and turning an upright photo sideways.
+		if ($extension === 'jpg' && function_exists('exif_read_data')) {
+			$exif = @exif_read_data($source, 'IFD0');
+			if ((int)($exif['Orientation'] ?? 1) !== 1) { throw new RuntimeException('EXIF orientation requires correction first'); }
+		}
+		$rotation = filter_var($edit['rotate'] ?? 0, FILTER_VALIDATE_INT);
+		if (!in_array($rotation, array(0,90,180,270), true)) { throw new RuntimeException('Invalid rotation'); }
+		$crop = array();
+		foreach (array('x','y','width','height') as $key) {
+			$crop[$key] = filter_var($edit['crop_' . $key] ?? 0, FILTER_VALIDATE_INT);
+			if ($crop[$key] === false || $crop[$key] < 0) { throw new RuntimeException('Invalid crop'); }
+		}
+		$hasCrop = $crop['width'] > 0 || $crop['height'] > 0 || $crop['x'] > 0 || $crop['y'] > 0;
+		if ($hasCrop && ($crop['width'] < 1 || $crop['height'] < 1 || $crop['width'] > $w || $crop['height'] > $h || $crop['x'] > $w - $crop['width'] || $crop['y'] > $h - $crop['height'])) { throw new RuntimeException('Crop outside image'); }
+		$mark = null;
+		$markRequested = ($edit['watermark'] ?? '0') === '1' || ($edit['watermark'] ?? 0) === 1;
+		if ($markRequested) { $mark = $this->watermarkSource($options['watermark'], $root); }
+		$im = $extension === 'jpg' ? @imagecreatefromjpeg($source) : @imagecreatefrompng($source);
+		if (!$im) { throw new RuntimeException('Cannot decode image'); }
+		$tmp = null;
+		try {
+			if ($extension === 'png') { imagealphablending($im, false); imagesavealpha($im, true); }
+			if ($hasCrop) {
+				$cropped = imagecrop($im, $crop);
+				if (!$cropped) { throw new RuntimeException('Crop failed'); }
+				$im = $cropped;
+				if ($extension === 'png') { imagealphablending($im, false); imagesavealpha($im, true); }
+			}
+			if ($rotation) {
+				$bg = $extension === 'png' ? imagecolorallocatealpha($im, 0, 0, 0, 127) : imagecolorallocate($im, 255, 255, 255);
+				$rotated = imagerotate($im, 360 - $rotation, $bg);
+				if (!$rotated) { throw new RuntimeException('Rotation failed'); }
+				$im = $rotated;
+				if ($extension === 'png') { imagealphablending($im, false); imagesavealpha($im, true); }
+			}
+			$w = imagesx($im); $h = imagesy($im);
+			$ratio = min(1, $options['max_width'] / $w, $options['max_height'] / $h);
+			if ($ratio < 1) {
+				$nw = max(1, (int)floor($w * $ratio)); $nh = max(1, (int)floor($h * $ratio));
+				$scaled = imagecreatetruecolor($nw, $nh);
+				if ($extension === 'png') { imagealphablending($scaled, false); imagesavealpha($scaled, true); }
+				if (!imagecopyresampled($scaled, $im, 0, 0, 0, 0, $nw, $nh, $w, $h)) { throw new RuntimeException('Resize failed'); }
+				$im = $scaled; $w = $nw; $h = $nh;
+			}
+			if ($mark !== null) {
+				$logo = @imagecreatefrompng($mark);
+				if (!$logo) { throw new RuntimeException('Watermark decode failed'); }
+				$margin = max(0, (int)floor(min($w, $h) * 0.02));
+				$mw = imagesx($logo); $mh = imagesy($logo);
+				$scale = min($w * $options['watermark_size'] / 100 / $mw, max(1, $w - 2*$margin) / $mw, max(1, $h - 2*$margin) / $mh, 1);
+				$lw = max(1, (int)floor($mw * $scale)); $lh = max(1, (int)floor($mh * $scale));
+				$overlay = imagecreatetruecolor($lw, $lh);
+				imagealphablending($overlay, false); imagesavealpha($overlay, true);
+				if (!imagecopyresampled($overlay, $logo, 0, 0, 0, 0, $lw, $lh, $mw, $mh)) { throw new RuntimeException('Watermark resize failed'); }
+				$x = $options['position'][0] === 'l' ? $margin : ($options['position'][0] === 'c' ? (int)(($w-$lw)/2) : $w-$lw-$margin);
+				$y = $options['position'][1] === 't' ? $margin : ($options['position'][1] === 'c' ? (int)(($h-$lh)/2) : $h-$lh-$margin);
+				imagealphablending($im, true);
+				if (!imagecopy($im, $overlay, max(0,$x), max(0,$y), 0, 0, $lw, $lh)) { throw new RuntimeException('Watermark failed'); }
+			}
+			$tmp = tempnam(sys_get_temp_dir(), 'cc-image-');
+			if ($tmp === false) { throw new RuntimeException('Temporary file unavailable'); }
+			$written = $extension === 'jpg' ? imagejpeg($im, $tmp, $options['quality']) : imagepng($im, $tmp, 6);
+			if (!$written || !filesize($tmp)) { throw new RuntimeException('Image encoding failed'); }
+			$folder = dirname($source);
+			$filename = $this->uniqueImageFilename($folder, $this->normalizeImageStem(pathinfo($source, PATHINFO_FILENAME)) . '-edited.' . $extension, $this->existingImageNames($folder));
+			$target = $folder . DIRECTORY_SEPARATOR . $filename;
+			if (!$this->storeImageExclusive($target, array('tmp_name' => $tmp, 'size' => filesize($tmp)))) { throw new RuntimeException('Unable to store edited copy'); }
+			return $target;
+		} finally {
+			if (is_string($tmp) && is_file($tmp)) { @unlink($tmp); }
+		}
+	}
+
+	public function editImage() {
+		$this->load->language('common/filemanager');
+		$json = array();
+		if (!$this->user->hasPermission('modify', 'common/filemanager') || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			try {
+				$root = realpath(DIR_IMAGE . 'catalog');
+				$path = $this->request->post['path'] ?? '';
+				$edit = $this->request->post['edit'] ?? null;
+				if (!$root || !is_string($path) || !is_array($edit)) { throw new RuntimeException('Invalid image edit'); }
+				$source = $this->resolveCatalogEntry(html_entity_decode($path, ENT_QUOTES, 'UTF-8'), $root);
+				if (!$source) { throw new RuntimeException('Invalid image source'); }
+				$options = $this->getImageManagerOptions();
+				foreach (array('max_width','max_height','quality') as $key) {
+					if (isset($edit[$key])) { $options[$key] = $edit[$key]; }
+				}
+				$options = $this->imageManagerOptions($options);
+				$target = $this->createEditedImage($source, $root, $options, $edit);
+				$json['success'] = $this->language->get('text_edit_copy_saved');
+				$json['path'] = 'catalog/' . str_replace(DIRECTORY_SEPARATOR, '/', substr($target, strlen($root) + 1));
+			} catch (\Throwable $e) {
+				$this->log->write('Image editor: ' . $e->getMessage());
+				$json['error'] = $this->language->get('error_edit_image');
+			}
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
 	}
 
 	public function upload() {
@@ -502,6 +690,33 @@ class ControllerCommonFileManager extends Controller {
 		if (!$json) {
 			$json['success'] = $renamed ? sprintf($this->language->get('text_uploaded_renamed'), count($validated), $renamed) : $this->language->get('text_uploaded');
 			$json['files'] = array_map(function($file) { return $file['filename']; }, $validated);
+			// Automatic processing creates an additional derivative; originals
+			// remain intact and uploads are successful even if a derivative fails.
+			try {
+				$options = $this->getImageManagerOptions();
+				$json['processed'] = array();
+				$json['processing_skipped'] = 0;
+				if ($options['auto_resize'] || $options['auto_watermark']) {
+					foreach ($moved as $source) {
+						try {
+							$info = @getimagesize($source);
+							if (!$info || !in_array($info[2], array(IMAGETYPE_JPEG,IMAGETYPE_PNG), true)) { $json['processing_skipped']++; continue; }
+							if (!$options['auto_watermark'] && $info[0] <= $options['max_width'] && $info[1] <= $options['max_height']) { continue; }
+							$active = $options;
+							if (!$active['auto_resize']) { $active['max_width'] = $info[0]; $active['max_height'] = $info[1]; }
+							$json['processed'][] = basename($this->createEditedImage($source, realpath(DIR_IMAGE . 'catalog'), $active, array('watermark' => $options['auto_watermark'])));
+						} catch (\Throwable $e) {
+							$json['processing_skipped']++;
+							$this->log->write('Automatic image derivative: ' . $e->getMessage());
+						}
+					}
+				}
+				if ($json['processed']) { $json['success'] .= ' ' . sprintf($this->language->get('text_processed_copies'), count($json['processed'])); }
+				if ($json['processing_skipped']) { $json['warning'] = sprintf($this->language->get('text_processing_skipped'), $json['processing_skipped']); }
+			} catch (\Throwable $e) {
+				$this->log->write('Image manager processing settings: ' . $e->getMessage());
+				$json['warning'] = $this->language->get('error_manager_settings');
+			}
 		}
 
 		$this->response->addHeader('Content-Type: application/json');

@@ -72,6 +72,19 @@ try {
     fmCheck(file_get_contents($dir . '/other.PNG') === 'old' && fmCall($c, 'trashRecord', $trash, $id) === null, 'Original bytes restored and journal removed');
     fmCheck(fmCall($c, 'trashRecord', $trash, '../old,folder.[1]') === null, 'Trash traversal rejected');
     rmdir($trash);
+    $opts = fmCall($c, 'imageManagerOptions', ['max_width'=>1,'quality'=>999,'position'=>'invalid']);
+    fmCheck($opts['auto_resize'] === 0 && $opts['auto_watermark'] === 0 && $opts['max_width'] === 1920 && $opts['quality'] === 85 && $opts['position'] === 'rb', 'Safe defaults and bounds');
+    if (function_exists('imagecreatetruecolor')) {
+        $src = $dir . '/edit-test.png';
+        $im = imagecreatetruecolor(100, 80);
+        imagepng($im, $src);
+        $hash = hash_file('sha256', $src);
+        $opts = fmCall($c, 'imageManagerOptions', ['max_width'=>64,'max_height'=>64]);
+        $target = fmCall($c, 'createEditedImage', $src, $root, $opts, ['rotate'=>90,'crop_x'=>10,'crop_y'=>10,'crop_width'=>80,'crop_height'=>60]);
+        $size = getimagesize($target);
+        fmCheck($size[0] === 48 && $size[1] === 64 && hash_file('sha256', $src) === $hash, 'Crop rotate resize preserves source');
+        unlink($target); unlink($src);
+    }
     $reserved = fmCall($c, 'existingImageNames', $dir);
     fmCheck(fmCall($c, 'uniqueImageFilename', $dir, 'photo.jpg', $reserved) === 'photo-2.jpg', 'Case-insensitive conflict');
     fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/PHOTO.JPG', ['sanitized_svg' => 'new']), 'Existing file rejected');

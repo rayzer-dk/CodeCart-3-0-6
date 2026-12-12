@@ -130,3 +130,27 @@ $_['text_image_url'] = 'Image URL';
 
 $_['text_usage_details_unavailable'] = 'Reference names are unavailable.';
 $_['text_usage_details_limit'] = 'Showing up to 20 distinct accessible records per type.';
+
+$_['button_manager_settings'] = 'Image manager settings';
+$_['button_edit_photo'] = 'Edit photo';
+$_['text_edit_original_kept'] = 'Processing creates a separate copy; the original is unchanged.';
+$_['text_auto_resize'] = 'Automatic resize';
+$_['text_max_width'] = 'Max width (px)';
+$_['text_max_height'] = 'Max height (px)';
+$_['text_jpeg_quality'] = 'JPEG quality (%)';
+$_['text_auto_watermark'] = 'Automatic watermark';
+$_['text_watermark_path'] = 'PNG watermark path';
+$_['text_watermark_position'] = 'Watermark position';
+$_['text_watermark_size'] = 'Watermark width (%)';
+$_['text_rotate'] = 'Rotate (degrees)';
+$_['text_crop_width'] = 'Crop width';
+$_['text_crop_height'] = 'Crop height';
+$_['text_apply_watermark'] = 'Apply configured watermark';
+$_['text_save_copy'] = 'Save copy';
+$_['text_edit_crop_help'] = 'Crop coordinates refer to the original before rotation. Zero disables crop. JPEG/PNG only.';
+$_['text_manager_saved'] = 'Image manager settings saved.';
+$_['error_manager_settings'] = 'Invalid or unavailable image manager settings.';
+$_['text_edit_copy_saved'] = 'Edited copy saved.';
+$_['error_edit_image'] = 'Unable to edit image. Check format, dimensions, orientation and watermark.';
+$_['text_processed_copies'] = 'Processed copies: %d.';
+$_['text_processing_skipped'] = 'Images skipped during processing: %d. Originals retained.';

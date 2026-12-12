@@ -119,3 +119,27 @@ $_['text_image_url'] = 'Ссылка на изображение';
 
 $_['text_usage_details_unavailable'] = 'Названия записей недоступны.';
 $_['text_usage_details_limit'] = 'До 20 отдельных доступных записей каждого типа.';
+
+$_['button_manager_settings'] = 'Настройки менеджера';
+$_['button_edit_photo'] = 'Редактор фото';
+$_['text_edit_original_kept'] = 'Обработка создаёт отдельную копию; оригинал не изменяется.';
+$_['text_auto_resize'] = 'Автоуменьшение';
+$_['text_max_width'] = 'Макс. ширина (px)';
+$_['text_max_height'] = 'Макс. высота (px)';
+$_['text_jpeg_quality'] = 'Качество JPEG (%)';
+$_['text_auto_watermark'] = 'Автоводяной знак';
+$_['text_watermark_path'] = 'Путь к PNG водяного знака';
+$_['text_watermark_position'] = 'Положение знака';
+$_['text_watermark_size'] = 'Ширина знака (%)';
+$_['text_rotate'] = 'Поворот (градусы)';
+$_['text_crop_width'] = 'Ширина обрезки';
+$_['text_crop_height'] = 'Высота обрезки';
+$_['text_apply_watermark'] = 'Нанести настроенный знак';
+$_['text_save_copy'] = 'Сохранить копию';
+$_['text_edit_crop_help'] = 'Координаты обрезки относятся к оригиналу до поворота. Нули отключают обрезку. Только JPEG/PNG.';
+$_['text_manager_saved'] = 'Настройки менеджера сохранены.';
+$_['error_manager_settings'] = 'Настройки менеджера некорректны или недоступны.';
+$_['text_edit_copy_saved'] = 'Обработанная копия сохранена.';
+$_['error_edit_image'] = 'Не удалось обработать фото. Проверьте формат, размеры, ориентацию и знак.';
+$_['text_processed_copies'] = 'Обработанных копий: %d.';
+$_['text_processing_skipped'] = 'Пропущено при обработке: %d. Оригиналы сохранены.';

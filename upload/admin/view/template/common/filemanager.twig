@@ -96,6 +96,11 @@
     #filemanager .ccp-view-list .ccp-list-size{grid-column:4;grid-row:1}
     #filemanager .ccp-view-list .ccp-list-date{grid-column:5;grid-row:1}
     @media(max-width:767px){ #filemanager .ccp-view-list .ccp-files-tile{grid-template-columns:32px minmax(0,1fr) auto} #filemanager .ccp-view-list .ccp-list-meta{display:none} #filemanager .ccp-view-list .ccp-file-meta{grid-column:3} }
+    #filemanager .ccp-manager-panel[hidden]{display:none}
+    #filemanager .ccp-manager-panel{border:1px solid var(--ccp-border,#d8dee6);border-radius:8px;padding:12px;margin-bottom:8px;max-height:300px;overflow:auto}
+    #filemanager .ccp-manager-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+    #filemanager .ccp-manager-fields label{font-weight:500;min-width:0;margin:0}
+    #filemanager .ccp-manager-fields input[type=checkbox]{margin-right:5px}
     #filemanager .ccp-files-limit{display:flex;align-items:center;gap:7px;margin:0;font-weight:500}
     #filemanager .ccp-files-limit select{width:auto}
     @media(max-width:767px){
@@ -108,7 +113,7 @@
   <div class="modal-content">
     <div class="modal-header ccp-modal-head">
       <h4 class="modal-title">{{ heading_title }}</h4>
-      <div class="ccp-modal-actions"><button type="button" class="close" data-dismiss="modal" aria-label="{{ button_close|default('Close') }}">&times;</button></div>
+      <div class="ccp-modal-actions">{% if can_manage_settings %}<button type="button" class="btn btn-default btn-sm" id="ccp-manager-settings" title="{{ button_manager_settings|e('html_attr') }}" aria-label="{{ button_manager_settings|e('html_attr') }}"><i class="fa fa-cog"></i></button> {% endif %}<button type="button" class="close" data-dismiss="modal" aria-label="{{ button_close|default('Close') }}">&times;</button></div>
     </div>
     <div class="modal-body">
       <div class="ccp-files-toolbar">
@@ -119,6 +124,7 @@
           <button type="button" id="ccp-paste-images" class="btn btn-default" data-toggle="tooltip" title="{{ button_paste_images|e('html_attr') }}" aria-label="{{ button_paste_images|e('html_attr') }}" disabled><i class="fa fa-paste"></i></button>
           <button type="button" id="ccp-relink-images" class="btn btn-default" data-toggle="tooltip" title="{{ button_relink_images|e('html_attr') }}" aria-label="{{ button_relink_images|e('html_attr') }}" disabled><i class="fa fa-exchange"></i></button>
           <button type="button" id="ccp-rename-image" class="btn btn-default" data-toggle="tooltip" title="{{ button_rename_image|e('html_attr') }}" aria-label="{{ button_rename_image|e('html_attr') }}" disabled><i class="fa fa-pencil"></i></button>
+          {% if can_modify %}<button type="button" id="ccp-image-edit" class="btn btn-default" title="{{ button_edit_photo|e('html_attr') }}" aria-label="{{ button_edit_photo|e('html_attr') }}" disabled><i class="fa fa-sliders"></i></button>{% endif %}
           <button type="button" id="ccp-find-duplicates" class="btn btn-default" data-toggle="tooltip" title="{{ button_find_duplicates|e('html_attr') }}" aria-label="{{ button_find_duplicates|e('html_attr') }}"><i class="fa fa-files-o"></i></button>
           <button type="button" id="ccp-toggle-list" class="btn btn-default" data-toggle="tooltip" title="{{ button_toggle_list|e('html_attr') }}" aria-label="{{ button_toggle_list|e('html_attr') }}" aria-pressed="false"><i class="fa fa-list"></i></button>
           {% if can_modify %}
@@ -161,6 +167,42 @@
         </div>
       </div>
       <div id="ccp-trash-results" class="ccp-trash-results alert alert-info" hidden aria-live="polite"></div>
+      {% if can_manage_settings %}
+      <section id="ccp-manager-settings-panel" class="ccp-manager-panel" hidden>
+        <strong>{{ button_manager_settings }}</strong>
+        <p class="text-muted">{{ text_edit_original_kept }}</p>
+        <div class="ccp-manager-fields">
+          <label><input type="checkbox" data-option="auto_resize"> {{ text_auto_resize }}</label>
+          <label>{{ text_max_width }} <input type="number" min="64" max="4096" class="form-control" data-option="max_width"></label>
+          <label>{{ text_max_height }} <input type="number" min="64" max="4096" class="form-control" data-option="max_height"></label>
+          <label>{{ text_jpeg_quality }} <input type="number" min="40" max="100" class="form-control" data-option="quality"></label>
+          <label><input type="checkbox" data-option="auto_watermark"> {{ text_auto_watermark }}</label>
+          <label>{{ text_watermark_path }} <input type="text" class="form-control" data-option="watermark" placeholder="catalog/watermark.png" maxlength="255"></label>
+          <label>{{ text_watermark_position }} <select class="form-control" data-option="position">{% for pos in ['lt','ct','rt','lc','cc','rc','lb','cb','rb'] %}<option value="{{ pos }}">{{ pos|upper }}</option>{% endfor %}</select></label>
+          <label>{{ text_watermark_size }} <input type="number" min="5" max="50" class="form-control" data-option="watermark_size"></label>
+        </div>
+        <button type="button" class="btn btn-primary" id="ccp-manager-save">{{ button_save }}</button>
+        <button type="button" class="btn btn-default ccp-close-manager-panel">{{ button_close|default('Close') }}</button>
+      </section>
+      {% endif %}
+      {% if can_modify %}
+      <section id="ccp-image-edit-panel" class="ccp-manager-panel" hidden>
+        <strong>{{ button_edit_photo }}</strong> <span id="ccp-edit-name"></span>
+        <p class="text-muted">{{ text_edit_original_kept }} {{ text_edit_crop_help }}</p>
+        <div class="ccp-manager-fields">
+          <label>{{ text_max_width }} <input type="number" min="64" max="4096" class="form-control" data-edit="max_width" value="1920"></label>
+          <label>{{ text_max_height }} <input type="number" min="64" max="4096" class="form-control" data-edit="max_height" value="1920"></label>
+          <label>{{ text_jpeg_quality }} <input type="number" min="40" max="100" class="form-control" data-edit="quality" value="85"></label>
+          <label>{{ text_rotate }} <select class="form-control" data-edit="rotate"><option>0</option><option>90</option><option>180</option><option>270</option></select></label>
+          {% for field,label in {crop_x:'X',crop_y:'Y',crop_width:text_crop_width,crop_height:text_crop_height} %}
+          <label>{{ label }} <input type="number" min="0" max="16000" class="form-control" data-edit="{{ field }}" value="0"></label>
+          {% endfor %}
+          <label><input type="checkbox" data-edit="watermark"> {{ text_apply_watermark }}</label>
+        </div>
+        <button type="button" class="btn btn-primary" id="ccp-edit-save">{{ text_save_copy }}</button>
+        <button type="button" class="btn btn-default ccp-close-manager-panel">{{ button_close|default('Close') }}</button>
+      </section>
+      {% endif %}
       <section id="ccp-image-properties-panel" class="ccp-properties" hidden aria-label="{{ button_image_properties|e('html_attr') }}"></section>
       <div id="ccp-usage-results" class="ccp-usage-results alert alert-info" hidden aria-live="polite"></div>
       {% if search_truncated %}<p class="alert alert-warning">{{ text_search_truncated }}</p>{% endif %}
@@ -241,6 +283,8 @@ function updateOperations() {
     $manager.find('#ccp-select-page').prop('checked',imageCount > 0 && count === imageCount).prop('indeterminate',count > 0 && count < imageCount).prop('disabled',!imageCount);
     $manager.find('#ccp-image-usage').prop('disabled',!allCount || allCount > 50);
     $manager.find('#ccp-image-properties').prop('disabled',count !== 1 || allCount !== 1);
+    var format=$boxes.filter(':checked').closest('.ccp-files-tile').find('a.thumbnail').attr('data-format');
+    $manager.find('#ccp-image-edit').prop('disabled',count !== 1 || allCount !== 1 || ['JPG','JPEG','PNG'].indexOf(format)===-1);
     $manager.find('#ccp-copy-images').prop('disabled', !count || count > 50);
     $manager.find('#ccp-rename-image').prop('disabled', count !== 1);
     $manager.find('#ccp-trash-move').prop('disabled',count !== 1 || allCount !== 1);
@@ -283,6 +327,50 @@ $manager.find('#ccp-image-properties').on('click',function(){
     }catch(e){/* Invalid preview URL is omitted. */}
     $properties.find('button').first().trigger('focus');
 });
+function managerRequest(route,data,success,$button){
+    if($button.prop('disabled'))return;
+    $button.prop('disabled',true);
+    $.ajax({url:'index.php?route=common/filemanager/'+route+'&user_token={{ user_token }}',type:'POST',dataType:'json',data:data,
+        success:function(json){if(json.error){CodeCartAdmin.toast('danger',json.error);return;}success(json);},
+        error:function(xhr,status,error){CodeCartAdmin.ajaxError(xhr,error);},
+        complete:function(){$button.prop('disabled',false);updateOperations();}
+    });
+}
+function readFields($panel,attribute){
+    var values={};
+    $panel.find('['+attribute+']').each(function(){values[this.getAttribute(attribute)]=this.type==='checkbox'?(this.checked?'1':'0'):this.value;});
+    return values;
+}
+$manager.find('.ccp-close-manager-panel').on('click',function(){$(this).closest('.ccp-manager-panel').prop('hidden',true);});
+{% if can_manage_settings %}
+var $settings=$manager.find('#ccp-manager-settings-panel');
+function fillSettings(options){
+    $settings.find('[data-option]').each(function(){
+        var value=options[this.dataset.option];
+        if(this.type==='checkbox')this.checked=Number(value)===1;else this.value=value;
+    });
+}
+$manager.find('#ccp-manager-settings').on('click',function(){
+    if(!$settings.prop('hidden')){$settings.prop('hidden',true);return;}
+    managerRequest('managerSettings',{action:'load'},function(json){fillSettings(json.options);$settings.prop('hidden',false);},$(this));
+});
+$manager.find('#ccp-manager-save').on('click',function(){
+    managerRequest('managerSettings',{action:'save',options:readFields($settings,'data-option')},function(json){fillSettings(json.options);CodeCartAdmin.toast('success',json.success);$settings.prop('hidden',true);},$(this));
+});
+{% endif %}
+{% if can_modify %}
+var $editPanel=$manager.find('#ccp-image-edit-panel'),editingPath='';
+$manager.find('#ccp-image-edit').on('click',function(){
+    var paths=selectedImages();if(paths.length!==1)return;
+    editingPath=paths[0];
+    $manager.find('#ccp-edit-name').text(editingPath);
+    $editPanel.prop('hidden',false);
+});
+$manager.find('#ccp-edit-save').on('click',function(){
+    if(!editingPath)return;
+    managerRequest('editImage',{path:editingPath,edit:readFields($editPanel,'data-edit')},function(json){CodeCartAdmin.toast('success',json.success);$manager.find('#button-refresh').trigger('click');},$(this));
+});
+{% endif %}
 var usageNames = {
     product:'{{ text_usage_product|escape('js') }}',product_image:'{{ text_usage_product_image|escape('js') }}',
     category:'{{ text_usage_category|escape('js') }}',manufacturer:'{{ text_usage_manufacturer|escape('js') }}',
@@ -461,6 +549,7 @@ function openMenu(tile,x,y) {
     }
     action($tile.find('.ccp-image-preview'),'{{ button_preview_image|escape('js') }}');
     action($manager.find('#ccp-image-properties'),'{{ button_image_properties|escape('js') }}');
+    action($manager.find('#ccp-image-edit'),'{{ button_edit_photo|escape('js') }}');
     action($manager.find('#ccp-image-usage'),'{{ button_image_usage|escape('js') }}');
     action($manager.find('#ccp-copy-images'),'{{ button_copy_images|escape('js') }}');
     action($manager.find('#ccp-rename-image'),'{{ button_rename_image|escape('js') }}');
@@ -809,6 +898,7 @@ $('#button-webp-selected').on('click', function() {
             },
             success: function(json) {
                 if (json.error) { CodeCartAdmin.toast('danger', json.error); }
+                if (json.warning) { CodeCartAdmin.toast('warning', json.warning); }
                 if (json.success) {
                     CodeCartAdmin.toast('success', json.success);
                     if ($manager[0].isConnected) { $manager.find('#button-refresh').trigger('click'); }
