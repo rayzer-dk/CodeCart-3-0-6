@@ -98,6 +98,10 @@
     @media(max-width:767px){ #filemanager .ccp-view-list .ccp-files-tile{grid-template-columns:32px minmax(0,1fr) auto} #filemanager .ccp-view-list .ccp-list-meta{display:none} #filemanager .ccp-view-list .ccp-file-meta{grid-column:3} }
     #filemanager .ccp-manager-panel[hidden]{display:none}
     #filemanager .ccp-manager-panel{border:1px solid var(--ccp-border,#d8dee6);border-radius:8px;padding:12px;margin-bottom:8px;max-height:300px;overflow:auto}
+    #filemanager .ccp-crop-preview{max-width:100%;width:fit-content;position:relative;margin:8px 0;line-height:0;touch-action:none;user-select:none;cursor:crosshair}
+    #filemanager .ccp-crop-preview img{max-width:100%;max-height:220px;width:auto;height:auto;display:block}
+    #filemanager .ccp-crop-box{position:absolute;border:2px solid #086ad5;background:rgba(8,106,213,.12);pointer-events:none}
+    #filemanager .ccp-crop-box[hidden]{display:none}
     #filemanager .ccp-manager-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
     #filemanager .ccp-manager-fields label{font-weight:500;min-width:0;margin:0}
     #filemanager .ccp-manager-fields input[type=checkbox]{margin-right:5px}
@@ -179,7 +183,7 @@
           <label>{{ text_max_height }} <input type="number" min="64" max="4096" class="form-control" data-option="max_height"></label>
           <label>{{ text_jpeg_quality }} <input type="number" min="40" max="100" class="form-control" data-option="quality"></label>
           <label><input type="checkbox" data-option="auto_watermark"> {{ text_auto_watermark }}</label>
-          <label>{{ text_watermark_path }} <input type="text" class="form-control" data-option="watermark" placeholder="catalog/watermark.png" maxlength="255"></label>
+          <label>{{ text_watermark_path }} <input type="text" class="form-control" data-option="watermark" placeholder="catalog/watermark.png" maxlength="255"><button type="button" class="btn btn-default btn-xs" id="ccp-watermark-selected">{{ text_watermark_selected }}</button></label>
           <label>{{ text_watermark_position }} <select class="form-control" data-option="position">{% for pos in ['lt','ct','rt','lc','cc','rc','lb','cb','rb'] %}<option value="{{ pos }}">{{ pos|upper }}</option>{% endfor %}</select></label>
           <label>{{ text_watermark_size }} <input type="number" min="5" max="50" class="form-control" data-option="watermark_size"></label>
         </div>
@@ -191,6 +195,8 @@
       <section id="ccp-image-edit-panel" class="ccp-manager-panel" hidden>
         <strong>{{ button_edit_photo }}</strong> <span id="ccp-edit-name"></span>
         <p class="text-muted">{{ text_edit_original_kept }} {{ text_edit_crop_help }}</p>
+        <div class="ccp-crop-preview" id="ccp-crop-preview"><img alt="" draggable="false"><span class="ccp-crop-box" hidden></span></div>
+        <button type="button" class="btn btn-default btn-sm" id="ccp-crop-reset">{{ text_crop_reset }}</button>
         <div class="ccp-manager-fields">
           <label>{{ text_max_width }} <input type="number" min="64" max="4096" class="form-control" data-edit="max_width" value="1920"></label>
           <label>{{ text_max_height }} <input type="number" min="64" max="4096" class="form-control" data-edit="max_height" value="1920"></label>
@@ -358,16 +364,55 @@ $manager.find('#ccp-manager-settings').on('click',function(){
     if(!$settings.prop('hidden')){$settings.prop('hidden',true);return;}
     managerRequest('managerSettings',{action:'load'},function(json){fillSettings(json.options);$settings.prop('hidden',false);},$(this));
 });
+$manager.find('#ccp-watermark-selected').on('click',function(){
+    var paths=selectedImages();
+    if(paths.length===1 && /\.png$/i.test(paths[0]))$settings.find('[data-option="watermark"]').val(paths[0]);
+    else CodeCartAdmin.toast('warning','{{ text_watermark_selected|escape('js') }}');
+});
 $manager.find('#ccp-manager-save').on('click',function(){
     managerRequest('managerSettings',{action:'save',options:readFields($settings,'data-option')},function(json){fillSettings(json.options);CodeCartAdmin.toast('success',json.success);$settings.prop('hidden',true);},$(this));
 });
 {% endif %}
 {% if can_modify %}
 var $editPanel=$manager.find('#ccp-image-edit-panel'),editingPath='';
+var $cropPreview=$manager.find('#ccp-crop-preview'),cropImage=$cropPreview.find('img')[0],$cropBox=$cropPreview.find('.ccp-crop-box');
+var cropStart=null;
+function cropField(key){return $editPanel.find('[data-edit="crop_'+key+'"]');}
+function resetCrop(){['x','y','width','height'].forEach(function(key){cropField(key).val(0);});$cropBox.prop('hidden',true);}
+function drawCrop(){
+    var width=Number(cropField('width').val()),height=Number(cropField('height').val());
+    if(!cropImage.naturalWidth||!cropImage.naturalHeight||width<=0||height<=0){$cropBox.prop('hidden',true);return;}
+    $cropBox.prop('hidden',false).css({left:(100*Number(cropField('x').val())/cropImage.naturalWidth)+'%',top:(100*Number(cropField('y').val())/cropImage.naturalHeight)+'%',width:(100*width/cropImage.naturalWidth)+'%',height:(100*height/cropImage.naturalHeight)+'%'});
+}
+function cropPoint(event){
+    var rect=cropImage.getBoundingClientRect();
+    if(!rect.width||!rect.height)return null;
+    return {x:Math.round(Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width))*cropImage.naturalWidth),y:Math.round(Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))*cropImage.naturalHeight)};
+}
+$cropPreview.on('pointerdown',function(e){
+    if(e.button!==0||!cropImage.naturalWidth)return;
+    e.preventDefault();cropStart=cropPoint(e);resetCrop();
+    if(cropStart && this.setPointerCapture)this.setPointerCapture(e.originalEvent.pointerId);
+}).on('pointermove pointerup',function(e){
+    if(!cropStart)return;
+    var end=cropPoint(e);if(!end)return;
+    cropField('x').val(Math.min(cropStart.x,end.x));cropField('y').val(Math.min(cropStart.y,end.y));
+    cropField('width').val(Math.abs(end.x-cropStart.x));cropField('height').val(Math.abs(end.y-cropStart.y));
+    drawCrop();
+    if(e.type==='pointerup'){if(!Number(cropField('width').val())||!Number(cropField('height').val()))resetCrop();cropStart=null;}
+}).on('pointercancel',function(){cropStart=null;resetCrop();});
+$editPanel.find('[data-edit^="crop_"]').on('input',drawCrop);
+$manager.find('#ccp-crop-reset').on('click',resetCrop);
 $manager.find('#ccp-image-edit').on('click',function(){
     var paths=selectedImages();if(paths.length!==1)return;
     editingPath=paths[0];
     $manager.find('#ccp-edit-name').text(editingPath);
+    resetCrop();
+    $editPanel.find('[data-edit="rotate"]').val('0');
+    $editPanel.find('[data-edit="watermark"]').prop('checked',false);
+    var url=$manager.find('input[name="path[]"]:checked').closest('.ccp-files-tile').find('.ccp-image-preview').attr('data-preview');
+    cropImage.removeAttribute('src');
+    try{var parsed=new URL(url,window.location.href);if(['http:','https:'].indexOf(parsed.protocol)!==-1&&!parsed.username&&!parsed.password)cropImage.src=parsed.href;}catch(e){/* numeric crop remains available */}
     $editPanel.prop('hidden',false);
 });
 $manager.find('#ccp-edit-save').on('click',function(){
@@ -892,6 +937,7 @@ $('#button-webp-selected').on('click', function() {
     var $progress = $('#ccp-upload-progress');
     var active = false;
     var depth = 0;
+    var currentFolder = '{{ current_directory|escape('js') }}';
     async function uploadInChunks(files) {
         var list=Array.from(files),total=list.reduce(function(sum,file){return sum+file.size;},0),done=0,uploaded=0,id='';
         var url='index.php?route=common/filemanager/chunkUpload&user_token={{ user_token }}';

@@ -168,3 +168,6 @@ $_['error_cache_cleanup'] = 'Unable to clean image cache.';
 $_['error_chunk_upload'] = 'Chunked upload failed. Check file size, server limits and connection, then retry.';
 $_['text_chunk_uploaded'] = 'Uploaded images: %d.';
 $_['text_chunk_partial'] = 'Already uploaded before the error: %d.';
+
+$_['text_crop_reset'] = 'Reset crop';
+$_['text_watermark_selected'] = 'Select a PNG in the file list to use as watermark';

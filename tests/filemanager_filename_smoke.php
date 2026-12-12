@@ -78,6 +78,7 @@ try {
         $src = $dir . '/edit-test.png';
         $im = imagecreatetruecolor(100, 80);
         imagepng($im, $src);
+        fmCheck(fmCall($c, 'isStaticPng', $src), 'Static PNG detected');
         $hash = hash_file('sha256', $src);
         $opts = fmCall($c, 'imageManagerOptions', ['max_width'=>64,'max_height'=>64]);
         $target = fmCall($c, 'createEditedImage', $src, $root, $opts, ['rotate'=>90,'crop_x'=>10,'crop_y'=>10,'crop_width'=>80,'crop_height'=>60]);

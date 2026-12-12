@@ -401,7 +401,7 @@ class ControllerCommonFileManager extends Controller {
 	private function watermarkSource(string $path, string $root): string {
 		$source = $this->resolveCatalogEntry($path, $root);
 		$info = $source ? @getimagesize($source) : false;
-		if (!$source || !$info || $info[2] !== IMAGETYPE_PNG || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > 1000000) {
+		if (!$source || !$info || $info[2] !== IMAGETYPE_PNG || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > 1000000 || !$this->isStaticPng($source)) {
 			throw new RuntimeException('Watermark must be a catalog PNG of at most one megapixel');
 		}
 		return $source;
@@ -440,6 +440,37 @@ class ControllerCommonFileManager extends Controller {
 		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
 	}
 
+	private function isStaticPng(string $source): bool {
+		$length = filesize($source);
+		if ($length === false || $length < 20 || $length > 33554432) { return false; }
+		$in = @fopen($source, 'rb');
+		if (!$in) { return false; }
+		try {
+			if (fread($in, 8) !== "\x89PNG\r\n\x1a\n") { return false; }
+			for ($i = 0; $i < 10000; $i++) {
+				$header = fread($in, 8);
+				if (strlen($header) !== 8) { return false; }
+				$chunk = unpack('Nlength/a4type', $header);
+				if ($chunk['type'] === 'acTL') { return false; }
+				if ($chunk['length'] > $length - ftell($in) - 4) { return false; }
+				if ($chunk['type'] === 'IEND') { return $chunk['length'] === 0; }
+				if (fseek($in, $chunk['length'] + 4, SEEK_CUR) !== 0) { return false; }
+			}
+			return false;
+		} finally { fclose($in); }
+	}
+
+	private function imageMemoryAvailable(int $pixels): bool {
+		$raw = trim((string)ini_get('memory_limit'));
+		if ($raw === '-1' || $raw === '') { return true; }
+		if (!preg_match('/^([0-9]+)\s*([KMG]?)$/iD', $raw, $matches)) { return false; }
+		$units = array(''=>1,'K'=>1024,'M'=>1048576,'G'=>1073741824);
+		$limit = (float)$matches[1] * $units[strtoupper($matches[2])];
+		// Conservatively reserve working space for decoded input, crop/rotation,
+		// output, watermark, encoder and the rest of the request.
+		return memory_get_usage(true) + $pixels * 16 + 33554432 < $limit;
+	}
+
 	// Non-destructive JPEG/PNG processing only. Never flatten animated formats.
 	// Limit decoded pixel count and output dimensions before allocating buffers.
 	private function createEditedImage(string $source, string $root, array $options, array $edit): string {
@@ -447,12 +478,8 @@ class ControllerCommonFileManager extends Controller {
 		if (!$info || !in_array($info[2], array(IMAGETYPE_JPEG, IMAGETYPE_PNG), true) || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > 8000000 || !function_exists('imagecreatetruecolor')) {
 			throw new RuntimeException('Unsupported image or pixel limit');
 		}
-		// Avoid flattening APNG. A bounded streaming search is not sufficient to
-		// validate arbitrary chunks, so reject PNGs containing the animation marker.
-		if ($info[2] === IMAGETYPE_PNG) {
-			$size = filesize($source);
-			if ($size === false || $size > 33554432 || strpos((string)file_get_contents($source), 'acTL') !== false) { throw new RuntimeException('Animated or oversized PNG'); }
-		}
+		if (!$this->imageMemoryAvailable((int)$info[0] * (int)$info[1])) { throw new RuntimeException('Insufficient memory budget for image processing'); }
+		if ($info[2] === IMAGETYPE_PNG && !$this->isStaticPng($source)) { throw new RuntimeException('Animated, invalid or oversized PNG'); }
 		$extension = $info[2] === IMAGETYPE_JPEG ? 'jpg' : 'png';
 		$w = (int)$info[0]; $h = (int)$info[1];
 		// Refuse automatic processing of non-normal EXIF orientations rather
@@ -1351,7 +1378,7 @@ class ControllerCommonFileManager extends Controller {
 				$used = array();
 				foreach (array_chunk($paths, 100) as $batch) {
 					$quoted = array_map(function ($path) { return "'" . $this->db->escape($path) . "'"; }, $batch);
-					foreach ($tables as $table => $engine) {
+					foreach (array_keys($tables) as $table) {
 						$rows = $this->db->query("SELECT DISTINCT image FROM " . chr(96) . $table . chr(96) . " WHERE image IN (" . implode(',', $quoted) . ")")->rows;
 						foreach ($rows as $row) { $used[utf8_strtolower((string)$row['image'])] = true; }
 					}
@@ -1414,7 +1441,7 @@ class ControllerCommonFileManager extends Controller {
 							if (++$seen > 10000) { $partial = true; break 2; }
 							if ($entry->isLink() || !$entry->isFile()) { continue; }
 							$name = $entry->getFilename();
-							foreach ($stems as $stem => $unused) {
+							foreach (array_keys($stems) as $stem) {
 								if (!$this->isImageCacheVariant($name, (string)$stem)) { continue; }
 								if ($this->safeUnlink($entry->getPathname())) { $removed++; } else { $failed++; }
 								break;
