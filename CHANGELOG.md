@@ -1,4 +1,17 @@
-# CodeCart 3.0.6.1 — Build 2.6.1 (candidate)
+# CodeCart 3.0.6.1 — Build 2.6.2 (candidate)
+
+- Extend the native image manager with lazy folder navigation, configurable thumbnail resolutions, compact list view, properties and context actions, drag-and-drop upload, recursive search and exact duplicate detection.
+- Normalize new image and folder names; preserve support for legacy punctuation and prevent filename collisions. Copy and relink known image fields without removing original files.
+- Protect references in core image columns, descriptions, information pages, blog, UniShop2 settings, reviews, installed storefront templates and effective OCMOD files. Block deletion when references are detected or the bounded audit cannot finish. Dynamic and external references remain outside guaranteed coverage.
+- Add recoverable single-image trash, exclusive restoration, non-destructive JPEG/static PNG crop, rotation, resizing and watermark copies, a bounded unused-image candidate report and selected image cache cleanup.
+- Upload large images in validated 512 KiB chunks within the configured maximum and 64 MiB staging limit. Interrupted transfers require retry; no automatic deletion of unused originals.
+- Offer local optional CKEditor 5 with Summernote as the default. Preserve untouched HTML, support the native image manager and fall back when the optional runtime is unavailable.
+- Initialize native rich-text editors only in visible tabs, yield between editor creations, defer CodeMirror until source view, avoid eager Bootstrap Tooltip instances and repeated full-page AJAX UI scans. Preserve the legacy code getter/setter for unopened textareas; third-party bundles remain a compatibility boundary.
+- Harden frontend DOM rendering and SQL sorting and literal search boundaries; add frontend OSV inventory and regression checks.
+- Upgrade Guzzle to 8.6.4 and PSR-7 to 3.6.1, synchronize the dependency inventory and localized component versions.
+- Include protected Core upgrade and full installation archives. Actual performance improvements and third-party extension behavior on live stores require staging validation.
+
+# CodeCart 3.0.6.1 — Build 2.6.1 (2026-12-09)
 
 - Protect active extension files and OCMOD records when retiring superseded installations.
 - Preflight database ownership, file hashes and transactional tables; recover filesystem and journal snapshots on recoverable transaction failures.
