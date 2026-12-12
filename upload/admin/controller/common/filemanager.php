@@ -1145,7 +1145,7 @@ class ControllerCommonFileManager extends Controller {
 	}
 
 	private function imageReferenceTables(): array {
-		$candidates = array('product', 'product_image', 'category', 'manufacturer', 'banner_image', 'option_value', 'location', 'voucher_theme', 'blog_category', 'article', 'article_image');
+		$candidates = array('product', 'product_image', 'category', 'manufacturer', 'banner_image', 'option_value', 'location', 'voucher_theme', 'blog_category', 'article', 'article_image', 'uni_news_category', 'uni_news_story', 'uni_gallery_image', 'uni_banner_in_category_description');
 		$names = array_map(static function ($table) { return DB_PREFIX . $table; }, $candidates);
 		$rows = $this->db->query("SELECT c.TABLE_NAME, t.ENGINE FROM information_schema.COLUMNS c JOIN information_schema.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME WHERE c.TABLE_SCHEMA = DATABASE() AND c.COLUMN_NAME = 'image' AND c.TABLE_NAME IN ('" . implode("','", array_map(array($this->db, 'escape'), $names)) . "')")->rows;
 		$available = array();
@@ -1370,7 +1370,7 @@ class ControllerCommonFileManager extends Controller {
 					if (++$seen > 5000) { $partial = true; break; }
 					$name = $entry->getFilename();
 					if ($name === '' || $name[0] === '.' || $entry->isLink() || !$entry->isFile() || !in_array(strtolower($entry->getExtension()), array('jpg','jpeg','png','gif','webp','avif','svg'), true)) { continue; }
-					if (count($paths) >= 300) { $partial = true; break; }
+					if (count($paths) >= 50) { $partial = true; break; }
 					$paths[] = $prefix . '/' . $name;
 				}
 				$tables = $this->imageReferenceTables();
@@ -1383,9 +1383,11 @@ class ControllerCommonFileManager extends Controller {
 						foreach ($rows as $row) { $used[utf8_strtolower((string)$row['image'])] = true; }
 					}
 				}
-				$unused = array_values(array_filter($paths, static function ($path) use ($used) { return !isset($used[utf8_strtolower($path)]); }));
+				$audit = $this->contentReferenceAudit($paths);
+				$unused = $audit['complete'] ? array_values(array_filter($paths, static function ($path) use ($used, $audit) { return !isset($used[utf8_strtolower($path)]) && !isset($audit['matched'][$path]); })) : array();
+				$partial = $partial || !$audit['complete'];
 				natcasesort($unused);
-				$json = array('files' => array_values($unused), 'scanned' => count($paths), 'partial' => $partial, 'notice' => $this->language->get('text_usage_scope'));
+				$json = array('files' => array_values($unused), 'scanned' => count($paths), 'partial' => $partial, 'notice' => $this->language->get($audit['complete'] ? 'text_usage_scope' : 'error_content_audit_incomplete'));
 			} catch (\Throwable $e) {
 				$this->log->write('Image unused scan: ' . $e->getMessage());
 				$json['error'] = $this->language->get('error_usage_report');
@@ -1477,10 +1479,13 @@ class ControllerCommonFileManager extends Controller {
 					if (!$resolved || $resolved === $root) { throw new RuntimeException('Invalid usage path'); }
 					$paths[] = $path;
 				}
-				$groups = $this->imageUsageGroups(array_values(array_unique($paths)), true);
+				$paths = array_values(array_unique($paths));
+				$groups = $this->imageUsageGroups($paths, true);
+				$audit = $this->contentReferenceAudit($paths);
+				$groups = array_merge($groups, $audit['groups']);
 				$json['total'] = array_sum(array_column($groups, 'total'));
 				$json['groups'] = $groups;
-				$json['notice'] = $this->language->get('text_usage_scope');
+				$json['notice'] = $this->language->get($audit['complete'] ? 'text_usage_scope' : 'error_content_audit_incomplete');
 			} catch (\Throwable $e) {
 				$this->log->write('Image usage report: ' . $e->getMessage());
 				$json['error'] = $this->language->get('error_usage_report');
@@ -1598,7 +1603,9 @@ class ControllerCommonFileManager extends Controller {
 					$path = html_entity_decode($value, ENT_QUOTES, 'UTF-8');
 					if (!$this->resolveCatalogEntry($path, $root)) { throw new RuntimeException('Invalid image path'); }
 					// Never move known referenced files to trash, even with force.
-					if ($this->countImageUsage(array($path)) > 0) {
+					$audit = $this->contentReferenceAudit(array($path));
+					if (!$audit['complete']) { throw new RuntimeException('Content audit incomplete'); }
+					if ($this->countImageUsage(array($path)) > 0 || $audit['matched']) {
 						$json['error'] = $this->language->get('error_trash_used');
 					} else {
 						$json['id'] = $this->trashPut($trash, $root, $path);
@@ -1665,6 +1672,20 @@ class ControllerCommonFileManager extends Controller {
 			}
 		}
 
+		// Content/template references and incomplete audits cannot be bypassed
+		// by the legacy force confirmation for direct image-column references.
+		if (!$json) {
+			try {
+				if (!$paths || count($paths) > 50) { throw new RuntimeException('Invalid deletion batch'); }
+				$audit = $this->contentReferenceAudit($paths);
+				if (!$audit['complete']) { $json['error'] = $this->language->get('error_content_audit_incomplete'); }
+				elseif ($audit['matched']) { $json['error'] = $this->language->get('error_content_image_used'); }
+			} catch (\Throwable $e) {
+				$this->log->write('Image deletion content audit: ' . $e->getMessage());
+				$json['error'] = $this->language->get('error_content_audit_incomplete');
+			}
+		}
+
 		if (!$json && empty($this->request->post['force'])) {
 			$in_use = $this->countImageUsage($paths);
 
@@ -1699,6 +1720,125 @@ class ControllerCommonFileManager extends Controller {
 	 */
 	private function countImageUsage(array $paths) {
 		return array_sum(array_column($this->imageUsageGroups($paths), 'total'));
+	}
+
+	// Deliberately conservative: bare filenames also protect files mentioned
+	// by templates, JSON, HTML and relative URLs. Equal names in different
+	// directories can cause false positives, never automatic deletion.
+	private function contentReferenceNeedles(string $path): array {
+		$name = basename($path);
+		if ($name === '' || $name === '.' || $name === '..') { return array(); }
+		$isFolder = is_dir(DIR_IMAGE . $path);
+		$base = $isFolder ? rtrim($path, '/') . '/' : $name;
+		$encoded = $isFolder ? implode('/', array_map('rawurlencode', explode('/', $base))) : rawurlencode($base);
+		$json = json_encode($base, JSON_UNESCAPED_SLASHES);
+		$variants = array($base, $encoded, htmlspecialchars($base, ENT_QUOTES, 'UTF-8'), str_replace('/', '\\/', $base));
+		if (is_string($json)) { $variants[] = substr($json, 1, -1); }
+		if ($isFolder) {
+			$variants[] = $name . '/';
+			$variants[] = $name . '\\/';
+		} else {
+			// Generated thumbnails may be hardcoded instead of the original.
+			$variants[] = pathinfo($name, PATHINFO_FILENAME) . '-';
+		}
+		return array_values(array_unique(array_filter(array_map('utf8_strtolower', $variants), static function ($value) { return $value !== ''; })));
+	}
+
+	private function contentReferenceColumns(): array {
+		$map = array(
+			'product_description'=>array('description'), 'category_description'=>array('description'),
+			'manufacturer_description'=>array('description','description3'), 'information_description'=>array('description'),
+			'article_description'=>array('description'), 'blog_category_description'=>array('description'),
+			'module'=>array('setting'), 'setting'=>array('value'), 'theme'=>array('code'), 'translation'=>array('value'),
+			'uni_setting'=>array('data'), 'uni_news_story_description'=>array('description'),
+			'uni_news_category_description'=>array('description'), 'uni_gallery_description'=>array('description'),
+			'uni_gallery_image_description'=>array('link'), 'uni_banner_in_category_description'=>array('description','link'),
+			'product_video_gallery'=>array('thumbnail','content_url'), 'product_video_gallery_description'=>array('description'),
+			'ccp_article_writer_article'=>array('image','description_html','excerpt'),
+			'ccp_article_writer_translation'=>array('description_html','excerpt'),
+			'product_attribute'=>array('text')
+		);
+		$rows = $this->db->query("SELECT TABLE_NAME,COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND DATA_TYPE IN ('char','varchar','tinytext','text','mediumtext','longtext','json')")->rows;
+		$columns = array();
+		foreach ($rows as $row) {
+			$table = $row['TABLE_NAME']; $column = $row['COLUMN_NAME'];
+			if (strpos($table, DB_PREFIX) !== 0 || !preg_match('/^[a-zA-Z0-9_]+$/D', $table) || !preg_match('/^[a-zA-Z0-9_]+$/D', $column)) { continue; }
+			$key = substr($table, strlen(DB_PREFIX));
+			$known = isset($map[$key]) && in_array($column, $map[$key], true);
+			$extra = !preg_match('/(?:^|_)(?:log|logs|queue|history|audit|backup|snapshot|session|cache|trace|rename|vector)(?:_|$)/i', $key) &&
+				preg_match('/(?:^|_)(?:image|images|icon|icons|logo|thumbnail|picture|photo|background|watermark|banner|poster|html|description|setting|settings|content_html)(?:_|$)/i', $column);
+			if ($known || $extra) { $columns[$table][$column] = true; }
+		}
+		return $columns;
+	}
+
+	// Return only counts/source labels, never raw setting values or HTML.
+	// A bounded audit is not a guarantee about external or dynamically built URLs.
+	private function contentReferenceAudit(array $paths): array {
+		if (count($paths) > 50) { throw new RuntimeException('Content audit selection limit'); }
+		$needles = array();
+		foreach ($paths as $path) { $needles[$path] = $this->contentReferenceNeedles($path); }
+		$groups = array(); $matched = array(); $complete = true;
+		$columns = $this->contentReferenceColumns();
+		$columnCount = array_sum(array_map('count', $columns));
+		if ($columnCount > 160) { return array('groups'=>array(),'matched'=>array(),'complete'=>false); }
+		$deadline = microtime(true) + 12;
+		foreach ($columns as $table => $fields) {
+			foreach (array_keys($fields) as $column) {
+				if (!$needles) { break 2; }
+				if (microtime(true) > $deadline) { $complete = false; break 2; }
+				$expressions = array(); $names = array_keys($needles);
+				$identifier = chr(96) . $column . chr(96);
+				foreach (array_values($needles) as $i => $variants) {
+					$conditions = array();
+					foreach ($variants as $variant) {
+						$conditions[] = "LOCATE('" . $this->db->escape($variant) . "', LOWER(" . $identifier . ")) > 0";
+					}
+					$expressions[] = "COALESCE(SUM(CASE WHEN " . ($conditions ? implode(' OR ', $conditions) : '0') . " THEN 1 ELSE 0 END),0) AS r" . $i;
+				}
+				$row = $this->db->query("SELECT " . implode(',', $expressions) . " FROM " . chr(96) . $table . chr(96))->row;
+				$total = 0;
+				foreach ($names as $i => $path) {
+					$count = (int)($row['r' . $i] ?? 0);
+					if ($count) { $matched[$path] = true; $total += $count; }
+				}
+				if ($total) { $groups[] = array('type'=>substr($table, strlen(DB_PREFIX)) . '.' . $column,'total'=>$total); }
+			}
+		}
+		// Literal file references in installed storefront templates and code,
+		// including third-party themes. Never follow symbolic links.
+		if (!defined('DIR_CATALOG')) { $complete = false; }
+		else {
+			$seen = 0; $bytes = 0;
+			$catalog = rtrim(DIR_CATALOG, '/\\');
+			foreach (array($catalog . '/view/theme', $catalog . '/controller', $catalog . '/model') as $base) {
+				if (!is_dir($base) || is_link($base)) { $complete = false; continue; }
+				$iterator = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS), static function ($entry) {
+					return !$entry->isLink() && (!$entry->isDir() || !in_array($entry->getFilename(), array('vendor','node_modules','.git'), true));
+				}));
+				foreach ($iterator as $entry) {
+					if (++$seen > 12000 || microtime(true) > $deadline) { $complete = false; break 2; }
+					if (!$entry->isFile() || !in_array(strtolower($entry->getExtension()), array('twig','tpl','php','html','htm','css','js','json','xml'), true)) { continue; }
+					$length = $entry->getSize();
+					if ($length > 2097152 || $bytes + $length > 67108864) { $complete = false; continue; }
+					$bytes += $length;
+					$content = @file_get_contents($entry->getPathname());
+					if ($content === false) { $complete = false; continue; }
+					$content = utf8_strtolower($content);
+					$total = 0;
+					foreach ($needles as $path => $variants) {
+						foreach ($variants as $variant) {
+							if (strpos($content, $variant) !== false) { $matched[$path] = true; $total++; break; }
+						}
+					}
+					if ($total) {
+						$groups[] = array('type'=>'template: ' . str_replace(DIRECTORY_SEPARATOR, '/', substr($entry->getPathname(), strlen($catalog) + 1)), 'total'=>$total);
+						if (count($groups) >= 300) { $complete = false; break 2; }
+					}
+				}
+			}
+		}
+		return array('groups'=>$groups,'matched'=>$matched,'complete'=>$complete);
 	}
 
 	private function imageUsageGroups(array $paths, bool $withDetails = false): array {
@@ -1748,7 +1888,8 @@ class ControllerCommonFileManager extends Controller {
 			'banner_image' => array('banner_id','design/banner','banner',false),
 			'blog_category' => array('blog_category_id','blog/category','blog_category_description',true),
 			'article' => array('article_id','blog/article','article_description',true),
-			'article_image' => array('article_id','blog/article','article_description',true)
+			'article_image' => array('article_id','blog/article','article_description',true),
+			'uni_news_story' => array('news_id','extension/module/uni_news','uni_news_story_description',true)
 		);
 		if (!isset($map[$key]) || $table !== DB_PREFIX . $key) { return array(); }
 		list($id, $route, $nameTable, $translated) = $map[$key];

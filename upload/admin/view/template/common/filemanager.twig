@@ -426,7 +426,7 @@ var usageNames = {
     banner_image:'{{ text_usage_banner|escape('js') }}',option_value:'{{ text_usage_option|escape('js') }}',
     location:'{{ text_usage_location|escape('js') }}',voucher_theme:'{{ text_usage_voucher|escape('js') }}',
     blog_category:'{{ text_usage_blog_category|escape('js') }}',article:'{{ text_usage_article|escape('js') }}',
-    article_image:'{{ text_usage_article_image|escape('js') }}'
+    article_image:'{{ text_usage_article_image|escape('js') }}',uni_news_story:'{{ text_usage_uni_news|escape('js') }}',uni_news_category:'{{ text_usage_uni_news_category|escape('js') }}',uni_gallery_image:'{{ text_usage_uni_gallery|escape('js') }}',uni_banner_in_category_description:'{{ text_usage_uni_banner|escape('js') }}'
 };
 $manager.find('#ccp-image-usage').on('click',function(){
     var paths=$manager.find('input[name="path[]"]:checked').map(function(){return this.value;}).get();

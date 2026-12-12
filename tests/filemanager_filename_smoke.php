@@ -102,6 +102,11 @@ try {
     fmCall($c, 'appendChunkData', $staged, $part, 3, 3);
     fmCheck(file_get_contents($staged) === 'abcdef', 'Sequential chunks assembled');
     unlink($staged); unlink($part);
+    if (!defined('DIR_IMAGE')) { define('DIR_IMAGE', $root . '/'); }
+    $needles = fmCall($c, 'contentReferenceNeedles', 'catalog/legacy/My photo.JPG');
+    fmCheck(in_array('my photo.jpg', $needles, true) && in_array('my%20photo.jpg', $needles, true), 'Content audit catches literal and URL-encoded filenames');
+    $needles = fmCall($c, 'contentReferenceNeedles', 'catalog/legacy/logo.png');
+    fmCheck(in_array('logo.png', $needles, true) && in_array('logo-', $needles, true), 'Content audit includes generated variant stems');
     $reserved = fmCall($c, 'existingImageNames', $dir);
     fmCheck(fmCall($c, 'uniqueImageFilename', $dir, 'photo.jpg', $reserved) === 'photo-2.jpg', 'Case-insensitive conflict');
     fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/PHOTO.JPG', ['sanitized_svg' => 'new']), 'Existing file rejected');

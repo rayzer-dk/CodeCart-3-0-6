@@ -83,7 +83,7 @@ $_['text_selection_count'] = 'Selected: %d / %d entries';
 $_['button_image_usage'] = 'Where used';
 $_['text_usage_loading'] = 'Checking references…';
 $_['text_usage_total'] = 'Known references: %d';
-$_['text_usage_scope'] = 'Checks supported image columns only. HTML, templates, module settings and external links are not checked. Zero is not proof that deletion is safe.';
+$_['text_usage_scope'] = 'Checks known database fields, descriptions, settings and literal references in installed storefront templates/code. Dynamic URLs, external sites and arbitrary extension storage cannot be guaranteed. Counts can overlap; identical filenames are conservatively protected.';
 $_['error_usage_report'] = 'Unable to check image references.';
 $_['text_usage_product'] = 'Products';
 $_['text_usage_product_image'] = 'Additional product images';
@@ -171,3 +171,10 @@ $_['text_chunk_partial'] = 'Already uploaded before the error: %d.';
 
 $_['text_crop_reset'] = 'Reset crop';
 $_['text_watermark_selected'] = 'Select a PNG in the file list to use as watermark';
+
+$_['error_content_audit_incomplete'] = 'Content reference audit incomplete. Deletion is blocked and unused candidates are not shown.';
+$_['error_content_image_used'] = 'Image is referenced in content, settings or template code. Deletion is blocked; use the reference report.';
+$_['text_usage_uni_news'] = 'UniShop news';
+$_['text_usage_uni_news_category'] = 'UniShop news categories';
+$_['text_usage_uni_gallery'] = 'UniShop galleries';
+$_['text_usage_uni_banner'] = 'UniShop category banners';
