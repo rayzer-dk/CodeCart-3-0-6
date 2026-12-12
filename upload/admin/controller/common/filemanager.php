@@ -1,6 +1,6 @@
 <?php
 class ControllerCommonFileManager extends Controller {
-	private const IMAGE_SCAN_REVISION = 9; // CCP_IMAGE_SCAN_REVISION_9
+	private const IMAGE_SCAN_REVISION = 10; // CCP_IMAGE_SCAN_REVISION_10
 	public function index() {
 		foreach (array('directory', 'filter_name') as $key) {
 			if (isset($this->request->get[$key]) && !is_string($this->request->get[$key])) {
@@ -1835,6 +1835,7 @@ class ControllerCommonFileManager extends Controller {
 		}
 		if ($remaining && !$incomplete) {
 			try {
+				clearstatcache(true);
 				if (isset($plans['column_signature']) && !hash_equals($plans['column_signature'], hash('sha256', serialize($this->referenceColumnPlan())))) $incomplete=true;
 				if (isset($plans['source_signature'])) {
 					list($currentSources, $currentIssues)=$this->referenceSourcePlan();
@@ -1904,7 +1905,7 @@ class ControllerCommonFileManager extends Controller {
 			$size=@filesize($source);
 			if ($size===false || $size<1 || $size>16777216 || !function_exists('imagecreatefromstring')) throw new RuntimeException('Preview unavailable');
 			$info=@getimagesize($source);
-			if (!$info || !in_array($info['mime'] ?? '',array('image/jpeg','image/png','image/gif','image/webp','image/avif'),true) || $info[0]<1 || $info[1]<1 || $info[0]*$info[1]>8000000) throw new RuntimeException('Preview unavailable');
+			if (!$info || !in_array($info['mime'],array('image/jpeg','image/png','image/gif','image/webp','image/avif'),true) || $info[0]<1 || $info[1]<1 || $info[0]*$info[1]>8000000) throw new RuntimeException('Preview unavailable');
 			$bytes=@file_get_contents($source,false,null,0,16777217);
 			if ($bytes===false || strlen($bytes)!==$size) throw new RuntimeException('Preview unavailable');
 			$image=@imagecreatefromstring($bytes);

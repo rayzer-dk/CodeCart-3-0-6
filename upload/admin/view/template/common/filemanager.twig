@@ -227,7 +227,7 @@
   </style>
   <div class="modal-content">
     <div class="modal-header ccp-modal-head">
-      <h4 class="modal-title">{{ heading_title }} <small class="ccp-scan-revision" title="Image scan revision">FM9</small></h4>
+      <h4 class="modal-title">{{ heading_title }} <small class="ccp-scan-revision" title="Image scan revision">FM10</small></h4>
       <div class="ccp-modal-actions">{% if can_manage_settings %}<button type="button" class="btn btn-default btn-sm" id="ccp-manager-settings" title="{{ button_manager_settings|e('html_attr') }}" aria-label="{{ button_manager_settings|e('html_attr') }}"><i class="fa fa-cog"></i></button> {% endif %}<button type="button" class="close" data-dismiss="modal" aria-label="{{ button_close|default('Close') }}">&times;</button></div>
     </div>
     <div class="modal-body">
@@ -762,7 +762,7 @@ async function startImageScan(mode){
     var total=0,processed=0,partial=false,notice='',confirmed=[],unverified=[],hashes=new Map(),failure='',inventoryLoaded=false,issues=new Set();
     async function request(route,data){
         job.xhr=scanRequest(route,data);
-        try{var json=await job.xhr;if(!json||json.error)throw new Error(json&&json.error||'{{ error_usage_report|escape('js') }}');if(json.scan_revision!==9)throw new Error('{{ error_scan_revision|escape('js') }}');return json;}
+        try{var json=await job.xhr;if(!json||json.error)throw new Error(json&&json.error||'{{ error_usage_report|escape('js') }}');if(json.scan_revision!==10)throw new Error('{{ error_scan_revision|escape('js') }}');return json;}
         finally{job.xhr=null;}
     }
     function progress(){
@@ -895,7 +895,7 @@ async function moveToTrashBatches(paths,onResult,$report){
             var batch=paths.slice(offset,offset+20);
             $report.text(scanFormat('{{ text_trash_batch_result|escape('js') }}',[moved,blocked,done,paths.length])+' · '+ '{{ text_scan_database_stage|escape('js') }} / {{ text_scan_sources_stage|escape('js') }}');
             var json=await scanRequest('trash',{action:'put_batch',path:batch});
-            if(!json||json.scan_revision!==9||json.error||!Array.isArray(json.results))throw new Error(json&&json.error||'{{ error_trash_operation|escape('js') }}');
+            if(!json||json.scan_revision!==10||json.error||!Array.isArray(json.results))throw new Error(json&&json.error||'{{ error_trash_operation|escape('js') }}');
             var expected=new Set(batch);
             json.results.forEach(function(result){
                 if(!expected.has(result.path)||!['moved','used','ambiguous','incomplete','invalid','changed','failed'].includes(result.status))return;
