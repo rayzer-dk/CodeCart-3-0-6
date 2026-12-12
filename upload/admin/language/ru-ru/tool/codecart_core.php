@@ -410,7 +410,7 @@ $_['about_v_tls_strict'] = 'TLS 1.2–1.3, проверка сертификат
 $_['about_v_tls_starttls'] = 'STARTTLS, без минимальной версии';
 $_['about_advantages'] = array(
     'Работает на PHP 8.2–8.6. ocStore 3.0.3.7 заявляет PHP 5.4+, OpenCart 3.0.4.1 — PHP 7.3+.',
-    'Библиотеки новее, чем в любой из основ: Twig 3.31 против 2.14 / 3.8 / 3.24, Guzzle 8.6.0 против 5.3 / 6.5 / 7.10.',
+    'Библиотеки новее, чем в любой из основ: Twig 3.31 против 2.14 / 3.8 / 3.24, Guzzle 8.6.4 против 5.3 / 6.5 / 7.10.',
     'Пароли администраторов хешируются password_hash() вместо SHA-1 с солью, двухфакторный вход встроен. Ни в одной из трёх основ этого нет.',
     'Существующие расширения OpenCart 3 продолжают работать: алиасы классов Twig 2, jQuery Migrate, классы Font Awesome 4, OCMOD и события.',
     'Cron, очередь, уведомления, состояние магазина, проверка целостности и модернизация БД входят в ядро, а не в отдельные модули.'
@@ -428,8 +428,8 @@ $_['about_added_items'] = array(
     'REST API v1 только для чтения (выключен по умолчанию), кеш Redis/APCu/Memcached, изображения WebP/AVIF.'
 );
 $_['about_updated_items'] = array(
-    'PHP 8.2–8.6; Twig 3.31, Guzzle 8.6.0, scssphp 2.1.',
-    'jQuery 3.8.0, jQuery Migrate 3.6.0; Guzzle Promises 3.2.0, PSR-7 3.6.0.',
+    'PHP 8.2–8.6; Twig 3.31, Guzzle 8.6.4, scssphp 2.1.',
+    'jQuery 3.8.0, jQuery Migrate 3.6.0; Guzzle Promises 3.2.0, PSR-7 3.6.1.',
     'Font Awesome 7.3.1 Free; классы Font Awesome 4 и font-family FontAwesome работают через встроенный слой совместимости.',
     'Summernote 0.9.1, HTML Purifier 4.19.1, PhotoSwipe 5.4.4 как альтернативная галерея.',
     'CodeCart DateTimePicker 1.9.1 заменяет Moment.js и Bootstrap DateTimePicker; Flot 4.2.6 и jQVMap 1.5.1 не входят в сборку.',
@@ -486,7 +486,7 @@ $_['cmp_form_specific'] = 'отдельно для каждой формы';
 $_['cmp_core_dashboard'] = 'Дашборд ядра';
 $_['cmp_legacy_assets'] = 'не используется дашбордом ядра; legacy-файлы сохранены';
 $_['cmp_slider'] = 'Слайдер CodeCart PRO (Swiper удалён)';
-$_['cmp_flot_legacy'] = 'SVG-график CodeCart 1.2.0 (Flot удалён)';
+$_['cmp_flot_legacy'] = 'SVG-график CodeCart 1.2.1 (Flot удалён)';
 $_['cmp_jqvmap_legacy'] = 'SVG-карта CodeCart 1.1.0 (jQVMap удалён)';
 $_['cmp_datepicker_legacy'] = 'CodeCart DateTimePicker 1.9.1';
 $_['cmp_jquery_compat'] = '3.8.0 (совместим с Bootstrap 3)';

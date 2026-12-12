@@ -1466,6 +1466,17 @@
               <fieldset>
                 <legend>{{ text_admin_appearance }}</legend>
                 <div class="form-group">
+                  <label class="col-sm-2 control-label" for="input-codecart-editor">{{ entry_codecart_editor }}</label>
+                  <div class="col-sm-10">
+                    <select id="input-codecart-editor" name="config_codecart_editor" class="form-control">
+                      <option value="summernote"{% if config_codecart_editor != 'ckeditor5' %} selected{% endif %}>Summernote ({{ text_codecart_editor_default }})</option>
+                      <option value="ckeditor5"{% if config_codecart_editor == 'ckeditor5' %} selected{% endif %}>CKEditor 5</option>
+                    </select>
+                    <p class="help-block">{{ help_codecart_editor }}</p>
+                    {% if not codecart_ckeditor_available %}<p class="text-warning">{{ text_codecart_editor_missing }}</p>{% endif %}
+                  </div>
+                </div>
+                <div class="form-group">
                   <label class="col-sm-2 control-label" for="input-codecart-admin-motion"><span data-toggle="tooltip" title="{{ help_codecart_admin_motion }}">{{ entry_codecart_admin_motion }}</span></label>
                   <div class="col-sm-10">
                     <label class="ccp-motion-switch" for="input-codecart-admin-motion">

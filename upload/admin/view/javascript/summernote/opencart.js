@@ -5,7 +5,10 @@
         return;
     }
 
+    if (window.CodeCartSummernoteInit) return;
     var languageLoads = {};
+    var pending = new WeakSet();
+    var originalSummernote = $.fn.summernote;
 
     function loadLanguage(lang) {
         if (!lang || lang === 'en-US' || ($.summernote.lang && $.summernote.lang[lang])) {
@@ -18,8 +21,8 @@
     }
 
     function isDeferredTab(element) {
-        var $tab = $(element).closest('.tab-pane');
-        return $tab.length && !$tab.hasClass('active');
+        if (window.CodeCartEditorLoader) return !window.CodeCartEditorLoader.eligible(element);
+        return !element.isConnected || !element.getClientRects().length || $(element).parents('.tab-pane').filter(function(){return !$(this).hasClass('active');}).length > 0;
     }
 
     function openImageManager(element) {
@@ -101,7 +104,6 @@
                 theme = saved;
             }
         } catch (e) {}
-        ensureCodeMirrorThemeCss(theme);
         return theme;
     }
 
@@ -190,12 +192,14 @@
 
     function initialize(element) {
         var $element = $(element);
-        if ($element.data('codecart-summernote-ready')) {
-            return;
-        }
-        $element.data('codecart-summernote-ready', true);
+        if (isDeferredTab(element) || $element.data('summernote') || element.hasAttribute('data-ccp-ckeditor-ready')) return Promise.resolve();
         var lang = $element.attr('data-lang') || 'en-US';
-        loadLanguage(lang).always(function() {
+        return Promise.resolve(loadLanguage(lang)).catch(function(){ /* English fallback */ }).then(function() {
+            if (isDeferredTab(element) || $element.data('summernote') || element.hasAttribute('data-ccp-ckeditor-ready')) return;
+            // Do not change untouched HTML merely by opening a tab.
+            var originalValue = element.value;
+            var changed = false;
+            $element.on('summernote.change.codecartSource',function(){changed=true;});
             var effectiveLang = ($.summernote.lang && $.summernote.lang[lang]) ? lang : 'en-US';
             var langInfo = $.summernote.lang[effectiveLang] || $.summernote.lang['en-US'];
             if (langInfo && langInfo.video) {
@@ -206,6 +210,7 @@
             $element.summernote({
                 lang: effectiveLang,
                 disableDragAndDrop: true,
+                tooltip: true, // Bundled renderer uses native titles, not Bootstrap Tooltip instances.
                 codeviewFilter: true,
                 codeviewFilterRegex: /<\/*(?:applet|b(?:ase|gsound|link)|embed|frame(?:set)?|ilayer|l(?:ayer|ink)|meta|object|s(?:cript|tyle)|t(?:itle|extarea)|xml)[^>]*?>|(?:\s|\/)+on[a-z0-9_:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)|(?:\s|\/)+srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)|(?:\s|\/)+(?:href|src|xlink:href|action|formaction)\s*=\s*(?:"\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^"]*"|'\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^']*'|(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^\s>]*)/gi,
                 codeviewIframeFilter: true,
@@ -311,6 +316,34 @@
                     }
                 }
                 });
+            $element.data('codecart-summernote-ready', true);
+            // Summernote initializes its editable from the source; retain the
+            // exact textarea value unless the user actually changes content.
+            if (!changed && element.tagName === 'TEXTAREA') element.value = originalValue;
+            $element.off('summernote.change.codecartSource');
+            // The core Buttons module registers its built-in source button
+            // after custom button factories. Wrap the actual module instead.
+            var context = $element.data('summernote');
+            var sourceMode = context && context.modules.codeview;
+            if (sourceMode && window.CodeCartEditorLoader) {
+                var nativeToggle = sourceMode.toggle.bind(sourceMode);
+                var loadingSource = false;
+                sourceMode.toggle = function(){
+                    if (sourceMode.isActivated() || window.CodeMirror && window.CodeMirror.modes && window.CodeMirror.modes.xml) {
+                        if (!sourceMode.isActivated()) sourceMode.CodeMirrorConstructor = window.CodeMirror;
+                        return nativeToggle();
+                    }
+                    if (loadingSource) return;
+                    loadingSource = true;
+                    window.CodeCartEditorLoader.loadCodeMirror().catch(function(error){
+                        console.warn('CodeMirror unavailable; using plain HTML mode', error);
+                    }).then(function(){
+                        if (!element.isConnected || $element.data('summernote') !== context || sourceMode.isActivated()) return;
+                        sourceMode.CodeMirrorConstructor = window.CodeMirror;
+                        return nativeToggle();
+                    }).finally(function(){loadingSource=false;});
+                };
+            }
             attachCodeMirrorThemeSelector($element);
             (function(){
                 var context = $element.data('summernote');
@@ -380,14 +413,51 @@
         });
     }
 
-    window.CodeCartSummernoteInit = function(root) { $(root || document).find('[data-toggle=\"summernote\"]').addBack('[data-toggle=\"summernote\"]').each(function(){ initialize(this); }); };
-    $(function() { window.CodeCartSummernoteInit(document); });
-
-    $(document).off('submit.codecartSummernote', 'form').on('submit.codecartSummernote', 'form', function() {
-        $('[data-toggle="summernote"]').each(function() {
-            if ($(this).data('codecart-summernote-ready') && $(this).summernote('codeview.isActivated')) {
-                $(this).summernote('codeview.deactivate');
+    // Legacy callers reading or setting an unopened textarea must not create
+    // a hidden editor just to obtain or replace its source HTML.
+    function compatibleSummernote(command,value) {
+        if(command==='code' && this.length){
+            if(arguments.length===1){
+                var first=this[0];
+                if(first.tagName==='TEXTAREA' && first.matches('[data-toggle="summernote"]') && !$(first).data('summernote'))return first.value;
+                return originalSummernote.apply(this,arguments);
             }
+            if(arguments.length===2){
+                return this.each(function(){
+                    var $el=$(this);
+                    if(this.tagName==='TEXTAREA' && this.matches('[data-toggle="summernote"]') && !$el.data('summernote'))this.value=String(value == null ? '' : value);
+                    else originalSummernote.call($el,command,value);
+                });
+            }
+        }
+        return originalSummernote.apply(this,arguments);
+    }
+    Object.assign(compatibleSummernote,originalSummernote);
+    $.fn.summernote=compatibleSummernote;
+    window.CodeCartSummernoteInit=function(root){
+        var jobs=[];
+        $(root || document).find('[data-toggle="summernote"]').addBack('[data-toggle="summernote"]').each(function(){
+            var el=this;
+            if(isDeferredTab(el)||pending.has(el)||$(el).data('summernote')||el.hasAttribute('data-ccp-ckeditor-ready'))return;
+            pending.add(el);
+            var job=function(){return initialize(el);};
+            var promise=window.CodeCartEditorLoader ? window.CodeCartEditorLoader.enqueue(job) : new Promise(function(resolve){window.setTimeout(resolve,16);}).then(job);
+            jobs.push(promise.catch(function(error){console.error('Summernote field initialization failed',error);}).finally(function(){pending.delete(el);}));
         });
-    });
+        return Promise.all(jobs);
+    };
+    // A standalone legacy include still works, including later opened tabs.
+    if(!window.CodeCartEditorLoader){
+        $(function(){window.CodeCartSummernoteInit(document);});
+        $(document).on('shown.bs.tab.codecartSummernote shown.bs.collapse.codecartSummernote shown.bs.modal.codecartSummernote',function(){window.CodeCartSummernoteInit(document);});
+    }
+    function flushSource(form){
+        $(form).find('[data-toggle="summernote"]').each(function(){
+            if($(this).data('summernote') && $(this).summernote('codeview.isActivated'))$(this).summernote('codeview.deactivate');
+        });
+    }
+    // Capture native submit before a third-party FormData handler serializes
+    // the form. Keep the jQuery path for legacy synthetic submit events.
+    document.addEventListener('submit',function(e){flushSource(e.target);},true);
+    $(document).off('submit.codecartSummernote','form').on('submit.codecartSummernote','form',function(){flushSource(this);});
 })(window.jQuery);

@@ -1,5 +1,5 @@
 /*
- * CodeCart PRO Dashboard Chart v1.2.0
+ * CodeCart PRO Dashboard Chart v1.2.1
  * Dependency-free SVG renderer for the Core dashboard.
  * SVG stays crisp on HiDPI/Windows scaling and does not require Flot, jQuery,
  * Moment.js or a remote CDN. No legacy chart dependency is required.
@@ -12,10 +12,11 @@
         return isFinite(value) ? value : 0;
     }
 
-    function escapeText(value) {
-        return String(value == null ? '' : value)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    function svgNode(tag, attrs, value) {
+        var node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        Object.keys(attrs).forEach(function (key) { node.setAttribute(key, String(attrs[key])); });
+        if (value !== undefined) { node.textContent = String(value == null ? '' : value); }
+        return node;
     }
 
     function cssVar(name, fallback) {
@@ -32,7 +33,7 @@
     }
 
     function dataMap(series) {
-        var map = {};
+        var map = Object.create(null);
         var rows = series && Array.isArray(series.data) ? series.data : [];
         for (var i = 0; i < rows.length; i++) {
             if (Array.isArray(rows[i]) && rows[i].length > 1) {
@@ -74,19 +75,18 @@
 
         var accent = cssVar('--ccp-admin-accent', '#0b6fd3');
         var secondary = '#6aa9e9';
-        var colors = [accent, secondary];
         var fills = [rgba(accent, .78), rgba(secondary, .72)];
         var grid = '#e7ecf2';
         var text = '#667085';
-        var html = '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sales analytics" width="100%" height="100%" viewBox="0 0 ' + width + ' ' + height + '">';
-        html += '<rect x="0" y="0" width="' + width + '" height="' + height + '" fill="transparent"/>';
+        var svg = svgNode('svg', {role:'img', 'aria-label':'Sales analytics', width:'100%', height:'100%', viewBox:'0 0 ' + width + ' ' + height});
+        svg.appendChild(svgNode('rect', {x:0, y:0, width:width, height:height, fill:'transparent'}));
 
         var ticks = 5;
         for (i = 0; i <= ticks; i++) {
             var y = margin.top + plotH - (plotH * i / ticks);
             var value = max * i / ticks;
-            html += '<line x1="' + margin.left + '" y1="' + y.toFixed(2) + '" x2="' + (margin.left + plotW) + '" y2="' + y.toFixed(2) + '" stroke="' + grid + '" stroke-width="1" shape-rendering="crispEdges"/>';
-            html += '<text x="' + (margin.left - 8) + '" y="' + (y + 4).toFixed(2) + '" text-anchor="end" font-size="11" font-family="system-ui,-apple-system,Segoe UI,Arial,sans-serif" fill="' + text + '">' + escapeText(Math.round(value * 100) / 100) + '</text>';
+            svg.appendChild(svgNode('line', {x1:margin.left, y1:y.toFixed(2), x2:margin.left + plotW, y2:y.toFixed(2), stroke:grid, 'stroke-width':1, 'shape-rendering':'crispEdges'}));
+            svg.appendChild(svgNode('text', {x:margin.left - 8, y:(y + 4).toFixed(2), 'text-anchor':'end', 'font-size':11, 'font-family':'system-ui,-apple-system,Segoe UI,Arial,sans-serif', fill:text}, Math.round(value * 100) / 100));
         }
 
         var count = Math.max(1, axes.length);
@@ -105,10 +105,12 @@
                 var h = max > 0 ? plotH * v / max : 0;
                 var x = start + i * (barW + barGap);
                 var by = margin.top + plotH - h;
-                html += '<rect x="' + x.toFixed(2) + '" y="' + by.toFixed(2) + '" width="' + barW.toFixed(2) + '" height="' + Math.max(0,h).toFixed(2) + '" rx="1.5" fill="' + fills[i % fills.length] + '"><title>' + escapeText((json[options[i].key] && json[options[i].key].label ? json[options[i].key].label : options[i].key) + ': ' + v) + '</title></rect>';
+                var rect = svgNode('rect', {x:x.toFixed(2), y:by.toFixed(2), width:barW.toFixed(2), height:Math.max(0,h).toFixed(2), rx:1.5, fill:fills[i % fills.length]});
+                rect.appendChild(svgNode('title', {}, (json[options[i].key] && json[options[i].key].label ? json[options[i].key].label : options[i].key) + ': ' + v));
+                svg.appendChild(rect);
             }
             if (j % labelEvery === 0 || j === axes.length - 1) {
-                html += '<text x="' + center.toFixed(2) + '" y="' + (margin.top + plotH + 19) + '" text-anchor="middle" font-size="10.5" font-family="system-ui,-apple-system,Segoe UI,Arial,sans-serif" fill="' + text + '">' + escapeText(axes[j][1]) + '</text>';
+                svg.appendChild(svgNode('text', {x:center.toFixed(2), y:margin.top + plotH + 19, 'text-anchor':'middle', 'font-size':10.5, 'font-family':'system-ui,-apple-system,Segoe UI,Arial,sans-serif', fill:text}, axes[j][1]));
             }
         }
 
@@ -116,14 +118,14 @@
         var legendY = height - 9;
         for (i = 0; i < options.length; i++) {
             var label = json[options[i].key] && json[options[i].key].label ? json[options[i].key].label : options[i].key;
-            html += '<rect x="' + legendX + '" y="' + (legendY - 9) + '" width="12" height="8" rx="1" fill="' + fills[i % fills.length] + '"/>';
-            html += '<text x="' + (legendX + 17) + '" y="' + legendY + '" font-size="11" font-family="system-ui,-apple-system,Segoe UI,Arial,sans-serif" fill="' + text + '">' + escapeText(label) + '</text>';
+            svg.appendChild(svgNode('rect', {x:legendX, y:legendY - 9, width:12, height:8, rx:1, fill:fills[i % fills.length]}));
+            svg.appendChild(svgNode('text', {x:legendX + 17, y:legendY, 'font-size':11, 'font-family':'system-ui,-apple-system,Segoe UI,Arial,sans-serif', fill:text}, label));
             legendX += Math.max(90, 28 + String(label).length * 7);
         }
 
-        html += '</svg>';
-        element.innerHTML = html;
+        
+        element.replaceChildren(svg);
     }
 
-    window.CodeCartChart = {version: '1.2.0', render: render};
+    window.CodeCartChart = {version: '1.2.1', render: render};
 })(window, document);

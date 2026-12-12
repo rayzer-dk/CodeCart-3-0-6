@@ -618,3 +618,8 @@ $_['entry_codecart_checkout_route'] = 'Checkout controller route';
 $_['help_codecart_checkout_route'] = 'Leave empty for automatic compatible checkout selection. Use checkout/checkout to explicitly select the native route, or checkout/uni_checkout or extension/module/quick_checkout for an installed third-party controller.';
 $_['text_codecart_checkout_route_auto'] = 'Automatic selection';
 $_['error_codecart_checkout_route'] = 'Invalid checkout controller route. Use a checkout/... or extension/... route without URL parameters.';
+
+$_['entry_codecart_editor'] = 'Text editor';
+$_['text_codecart_editor_default'] = 'default';
+$_['help_codecart_editor'] = 'CKEditor 5 is optional. It can normalize existing HTML when edited. Unchanged descriptions retain their original source. External extensions that initialize Summernote directly may continue to use it.';
+$_['text_codecart_editor_missing'] = 'CKEditor local assets are not installed; Summernote will be used until they are available.';

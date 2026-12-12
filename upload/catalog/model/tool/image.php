@@ -433,7 +433,7 @@ class ModelToolImage extends Model {
     }
 
     private function imageUrl($filename) {
-        $filename = str_replace(' ', '%20', str_replace('\\', '/', (string)$filename));
+        $filename = implode('/', array_map('rawurlencode', explode('/', ltrim(str_replace('\\', '/', (string)$filename), '/'))));
         $base = codecart_is_https()
             ? (string)$this->config->get('config_ssl')
             : (string)$this->config->get('config_url');

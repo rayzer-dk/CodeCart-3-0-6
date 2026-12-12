@@ -207,14 +207,14 @@ class ControllerToolScheduler extends Controller {
             $data['warning'] = \CodeCart\Core\SystemNotification::localizeDiagnostic($e->getMessage(), $this->language);
         }
 
-        $queueStatus = isset($this->request->get['queue_status']) ? (string)$this->request->get['queue_status'] : '';
+        $queueStatus = is_string($this->request->get['queue_status'] ?? null) ? (string)$this->request->get['queue_status'] : '';
         if (!in_array($queueStatus, array('', 'pending', 'processing', 'failed', 'done'), true)) { $queueStatus = ''; }
-        $queueSearch = isset($this->request->get['queue_search']) ? trim((string)$this->request->get['queue_search']) : '';
+        $queueSearch = is_string($this->request->get['queue_search'] ?? null) ? trim((string)$this->request->get['queue_search']) : '';
         $queueSearch = utf8_substr($queueSearch, 0, 128);
-        $queueLimit = isset($this->request->get['queue_limit']) ? (int)$this->request->get['queue_limit'] : 25;
+        $queueLimit = is_string($this->request->get['queue_limit'] ?? null) ? (int)$this->request->get['queue_limit'] : 25;
         if (!in_array($queueLimit, array(10, 25, 50, 100), true)) { $queueLimit = 25; }
-        $queuePage = isset($this->request->get['queue_page']) ? max(1, (int)$this->request->get['queue_page']) : 1;
-        $queueSort = isset($this->request->get['queue_sort']) ? (string)$this->request->get['queue_sort'] : 'status';
+        $queuePage = is_string($this->request->get['queue_page'] ?? null) ? max(1, (int)$this->request->get['queue_page']) : 1;
+        $queueSort = is_string($this->request->get['queue_sort'] ?? null) ? (string)$this->request->get['queue_sort'] : 'status';
         $queueSortMap = array(
             'queue_id' => 'queue_id',
             'code' => 'code',
@@ -225,7 +225,7 @@ class ControllerToolScheduler extends Controller {
             'date_modified' => 'date_modified'
         );
         if (!isset($queueSortMap[$queueSort])) { $queueSort = 'status'; }
-        if (isset($this->request->get['queue_order'])) {
+        if (is_string($this->request->get['queue_order'] ?? null)) {
             $queueOrder = strtoupper((string)$this->request->get['queue_order']) === 'ASC' ? 'ASC' : 'DESC';
         } else {
             // Default status order keeps processing/pending/failed visible before history.
@@ -234,8 +234,8 @@ class ControllerToolScheduler extends Controller {
         $queueWhere = array();
         if ($queueStatus !== '') { $queueWhere[] = "status = '" . $this->db->escape($queueStatus) . "'"; }
         if ($queueSearch !== '') {
-            $escapedSearch = $this->db->escape($queueSearch);
-            $queueWhere[] = "(code LIKE '%" . $escapedSearch . "%' OR route LIKE '%" . $escapedSearch . "%')";
+            $escapedSearch = $this->db->escape(str_replace(array('!', '%', '_'), array('!!', '!%', '!_'), $queueSearch));
+            $queueWhere[] = "(code LIKE '%" . $escapedSearch . "%' ESCAPE '!' OR route LIKE '%" . $escapedSearch . "%' ESCAPE '!')";
         }
         $queueWhereSql = $queueWhere ? ' WHERE ' . implode(' AND ', $queueWhere) : '';
         $data['queue_jobs'] = array();

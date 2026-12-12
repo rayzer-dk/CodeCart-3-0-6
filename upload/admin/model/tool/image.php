@@ -13,8 +13,7 @@ class ModelToolImage extends Model {
 		// Keep admin pages usable if GD is missing in the WEB/FPM profile.
 		// Image editing/resizing remains unavailable until GD is enabled.
 		if (!extension_loaded('gd') || !function_exists('imagecreatetruecolor')) {
-			$base = (!empty($this->request->server['HTTPS']) && strtolower((string)$this->request->server['HTTPS']) !== 'off') ? HTTPS_CATALOG : HTTP_CATALOG;
-			return rtrim($base, '/') . '/image/' . ltrim(str_replace('\\', '/', $filename), '/');
+			return $this->imageUrl($filename);
 		}
 
 		$image_old = $filename;
@@ -33,11 +32,7 @@ class ModelToolImage extends Model {
 			}
 
 			if (!in_array($image_type, $supported_types, true)) { 
-				if ($this->request->server['HTTPS']) {
-					return HTTPS_CATALOG . 'image/' . $image_old;
-				} else {
-					return HTTP_CATALOG . 'image/' . $image_old;
-				}
+				return $this->imageUrl($image_old);
 			}
  
 			$path = '';
@@ -48,7 +43,7 @@ class ModelToolImage extends Model {
 				$path = $path . '/' . $directory;
 
 				if (!is_dir(DIR_IMAGE . $path) && !mkdir(DIR_IMAGE . $path, 0755) && !is_dir(DIR_IMAGE . $path)) {
-					return $this->request->server['HTTPS'] ? HTTPS_CATALOG . 'image/' . $image_old : HTTP_CATALOG . 'image/' . $image_old;
+					return $this->imageUrl($image_old);
 				}
 			}
 
@@ -61,11 +56,7 @@ class ModelToolImage extends Model {
 			}
 		}
 
-		if ($this->request->server['HTTPS']) {
-			return HTTPS_CATALOG . 'image/' . $image_new;
-		} else {
-			return HTTP_CATALOG . 'image/' . $image_new;
-		}
+		return $this->imageUrl($image_new);
 	}
 
 	private function sanitizedSvgUrl($filename) {
@@ -89,7 +80,11 @@ class ModelToolImage extends Model {
 			}
 		}
 
+		return $this->imageUrl($image_new);
+	}
+
+	private function imageUrl($filename) {
 		$base = (!empty($this->request->server['HTTPS']) && strtolower((string)$this->request->server['HTTPS']) !== 'off') ? HTTPS_CATALOG : HTTP_CATALOG;
-		return rtrim($base, '/') . '/image/' . ltrim(str_replace(' ', '%20', $image_new), '/');
+		return rtrim($base, '/') . '/image/' . implode('/', array_map('rawurlencode', explode('/', ltrim(str_replace('\\', '/', $filename), '/'))));
 	}
 }

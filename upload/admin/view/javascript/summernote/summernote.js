@@ -9312,13 +9312,7 @@ var ui = function ui(editorOptions) {
           contents.push('<div class="note-color-row">' + buttons.join('') + '</div>');
         }
         $node.html(contents.join(''));
-        if (options.tooltip) {
-          $node.find('.note-color-btn').tooltip({
-            container: options.container || editorOptions.container,
-            trigger: 'hover',
-            placement: 'bottom'
-          });
-        }
+        // CodeCart: native titles on palette buttons avoid hundreds of eager Bootstrap instances.
       })($node, options);
     },
     button: function button($node, options) {
@@ -9327,13 +9321,7 @@ var ui = function ui(editorOptions) {
           $node.attr({
             title: options.tooltip,
             'aria-label': options.tooltip
-          }).tooltip({
-            container: options.container || editorOptions.container,
-            trigger: 'hover',
-            placement: 'bottom'
-          }).on('click', function (e) {
-            external_root_jQuery_commonjs_jquery_commonjs2_jquery_amd_jquery_default()(e.currentTarget).tooltip('hide');
-          });
+          }); // Native tooltip and accessible label; no eager Bootstrap instance.
         }
         if (options && options.codeviewButton) {
           $node.addClass('note-codeview-keep');

@@ -16,7 +16,7 @@ $_['text_create_folder'] = 'Create folder';
 // Error
 $_['error_permission'] = 'Warning: Permission Denied!';
 $_['error_filename']   = 'Warning: Filename must be between 3 and 255!';
-$_['error_folder']     = 'Warning: Folder name must be between 3 and 255!';
+$_['error_folder']     = 'Warning: Folder name must be between 3 and 128!';
 $_['error_exists']     = 'Warning: A file or directory with the same name already exists!';
 $_['error_directory']  = 'Warning: Directory does not exist!';
 $_['error_filesize']   = 'Warning: Incorrect file size!';
@@ -53,3 +53,128 @@ $_['text_in_use'] = 'Warning: the selected files are used as pictures by %d prod
 
 $_['button_webp_cancel'] = 'Cancel conversion';
 $_['error_webp_batch'] = 'WebP job unavailable or busy. Retry to resume.';
+
+$_['text_search_subfolders'] = 'Include subfolders';
+$_['text_search_truncated'] = 'Search limit reached. Results are partial; choose a narrower folder.';
+
+$_['text_copied'] = 'Copied %d image(s).';
+$_['text_relinked'] = 'Created %d image(s), updated %d core references. Originals retained.';
+$_['error_copy'] = 'Unable to copy the selected images. Check paths, permissions and size limits.';
+$_['error_relink_kept'] = 'Reference update failed or could not be confirmed. Both original and copied images were retained.';
+
+$_['button_copy_images'] = 'Copy selected images';
+$_['button_paste_images'] = 'Paste copies here';
+$_['button_relink_images'] = 'Relocate references here (keep originals)';
+$_['button_rename_image'] = 'Rename and update references (keep original)';
+$_['button_toggle_list'] = 'Toggle list / grid';
+$_['button_preview_image'] = 'Open full preview';
+$_['text_clipboard_images'] = 'Copied %d image paths. Open destination folder and paste.';
+$_['text_confirm_relink'] = 'Create new files and update known core references? Original files are retained to protect external links.';
+$_['text_rename_stem'] = 'New name without extension:';
+
+$_['button_find_duplicates'] = 'Find identical images in this folder';
+$_['text_duplicate_scanning'] = 'Scanning image contents…';
+$_['text_duplicate_count'] = 'Identical image groups: %d. No files are deleted.';
+$_['text_duplicate_partial'] = 'Scan limit reached; results are partial.';
+
+$_['text_folder_path'] = 'Current folder';
+$_['text_select_page_images'] = 'Select images on page';
+$_['text_selection_count'] = 'Selected: %d / %d entries';
+$_['button_image_usage'] = 'Where used';
+$_['text_usage_loading'] = 'Checking references…';
+$_['text_usage_total'] = 'Known references: %d';
+$_['text_usage_scope'] = 'Checks known database fields, descriptions, settings and literal references in installed storefront templates/code. Dynamic URLs, external sites and arbitrary extension storage cannot be guaranteed. Counts can overlap; identical filenames are conservatively protected.';
+$_['error_usage_report'] = 'Unable to check image references.';
+$_['text_usage_product'] = 'Products';
+$_['text_usage_product_image'] = 'Additional product images';
+$_['text_usage_category'] = 'Categories';
+$_['text_usage_manufacturer'] = 'Manufacturers';
+$_['text_usage_banner'] = 'Banners';
+$_['text_usage_option'] = 'Option values';
+$_['text_usage_location'] = 'Locations';
+$_['text_usage_voucher'] = 'Voucher themes';
+$_['text_usage_blog_category'] = 'Blog categories';
+$_['text_usage_article'] = 'Articles';
+$_['text_usage_article_image'] = 'Article images';
+
+$_['text_thumbnail_size'] = 'Thumbnails';
+$_['text_image_format'] = 'Format';
+$_['text_image_size'] = 'File size';
+$_['text_image_dimensions'] = 'Dimensions';
+$_['text_image_modified'] = 'Modified';
+$_['text_image_unknown'] = 'Unknown';
+
+$_['text_folder_tree'] = 'Folders';
+$_['text_tree_partial'] = 'Folder list is partial. Use the main file list to browse more.';
+$_['text_file_actions'] = 'File actions';
+
+$_['button_trash_move'] = 'Move image to trash';
+$_['button_trash_open'] = 'Trash / restore';
+$_['button_trash_restore'] = 'Restore';
+$_['text_trash_confirm'] = 'Move this image to recoverable storage? Known core references are checked, but custom HTML and external links are not.';
+$_['text_trash_empty'] = 'Trash is empty.';
+$_['text_trash_partial'] = 'Showing a limited number of entries.';
+$_['text_trash_moved'] = 'Image moved to trash.';
+$_['text_trash_restored'] = 'Image restored.';
+$_['text_trash_restore_kept'] = 'Image restored; archived copy retained because cleanup failed.';
+$_['error_trash_used'] = 'This image has known references and cannot be moved to trash.';
+$_['error_trash_operation'] = 'Trash operation failed. Check the original folder, name conflict, storage permissions and filesystem.';
+
+$_['button_image_properties'] = 'Properties';
+$_['text_image_filename'] = 'Filename';
+$_['text_image_path'] = 'Path';
+$_['text_image_access'] = 'Access';
+$_['text_image_write'] = 'Read and write';
+$_['text_image_read'] = 'Read only';
+$_['text_image_url'] = 'Image URL';
+
+$_['text_usage_details_unavailable'] = 'Reference names are unavailable.';
+$_['text_usage_details_limit'] = 'Showing up to 20 distinct accessible records per type.';
+
+$_['button_manager_settings'] = 'Image manager settings';
+$_['button_edit_photo'] = 'Edit photo';
+$_['text_edit_original_kept'] = 'Processing creates a separate copy; the original is unchanged.';
+$_['text_auto_resize'] = 'Automatic resize';
+$_['text_max_width'] = 'Max width (px)';
+$_['text_max_height'] = 'Max height (px)';
+$_['text_jpeg_quality'] = 'JPEG quality (%)';
+$_['text_auto_watermark'] = 'Automatic watermark';
+$_['text_watermark_path'] = 'PNG watermark path';
+$_['text_watermark_position'] = 'Watermark position';
+$_['text_watermark_size'] = 'Watermark width (%)';
+$_['text_rotate'] = 'Rotate (degrees)';
+$_['text_crop_width'] = 'Crop width';
+$_['text_crop_height'] = 'Crop height';
+$_['text_apply_watermark'] = 'Apply configured watermark';
+$_['text_save_copy'] = 'Save copy';
+$_['text_edit_crop_help'] = 'Crop coordinates refer to the original before rotation. Zero disables crop. JPEG/PNG only.';
+$_['text_manager_saved'] = 'Image manager settings saved.';
+$_['error_manager_settings'] = 'Invalid or unavailable image manager settings.';
+$_['text_edit_copy_saved'] = 'Edited copy saved.';
+$_['error_edit_image'] = 'Unable to edit image. Check format, dimensions, orientation and watermark.';
+$_['text_processed_copies'] = 'Processed copies: %d.';
+$_['text_processing_skipped'] = 'Images skipped during processing: %d. Originals retained.';
+
+$_['button_find_unused'] = 'Find images without known references';
+$_['button_clear_image_cache'] = 'Clear selected image cache';
+$_['text_unused_count'] = 'Candidates: %d / %d checked';
+$_['text_unused_partial'] = 'Scan limited to part of this folder.';
+$_['text_select_unused_visible'] = 'Select visible candidates';
+$_['text_cache_confirm'] = 'Remove generated cache variants for selected images? Originals remain unchanged.';
+$_['text_cache_removed'] = 'Cache files removed: %d.';
+$_['text_cache_partial'] = 'Cache cleanup was partial or some files could not be removed.';
+$_['error_cache_cleanup'] = 'Unable to clean image cache.';
+
+$_['error_chunk_upload'] = 'Chunked upload failed. Check file size, server limits and connection, then retry.';
+$_['text_chunk_uploaded'] = 'Uploaded images: %d.';
+$_['text_chunk_partial'] = 'Already uploaded before the error: %d.';
+
+$_['text_crop_reset'] = 'Reset crop';
+$_['text_watermark_selected'] = 'Select a PNG in the file list to use as watermark';
+
+$_['error_content_audit_incomplete'] = 'Content reference audit incomplete. Deletion is blocked and unused candidates are not shown.';
+$_['error_content_image_used'] = 'Image is referenced in content, settings or template code. Deletion is blocked; use the reference report.';
+$_['text_usage_uni_news'] = 'UniShop news';
+$_['text_usage_uni_news_category'] = 'UniShop news categories';
+$_['text_usage_uni_gallery'] = 'UniShop galleries';
+$_['text_usage_uni_banner'] = 'UniShop category banners';
