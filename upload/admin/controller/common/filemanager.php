@@ -38,7 +38,10 @@ class ControllerCommonFileManager extends Controller {
 		$thumb = $this->request->get['thumb'] ?? '';
 		$data['thumb'] = $thumb = is_string($thumb) ? preg_replace('/[^a-zA-Z0-9_-]/', '', $thumb) : '';
 		$data['sort_options'] = $sort_options;
-		$sort_query = '&sort=' . $sort . '&order=' . $order . '&limit=' . $limit;
+		$thumbnail = filter_var($this->request->get['thumbnail'] ?? $this->session->data['filemanager_thumbnail'] ?? 100, FILTER_VALIDATE_INT);
+		if (!in_array($thumbnail, array(72, 100, 144, 192), true)) { $thumbnail = 100; }
+		$this->session->data['filemanager_thumbnail'] = $data['thumbnail_size'] = $thumbnail;
+		$sort_query = '&sort=' . $sort . '&order=' . $order . '&limit=' . $limit . '&thumbnail=' . $thumbnail;
 
 		if (isset($this->request->get['filter_name'])) {
 			$filter_name = html_entity_decode($this->request->get['filter_name'], ENT_QUOTES, 'UTF-8');
@@ -130,7 +133,7 @@ class ControllerCommonFileManager extends Controller {
 			} elseif (is_file($image)) {
 				$relative_image = utf8_substr($image, utf8_strlen(DIR_IMAGE));
 				$metadata = $this->imageMetadata($image);
-				$preview = $this->model_tool_image->resize($relative_image, 100, 100);
+				$preview = $this->model_tool_image->resize($relative_image, $thumbnail, $thumbnail);
 				if (!$preview) {
 					continue;
 				}

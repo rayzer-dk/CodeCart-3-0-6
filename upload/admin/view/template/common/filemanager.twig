@@ -121,7 +121,7 @@
         </nav>
         <div class="ccp-selection-tools">
           <button type="button" class="btn btn-default btn-sm" id="ccp-folder-tree-toggle" aria-expanded="false" aria-controls="ccp-folder-panel"><i class="fa fa-sitemap" aria-hidden="true"></i> {{ text_folder_tree }}</button>
-          <label class="ccp-thumb-control">{{ text_thumbnail_size }} <select id="ccp-thumbnail-size" class="form-control input-sm" aria-label="{{ text_thumbnail_size|e('html_attr') }}"><option value="72">72 px</option><option value="100" selected>100 px</option><option value="144">144 px</option><option value="192">192 px</option></select></label>
+          <label class="ccp-thumb-control">{{ text_thumbnail_size }} <select id="ccp-thumbnail-size" class="form-control input-sm" aria-label="{{ text_thumbnail_size|e('html_attr') }}">{% for size in [72, 100, 144, 192] %}<option value="{{ size }}"{% if size == thumbnail_size %} selected{% endif %}>{{ size }} px</option>{% endfor %}</select></label>
           <label><input type="checkbox" id="ccp-select-page"> {{ text_select_page_images }}</label>
           <span id="ccp-selection-count" class="text-muted" aria-live="polite"></span>
           <button type="button" class="btn btn-default btn-sm" id="ccp-image-usage" disabled><i class="fa fa-link" aria-hidden="true"></i> {{ button_image_usage }}</button>
@@ -150,7 +150,7 @@
           {% endif %}
           {% if image.type == 'image' %}
           {% set image_info = image.name ~ "\n" ~ text_image_format ~ ": " ~ image.format ~ "\n" ~ text_image_size ~ ": " ~ (image.size_bytes / 1024)|round(1) ~ " KB" ~ "\n" ~ text_image_dimensions ~ ": " ~ (image.width and image.height ? image.width ~ " × " ~ image.height ~ " px" : text_image_unknown) ~ "\n" ~ text_image_modified ~ ": " ~ (image.modified ? image.modified|date("Y-m-d H:i") : text_image_unknown) %}
-          <a href="{{ image.href|e('html_attr') }}" class="thumbnail" title="{{ image_info|e('html_attr') }}"{% if image.source != image.href %} data-source="{{ image.source|e('html_attr') }}"{% endif %}><img src="{{ image.thumb|e('html_attr') }}" alt="{{ image.name|e('html_attr') }}" width="100" height="100" loading="lazy" decoding="async" /></a>
+          <a href="{{ image.href|e('html_attr') }}" class="thumbnail" title="{{ image_info|e('html_attr') }}"{% if image.source != image.href %} data-source="{{ image.source|e('html_attr') }}"{% endif %}><img src="{{ image.thumb|e('html_attr') }}" alt="{{ image.name|e('html_attr') }}" width="{{ thumbnail_size }}" height="{{ thumbnail_size }}" loading="lazy" decoding="async" /></a>
           <label>
             <input type="checkbox" name="path[]" value="{{ image.path|e('html_attr') }}" />
             {{ image.name|e }}</label>
@@ -296,7 +296,11 @@ function folderNode(parent,path,name) {
                 $children.empty();
                 if(json.error){$children.text(json.error);return;}
                 loaded=true;
-                (json.folders||[]).forEach(function(child){folderNode($children,path?path+'/'+child:child,child);});
+                (json.folders||[]).forEach(function(child){
+                    var childPath=path?path+'/'+child:child;
+                    var $childToggle=folderNode($children,childPath,child);
+                    if(currentFolder === childPath || currentFolder.indexOf(childPath+'/')===0) $childToggle.trigger('click');
+                });
                 if(json.partial)$('<small>').text('{{ text_tree_partial|escape('js') }}').appendTo($children);
             },error:function(xhr,status,error){$children.empty();CodeCartAdmin.ajaxError(xhr,error);},
             complete:function(){$toggle.prop('disabled',false);}
@@ -389,7 +393,6 @@ $manager.find('.ccp-image-preview').on('click', function() {
     var url = this.dataset.preview;
     if (url) { window.open(url, '_blank', 'noopener,noreferrer'); }
 });
-var thumbKey = 'codecart_image_thumbnail_size';
 function setThumbnailSize(value) {
     value = Number(value);
     if ([72,100,144,192].indexOf(value) === -1) value = 100;
@@ -400,10 +403,16 @@ function setThumbnailSize(value) {
         grid.style.setProperty('--ccp-tile-width',Math.max(112,value+44)+'px');
     }
 }
-try { setThumbnailSize(localStorage.getItem(thumbKey) || 100); } catch (e) { setThumbnailSize(100); }
+setThumbnailSize('{{ thumbnail_size }}');
 $manager.find('#ccp-thumbnail-size').on('change',function(){
-    setThumbnailSize(this.value);
-    try { localStorage.setItem(thumbKey,this.value); } catch (e) { /* storage disabled */ }
+    var url = new URL($manager.find('#button-refresh')[0].href, window.location.href);
+    url.searchParams.set('thumbnail',this.value);
+    var filter = $manager.find('input[name="search"]').val();
+    if(filter){
+        url.searchParams.set('filter_name',filter);
+        if($manager.find('#ccp-search-recursive').prop('checked')) url.searchParams.set('scope','tree');
+    }
+    loadFileManager(url.href,'#ccp-thumbnail-size');
 });
 function setListMode(value) {
     $manager.find('.ccp-files-grid').toggleClass('ccp-view-list', value);
