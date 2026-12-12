@@ -43,6 +43,13 @@
     #filemanager .ccp-duplicate-results{max-height:160px;overflow:auto;overflow-wrap:anywhere;margin-bottom:8px}
     #filemanager .ccp-duplicate-results[hidden]{display:none}
     #filemanager .ccp-duplicate-results p{margin:4px 0}
+    #filemanager .ccp-folder-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--ccp-border,#d8dee6);padding:0 0 8px;margin-bottom:8px}
+    #filemanager .ccp-folder-trail{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+    #filemanager .ccp-selection-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    #filemanager .ccp-selection-tools label{margin:0;font-weight:400}
+    #filemanager .ccp-files-tile.ccp-selected{background:rgba(11,111,211,.10);outline:1px solid var(--ccp-admin-tab-accent,#0b6fd3);outline-offset:-1px;border-radius:4px}
+    #filemanager .ccp-usage-results{max-height:160px;overflow:auto;overflow-wrap:anywhere;margin-bottom:8px}
+    #filemanager .ccp-usage-results[hidden]{display:none}
     #filemanager .ccp-files-limit{display:flex;align-items:center;gap:7px;margin:0;font-weight:500}
     #filemanager .ccp-files-limit select{width:auto}
     @media(max-width:767px){
@@ -87,6 +94,20 @@
         </div>
         <label class="ccp-search-scope"><input type="checkbox" id="ccp-search-recursive"{% if search_recursive %} checked{% endif %}> {{ text_search_subfolders }}</label>
       </div>
+      <div class="ccp-folder-bar">
+        <nav class="ccp-folder-trail" aria-label="{{ text_folder_path|e('html_attr') }}">
+          {% for crumb in folder_breadcrumbs %}
+            {% if not loop.first %}<span aria-hidden="true">/</span>{% endif %}
+            {% if loop.last %}<strong aria-current="location">{{ crumb.name|e }}</strong>{% else %}<a class="ccp-folder-crumb" href="{{ crumb.href }}">{{ crumb.name|e }}</a>{% endif %}
+          {% endfor %}
+        </nav>
+        <div class="ccp-selection-tools">
+          <label><input type="checkbox" id="ccp-select-page"> {{ text_select_page_images }}</label>
+          <span id="ccp-selection-count" class="text-muted" aria-live="polite"></span>
+          <button type="button" class="btn btn-default btn-sm" id="ccp-image-usage" disabled><i class="fa fa-link" aria-hidden="true"></i> {{ button_image_usage }}</button>
+        </div>
+      </div>
+      <div id="ccp-usage-results" class="ccp-usage-results alert alert-info" hidden aria-live="polite"></div>
       {% if search_truncated %}<p class="alert alert-warning">{{ text_search_truncated }}</p>{% endif %}
       <div id="ccp-duplicate-results" class="ccp-duplicate-results alert alert-info" hidden aria-live="polite"></div>
       <div id="ccp-upload-progress" class="ccp-upload-progress" hidden><progress max="100" value="0" aria-label="{{ button_upload|e('html_attr') }}"></progress><span aria-live="polite">0%</span></div>
@@ -148,11 +169,49 @@ function selectedImages() {
 }
 function updateOperations() {
     var count = selectedImages().length;
+    var $boxes = $manager.find('input[name="path[]"]');
+    var allCount = $boxes.filter(':checked').length;
+    var imageCount = $manager.find('.ccp-files-tile:has(a.thumbnail) input[name="path[]"]').length;
+    $boxes.each(function(){ $(this).closest('.ccp-files-tile').toggleClass('ccp-selected',this.checked); });
+    $manager.find('#ccp-selection-count').text('{{ text_selection_count|escape('js') }}'.replace('%d',allCount).replace('%d', '{{ image_total }}'));
+    $manager.find('#ccp-select-page').prop('checked',imageCount > 0 && count === imageCount).prop('indeterminate',count > 0 && count < imageCount).prop('disabled',!imageCount);
+    $manager.find('#ccp-image-usage').prop('disabled',!allCount || allCount > 50);
     $manager.find('#ccp-copy-images').prop('disabled', !count || count > 50);
     $manager.find('#ccp-rename-image').prop('disabled', count !== 1);
     $manager.find('#ccp-paste-images,#ccp-relink-images').prop('disabled', !clipboard.length);
+    {% if not can_modify %}$manager.find('#button-upload,#button-folder,#button-delete,#ccp-copy-images,#ccp-paste-images,#ccp-relink-images,#ccp-rename-image,#button-webp-selected,#button-webp-all').prop('disabled',true);{% endif %}
 }
 $manager.on('change.ccpImageSelection', 'input[name="path[]"]', updateOperations);
+$manager.find('#ccp-select-page').on('change',function(){
+    $manager.find('.ccp-files-tile:has(a.thumbnail) input[name="path[]"]').prop('checked',this.checked);
+    updateOperations();
+});
+var usageNames = {
+    product:'{{ text_usage_product|escape('js') }}',product_image:'{{ text_usage_product_image|escape('js') }}',
+    category:'{{ text_usage_category|escape('js') }}',manufacturer:'{{ text_usage_manufacturer|escape('js') }}',
+    banner_image:'{{ text_usage_banner|escape('js') }}',option_value:'{{ text_usage_option|escape('js') }}',
+    location:'{{ text_usage_location|escape('js') }}',voucher_theme:'{{ text_usage_voucher|escape('js') }}',
+    blog_category:'{{ text_usage_blog_category|escape('js') }}',article:'{{ text_usage_article|escape('js') }}',
+    article_image:'{{ text_usage_article_image|escape('js') }}'
+};
+$manager.find('#ccp-image-usage').on('click',function(){
+    var paths=$manager.find('input[name="path[]"]:checked').map(function(){return this.value;}).get();
+    if(!paths.length || paths.length > 50) return;
+    var $button=$(this).prop('disabled',true),$results=$manager.find('#ccp-usage-results').empty().prop('hidden',false);
+    $('<p>').text('{{ text_usage_loading|escape('js') }}').appendTo($results);
+    $.ajax({
+        url:'index.php?route=common/filemanager/usage&user_token={{ user_token }}',type:'post',dataType:'json',data:{path:paths},
+        success:function(json){
+            $results.empty();
+            $('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').on('click',function(){$results.prop('hidden',true);}).appendTo($results);
+            if(json.error){$('<p>').text(json.error).appendTo($results);return;}
+            $('<p>').text('{{ text_usage_total|escape('js') }}'.replace('%d',json.total)).appendTo($results);
+            (json.groups || []).forEach(function(group){$('<p>').text((usageNames[group.type] || group.type)+': '+group.total).appendTo($results);});
+            $('<p class="small text-muted">').text(json.notice || '').appendTo($results);
+        },error:function(xhr,status,error){$results.prop('hidden',true);CodeCartAdmin.ajaxError(xhr,error);},
+        complete:function(){updateOperations();}
+    });
+});
 $manager.find('#ccp-copy-images').on('click', function() {
     clipboard = selectedImages().slice(0, 50);
     try { sessionStorage.setItem(clipboardKey, JSON.stringify(clipboard)); } catch (e) { /* same view still works */ }
@@ -287,7 +346,7 @@ $('#filemanager a.thumbnail:not(.directory)').on('click', function(e) {
 });
 {% endif %}
 
-$manager.find('a.directory, .pagination a, #button-parent, #button-refresh').on('click', function(e) {
+$manager.find('a.directory, a.ccp-folder-crumb, .pagination a, #button-parent, #button-refresh').on('click', function(e) {
 	e.preventDefault();
 	loadFileManager(this.href, e.originalEvent && !e.originalEvent.detail ? '#button-parent' : '');
 });
@@ -447,6 +506,7 @@ $('#button-webp-selected').on('click', function() {
     var active = false;
     var depth = 0;
     function uploadFiles(files) {
+        {% if not can_modify %}return;{% endif %}
         if (active || !files || !files.length) { return; }
         var data = new FormData();
         Array.from(files).forEach(function(file) { data.append('file[]', file, file.name); });
@@ -569,8 +629,8 @@ $('#button-folder').on('shown.bs.popover', function() {
 	});
 });
 
-function ccpDeleteSelected(force) {
-	var payload = $('input[name^=\'path\']:checked').serializeArray();
+function ccpDeleteSelected(force, selected) {
+	var payload = (selected || $('#filemanager input[name="path[]"]:checked').serializeArray()).slice();
 
 	if (force) {
 		payload.push({name: 'force', value: '1'});
@@ -594,7 +654,7 @@ function ccpDeleteSelected(force) {
 
 			if (json['warning']) {
 				if (confirm(json['warning'])) {
-					ccpDeleteSelected(true);
+					ccpDeleteSelected(true, payload);
 				}
 
 				return;

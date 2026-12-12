@@ -21,6 +21,12 @@ foreach (array('en-gb', 'ru-ru', 'uk-ua') as $code) {
     }
 }
 
+foreach (array('public function usage()', 'imageUsageGroups', 'folder_breadcrumbs', 'can_modify') as $marker) {
+    if (strpos($source, $marker) === false) { $failures[] = 'Missing image manager feature: ' . $marker; }
+}
+foreach (array('ccp-select-page', 'ccp-image-usage', 'ccp-folder-crumb', 'ccpDeleteSelected(true, payload)') as $marker) {
+    if (strpos($template, $marker) === false) { $failures[] = 'Missing selection or usage control: ' . $marker; }
+}
 if ($failures) {
     foreach ($failures as $failure) {
         fwrite(STDERR, 'FAIL ' . $failure . "\n");

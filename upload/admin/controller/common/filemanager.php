@@ -262,6 +262,21 @@ class ControllerCommonFileManager extends Controller {
 		$pagination->url = $this->url->link('common/filemanager', 'user_token=' . $this->session->data['user_token'] . $url . $sort_query . '&page={page}', true);
 
 		$data['pagination'] = $pagination->render();
+		$data['image_total'] = $image_total;
+		$data['can_modify'] = $this->user->hasPermission('modify', 'common/filemanager');
+		$breadcrumbQuery = 'user_token=' . $this->session->data['user_token'] . $sort_query;
+		if ($target !== '') { $breadcrumbQuery .= '&target=' . $target; }
+		if ($thumb !== '') { $breadcrumbQuery .= '&thumb=' . $thumb; }
+		if ($data['multiple']) { $breadcrumbQuery .= '&multiple=1'; }
+		if ($select_event !== '') { $breadcrumbQuery .= '&select_event=' . urlencode($select_event); }
+		$data['folder_breadcrumbs'] = array(array('name' => 'catalog', 'href' => $this->url->link('common/filemanager', $breadcrumbQuery, true)));
+		$relative = '';
+		if ($catalog_root !== '' && $directory_real !== '' && strpos($directory_real, $catalog_root . '/') === 0) {
+			foreach (explode('/', substr($directory_real, strlen($catalog_root) + 1)) as $segment) {
+				$relative .= ($relative === '' ? '' : '/') . $segment;
+				$data['folder_breadcrumbs'][] = array('name' => $segment, 'href' => $this->url->link('common/filemanager', $breadcrumbQuery . '&directory=' . urlencode($relative), true));
+			}
+		}
 
 		$this->response->setOutput($this->load->view('common/filemanager', $data));
 	}
@@ -910,6 +925,39 @@ class ControllerCommonFileManager extends Controller {
 		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
 	}
 
+	// Read-only usage report. This is intentionally a bounded, on-demand query,
+	// not a scan of all HTML descriptions or arbitrary extension configuration.
+	public function usage() {
+		$this->load->language('common/filemanager');
+		$json = array();
+		if (!$this->user->hasPermission('access', 'common/filemanager') || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			try {
+				$root = realpath(DIR_IMAGE . 'catalog');
+				$raw = $this->request->post['path'] ?? array();
+				if (!$root || !is_array($raw) || !$raw || count($raw) > 50) { throw new RuntimeException('Invalid usage selection'); }
+				$paths = array();
+				foreach ($raw as $value) {
+					if (!is_string($value)) { throw new RuntimeException('Invalid usage path'); }
+					$path = html_entity_decode($value, ENT_QUOTES, 'UTF-8');
+					$resolved = $this->resolveCatalogEntry($path, $root, is_dir(DIR_IMAGE . $path));
+					if (!$resolved || $resolved === $root) { throw new RuntimeException('Invalid usage path'); }
+					$paths[] = $path;
+				}
+				$groups = $this->imageUsageGroups(array_values(array_unique($paths)));
+				$json['total'] = array_sum(array_column($groups, 'total'));
+				$json['groups'] = $groups;
+				$json['notice'] = $this->language->get('text_usage_scope');
+			} catch (\Throwable $e) {
+				$this->log->write('Image usage report: ' . $e->getMessage());
+				$json['error'] = $this->language->get('error_usage_report');
+			}
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
 	public function delete() {
 		$this->load->language('common/filemanager');
 
@@ -988,6 +1036,10 @@ class ControllerCommonFileManager extends Controller {
 	 * point at the given files or folders.
 	 */
 	private function countImageUsage(array $paths) {
+		return array_sum(array_column($this->imageUsageGroups($paths), 'total'));
+	}
+
+	private function imageUsageGroups(array $paths): array {
 		$conditions = array();
 
 		foreach ($paths as $path) {
@@ -1001,19 +1053,17 @@ class ControllerCommonFileManager extends Controller {
 			$conditions[] = "`image` = '" . $this->db->escape($path) . "' OR `image` LIKE '" . $this->db->escape($like . '/%') . "' ESCAPE '!'";
 		}
 
-		if (!$conditions) {
-			return 0;
-		}
-
+		if (!$conditions) { return array(); }
 		$where = implode(' OR ', $conditions);
-		$total = 0;
-
+		$groups = array();
 		foreach ($this->imageReferenceTables() as $table => $engine) {
 			$query = $this->db->query("SELECT COUNT(*) AS total FROM " . chr(96) . $table . chr(96) . " WHERE " . $where);
-			$total += (int)$query->row['total'];
+			$total = (int)$query->row['total'];
+			if ($total < 1) { continue; }
+			$key = substr($table, strlen(DB_PREFIX));
+			$groups[] = array('type' => $key, 'total' => $total);
 		}
-
-		return $total;
+		return $groups;
 	}
 
 	private function isPathInside($path, $root) {
