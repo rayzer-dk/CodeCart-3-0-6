@@ -80,6 +80,9 @@ on:
       - 'upload/system/library/codecart/src/Idempotency.php'
       - 'tests/webp_batch_smoke.php'
       - 'upload/admin/controller/common/filemanager.php'
+      - 'tests/filemanager_*_smoke.php'
+      - 'upload/admin/view/javascript/editor/**'
+      - 'upload/admin/view/javascript/summernote/**'
       - 'upload/admin/view/template/common/filemanager.twig'
       - 'upload/system/library/codecart/src/WebpBatch.php'
       - 'tests/admin_role_policy_smoke.php'
@@ -272,6 +275,11 @@ jobs:
           set -euo pipefail
           php tests/newsletter_documents_smoke.php
           php tests/blog_extension_ui_smoke.php
+          php tests/filemanager_usage_smoke.php
+          php tests/filemanager_content_reference_smoke.php
+          php tests/filemanager_reference_report_smoke.php
+          php tests/filemanager_unused_report_smoke.php
+          php tests/filemanager_flat_view_smoke.php
           php tests/installer_utf8mb4_and_icon_smoke.php
           php tests/mail_audit_restore_smoke.php
 

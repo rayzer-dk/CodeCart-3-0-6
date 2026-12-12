@@ -3,6 +3,10 @@
 - Expand the native image manager to a responsive near-full-window workspace. Group frequent controls, move secondary actions to labeled menus, and bound context menus to the visible modal.
 - Show properties, reference results, photo editing and manager settings in separate overlay panels rather than shrinking the grid. Preserve existing permission checks and file operations.
 - Defer native Summernote color palettes until the first dropdown opening; retain legacy third-party initialization behavior. Add browser regression coverage for repeated palette openings and modal layout.
+- Keep the CKEditor toolbar on a single row with the image manager among formatting controls; place overflow controls in the native dropdown.
+- Add native special-character and escaped code-block insertion in Summernote, and wait for CodeMirror styles before measuring source-view gutters.
+- Scale folder icons with thumbnail size, simplify the grid, provide sortable list headers, anchor secondary actions and show images in a modal preview.
+- Allow a flat recursive image listing without a search term. Improve reference reporting, prioritize known database columns, expose incomplete scans explicitly and retain fail-closed deletion and restoration safeguards.
 
 # CodeCart 3.0.6.1 — Build 2.6.2 (2026-12-12)
 

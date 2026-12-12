@@ -31,6 +31,11 @@ test('detached diagnostics and file manager use symmetrical modal headers and re
     const size=parseFloat(await folder.evaluate(el=>getComputedStyle(el).fontSize));
     expect(size).toBeGreaterThanOrEqual(75);
     expect(size).toBeLessThanOrEqual(90);
+    if(width>=1024){
+      await folder.evaluate(el=>{const grid=el.closest('.ccp-files-grid');grid.style.setProperty('--ccp-thumb-size','192px');grid.style.setProperty('--ccp-tile-width','236px');});
+      expect(parseFloat(await folder.evaluate(el=>getComputedStyle(el).fontSize))).toBeGreaterThan(size);
+      await folder.evaluate(el=>{const grid=el.closest('.ccp-files-grid');grid.style.removeProperty('--ccp-thumb-size');grid.style.removeProperty('--ccp-tile-width');});
+    }
     await expect(page.locator('.ccp-files-tile>.directory')).toHaveCSS('height','110px');
     await expect(page.locator('.ccp-files-tile>.thumbnail')).toHaveCSS('height','110px');
   }
@@ -54,7 +59,7 @@ test('image manager context actions stay inside the modal and panels do not comp
   expect(from).toBeGreaterThan(0);
   expect(to).toBeGreaterThan(from);
   const script=source.slice(from,to).replace(/\{\{[^}]+\}\}/g,'Action');
-  await page.addScriptTag({content:"var $manager=jQuery('#filemanager'),$more=$manager.find('.ccp-more-actions'),overlaySelector='.ccp-properties';function updateOperations(){};"+script});
+  await page.addScriptTag({content:"var $manager=jQuery('#filemanager'),$more=$manager.find('.ccp-more-actions'),overlaySelector='.ccp-properties',$preview=jQuery('<div hidden>');function updateOperations(){};"+script});
   for(const width of [1440,1024,390,320]){
     await page.setViewportSize({width,height:800});
     const grid=page.locator('.ccp-files-scroll');

@@ -97,10 +97,18 @@ test('native Summernote color palettes are created on demand, once per editor',a
     await expect(first.locator('.note-color-btn').first()).toBeVisible();
     const count=await first.locator('.note-color-btn').count();
     expect(count).toBeGreaterThan(16);
-    await first.locator('.dropdown-toggle').click();
+    // Bootstrap creates a touch backdrop while the dropdown is open.
+    // Dismiss by clicking outside, as a user would on mobile.
+    await page.mouse.click(2,2);
+    await expect(first.locator('.note-dropdown-menu')).toBeHidden();
     await first.locator('.dropdown-toggle').click();
     await expect(first.locator('.note-color-btn')).toHaveCount(count);
-    await first.locator('.dropdown-toggle').click();
+    const swatch=first.locator('.note-holder[data-event="foreColor"] .note-color-btn').nth(3);
+    const color=await swatch.getAttribute('data-value');
+    await swatch.click();
+    await expect(first.locator('.note-current-color-button')).toHaveAttribute('data-forecolor',color);
+    await page.mouse.click(2,2);
+    await expect(first.locator('.note-dropdown-menu')).toBeHidden();
     await page.locator('#outer-tab').click();
     const second=page.locator('#lang-a .note-toolbar .note-color-all');
     await expect(second).toHaveCount(1,{timeout:30000});
@@ -109,4 +117,49 @@ test('native Summernote color palettes are created on demand, once per editor',a
     await expect(second.locator('.note-color-btn')).toHaveCount(count);
     await expect(first.locator('.note-color-btn')).toHaveCount(count);
     await expect(page.locator('#lang-b .note-editor')).toHaveCount(0);
+});
+
+
+test('CKEditor keeps a single row with image insertion among the regular tools',async({page})=>{
+    await fixture(page,'ckeditor5');
+    await expect(page.locator('[data-ccp-ckeditor-ready="1"]')).toHaveCount(1,{timeout:30000});
+    await page.evaluate(()=>{const meta=document.createElement('meta');meta.name='viewport';meta.content='width=device-width, initial-scale=1';document.head.append(meta);});
+    const toolbar=page.locator('#general .ck-editor__top .ck-toolbar').first();
+    const image=toolbar.locator('[data-cke-tooltip-text="Image manager"]');
+    for(const width of [1440,1100,800,390,320]){
+        await page.setViewportSize({width,height:800});
+        await expect.poll(async()=> (await toolbar.boundingBox()).height).toBeLessThan(60);
+        if(width>=1100){
+            await expect(toolbar.locator('.ck-toolbar__items > [data-cke-tooltip-text="Image manager"]')).toBeVisible();
+            expect(await image.evaluate(el=>el!==el.parentElement.firstElementChild)).toBe(true);
+        }else if(!await image.isVisible()){
+            await toolbar.locator('.ck-toolbar__grouped-dropdown > .ck-dropdown__button').click();
+            await expect(image).toBeVisible();
+            await page.keyboard.press('Escape');
+        }
+    }
+});
+
+test('native Summernote inserts special characters and escaped literal code',async({page})=>{
+    await fixture(page);
+    const editor=page.locator('#general .note-editor');
+    await expect(editor).toHaveCount(1,{timeout:30000});
+    await editor.locator('.note-editable').click();
+    await page.keyboard.press('End');
+    await editor.locator('button[aria-label="Special characters"]').click();
+    await page.locator('.ccp-special-grid button').filter({hasText:'©'}).click();
+    await expect(editor.locator('.note-editable')).toContainText('©');
+    await editor.locator('button[aria-label="Insert code block"]').click();
+    const literal='<script>alert(1)</script>\nconst x=2;';
+    await page.locator('.ccp-code-block-input').fill(literal);
+    await page.locator('.ccp-code-block-insert').click();
+    await expect(editor.locator('.note-editable pre code')).toHaveText(literal);
+    await expect(editor.locator('.note-editable script')).toHaveCount(0);
+    await editor.locator('.btn-codeview').click();
+    await expect(editor.locator('.CodeMirror')).toHaveCount(1,{timeout:30000});
+    await expect.poll(()=>editor.evaluate(el=>{
+        const line=el.querySelector('.CodeMirror-line').getBoundingClientRect();
+        const gutter=el.querySelector('.CodeMirror-gutters').getBoundingClientRect();
+        return line.left-gutter.right;
+    })).toBeGreaterThanOrEqual(-1);
 });
