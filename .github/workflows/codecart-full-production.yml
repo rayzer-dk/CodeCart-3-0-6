@@ -281,6 +281,7 @@ jobs:
           php tests/filemanager_unused_report_smoke.php
           php tests/filemanager_flat_view_smoke.php
           php tests/filemanager_recursive_scan_smoke.php
+          php tests/filemanager_scan_continuation_smoke.php
           php tests/installer_utf8mb4_and_icon_smoke.php
           php tests/mail_audit_restore_smoke.php
 

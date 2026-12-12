@@ -1,5 +1,7 @@
 # CodeCart 3.0.6.1 — Build 2.6.3 (candidate)
 
+- Reject stale image manager scan protocols instead of returning misleading folder-only results. Resume read-only reference audits across database columns and source-file chunks; distinguish complete path matches from ambiguous filename hints. Add a separate, non-destructive perceptual image comparison mode with unsupported-file reporting.
+
 - Run recursive unused-image reports and exact-content duplicate searches across all catalog folders in bounded batches, with progress, cancellation, linked results and explicit incomplete-audit diagnostics. No automatic deletion; existing destructive checks remain in force.
 
 - Expand the native image manager to a responsive near-full-window workspace. Group frequent controls, move secondary actions to labeled menus, and bound context menus to the visible modal.
