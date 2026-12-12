@@ -111,7 +111,7 @@
         $.fn.summernote = fn;
     }
     function create(element,CK) {
-        if (pending.has(element) || instances.has(element) || $(element).data('summernote') || element.tagName !== 'TEXTAREA') return Promise.resolve();
+        if (pending.has(element) || instances.has(element) || $(element).data('summernote') || element.tagName !== 'TEXTAREA' || (window.CodeCartEditorLoader && !window.CodeCartEditorLoader.eligible(element))) return Promise.resolve();
         pending.add(element);
         var original = element.value;
         return CK.ClassicEditor.create(element,config(CK)).then(function(editor){
@@ -139,11 +139,11 @@
         });
     }
     function init(root) {
-        var nodes = Array.from((root || document).querySelectorAll('textarea[data-toggle="summernote"]')).filter(function(el){return !instances.has(el) && !pending.has(el) && !el.hasAttribute('data-ccp-ckeditor-error');});
+        var nodes = Array.from((root || document).querySelectorAll('textarea[data-toggle="summernote"]')).filter(function(el){return !instances.has(el) && !pending.has(el) && !el.hasAttribute('data-ccp-ckeditor-error') && (!window.CodeCartEditorLoader || window.CodeCartEditorLoader.eligible(el));});
         if (!nodes.length) return Promise.resolve();
         // An explicitly loaded third-party Summernote stack takes precedence over replacement.
         if ($.fn.summernote && !$.fn.summernote.codecartCKShim) return Promise.reject(new Error('Existing Summernote plugin'));
-        return load().then(function(CK){shim(); return Promise.all(nodes.map(function(el){ return create(el,CK); }));});
+        return load().then(function(CK){shim(); return nodes.reduce(function(chain,el){return chain.then(function(){return window.CodeCartEditorLoader ? window.CodeCartEditorLoader.enqueue(function(){return create(el,CK);}) : create(el,CK);});},Promise.resolve());});
     }
     document.addEventListener('submit',function(e){
         Array.from(e.target.elements || []).forEach(function(el){var state=instances.get(el);if(state)sync(el,state,false);});

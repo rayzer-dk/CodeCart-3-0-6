@@ -131,13 +131,9 @@ $(document).ready(function() {
 		}
 	});
 
-	// tooltips on hover
-	$('[data-toggle=\'tooltip\']').tooltip({container: 'body', html: true});
-
-	// Makes tooltips work on ajax generated content
-	$(document).ajaxStop(function() {
-		$('[data-toggle=\'tooltip\']').tooltip({container: 'body'});
-	});
+	// Bootstrap delegation creates an instance only when a control is hovered
+	// or focused, including AJAX content. No full-document scan on ajaxStop.
+	$(document).tooltip({selector:"[data-toggle='tooltip']",container:'body',html:true,trigger:'hover focus'});
 
 	// https://github.com/opencart/opencart/issues/2595
 	$.event.special.remove = {
@@ -148,9 +144,12 @@ $(document).ready(function() {
 		}
 	}
 	
-	// tooltip remove
-	$('[data-toggle=\'tooltip\']').on('remove', function() {
-		$(this).tooltip('destroy');
+	// Bind cleanup only to controls that have actually acquired a tooltip.
+	$(document).on('mouseenter.codecartTooltip focusin.codecartTooltip', "[data-toggle='tooltip']", function() {
+		var $element=$(this);
+		if ($element.data('bs.tooltip') && !$element.data('ccp-tooltip-cleanup')) {
+			$element.data('ccp-tooltip-cleanup',true).on('remove.codecartTooltip',function(){$(this).tooltip('destroy');});
+		}
 	});
 
 	// Tooltip remove fixed

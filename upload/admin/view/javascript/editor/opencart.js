@@ -1,130 +1,105 @@
 (function(window, document) {
     'use strict';
-
-    var loadedScripts = {};
-    var loadedStyles = {};
-    var VERSION = '3.0.6.0-editor2';
-    var ckUnavailable = false;
-
-    function editorNodes(root) {
-        return (root || document).querySelectorAll('[data-toggle="summernote"]');
+    if (window.CodeCartEditorLoader) return;
+    var scripts = Object.create(null), styles = Object.create(null);
+    var VERSION = '3.0.6.1-editor3';
+    var selector = '[data-toggle="summernote"]';
+    var ckUnavailable = false, scheduled = false, running = false, again = false;
+    var tail = Promise.resolve();
+    function eligible(el) {
+        if (!el || !el.isConnected || !el.getClientRects().length) return false;
+        for (var parent = el; parent && parent.nodeType === 1; parent = parent.parentElement) {
+            if (parent.hidden || (parent.classList.contains('tab-pane') && !parent.classList.contains('active'))) return false;
+        }
+        return true;
     }
-
-    function hasEditors() {
-        return editorNodes(document).length > 0;
+    function candidates(root) {
+        var list = Array.from((root || document).querySelectorAll(selector));
+        if (root && root.matches && root.matches(selector)) list.unshift(root);
+        return list.filter(eligible);
     }
-
-    function versioned(url) {
-        return url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION;
+    function enqueue(job) {
+        var next = tail.then(function(){return new Promise(function(resolve){window.setTimeout(resolve,16);});}).then(job);
+        tail = next.catch(function(error){console.warn('CodeCart editor task failed',error);});
+        return next;
     }
-
+    function key(url) {
+        var resolved = new URL(url, document.baseURI);
+        resolved.search = ''; resolved.hash = '';
+        return resolved.href;
+    }
+    function versioned(url) { return url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION; }
     function loadScript(src, test) {
-        if (typeof test === 'function' && test()) {
-            return Promise.resolve();
-        }
-        if (loadedScripts[src]) {
-            return loadedScripts[src];
-        }
-        loadedScripts[src] = new Promise(function(resolve, reject) {
-            var existing = document.querySelector('script[data-ccp-src="' + src.replace(/"/g, '\\"') + '"]');
-            if (existing) {
-                if (existing.getAttribute('data-loaded') === '1' || (typeof test === 'function' && test())) {
-                    resolve();
-                    return;
-                }
-                existing.addEventListener('load', resolve, {once:true});
-                existing.addEventListener('error', reject, {once:true});
-                return;
+        if (test && test()) return Promise.resolve();
+        var id = key(src);
+        if (scripts[id]) return scripts[id];
+        scripts[id] = new Promise(function(resolve,reject){
+            var existing = Array.from(document.scripts).find(function(node){return node.src && key(node.src) === id;});
+            var node = existing || document.createElement('script');
+            var timeout = window.setTimeout(function(){finish(new Error('Editor script timeout: '+src));},15000);
+            function finish(error) {
+                window.clearTimeout(timeout);
+                node.removeEventListener('load',loaded);node.removeEventListener('error',failed);
+                if(error)reject(error);else resolve();
             }
-            var script = document.createElement('script');
-            script.src = versioned(src);
-            script.async = false;
-            script.setAttribute('data-ccp-src', src);
-            script.onload = function() {
-                script.setAttribute('data-loaded', '1');
-                resolve();
-            };
-            script.onerror = function() {
-                reject(new Error('Unable to load ' + src));
-            };
-            document.head.appendChild(script);
-        });
-        return loadedScripts[src];
+            function loaded(){node.dataset.ccpLoaded='1';finish();}
+            function failed(){finish(new Error('Unable to load '+src));}
+            if(existing && (existing.dataset.ccpLoaded==='1' || (test && test()))) {finish();return;}
+            // Parser-inserted scripts have completed once DOMContentLoaded fires.
+            if(existing && document.readyState==='complete' && !test){finish();return;}
+            node.addEventListener('load',loaded);node.addEventListener('error',failed);
+            if(!existing){node.src=versioned(src);node.async=false;document.head.appendChild(node);}
+        }).catch(function(error){delete scripts[id];throw error;});
+        return scripts[id];
     }
-
     function loadStyle(href) {
-        if (loadedStyles[href] || document.querySelector('link[data-ccp-href="' + href.replace(/"/g, '\\"') + '"]')) {
-            return;
-        }
-        loadedStyles[href] = true;
-        var link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = versioned(href);
-        link.setAttribute('data-ccp-href', href);
-        document.head.appendChild(link);
+        var id = key(href);
+        if(styles[id] || Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(function(node){return node.href && key(node.href)===id;}))return;
+        styles[id]=true;
+        var link=document.createElement('link');link.rel='stylesheet';link.href=versioned(href);document.head.appendChild(link);
     }
-
-    function initSummernote() {
-        if (!hasEditors()) {
-            return Promise.resolve();
-        }
-
-        // CodeMirror 5 stays completely lazy: it is requested only on admin pages
-        // that actually contain a Summernote editor. XML mode provides HTML tag/attribute
-        // highlighting without adding a second editor stack to every admin request.
+    function loadCodeMirror(){
         loadStyle('view/javascript/codemirror/lib/codemirror.css');
+        return loadScript('view/javascript/codemirror/lib/codemirror.js',function(){return !!window.CodeMirror;})
+            .then(function(){return loadScript('view/javascript/codemirror/lib/xml.js',function(){return !!(window.CodeMirror && window.CodeMirror.modes && window.CodeMirror.modes.xml);});});
+    }
+    function initSummernote(){
+        if(!candidates(document).length)return Promise.resolve();
         loadStyle('view/stylesheet/codecart-editor.css?v=2.3.23');
         loadStyle('view/javascript/summernote/summernote.min.css');
-
-        return loadScript('view/javascript/codemirror/lib/codemirror.js', function(){ return !!window.CodeMirror; })
-            .then(function(){ return loadScript('view/javascript/codemirror/lib/xml.js', function(){ return !!(window.CodeMirror && window.CodeMirror.modes && window.CodeMirror.modes.xml); }); })
-            .then(function(){ return loadScript('view/javascript/summernote/summernote.min.js', function(){ return !!(window.jQuery && window.jQuery.fn && window.jQuery.fn.summernote); }); })
-            .then(function(){ return loadScript('view/javascript/summernote/summernote-image-attributes.js?v=2.3.24'); })
-            .then(function(){ return loadScript('view/javascript/summernote/opencart.js?v=2.3.24', function(){ return typeof window.CodeCartSummernoteInit === 'function'; }); })
-            .then(function(){
-                if (typeof window.CodeCartSummernoteInit === 'function') {
-                    window.CodeCartSummernoteInit(document);
-                }
-            });
+        return loadScript('view/javascript/summernote/summernote.min.js',function(){return !!(window.jQuery && window.jQuery.fn.summernote && !window.jQuery.fn.summernote.codecartCKShim);})
+            .then(function(){return loadScript('view/javascript/summernote/summernote-image-attributes.js?v=2.3.24',function(){return !!(window.jQuery && window.jQuery.summernote && window.jQuery.summernote.plugins && window.jQuery.summernote.plugins.imageAttributes);});})
+            .then(function(){return loadScript('view/javascript/summernote/opencart.js?v=2.3.24',function(){return typeof window.CodeCartSummernoteInit==='function';});})
+            .then(function(){return window.CodeCartSummernoteInit(document);});
     }
-
-    function initialize() {
-        if (!hasEditors()) {
-            return;
-        }
-        var useCK = document.documentElement.getAttribute('data-ccp-editor') === 'ckeditor5' && !ckUnavailable;
-        var job = useCK ? loadScript('view/javascript/editor/ckeditor-adapter.js', function(){ return !!window.CodeCartCKEditor; })
-            .then(function(){ return window.CodeCartCKEditor.init(document); })
-            .catch(function(error) {
-                ckUnavailable = true;
-                if (window.console && console.warn) { console.warn('CodeCart CKEditor unavailable; using Summernote.', error); }
-                return initSummernote();
-            }) : initSummernote();
-        job.catch(function(error) {
-            if (window.console && console.error) {
-                console.error('CodeCart PRO Editor initialization failed.', error);
-            }
-        });
+    function initialize(){
+        scheduled=false;
+        if(running){again=true;return;}
+        if(!candidates(document).length)return;
+        running=true;
+        var useCK=document.documentElement.getAttribute('data-ccp-editor')==='ckeditor5' && !ckUnavailable;
+        var job=useCK ? loadScript('view/javascript/editor/ckeditor-adapter.js',function(){return !!window.CodeCartCKEditor;})
+            .then(function(){return window.CodeCartCKEditor.init(document);})
+            .catch(function(error){ckUnavailable=true;console.warn('CodeCart CKEditor unavailable; using Summernote.',error);return initSummernote();}) : initSummernote();
+        job.catch(function(error){console.error('CodeCart editor initialization failed.',error);}).finally(function(){running=false;if(again){again=false;request();}});
     }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initialize, {once:true});
-    } else {
-        initialize();
+    function request(){
+        if(scheduled)return;
+        scheduled=true;window.setTimeout(initialize,0);
     }
-
-    var observer = new MutationObserver(function(mutations) {
-        for (var i = 0; i < mutations.length; i++) {
-            for (var n = 0; n < mutations[i].addedNodes.length; n++) {
-                var node = mutations[i].addedNodes[n];
-                if (node.nodeType === 1 && (node.matches && node.matches('[data-toggle="summernote"]') || node.querySelector && node.querySelector('[data-toggle="summernote"]'))) {
-                    initialize();
-                    return;
+    window.CodeCartEditorLoader={eligible:eligible,candidates:candidates,enqueue:enqueue,loadCodeMirror:loadCodeMirror,request:request};
+    function ready(){
+        request();
+        if(window.jQuery)window.jQuery(document).on('shown.bs.tab.codecartEditors shown.bs.collapse.codecartEditors shown.bs.modal.codecartEditors',request);
+        document.addEventListener('focusin',function(e){if(e.target.matches && e.target.matches(selector))request();});
+        new MutationObserver(function(mutations){
+            for(var i=0;i<mutations.length;i++){
+                for(var j=0;j<mutations[i].addedNodes.length;j++){
+                    var node=mutations[i].addedNodes[j];
+                    if(node.nodeType===1 && ((node.matches && node.matches(selector)) || (node.querySelector && node.querySelector(selector)))){request();return;}
                 }
             }
-        }
-    });
-    if (document.documentElement) {
-        observer.observe(document.documentElement, {childList:true, subtree:true});
+        }).observe(document.documentElement,{childList:true,subtree:true});
     }
-})(window, document);
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();
+})(window,document);
