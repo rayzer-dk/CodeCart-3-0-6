@@ -2,7 +2,7 @@
 <modification>
   <name>UniShop2 Compatibility PRO</name>
   <code>unishop2_compatibility_pro_100</code>
-  <version>1.0.3</version>
+  <version>1.0.6</version>
   <author>CodeCart PRO</author>
   <link>https://codecartpro.com</link>
   <file path="catalog/controller/extension/module/uni_new_data.php">
@@ -63,6 +63,155 @@
     <operation error="skip">
       <search regex="true"><![CDATA[~\$uniset\s*\[\s*'cart_btn'\s*\]\s*\[\s*'outstock'\s*\]\s*\[\s*'status'\s*\](?!\s*\?\?)~]]></search>
       <add position="replace"><![CDATA[($uniset['cart_btn']['outstock']['status'] ?? 'disabled')]]></add>
+    </operation>
+  </file>
+  <file path="catalog/controller/common/header.php">
+    <operation>
+      <search>'blog/latest'</search>
+      <add position="replace">'blog/latest', 'information/uni_news_story', 'information/uni_news', 'information/uni_gallery'</add>
+    </operation>
+    <operation>
+      <search>'blog/category' =&gt; array('blog_category_id')</search>
+      <add position="replace">'blog/category' =&gt; array('blog_category_id'),
+			'information/uni_news_story' =&gt; array('news_id'),
+			'information/uni_news' =&gt; array('news_path'),
+			'information/uni_gallery' =&gt; array('gallery_id')</add>
+    </operation>
+    <operation>
+      <search>$alternates = array();</search>
+      <add position="replace">$alternates = array();
+        $uni_compat_seen = array();
+        $uni_compat_self = false;
+        try {</add>
+    </operation>
+    <operation>
+      <search>$href = html_entity_decode((string)$this-&gt;url-&gt;link($route, $query, $secure), ENT_QUOTES, 'UTF-8');</search>
+      <add position="replace">$uni_compat_exists = true;
+            if ($route === 'information/uni_news_story') {
+                $this-&gt;load-&gt;model('extension/module/uni_news');
+                $uni_compat_exists = !empty($params['news_id']) &amp;&amp; (bool)$this-&gt;model_extension_module_uni_news-&gt;getNewsStory((int)$params['news_id']);
+            } elseif ($route === 'information/uni_news' &amp;&amp; !empty($params['news_path'])) {
+                $this-&gt;load-&gt;model('extension/module/uni_news');
+                $uni_compat_path = explode('_', (string)$params['news_path']);
+                $uni_compat_exists = (bool)$this-&gt;model_extension_module_uni_news-&gt;getCategory((int)end($uni_compat_path));
+            } elseif ($route === 'information/uni_gallery' &amp;&amp; !empty($params['gallery_id'])) {
+                $this-&gt;load-&gt;model('extension/module/uni_gallery');
+                $uni_compat_exists = (bool)$this-&gt;model_extension_module_uni_gallery-&gt;getGallery((int)$params['gallery_id']);
+            }
+            if (!$uni_compat_exists) { continue; }
+            $href = html_entity_decode((string)$this-&gt;url-&gt;link($route, $query, $secure), ENT_QUOTES, 'UTF-8');
+            if (!filter_var($href, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($href, PHP_URL_SCHEME)), array('http','https'), true)
+                || parse_url($href, PHP_URL_HOST) !== parse_url($canonical_url, PHP_URL_HOST)
+                || isset($uni_compat_seen[$href])) { return array(); }
+            $uni_compat_seen[$href] = true;
+            if ((int)$language['language_id'] === $saved_language_id &amp;&amp; $href === html_entity_decode((string)$canonical_url, ENT_QUOTES, 'UTF-8')) { $uni_compat_self = true; }</add>
+    </operation>
+    <operation>
+      <search>$this-&gt;config-&gt;set('config_language_id', $saved_language_id);</search>
+      <add position="replace"> } catch (\Throwable $uni_compat_error) {
+            return array();
+        } finally {
+            $this-&gt;config-&gt;set('config_language_id', $saved_language_id);
+            $this-&gt;config-&gt;set('codecart_language_prefix_current', $saved_prefix);
+        }
+        if (count($alternates) &lt; 2 || !$uni_compat_self) { return array(); }</add>
+    </operation>
+    <operation>
+      <search><![CDATA[$query = $params ? http_build_query($params, '', '&') : '';]]></search>
+      <add position="before"><![CDATA[        if ($route === 'information/uni_news' && isset($params['news_path'])) {
+            if (!is_scalar($params['news_path']) || !preg_match('/^[0-9]+(?:_[0-9]+)*$/D', (string)$params['news_path'])) { return array(); }
+            $uni_category_parts = explode('_', (string)$params['news_path']);
+            $params['news_path'] = (int)end($uni_category_parts);
+        }]]></add>
+    </operation>
+  </file>
+  <file path="catalog/view/theme/unishop2/template/common/header.twig">
+    <operation>
+      <search>{% for font in font_preload %}</search>
+      <add position="before">{% if alternate_links is defined %}
+{% for alternate in alternate_links %}
+&lt;link rel="alternate" hreflang="{{ alternate.hreflang|e('html') }}" href="{{ alternate.href|e('html') }}"&gt;
+{% endfor %}
+{% endif %}</add>
+    </operation>
+  </file>
+  <file path="catalog/view/theme/unishop2/template/common/language.twig">
+    <operation>
+      <search>{% if languages|length &gt; 1 %}</search>
+      <add position="replace">{% if languages|length &gt; 1 %}
+{% set uni_direct = true %}
+{% set uni_seen = [] %}
+{% for item in languages %}
+    {% if not item.href or item.href in uni_seen %}{% set uni_direct = false %}{% endif %}
+    {% set uni_seen = uni_seen|merge([item.href]) %}
+{% endfor %}</add>
+    </operation>
+    <operation>
+      <search>id="language"</search>
+      <add position="replace">id="{{ uni_direct ? 'language-direct' : 'language' }}"</add>
+    </operation>
+    <operation>
+      <search>&lt;a href="#" data-code="{{ language.code }}"&gt;{{ language.name }}&lt;/a&gt;</search>
+      <add position="replace">{% if uni_direct %}&lt;a href="{{ language.href|e('html') }}" hreflang="{{ language.code|replace({'_':'-'})|e('html') }}"&gt;{{ language.name }}&lt;/a&gt;{% else %}&lt;a href="#" data-code="{{ language.code }}"&gt;{{ language.name }}&lt;/a&gt;{% endif %}</add>
+    </operation>
+  </file>
+  <file path="catalog/controller/extension/feed/uni_news_sitemap.php">
+    <operation>
+      <search regex="true" limit="1">~if\(count\(\$languages\) &gt; 1\) \{\s*foreach\(\$languages as \$lang\)\{.*?\$this-&gt;config-&gt;set\('config_language_id', \$lang_id\);\s*\}~s</search>
+      <add position="replace"><![CDATA[$output .= $this->uniCompatAlternates('information/uni_news', 'news_path='.(int)$result['category_id'], $languages, (int)$result['category_id']);]]></add>
+    </operation>
+    <operation>
+      <search regex="true" limit="1">~if\(count\(\$languages\) &gt; 1\) \{\s*foreach\(\$languages as \$lang\)\{.*?\$this-&gt;config-&gt;set\('config_language_id', \$lang_id\);\s*\}~s</search>
+      <add position="replace">$output .= $this-&gt;uniCompatAlternates('information/uni_news_story', 'news_id='.$news['news_id'], $languages, (int)$news['news_id']);</add>
+    </operation>
+    <operation>
+      <search>$output .= '&lt;loc&gt;'.$this-&gt;url-&gt;link('information/uni_news', 'news_path='.$news_path).'&lt;/loc&gt;';</search>
+      <add position="replace"><![CDATA[$output .= '<loc>'.$this->uniCompatXml($this->url->link('information/uni_news', 'news_path='.(int)$result['category_id'])).'</loc>';]]></add>
+    </operation>
+    <operation>
+      <search>$output .= '&lt;loc&gt;'.$this-&gt;url-&gt;link('information/uni_news_story', 'news_path='.$news_path.'&amp;news_id='.$news['news_id']).'&lt;/loc&gt;';</search>
+      <add position="replace">$output .= '&lt;loc&gt;'.$this-&gt;uniCompatXml($this-&gt;url-&gt;link('information/uni_news_story', 'news_id='.$news['news_id'])).'&lt;/loc&gt;';</add>
+    </operation>
+    <operation>
+      <search>protected function getCategories(</search>
+      <add position="before">    private function uniCompatXml($value) {
+        return htmlspecialchars(html_entity_decode((string)$value, ENT_QUOTES, 'UTF-8'), ENT_QUOTES | ENT_XML1, 'UTF-8');
+    }
+
+    private function uniCompatAlternates($route, $args, array $languages, $id) {
+        $saved_id = (int)$this-&gt;config-&gt;get('config_language_id');
+        $saved_prefix = (string)$this-&gt;config-&gt;get('codecart_language_prefix_current');
+        $links = array(); $seen = array(); $current = false;
+        $loc = html_entity_decode((string)$this-&gt;url-&gt;link($route, $args), ENT_QUOTES, 'UTF-8');
+        try {
+            foreach ($languages as $lang) {
+                if (empty($lang['status'])) { continue; }
+                $this-&gt;config-&gt;set('config_language_id', (int)$lang['language_id']);
+                $this-&gt;config-&gt;set('codecart_language_prefix_current', strtolower(trim((string)($lang['url_prefix'] ?? ''))));
+                $record = $route === 'information/uni_news_story' ? $this-&gt;model_extension_module_uni_news-&gt;getNewsStory($id) : $this-&gt;model_extension_module_uni_news-&gt;getCategory($id);
+                if (!$record) { continue; }
+                $href = html_entity_decode((string)$this-&gt;url-&gt;link($route, $args), ENT_QUOTES, 'UTF-8');
+                if (!filter_var($href, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($href, PHP_URL_SCHEME)), array('http','https'), true) || parse_url($href, PHP_URL_HOST) !== parse_url($loc, PHP_URL_HOST) || isset($seen[$href])) { return ''; }
+                $seen[$href] = true;
+                $links[$lang['code']] = $href;
+                if ((int)$lang['language_id'] === $saved_id &amp;&amp; $href === $loc) { $current = true; }
+            }
+        } catch (\Throwable $error) { return ''; }
+        finally {
+            $this-&gt;config-&gt;set('config_language_id', $saved_id);
+            $this-&gt;config-&gt;set('codecart_language_prefix_current', $saved_prefix);
+        }
+        if (!$current || count($links) &lt; 2) { return ''; }
+        $output = '';
+        foreach ($links as $code =&gt; $href) {
+            $output .= '&lt;xhtml:link rel="alternate" hreflang="'.$this-&gt;uniCompatXml(str_replace('_','-',strtolower($code))).'" href="'.$this-&gt;uniCompatXml($href).'" /&gt;';
+        }
+        $default = (string)$this-&gt;config-&gt;get('config_language');
+        if (!isset($links[$default])) { $default = array_key_first($links); }
+        if (isset($links[$default])) { $output .= '&lt;xhtml:link rel="alternate" hreflang="x-default" href="'.$this-&gt;uniCompatXml($links[$default]).'" /&gt;'; }
+        return $output;
+    }
+</add>
     </operation>
   </file>
 </modification>
