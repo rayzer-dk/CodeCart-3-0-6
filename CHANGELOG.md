@@ -1,5 +1,7 @@
 # CodeCart 3.0.6.1 — Build 2.6.3 (candidate)
 
+- Compact image manager settings into two responsive groups without horizontal scrolling. Use normal non-sticky line numbers in wrapped native Summernote source view and normalize visible icon-only toolbar controls.
+
 - Reduce repeated image-reference scan work using larger bounded read-only batches and request-local audit plans, with fresh plan validation before trash operations. Add lazy, authenticated raster thumbnails for scan results and trash, and clarify the copy-and-relink action.
 
 - Remove perceptual image matching and its endpoint; retain exact byte-content duplicate scanning and guarded bulk trash. Await the selected CodeMirror theme before first source activation and rebuild gutter geometry after the layout settles, including same-theme opens.

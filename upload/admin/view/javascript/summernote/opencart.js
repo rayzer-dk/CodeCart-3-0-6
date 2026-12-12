@@ -237,6 +237,8 @@
                     mode: 'text/html',
                     htmlMode: true,
                     lineNumbers: true,
+                    // Wrapped HTML uses a normal left gutter; avoid stale fixed-gutter compensation.
+                    fixedGutter: false,
                     lineWrapping: true,
                     indentUnit: 2,
                     tabSize: 2,
@@ -278,7 +280,7 @@
                     ccpSpecialCharacters: function() {
                         var label = (window.CodeCartI18n || {}).ui_special_characters || ({da:'Specialtegn',de:'Sonderzeichen',pl:'Znaki specjalne'})[effectiveLang.split('-')[0]] || 'Special characters';
                         return $.summernote.ui.button({
-                            contents:'<span aria-hidden="true">Ω</span>', tooltip:label,
+                            contents:'<span class="ccp-toolbar-symbol" aria-hidden="true">Ω</span>', tooltip:label,
                             click:function(){
                                 var context=$element.data('summernote');
                                 context.invoke('editor.saveRange');
@@ -294,7 +296,7 @@
                                 $.summernote.ui.onDialogShown($dialog,function(){$grid.find('button').first().trigger('focus');});
                                 $.summernote.ui.showDialog($dialog);
                             }
-                        }).render().attr('aria-label',label);
+                        }).render().addClass('ccp-icon-tool').attr('aria-label',label);
                     },
                     ccpCodeBlock: function() {
                         var language=effectiveLang.split('-')[0];
@@ -416,6 +418,7 @@
                     }).finally(function(){loadingSource=false;});
                 };
             }
+            context.layoutInfo.editor.addClass('ccp-native-summernote');
             attachCodeMirrorThemeSelector($element);
             (function(){
                 var context = $element.data('summernote');
