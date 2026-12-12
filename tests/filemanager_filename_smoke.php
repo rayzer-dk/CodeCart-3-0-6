@@ -107,6 +107,11 @@ try {
     fmCheck(in_array('my photo.jpg', $needles, true) && in_array('my%20photo.jpg', $needles, true), 'Content audit catches literal and URL-encoded filenames');
     $needles = fmCall($c, 'contentReferenceNeedles', 'catalog/legacy/logo.png');
     fmCheck(in_array('logo.png', $needles, true) && in_array('logo-', $needles, true), 'Content audit includes generated variant stems');
+    mkdir($root . '/folder-check');
+    file_put_contents($root . '/folder-check/picture.png', 'image');
+    fmCheck(fmCall($c, 'expandContentReferencePaths', ['folder-check']) === ['folder-check','folder-check/picture.png'], 'Folder audit includes descendants with bare references');
+    unlink($root . '/folder-check/picture.png');
+    rmdir($root . '/folder-check');
     $reserved = fmCall($c, 'existingImageNames', $dir);
     fmCheck(fmCall($c, 'uniqueImageFilename', $dir, 'photo.jpg', $reserved) === 'photo-2.jpg', 'Case-insensitive conflict');
     fmCheck(!fmCall($c, 'storeImageExclusive', $dir . '/PHOTO.JPG', ['sanitized_svg' => 'new']), 'Existing file rejected');

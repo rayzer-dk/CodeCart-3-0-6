@@ -1749,7 +1749,7 @@ class ControllerCommonFileManager extends Controller {
 			'product_description'=>array('description'), 'category_description'=>array('description'),
 			'manufacturer_description'=>array('description','description3'), 'information_description'=>array('description'),
 			'article_description'=>array('description'), 'blog_category_description'=>array('description'),
-			'module'=>array('setting'), 'setting'=>array('value'), 'theme'=>array('code'), 'translation'=>array('value'),
+			'module'=>array('setting'), 'setting'=>array('value'), 'theme'=>array('code'), 'translation'=>array('value'), 'modification'=>array('xml'),
 			'uni_setting'=>array('data'), 'uni_news_story_description'=>array('description'),
 			'uni_news_category_description'=>array('description'), 'uni_gallery_description'=>array('description'),
 			'uni_gallery_image_description'=>array('link'), 'uni_banner_in_category_description'=>array('description','link'),
@@ -1765,7 +1765,7 @@ class ControllerCommonFileManager extends Controller {
 			if (strpos($table, DB_PREFIX) !== 0 || !preg_match('/^[a-zA-Z0-9_]+$/D', $table) || !preg_match('/^[a-zA-Z0-9_]+$/D', $column)) { continue; }
 			$key = substr($table, strlen(DB_PREFIX));
 			$known = isset($map[$key]) && in_array($column, $map[$key], true);
-			$extra = !preg_match('/(?:^|_)(?:log|logs|queue|history|audit|backup|snapshot|session|cache|trace|rename|vector)(?:_|$)/i', $key) &&
+			$extra = !preg_match('/^(?:customer|order|user)(?:_|$)/i', $key) && !preg_match('/^(?:meta_|image_(?:prompt|style|provider|model)$)/i', $column) && !preg_match('/(?:^|_)(?:log|logs|queue|history|audit|backup|snapshot|session|cache|trace|rename|vector)(?:_|$)/i', $key) &&
 				preg_match('/(?:^|_)(?:image|images|icon|icons|logo|thumbnail|picture|photo|background|watermark|banner|poster|html|description|setting|settings|content_html)(?:_|$)/i', $column);
 			if ($known || $extra) { $columns[$table][$column] = true; }
 		}
@@ -1774,8 +1774,29 @@ class ControllerCommonFileManager extends Controller {
 
 	// Return only counts/source labels, never raw setting values or HTML.
 	// A bounded audit is not a guarantee about external or dynamically built URLs.
+	private function expandContentReferencePaths(array $paths): ?array {
+		$expanded = array_fill_keys($paths, true);
+		$seen = 0;
+		foreach ($paths as $path) {
+			$directory = DIR_IMAGE . $path;
+			if (!is_dir($directory)) { continue; }
+			$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
+			foreach ($iterator as $entry) {
+				if (++$seen > 5000 || $entry->isLink()) { return null; }
+				if (!$entry->isFile()) { continue; }
+				// Unknown files must also be protected before deleting a folder.
+				$relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($entry->getPathname(), strlen(DIR_IMAGE)));
+				$expanded[$relative] = true;
+				if (count($expanded) > 50) { return null; }
+			}
+		}
+		return array_keys($expanded);
+	}
+
 	private function contentReferenceAudit(array $paths): array {
 		if (count($paths) > 50) { throw new RuntimeException('Content audit selection limit'); }
+		$paths = $this->expandContentReferencePaths($paths);
+		if ($paths === null) { return array('groups'=>array(),'matched'=>array(),'complete'=>false); }
 		$needles = array();
 		foreach ($paths as $path) { $needles[$path] = $this->contentReferenceNeedles($path); }
 		$groups = array(); $matched = array(); $complete = true;
@@ -1820,7 +1841,7 @@ class ControllerCommonFileManager extends Controller {
 					if (++$seen > 12000 || microtime(true) > $deadline) { $complete = false; break 2; }
 					if (!$entry->isFile() || !in_array(strtolower($entry->getExtension()), array('twig','tpl','php','html','htm','css','js','json','xml'), true)) { continue; }
 					$length = $entry->getSize();
-					if ($length > 2097152 || $bytes + $length > 67108864) { $complete = false; continue; }
+					if ($length > 8388608 || $bytes + $length > 67108864) { $complete = false; continue; }
 					$bytes += $length;
 					$content = @file_get_contents($entry->getPathname());
 					if ($content === false) { $complete = false; continue; }
@@ -1836,6 +1857,23 @@ class ControllerCommonFileManager extends Controller {
 						if (count($groups) >= 300) { $complete = false; break 2; }
 					}
 				}
+			}
+			// Standalone HTML pages in the web root may bypass the CMS.
+			foreach (new DirectoryIterator(dirname($catalog)) as $entry) {
+				if ($entry->isDot() || $entry->isLink() || !$entry->isFile() || !in_array(strtolower($entry->getExtension()), array('html','htm','css'), true)) { continue; }
+				$length = $entry->getSize();
+				if (++$seen > 12000 || microtime(true) > $deadline || $length > 8388608 || $bytes + $length > 67108864) { $complete = false; break; }
+				$bytes += $length;
+				$content = @file_get_contents($entry->getPathname());
+				if ($content === false) { $complete = false; continue; }
+				$content = utf8_strtolower($content);
+				$total = 0;
+				foreach ($needles as $path => $variants) {
+					foreach ($variants as $variant) {
+						if (strpos($content, $variant) !== false) { $matched[$path] = true; $total++; break; }
+					}
+				}
+				if ($total) { $groups[] = array('type'=>'html: ' . $entry->getFilename(),'total'=>$total); }
 			}
 		}
 		return array('groups'=>$groups,'matched'=>$matched,'complete'=>$complete);
@@ -1889,7 +1927,8 @@ class ControllerCommonFileManager extends Controller {
 			'blog_category' => array('blog_category_id','blog/category','blog_category_description',true),
 			'article' => array('article_id','blog/article','article_description',true),
 			'article_image' => array('article_id','blog/article','article_description',true),
-			'uni_news_story' => array('news_id','extension/module/uni_news','uni_news_story_description',true)
+			'uni_news_story' => array('news_id','extension/module/uni_news','uni_news_story_description',true),
+			'uni_news_category' => array('category_id','extension/module/uni_news','uni_news_category_description',true)
 		);
 		if (!isset($map[$key]) || $table !== DB_PREFIX . $key) { return array(); }
 		list($id, $route, $nameTable, $translated) = $map[$key];
@@ -1905,7 +1944,7 @@ class ControllerCommonFileManager extends Controller {
 			$records[] = array(
 				'id' => $recordId,
 				'name' => (string)($row['name'] ?? ''),
-				'href' => html_entity_decode($this->url->link($route . '/edit', 'user_token=' . $this->session->data['user_token'] . '&' . $id . '=' . $recordId, true), ENT_QUOTES, 'UTF-8')
+				'href' => html_entity_decode($this->url->link($route . ($key === 'uni_news_story' ? '/editNews' : ($key === 'uni_news_category' ? '/editCategory' : '/edit')), 'user_token=' . $this->session->data['user_token'] . '&' . $id . '=' . $recordId, true), ENT_QUOTES, 'UTF-8')
 			);
 		}
 		return $records;
