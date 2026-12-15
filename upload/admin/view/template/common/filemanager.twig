@@ -1,4 +1,4 @@
-<div id="filemanager" class="modal-dialog modal-lg">
+<div id="filemanager" class="modal-dialog modal-lg" data-ccp-scan-revision="11">
   <style>
     #filemanager .modal-content{display:flex;flex-direction:column;max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
     #filemanager .modal-body{display:flex;flex-direction:column;min-height:0;padding-bottom:0}
@@ -17,10 +17,10 @@
     #filemanager .ccp-files-tile{min-width:0}
     #filemanager .ccp-files-tile>.thumbnail,#filemanager .ccp-files-tile>.directory{display:flex;align-items:center;justify-content:center;height:calc(var(--ccp-thumb-size,100px) + 10px);margin:0 0 6px}
     #filemanager .ccp-files-tile>.directory{border:1px solid var(--ccp-border,#d8dee6);border-radius:4px;text-decoration:none}
-    #filemanager .ccp-files-folder{font-size:90px;line-height:1;pointer-events:none;max-width:100%}
+    #filemanager .ccp-files-folder{font-size:calc(var(--ccp-thumb-size,100px) * .9);line-height:1;pointer-events:none;max-width:100%}
     #filemanager .ccp-files-tile>.directory{container-type:inline-size}
     @supports(font-size:1cqi){
-      #filemanager .ccp-files-folder{font-size:min(90px,76cqi)}
+      #filemanager .ccp-files-folder{font-size:min(calc(var(--ccp-thumb-size,100px) * .9),76cqi)}
     }
     html.ccp-admin-dark #filemanager .ccp-files-tile>.directory{border-color:var(--ccp-admin-border,#354252);background:var(--ccp-admin-dark-surface,#18212b)}
     html.ccp-admin-dark #filemanager .ccp-files-folder{color:var(--ccp-admin-tab-accent,#5799f5)}
@@ -50,6 +50,15 @@
     #filemanager .ccp-files-tile.ccp-selected{background:rgba(11,111,211,.10);outline:1px solid var(--ccp-admin-tab-accent,#0b6fd3);outline-offset:-1px;border-radius:4px}
     #filemanager .ccp-usage-results{max-height:160px;overflow:auto;overflow-wrap:anywhere;margin-bottom:8px}
     #filemanager .ccp-usage-results[hidden]{display:none}
+    #filemanager .ccp-usage-results .ccp-usage-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;padding-right:24px}
+    #filemanager .ccp-usage-help{display:inline-block}
+    #filemanager .ccp-usage-help summary{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;cursor:pointer;list-style:none}
+    #filemanager .ccp-usage-help summary::-webkit-details-marker{display:none}
+    #filemanager .ccp-usage-help[open]{display:block;flex-basis:100%}
+    #filemanager .ccp-usage-help p{margin:8px 0 0;font-size:12px;line-height:1.5}
+    #filemanager .ccp-usage-results .ccp-usage-warning{margin:8px 0;color:inherit;font-weight:600}
+    #filemanager .ccp-usage-results .ccp-usage-group{padding:9px 0;border-top:1px solid var(--ccp-border,#d8dee6)}
+    #filemanager .ccp-usage-results .ccp-usage-group ul{margin:5px 0 0;padding-left:18px}
     #filemanager .ccp-thumb-control{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}
     #filemanager .ccp-thumb-control select{width:auto}
     #filemanager .ccp-file-details{font-size:11px;line-height:1.35;overflow-wrap:anywhere}
@@ -113,33 +122,181 @@
       #filemanager .ccp-files-search{margin-left:0}
     }
     @media(max-width:430px){ #filemanager .ccp-files-search{flex-basis:100%;max-width:100%;min-width:0}}
+
+    /* Secondary actions and detail panels must not compress the file grid. */
+    #modal-image #filemanager.modal-dialog{width:min(1440px,calc(100% - 32px));max-width:none;margin:16px auto}
+    #filemanager .modal-content{position:relative;height:calc(100vh - 32px);height:calc(100dvh - 32px);max-height:none;min-height:0}
+    #filemanager .modal-body{position:relative;flex:1;overflow:visible;padding:12px 16px 0}
+    #filemanager .modal-header,#filemanager .modal-footer{flex:none}
+    #filemanager .ccp-files-toolbar{position:relative;gap:8px 12px;margin-bottom:10px}
+    #filemanager .ccp-files-actions,#filemanager .ccp-files-sort{align-items:center;gap:4px;margin:0}
+    #filemanager .ccp-files-actions .btn,#filemanager .ccp-files-sort .btn{min-height:34px}
+    #filemanager .ccp-files-sort{border-left:1px solid var(--ccp-border,#d8dee6);padding-left:10px}
+    #filemanager .ccp-search-group{display:flex;align-items:center;flex:1 1 270px;gap:8px;min-width:0}
+    #filemanager .ccp-files-search{flex:1;min-width:100px;max-width:none;margin:0}
+    #filemanager .ccp-search-scope{font-size:12px;white-space:normal}
+    #filemanager .ccp-folder-bar{padding:0 0 8px;gap:8px;margin-bottom:8px}
+    #filemanager .ccp-more-actions summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer}
+    #filemanager .ccp-more-actions summary::-webkit-details-marker{display:none}
+    #filemanager .ccp-more-actions:not([open]) .ccp-more-menu{display:none}
+    #filemanager .ccp-more-menu{position:absolute;top:100%;right:0;z-index:1065;width:min(330px,100%);max-height:min(65vh,480px);overflow:auto;padding:6px;background:var(--ccp-admin-surface,#fff);border:1px solid var(--ccp-border,#d8dee6);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+    #filemanager .ccp-more-menu .btn,#filemanager .ccp-context-menu .btn{display:flex;align-items:center;gap:10px;justify-content:flex-start;width:100%;border:0;border-radius:4px;margin:0;padding:8px 10px;text-align:left;white-space:normal;line-height:1.35;background:transparent;color:inherit;box-shadow:none}
+    #filemanager .ccp-more-menu .btn:hover:not(:disabled),#filemanager .ccp-context-menu .btn:hover:not(:disabled){background:rgba(8,106,213,.10)}
+    #filemanager .ccp-more-menu .btn i,#filemanager .ccp-context-menu .btn i{width:18px;text-align:center;flex:none}
+    #filemanager .ccp-more-menu .btn-danger,#filemanager .ccp-context-menu .btn-danger{color:#dc3545}
+    #filemanager .ccp-context-menu{position:absolute;min-width:0;width:min(290px,calc(100% - 16px));max-width:none;max-height:calc(100% - 16px);padding:6px;border-radius:8px}
+    #filemanager .ccp-manager-panel,#filemanager .ccp-properties,#filemanager .ccp-usage-results,#filemanager .ccp-duplicate-results,#filemanager .ccp-trash-results{position:absolute;z-index:1055;top:10px;right:16px;width:min(540px,calc(100% - 32px));max-height:calc(100% - 20px);overflow:auto;margin:0;padding:16px;background:var(--ccp-admin-surface,#fff);color:inherit;border:1px solid var(--ccp-border,#d8dee6);border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.22)}
+    #filemanager .ccp-manager-panel>strong,#filemanager .ccp-properties>strong{display:block;margin-bottom:12px;font-size:15px;padding-right:24px}
+    html.ccp-admin-dark #filemanager .ccp-more-menu,html.ccp-admin-dark #filemanager .ccp-manager-panel,html.ccp-admin-dark #filemanager .ccp-properties,html.ccp-admin-dark #filemanager .ccp-usage-results,html.ccp-admin-dark #filemanager .ccp-duplicate-results,html.ccp-admin-dark #filemanager .ccp-trash-results{background:var(--ccp-admin-dark-surface,#18212b);border-color:var(--ccp-admin-border,#354252)}
+    #filemanager .ccp-files-grid{align-content:start;align-items:stretch}
+    #filemanager .ccp-files-tile{position:relative;border-radius:6px;padding:4px;min-width:0}
+    #filemanager .ccp-files-tile:not(.ccp-selected):hover{background:rgba(127,127,127,.06)}
+    #filemanager .ccp-files-tile label{align-items:flex-start;line-height:1.4;min-height:2.8em}
+    #filemanager .ccp-files-tile label input{margin-top:3px}
+    #filemanager .ccp-tile-menu{position:absolute;right:7px;top:7px;z-index:2;width:26px;height:26px;padding:0;opacity:0}
+    #filemanager .ccp-files-tile:hover .ccp-tile-menu,#filemanager .ccp-files-tile:focus-within .ccp-tile-menu,#filemanager .ccp-files-tile.ccp-selected .ccp-tile-menu{opacity:1}
+    #filemanager .ccp-view-list .ccp-files-tile{padding-right:36px}
+    #filemanager .ccp-view-list .ccp-files-tile label{min-height:0}
+    #filemanager .ccp-view-list .ccp-tile-menu{top:50%;transform:translateY(-50%)}
+    @media(pointer:coarse){ #filemanager .ccp-tile-menu{opacity:1}}
+    @media(max-width:767px){
+      #modal-image #filemanager.modal-dialog{width:calc(100% - 12px);margin:6px auto}
+      #filemanager .modal-content{height:calc(100vh - 12px);height:calc(100dvh - 12px)}
+      #filemanager .modal-body{padding:8px 8px 0}
+      #filemanager .ccp-files-actions{width:100%;gap:3px}
+      #filemanager .ccp-files-actions>button>span,#filemanager .ccp-more-actions summary>span{display:none}
+      #filemanager .ccp-files-sort{border:0;padding:0}
+      #filemanager .ccp-search-group{flex-basis:100%}
+      #filemanager .ccp-manager-panel,#filemanager .ccp-properties,#filemanager .ccp-usage-results,#filemanager .ccp-duplicate-results,#filemanager .ccp-trash-results{right:8px;width:calc(100% - 16px)}
+    }
+    /* Compact image grid, aligned sortable list and anchored actions. */
+    #filemanager .ccp-files-grid:not(.ccp-view-list) .ccp-files-tile label{min-height:0;align-items:center;justify-content:center;overflow:hidden}
+    #filemanager .ccp-files-tile .ccp-file-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+    #filemanager .ccp-files-grid:not(.ccp-view-list) .ccp-file-meta{position:absolute;top:7px;right:36px;margin:0;z-index:2;opacity:0}
+    #filemanager .ccp-files-grid:not(.ccp-view-list) .ccp-file-meta>span{display:none}
+    #filemanager .ccp-files-grid:not(.ccp-view-list) .ccp-file-meta .btn{width:26px;height:26px;padding:0}
+    #filemanager .ccp-files-grid:not(.ccp-view-list) .ccp-files-tile:hover .ccp-file-meta,#filemanager .ccp-files-grid:not(.ccp-view-list) .ccp-files-tile:focus-within .ccp-file-meta{opacity:1}
+    #filemanager .ccp-files-tile .ccp-file-details{display:none}
+    #filemanager .ccp-list-head[hidden]{display:none}
+    #filemanager .ccp-list-head,#filemanager .ccp-view-list .ccp-files-tile{grid-template-columns:34px minmax(100px,1fr) minmax(66px,.35fr) minmax(70px,.4fr) minmax(85px,.5fr) 30px;gap:8px;padding:3px 36px 3px 6px}
+    #filemanager .ccp-list-head{display:grid;position:sticky;top:0;z-index:3;align-items:center;background:var(--ccp-admin-surface,#fff);border-bottom:1px solid var(--ccp-border,#d8dee6);margin-bottom:4px;min-height:36px}
+    #filemanager .ccp-list-head button{padding:5px 0;text-align:left;white-space:normal;line-height:1.2;background:transparent;border:0;color:inherit;font-weight:600;min-width:0}
+    #filemanager .ccp-list-head button[aria-pressed=true]{color:var(--ccp-admin-tab-accent,#086ad5)}
+    #filemanager .ccp-list-head button i{margin-left:4px}
+    html.ccp-admin-dark #filemanager .ccp-list-head{background:var(--ccp-admin-dark-surface,#18212b)}
+    #filemanager.ccp-list-active .ccp-files-sort{display:none}
+    #filemanager .ccp-more-actions{position:relative}
+    #filemanager .ccp-more-menu{top:calc(100% + 5px);left:0;right:auto;width:330px;max-width:calc(100vw - 32px);max-height:none;overflow-y:auto;overscroll-behavior:contain}
+    #filemanager .ccp-more-menu .btn{padding:6px 9px;min-height:0;line-height:1.25;font-size:13px}
+    #filemanager .ccp-preview-overlay[hidden]{display:none}
+    #filemanager .ccp-preview-overlay{position:absolute;inset:0;z-index:1080;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.75);border-radius:inherit}
+    #filemanager .ccp-preview-dialog{display:flex;flex-direction:column;min-height:0;max-height:100%;width:min(100%,1100px);background:var(--ccp-admin-surface,#fff);border-radius:10px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+    #filemanager .ccp-preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--ccp-border,#d8dee6)}
+    #filemanager .ccp-preview-head strong{min-width:0;overflow-wrap:anywhere}
+    #filemanager .ccp-preview-head button{flex:none}
+    #filemanager .ccp-preview-body{min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(127,127,127,.06)}
+    #filemanager .ccp-preview-body img[hidden],#filemanager .ccp-preview-error[hidden]{display:none}
+    #filemanager .ccp-preview-body img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);object-fit:contain}
+    html.ccp-admin-dark #filemanager .ccp-preview-dialog{background:var(--ccp-admin-dark-surface,#18212b)}
+    @media(pointer:coarse){ #filemanager .ccp-files-grid:not(.ccp-view-list) .ccp-file-meta{opacity:1} }
+    @media(max-width:767px){
+      #filemanager .ccp-list-head,#filemanager .ccp-view-list .ccp-files-tile{grid-template-columns:32px minmax(0,1fr) 30px}
+      #filemanager .ccp-list-head button:not([data-sort=name]){display:none}
+      #filemanager.ccp-list-active .ccp-files-sort{display:flex}
+      #filemanager .ccp-preview-overlay{padding:6px}
+    }
+    #filemanager .ccp-scan-progress{display:block;width:100%;height:8px;margin:10px 0 12px;accent-color:#086ad5}
+    #filemanager .ccp-scan-revision{margin-left:7px;font-size:10px;font-weight:400;opacity:.65}
+    #filemanager .ccp-scan-scope{font-size:12px;opacity:.8;margin:6px 0}
+    #filemanager .ccp-scan-list{display:grid;gap:4px;margin:8px 0;max-height:52vh;overflow:auto;overscroll-behavior:contain}
+    #filemanager .ccp-scan-row{display:flex;align-items:flex-start;gap:6px;border-bottom:1px solid rgba(127,127,127,.16);padding:4px 0}
+    #filemanager .ccp-scan-state{font-size:11px;flex:0 0 102px;opacity:.75;padding-top:5px}
+    #filemanager .ccp-scan-path{padding:3px 4px;white-space:normal;overflow-wrap:anywhere;word-break:break-word;text-align:left;min-width:0;font-size:12px}
+    #filemanager .ccp-scan-group{padding:8px;border:1px solid rgba(127,127,127,.25);border-radius:6px}
+    #filemanager .ccp-scan-row input[type=checkbox]{flex:none;margin:7px 2px 0 0}
+    #filemanager .ccp-scan-thumb{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;position:relative;overflow:hidden;border:1px solid var(--ccp-border,#d8dee6);border-radius:5px;background:rgba(127,127,127,.06)}
+    #filemanager .ccp-scan-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+    #filemanager .ccp-scan-thumb i{color:#8992a1}
+    #filemanager .ccp-trash-entry>span:not(.ccp-scan-thumb){flex:1}
+    #filemanager .ccp-scan-row{align-items:center}
+    #filemanager .ccp-scan-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid rgba(127,127,127,.25)}
+    #filemanager .ccp-scan-actions .btn{white-space:normal}
+    #filemanager .ccp-scan-row[data-trash-status="moved"]{opacity:.55}
+    #filemanager .ccp-scan-row[data-trash-status="used"],#filemanager .ccp-scan-row[data-trash-status="ambiguous"]{opacity:.8}
+    #filemanager .ccp-scan-nav{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0}
+
+    /* Settings are a compact form, not a min-content toolbar grid. */
+    #filemanager #ccp-manager-settings-panel{width:min(500px,calc(100% - 32px));box-sizing:border-box;overflow-x:hidden;overflow-y:auto;max-height:calc(100% - 20px);padding:14px}
+    #filemanager #ccp-manager-settings-panel>strong{margin-bottom:6px}
+    #filemanager .ccp-settings-note{font-size:12px;margin:0 0 8px;line-height:1.35}
+    #filemanager .ccp-settings-group{display:grid;gap:6px;padding:8px 0;border-top:1px solid rgba(127,127,127,.23)}
+    #filemanager .ccp-settings-group label{display:block;min-width:0;max-width:100%;margin:0;font-size:12px;font-weight:500;overflow-wrap:anywhere;white-space:normal}
+    #filemanager .ccp-settings-group .form-control{width:100%;min-width:0;max-width:100%;height:30px;margin-top:3px;padding:4px 8px;font-size:12px;box-sizing:border-box}
+    #filemanager .ccp-settings-group input[type=checkbox]{margin:0 5px 0 0;vertical-align:middle}
+    #filemanager .ccp-settings-dimensions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    #filemanager .ccp-settings-position{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #filemanager .ccp-settings-watermark{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+    #filemanager #ccp-watermark-selected{justify-self:start;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.3;text-align:left;font-size:12px}
+    #filemanager #ccp-manager-settings-panel>.btn{min-height:30px;padding:5px 12px}
+    @media(max-width:767px){ #filemanager #ccp-manager-settings-panel{right:8px;width:calc(100% - 16px);padding:10px} }
+    /* Scan reports have one scrolling region; actions and pagination stay visible. */
+    #filemanager #ccp-unused-results:not([hidden]),#filemanager #ccp-duplicate-results:not([hidden]),#filemanager #ccp-trash-results:not([hidden]){display:flex;flex-direction:column;box-sizing:border-box;min-height:0;max-height:calc(100% - 20px);overflow:hidden}
+    #filemanager #ccp-unused-results>*,#filemanager #ccp-duplicate-results>*,#filemanager #ccp-trash-results>*{flex-shrink:0;min-width:0}
+    #filemanager #ccp-unused-results>.ccp-scan-list,#filemanager #ccp-duplicate-results>.ccp-scan-list,#filemanager #ccp-trash-results>.ccp-scan-list{flex:0 1 auto;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;align-content:start}
+    #filemanager #ccp-unused-results>.close,#filemanager #ccp-duplicate-results>.close,#filemanager #ccp-trash-results>.close{position:absolute;top:10px;right:12px;z-index:1}
+    #filemanager #ccp-unused-results>strong,#filemanager #ccp-duplicate-results>strong,#filemanager #ccp-trash-results>strong{padding-right:24px}
+    #filemanager #ccp-unused-results>p,#filemanager #ccp-duplicate-results>p,#filemanager #ccp-trash-results>p{margin:4px 0;font-size:12px;overflow-wrap:anywhere}
+    #filemanager .ccp-scan-nav{margin:4px 0}
+    /* On exceptionally short viewports, let the whole report scroll instead. Never nest scrollbars. */
+    @media(max-height:520px){
+      #filemanager #ccp-unused-results:not([hidden]),#filemanager #ccp-duplicate-results:not([hidden]),#filemanager #ccp-trash-results:not([hidden]){display:block;overflow-y:auto;overflow-x:hidden}
+      #filemanager #ccp-unused-results>.ccp-scan-list,#filemanager #ccp-duplicate-results>.ccp-scan-list,#filemanager #ccp-trash-results>.ccp-scan-list{overflow:visible}
+    }
+    /* Compact single-line trash rows; full path and timestamp remain available in titles. */
+    #filemanager #ccp-trash-results{width:min(680px,calc(100% - 32px));padding:12px 14px}
+    #filemanager #ccp-trash-results>.ccp-scan-list{gap:0;margin:4px 0}
+    #filemanager #ccp-trash-results .ccp-trash-entry{display:grid;grid-template-columns:32px minmax(0,1fr) 60px 112px max-content;align-items:center;gap:8px;margin:0;padding:5px 0;min-width:0;border-bottom:1px solid rgba(127,127,127,.16);font-size:12px;line-height:1.35}
+    #filemanager #ccp-trash-results .ccp-trash-entry:last-child{border-bottom:0}
+    #filemanager #ccp-trash-results .ccp-trash-entry:hover{background:rgba(127,127,127,.045)}
+    #filemanager #ccp-trash-results .ccp-trash-entry .ccp-scan-thumb{width:32px;height:32px;min-width:32px;border-radius:4px}
+    #filemanager #ccp-trash-results .ccp-trash-entry>span:not(.ccp-scan-thumb){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+    #filemanager #ccp-trash-results .ccp-trash-name{font-weight:500;cursor:default}
+    #filemanager #ccp-trash-results .ccp-trash-size,#filemanager #ccp-trash-results .ccp-trash-date{font-variant-numeric:tabular-nums;opacity:.8}
+    #filemanager #ccp-trash-results .ccp-trash-entry>.btn{white-space:nowrap;min-height:28px;padding:4px 8px;font-size:12px}
+    @media(max-width:767px){ #filemanager #ccp-trash-results{right:8px;width:calc(100% - 16px);padding:10px} }
+    @media(max-width:580px){ #filemanager #ccp-trash-results .ccp-trash-entry{grid-template-columns:32px minmax(0,1fr) 48px max-content;gap:6px} #filemanager #ccp-trash-results .ccp-trash-date{display:none} }
+    @media(max-width:380px){ #filemanager #ccp-trash-results .ccp-trash-entry{grid-template-columns:32px minmax(0,1fr) max-content} #filemanager #ccp-trash-results .ccp-trash-size{display:none} }
   </style>
   <div class="modal-content">
     <div class="modal-header ccp-modal-head">
-      <h4 class="modal-title">{{ heading_title }}</h4>
+      <h4 class="modal-title">{{ heading_title }} <small class="ccp-scan-revision" title="Image scan revision">FM11</small></h4>
       <div class="ccp-modal-actions">{% if can_manage_settings %}<button type="button" class="btn btn-default btn-sm" id="ccp-manager-settings" title="{{ button_manager_settings|e('html_attr') }}" aria-label="{{ button_manager_settings|e('html_attr') }}"><i class="fa fa-cog"></i></button> {% endif %}<button type="button" class="close" data-dismiss="modal" aria-label="{{ button_close|default('Close') }}">&times;</button></div>
     </div>
     <div class="modal-body">
       <div class="ccp-files-toolbar">
         <div class="ccp-files-actions"><a href="{{ parent }}" data-toggle="tooltip" title="{{ button_parent }}" id="button-parent" class="btn btn-default"><i class="fa fa-level-up"></i></a> <a href="{{ refresh }}" data-toggle="tooltip" title="{{ button_refresh }}" id="button-refresh" class="btn btn-default"><i class="fa fa-refresh"></i></a>
-          <button type="button" data-toggle="tooltip" title="{{ button_upload }}" id="button-upload" class="btn btn-primary"><i class="fa fa-upload"></i></button>
-          <button type="button" data-toggle="tooltip" title="{{ text_create_folder }}" id="button-folder" class="btn btn-default"><i class="fa fa-folder"></i></button>
-          <button type="button" id="ccp-copy-images" class="btn btn-default" data-toggle="tooltip" title="{{ button_copy_images|e('html_attr') }}" aria-label="{{ button_copy_images|e('html_attr') }}" disabled><i class="fa fa-copy"></i></button>
+          <button type="button" data-toggle="tooltip" title="{{ button_upload }}" id="button-upload" class="btn btn-primary"><i class="fa fa-upload"></i> <span>{{ button_upload }}</span></button>
+          <button type="button" data-toggle="tooltip" title="{{ text_create_folder }}" id="button-folder" class="btn btn-default"><i class="fa fa-folder-plus"></i> <span>{{ text_create_folder }}</span></button>
           <button type="button" id="ccp-paste-images" class="btn btn-default" data-toggle="tooltip" title="{{ button_paste_images|e('html_attr') }}" aria-label="{{ button_paste_images|e('html_attr') }}" disabled><i class="fa fa-paste"></i></button>
+          <button type="button" id="ccp-toggle-list" class="btn btn-default" data-toggle="tooltip" title="{{ button_toggle_list|e('html_attr') }}" aria-label="{{ button_toggle_list|e('html_attr') }}" aria-pressed="false"><i class="fa fa-list"></i></button>
+          <details class="ccp-more-actions"><summary class="btn btn-default" title="{{ text_file_actions|e('html_attr') }}" aria-label="{{ text_file_actions|e('html_attr') }}"><i class="fa fa-ellipsis-h" aria-hidden="true"></i> <span>{{ text_file_actions }}</span> <i class="fa fa-chevron-down" aria-hidden="true"></i></summary><div class="ccp-more-menu">
+          <button type="button" id="ccp-copy-images" class="btn btn-default" data-toggle="tooltip" title="{{ button_copy_images|e('html_attr') }}" aria-label="{{ button_copy_images|e('html_attr') }}" disabled><i class="fa fa-copy"></i></button>
           <button type="button" id="ccp-relink-images" class="btn btn-default" data-toggle="tooltip" title="{{ button_relink_images|e('html_attr') }}" aria-label="{{ button_relink_images|e('html_attr') }}" disabled><i class="fa fa-exchange"></i></button>
           <button type="button" id="ccp-rename-image" class="btn btn-default" data-toggle="tooltip" title="{{ button_rename_image|e('html_attr') }}" aria-label="{{ button_rename_image|e('html_attr') }}" disabled><i class="fa fa-pencil"></i></button>
           {% if can_modify %}<button type="button" id="ccp-image-edit" class="btn btn-default" title="{{ button_edit_photo|e('html_attr') }}" aria-label="{{ button_edit_photo|e('html_attr') }}" disabled><i class="fa fa-sliders"></i></button>{% endif %}
-          <button type="button" id="ccp-find-unused" class="btn btn-default" title="{{ button_find_unused|e('html_attr') }}" aria-label="{{ button_find_unused|e('html_attr') }}"><i class="fa fa-question-circle"></i></button>
+          <button type="button" id="ccp-find-unused" class="btn btn-default" title="{{ button_find_unused|e('html_attr') }}" aria-label="{{ button_find_unused|e('html_attr') }}"><i class="fa fa-file-circle-question"></i></button>
           {% if can_modify %}<button type="button" id="ccp-clear-cache" class="btn btn-default" title="{{ button_clear_image_cache|e('html_attr') }}" aria-label="{{ button_clear_image_cache|e('html_attr') }}" disabled><i class="fa fa-eraser"></i></button>{% endif %}
-          <button type="button" id="ccp-find-duplicates" class="btn btn-default" data-toggle="tooltip" title="{{ button_find_duplicates|e('html_attr') }}" aria-label="{{ button_find_duplicates|e('html_attr') }}"><i class="fa fa-files-o"></i></button>
-          <button type="button" id="ccp-toggle-list" class="btn btn-default" data-toggle="tooltip" title="{{ button_toggle_list|e('html_attr') }}" aria-label="{{ button_toggle_list|e('html_attr') }}" aria-pressed="false"><i class="fa fa-list"></i></button>
+          <button type="button" id="ccp-find-duplicates" class="btn btn-default" data-toggle="tooltip" title="{{ button_find_duplicates|e('html_attr') }}" aria-label="{{ button_find_duplicates|e('html_attr') }}"><i class="fa fa-object-group"></i></button>
           {% if can_modify %}
           <button type="button" id="ccp-trash-move" class="btn btn-default" data-toggle="tooltip" title="{{ button_trash_move|e('html_attr') }}" aria-label="{{ button_trash_move|e('html_attr') }}" disabled><i class="fa fa-archive"></i></button>
-          <button type="button" id="ccp-trash-open" class="btn btn-default" data-toggle="tooltip" title="{{ button_trash_open|e('html_attr') }}" aria-label="{{ button_trash_open|e('html_attr') }}"><i class="fa fa-trash"></i></button>
+          <button type="button" id="ccp-trash-open" class="btn btn-default" data-toggle="tooltip" title="{{ button_trash_open|e('html_attr') }}" aria-label="{{ button_trash_open|e('html_attr') }}"><i class="fa fa-inbox"></i></button>
           {% endif %}
           <button type="button" data-toggle="tooltip" title="{{ button_delete }}" id="button-delete" class="btn btn-danger"><i class="fa fa-trash-o"></i></button>
-          {% if webp_supported %}<button type="button" data-toggle="tooltip" title="{{ button_webp_selected }}" id="button-webp-selected" class="btn btn-default"><i class="fa fa-file-image-o"></i></button>
-          <button type="button" data-toggle="tooltip" title="{{ button_webp_all }}" id="button-webp-all" class="btn btn-default"><i class="fa fa-picture-o"></i></button>{% endif %}
+          {% if webp_supported %}<button type="button" data-toggle="tooltip" title="{{ button_webp_selected }}" id="button-webp-selected" class="btn btn-default"><i class="fa fa-file-export"></i></button>
+          <button type="button" data-toggle="tooltip" title="{{ button_webp_all }}" id="button-webp-all" class="btn btn-default"><i class="fa fa-images"></i></button>{% endif %}
+          <button type="button" class="btn btn-default btn-sm" id="ccp-image-properties" title="{{ button_image_properties|e('html_attr') }}" disabled><i class="fa fa-info-circle" aria-hidden="true"></i></button>
+          <button type="button" class="btn btn-default btn-sm" id="ccp-image-usage" title="{{ button_image_usage|e('html_attr') }}" disabled><i class="fa fa-link" aria-hidden="true"></i></button>
+          </div></details>
         </div>
         <div class="ccp-files-sort" role="group" aria-label="{{ text_sort }}">
           {% set sort_labels = {date: {asc: sort_date_asc, desc: sort_date_desc}, name: {asc: sort_name_asc, desc: sort_name_desc}, size: {asc: sort_size_asc, desc: sort_size_desc}, format: {asc: sort_format_asc, desc: sort_format_desc}} %}
@@ -148,6 +305,7 @@
           <button type="button" class="btn {{ sort == key ? 'btn-primary' : 'btn-default' }}" data-sort="{{ key }}" data-order="{{ option_order }}" data-toggle="tooltip" title="{{ sort_labels[key][option_order] }}" aria-label="{{ sort_labels[key][option_order] }}" aria-pressed="{{ sort == key ? 'true' : 'false' }}"><i class="fa {{ option.icon }}" aria-hidden="true"></i>{% if sort == key %} <i class="fa fa-chevron-{{ order == 'asc' ? 'up' : 'down' }}" aria-hidden="true"></i>{% endif %}</button>
           {% endfor %}
         </div>
+        <div class="ccp-search-group">
         <div class="input-group ccp-files-search">
             <input type="search" name="search" value="{{ filter_name|e('html_attr') }}" placeholder="{{ entry_search }}" aria-label="{{ entry_search }}" class="form-control">
             <span class="input-group-btn">
@@ -155,6 +313,7 @@
             </span>
         </div>
         <label class="ccp-search-scope"><input type="checkbox" id="ccp-search-recursive"{% if search_recursive %} checked{% endif %}> {{ text_search_subfolders }}</label>
+        </div>
       </div>
       <div class="ccp-folder-bar">
         <nav class="ccp-folder-trail" aria-label="{{ text_folder_path|e('html_attr') }}">
@@ -168,24 +327,31 @@
           <label class="ccp-thumb-control">{{ text_thumbnail_size }} <select id="ccp-thumbnail-size" class="form-control input-sm" aria-label="{{ text_thumbnail_size|e('html_attr') }}">{% for size in [72, 100, 144, 192] %}<option value="{{ size }}"{% if size == thumbnail_size %} selected{% endif %}>{{ size }} px</option>{% endfor %}</select></label>
           <label><input type="checkbox" id="ccp-select-page"> {{ text_select_page_images }}</label>
           <span id="ccp-selection-count" class="text-muted" aria-live="polite"></span>
-          <button type="button" class="btn btn-default btn-sm" id="ccp-image-properties" disabled><i class="fa fa-info-circle" aria-hidden="true"></i> {{ button_image_properties }}</button>
-          <button type="button" class="btn btn-default btn-sm" id="ccp-image-usage" disabled><i class="fa fa-link" aria-hidden="true"></i> {{ button_image_usage }}</button>
+
         </div>
       </div>
       <div id="ccp-trash-results" class="ccp-trash-results alert alert-info" hidden aria-live="polite"></div>
       {% if can_manage_settings %}
       <section id="ccp-manager-settings-panel" class="ccp-manager-panel" hidden>
         <strong>{{ button_manager_settings }}</strong>
-        <p class="text-muted">{{ text_edit_original_kept }}</p>
-        <div class="ccp-manager-fields">
+        <p class="text-muted ccp-settings-note">{{ text_edit_original_kept }}</p>
+        <div class="ccp-settings-group">
           <label><input type="checkbox" data-option="auto_resize"> {{ text_auto_resize }}</label>
-          <label>{{ text_max_width }} <input type="number" min="64" max="4096" class="form-control" data-option="max_width"></label>
-          <label>{{ text_max_height }} <input type="number" min="64" max="4096" class="form-control" data-option="max_height"></label>
-          <label>{{ text_jpeg_quality }} <input type="number" min="40" max="100" class="form-control" data-option="quality"></label>
+          <div class="ccp-settings-dimensions">
+            <label>{{ text_max_width }} <input type="number" min="64" max="4096" class="form-control" data-option="max_width"></label>
+            <label>{{ text_max_height }} <input type="number" min="64" max="4096" class="form-control" data-option="max_height"></label>
+            <label>{{ text_jpeg_quality }} <input type="number" min="40" max="100" class="form-control" data-option="quality"></label>
+          </div>
+        </div>
+        <div class="ccp-settings-group">
           <label><input type="checkbox" data-option="auto_watermark"> {{ text_auto_watermark }}</label>
-          <label>{{ text_watermark_path }} <input type="text" class="form-control" data-option="watermark" placeholder="catalog/watermark.png" maxlength="255"><button type="button" class="btn btn-default btn-xs" id="ccp-watermark-selected">{{ text_watermark_selected }}</button></label>
-          <label>{{ text_watermark_position }} <select class="form-control" data-option="position">{% for pos in ['lt','ct','rt','lc','cc','rc','lb','cb','rb'] %}<option value="{{ pos }}">{{ pos|upper }}</option>{% endfor %}</select></label>
-          <label>{{ text_watermark_size }} <input type="number" min="5" max="50" class="form-control" data-option="watermark_size"></label>
+          <div class="ccp-settings-watermark">
+            <label>{{ text_watermark_path }} <input type="text" class="form-control" data-option="watermark" placeholder="catalog/watermark.png" maxlength="255"></label><button type="button" class="btn btn-default btn-xs" id="ccp-watermark-selected">{{ text_watermark_selected }}</button>
+          </div>
+          <div class="ccp-settings-position">
+            <label>{{ text_watermark_position }} <select class="form-control" data-option="position">{% for pos in ['lt','ct','rt','lc','cc','rc','lb','cb','rb'] %}<option value="{{ pos }}">{{ pos|upper }}</option>{% endfor %}</select></label>
+            <label>{{ text_watermark_size }} <input type="number" min="5" max="50" class="form-control" data-option="watermark_size"></label>
+          </div>
         </div>
         <button type="button" class="btn btn-primary" id="ccp-manager-save">{{ button_save }}</button>
         <button type="button" class="btn btn-default ccp-close-manager-panel">{{ button_close|default('Close') }}</button>
@@ -225,26 +391,34 @@
       {% if not images %}
       <p class="text-center text-muted">{{ text_no_results }}</p>
       {% endif %}
+      <div class="ccp-list-head" hidden role="group" aria-label="{{ text_sort|e('html_attr') }}">
+        <span aria-hidden="true"></span>
+        {% for key, label in {name:text_image_filename,format:text_image_format,size:text_image_size,date:text_image_modified} %}
+          {% set next_order = sort == key ? (order == 'asc' ? 'desc' : 'asc') : sort_options[key].order %}
+          <button type="button" data-sort="{{ key }}" data-order="{{ next_order }}" aria-pressed="{{ sort == key ? 'true' : 'false' }}" title="{{ sort_labels[key][next_order]|e('html_attr') }}">{{ label }}{% if sort == key %} <i class="fa fa-chevron-{{ order == 'asc' ? 'up' : 'down' }}" aria-hidden="true"></i>{% endif %}</button>
+        {% endfor %}
+        <span aria-hidden="true"></span>
+      </div>
       <div class="ccp-files-grid">
         {% for image in images %}
         <div class="ccp-files-tile text-center">
+          <button type="button" class="btn btn-default ccp-tile-menu" title="{{ text_file_actions|e('html_attr') }}" aria-label="{{ text_file_actions|e('html_attr') }}"><i class="fa fa-ellipsis-v" aria-hidden="true"></i></button>
           {% if image.type == 'directory' %}
           <a href="{{ image.href }}" class="directory" aria-label="{{ image.name|e('html_attr') }}"><i class="fa fa-folder ccp-files-folder" aria-hidden="true"></i></a>
           <label>
             <input type="checkbox" name="path[]" value="{{ image.path|e('html_attr') }}" />
-            {{ image.name|e }}</label>
+            <span class="ccp-file-name" title="{{ image.name|e('html_attr') }}">{{ image.name|e }}</span></label>
           {% endif %}
           {% if image.type == 'image' %}
           {% set image_info = image.name ~ "\n" ~ text_image_format ~ ": " ~ image.format ~ "\n" ~ text_image_size ~ ": " ~ (image.size_bytes / 1024)|round(1) ~ " KB" ~ "\n" ~ text_image_dimensions ~ ": " ~ (image.width and image.height ? image.width ~ " × " ~ image.height ~ " px" : text_image_unknown) ~ "\n" ~ text_image_modified ~ ": " ~ (image.modified ? image.modified|date("Y-m-d H:i") : text_image_unknown) %}
           <a href="{{ image.href|e('html_attr') }}" class="thumbnail" data-format="{{ image.format|e('html_attr') }}" data-size="{{ (image.size_bytes / 1024)|round(1) }} KB" data-dimensions="{{ (image.width and image.height ? image.width ~ ' × ' ~ image.height ~ ' px' : text_image_unknown)|e('html_attr') }}" data-modified="{{ (image.modified ? image.modified|date('Y-m-d H:i') : text_image_unknown)|e('html_attr') }}" data-writable="{{ image.writable and can_modify ? '1' : '0' }}" title="{{ image_info|e('html_attr') }}"{% if image.source != image.href %} data-source="{{ image.source|e('html_attr') }}"{% endif %}><img src="{{ image.thumb|e('html_attr') }}" alt="{{ image.name|e('html_attr') }}" width="{{ thumbnail_size }}" height="{{ thumbnail_size }}" loading="lazy" decoding="async" /><span class="ccp-format-tag" aria-hidden="true">{{ image.format|e }}</span></a>
           <label>
             <input type="checkbox" name="path[]" value="{{ image.path|e('html_attr') }}" />
-            {{ image.name|e }}</label>
-          <div class="ccp-file-meta text-muted"><span title="{{ image_info|e('html_attr') }}">{{ image.format|e }} · {{ (image.size_bytes / 1024)|round(1) }} KB</span><button type="button" class="btn btn-default ccp-image-preview" data-preview="{{ image.full_preview|e('html_attr') }}" title="{{ button_preview_image|e('html_attr') }}" aria-label="{{ button_preview_image|e('html_attr') }}"><i class="fa fa-search-plus"></i></button></div>
+            <span class="ccp-file-name" title="{{ image.name|e('html_attr') }}">{{ image.name|e }}</span></label>
+          <div class="ccp-file-meta text-muted"><button type="button" class="btn btn-default ccp-image-preview" data-preview="{{ image.full_preview|e('html_attr') }}" title="{{ button_preview_image|e('html_attr') }}" aria-label="{{ button_preview_image|e('html_attr') }}"><i class="fa fa-search-plus"></i></button></div>
           <span class="ccp-list-meta ccp-list-format">{{ image.format|e }}</span>
           <span class="ccp-list-meta ccp-list-size">{{ (image.size_bytes / 1024)|round(1) }} KB</span>
           <span class="ccp-list-meta ccp-list-date">{% if image.modified %}{{ image.modified|date('Y-m-d H:i') }}{% endif %}</span>
-          <small class="ccp-file-details text-muted">{% if image.width and image.height %}{{ image.width }} × {{ image.height }} px · {% endif %}{% if image.modified %}{{ image.modified|date('Y-m-d') }}{% endif %}</small>
           {% endif %}
           {% if image.parent_path %}<small class="ccp-search-path text-muted">{{ image.parent_path|e }}</small>{% endif %}
         </div>
@@ -252,6 +426,12 @@
       </div>
       </div>
       </div>
+    </div>
+    <div id="ccp-full-preview" class="ccp-preview-overlay" hidden>
+      <section class="ccp-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="ccp-preview-title">
+        <div class="ccp-preview-head"><strong id="ccp-preview-title">{{ button_preview_image }}</strong><button type="button" class="btn btn-default" id="ccp-preview-close" aria-label="{{ button_close|default('Close')|e('html_attr') }}"><i class="fa fa-times" aria-hidden="true"></i></button></div>
+        <div class="ccp-preview-body"><img alt=""><p class="ccp-preview-error" hidden role="status">{{ text_preview_error }}</p></div>
+      </section>
     </div>
     <div id="ccp-context-menu" class="ccp-context-menu" hidden role="group" aria-label="{{ text_file_actions|e('html_attr') }}"></div>
     <div class="modal-footer ccp-filemanager-footer">
@@ -270,6 +450,36 @@
 <script type="text/javascript"><!--
 (function() {
 var $manager = $('#filemanager');
+var $more=$manager.find('.ccp-more-actions');
+function fitMoreMenu(){
+    if(!$more.prop('open'))return;
+    var menu=$more.find('.ccp-more-menu')[0], anchor=$more.find('summary')[0].getBoundingClientRect();
+    var bounds=$manager.find('.modal-content')[0].getBoundingClientRect();
+    var right=Math.min(window.innerWidth,bounds.right)-8,left=Math.max(0,bounds.left)+8;
+    menu.style.left='0px';menu.style.maxWidth=Math.max(80,right-left)+'px';menu.style.maxHeight='none';
+    var width=menu.getBoundingClientRect().width;
+    menu.style.left=Math.max(left-anchor.left,Math.min(0,right-anchor.left-width))+'px';
+    var available=Math.min(window.innerHeight,bounds.bottom)-anchor.bottom-13;
+    // Only constrain scrolling if the viewport is physically too short.
+    if(menu.scrollHeight>available)menu.style.maxHeight=Math.max(40,available)+'px';
+}
+$more.on('toggle',fitMoreMenu);
+$more.find('summary').on('click',function(){requestAnimationFrame(fitMoreMenu);});
+$more.find('.ccp-more-menu button').each(function(){
+    var label=this.getAttribute('aria-label')||this.getAttribute('title');
+    if(label) $('<span>').text(label).appendTo(this);
+    $(this).removeAttr('data-toggle');
+});
+$more.on('click','button',function(){$more[0].open=false;$more.removeAttr('open');});
+var overlaySelector='.ccp-manager-panel,.ccp-properties,.ccp-usage-results,.ccp-duplicate-results,.ccp-trash-results';
+var panelActions={
+    'ccp-image-properties':'ccp-image-properties-panel','ccp-image-usage':'ccp-usage-results',
+    'ccp-manager-settings':'ccp-manager-settings-panel','ccp-image-edit':'ccp-image-edit-panel',
+    'ccp-find-unused':'ccp-unused-results','ccp-find-duplicates':'ccp-duplicate-results','ccp-trash-open':'ccp-trash-results'
+};
+Object.keys(panelActions).forEach(function(id){
+    $manager.find('#'+id).on('click',function(){if(!this.disabled)$manager.find(overlaySelector).not('#'+panelActions[id]).prop('hidden',true);});
+});
 var clipboardKey = 'codecart_image_clipboard';
 var listKey = 'codecart_image_list_mode';
 var clipboard = [];
@@ -297,7 +507,7 @@ function updateOperations() {
     $manager.find('#ccp-clear-cache').prop('disabled',!count || count > 50 || count !== allCount);
     $manager.find('#ccp-copy-images').prop('disabled', !count || count > 50);
     $manager.find('#ccp-rename-image').prop('disabled', count !== 1);
-    $manager.find('#ccp-trash-move').prop('disabled',count !== 1 || allCount !== 1);
+    $manager.find('#ccp-trash-move').prop('disabled',!count || count !== allCount || (typeof trashBusy !== "undefined" && trashBusy === true));
     $manager.find('#ccp-paste-images,#ccp-relink-images').prop('disabled', !clipboard.length);
     {% if not can_modify %}$manager.find('#button-upload,#button-folder,#button-delete,#ccp-copy-images,#ccp-paste-images,#ccp-relink-images,#ccp-rename-image,#button-webp-selected,#button-webp-all').prop('disabled',true);{% endif %}
 }
@@ -314,7 +524,7 @@ $manager.find('#ccp-image-properties').on('click',function(){
     var file=$link[0].dataset;
     var path=$tile.find('input[name="path[]"]').val();
     $properties.empty().prop('hidden',false);
-    $('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').on('click',function(){$properties.prop('hidden',true);$manager.find('#ccp-image-properties').trigger('focus');}).appendTo($properties);
+    $('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').on('click',function(){$properties.prop('hidden',true);$more.find('summary').trigger('focus');}).appendTo($properties);
     $('<strong>').text('{{ button_image_properties|escape('js') }}').appendTo($properties);
     var $body=$('<div class="ccp-properties-body">').appendTo($properties);
     $('<img alt="">').attr('src',$link.find('img').attr('src')).appendTo($body);
@@ -421,6 +631,11 @@ $manager.find('#ccp-edit-save').on('click',function(){
 });
 {% endif %}
 var usageNames = {
+    'product_description.description':'{{ text_usage_product|escape('js') }}',
+    'category_description.description':'{{ text_usage_category|escape('js') }}',
+    'information_description.description':'{{ text_usage_information|escape('js') }}',
+    'article_description.description':'{{ text_usage_article|escape('js') }}',
+    'blog_category_description.description':'{{ text_usage_blog_category|escape('js') }}',
     product:'{{ text_usage_product|escape('js') }}',product_image:'{{ text_usage_product_image|escape('js') }}',
     category:'{{ text_usage_category|escape('js') }}',manufacturer:'{{ text_usage_manufacturer|escape('js') }}',
     banner_image:'{{ text_usage_banner|escape('js') }}',option_value:'{{ text_usage_option|escape('js') }}',
@@ -439,12 +654,20 @@ $manager.find('#ccp-image-usage').on('click',function(){
             $results.empty();
             $('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').on('click',function(){$results.prop('hidden',true);}).appendTo($results);
             if(json.error){$('<p>').text(json.error).appendTo($results);return;}
-            $('<p>').text('{{ text_usage_total|escape('js') }}'.replace('%d',json.total)).appendTo($results);
+            var $head=$('<div class="ccp-usage-head">').appendTo($results);
+            $('<strong>').text(json.complete === true && Number(json.total)===0 ? '{{ text_usage_none|escape('js') }}' : '{{ text_usage_total|escape('js') }}'.replace('%d',json.total)).appendTo($head);
+            if(json.notice){
+                var $help=$('<details class="ccp-usage-help">').appendTo($head);
+                $('<summary class="btn btn-default btn-xs">').attr('aria-label','{{ text_usage_help|escape('js') }}').attr('title','{{ text_usage_help|escape('js') }}').append($('<i class="fa fa-question-circle" aria-hidden="true">')).appendTo($help);
+                $('<p>').text(json.notice).appendTo($help);
+            }
+            if(json.complete !== true)$('<p class="ccp-usage-warning">').text('{{ text_usage_report_incomplete|escape('js') }}').appendTo($results);
             (json.groups || []).forEach(function(group){
-                $('<p>').text((usageNames[group.type] || group.type)+': '+group.total).appendTo($results);
-                if(group.details_unavailable)$('<small>').text('{{ text_usage_details_unavailable|escape('js') }}').appendTo($results);
+                var $group=$('<div class="ccp-usage-group">').appendTo($results);
+                $('<strong>').text((usageNames[group.type] || group.type)+': '+group.total).appendTo($group);
+                if(group.details_unavailable)$('<small>').text('{{ text_usage_details_unavailable|escape('js') }}').appendTo($group);
                 if(!Array.isArray(group.records)||!group.records.length)return;
-                var $list=$('<ul>').appendTo($results);
+                var $list=$('<ul>').appendTo($group);
                 group.records.forEach(function(record){
                     var $li=$('<li>').appendTo($list),label=record.name||('#'+record.id);
                     try {
@@ -456,9 +679,8 @@ $manager.find('#ccp-image-usage').on('click',function(){
                     }catch(e){/* Unusable URL: show the name only. */}
                     $li.text(label);
                 });
-                if(group.total>group.records.length)$('<small>').text('{{ text_usage_details_limit|escape('js') }}').appendTo($results);
+                if(group.total>group.records.length)$('<small>').text('{{ text_usage_details_limit|escape('js') }}').appendTo($group);
             });
-            $('<p class="small text-muted">').text(json.notice || '').appendTo($results);
         },error:function(xhr,status,error){$results.prop('hidden',true);CodeCartAdmin.ajaxError(xhr,error);},
         complete:function(){updateOperations();}
     });
@@ -489,26 +711,229 @@ function copyRequest(paths, mode, name, destination) {
     });
 }
 var currentFolder = '{{ current_directory|escape('js') }}';
-$manager.find('#ccp-find-unused').on('click',function(){
-    var $panel=$manager.find('#ccp-unused-results').empty().prop('hidden',false);
-    $('<p>').text('{{ text_usage_loading|escape('js') }}').appendTo($panel);
-    managerRequest('unusedImages',{directory:currentFolder},function(json){
-        $panel.empty();
-        $('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').on('click',function(){$panel.prop('hidden',true);}).appendTo($panel);
-        var files=Array.isArray(json.files)?json.files:[];
-        $('<strong>').text('{{ text_unused_count|escape('js') }}'.replace('%d',files.length).replace('%d',json.scanned)).appendTo($panel);
-        $('<p class="text-muted">').text(json.notice||'').appendTo($panel);
-        if(json.partial)$('<p>').text('{{ text_unused_partial|escape('js') }}').appendTo($panel);
-        var $list=$('<ul>').appendTo($panel);
-        files.forEach(function(file){$('<li>').text(file).appendTo($list);});
-        // Only select visible matches; never delete from this report.
-        $('<button type="button" class="btn btn-default btn-sm">').text('{{ text_select_unused_visible|escape('js') }}').on('click',function(){
-            var candidates=new Set(files);
-            $manager.find('input[name="path[]"]').each(function(){this.checked=candidates.has(this.value);});
-            updateOperations();
-        }).appendTo($panel);
-    },$(this));
-});
+// The scan scope is independent of page size, sort order and text filter.
+// A root scan always covers the catalog; a nested folder follows the toggle.
+var activeImageScan=null;
+function scanRequest(route,data){
+    return $.ajax({url:'index.php?route=common/filemanager/'+route+'&user_token={{ user_token }}',type:'POST',dataType:'json',data:data});
+}
+function scanFormat(text,values){values.forEach(function(value){text=text.replace('%d',String(value));});return text;}
+function scanThumbnail(path,id){
+    var $thumb=$('<span class="ccp-scan-thumb" aria-hidden="true">').append($('<i class="fa fa-image">'));
+    var query=id?{id:id}:{path:path};
+    var $img=$('<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="44" height="44">').on('error',function(){$(this).remove();});
+    $img.attr('src','index.php?route=common/filemanager/scanThumbnail&user_token={{ user_token|escape('js') }}&'+$.param(query)).appendTo($thumb);
+    return $thumb;
+}
+function scanPathLink(path){
+    return $('<button type="button" class="btn btn-link ccp-scan-path">').text(path).on('click',function(){
+        var parts=path.split('/'),name=parts.pop();parts.shift();
+        var url=new URL($manager.find('#button-refresh')[0].href,window.location.href);
+        url.searchParams.set('directory',parts.join('/'));url.searchParams.set('filter_name',name);
+        url.searchParams.delete('scope');url.searchParams.delete('page');
+        loadFileManager(url.href,'input[name="search"]');
+    });
+}
+function scanResultPager($panel,rows,render){
+    var page=0,limit=30,$list=$('<div class="ccp-scan-list">').appendTo($panel),$nav=$('<div class="ccp-scan-nav">').appendTo($panel);
+    function draw(){
+        $list.empty();$nav.empty();rows.slice(page*limit,(page+1)*limit).forEach(function(row){render($list,row);});
+        if(rows.length<=limit)return;
+        $('<button type="button" class="btn btn-default btn-sm">').text('‹').prop('disabled',page===0).on('click',function(){page--;draw();}).appendTo($nav);
+        $('<span>').text((page+1)+' / '+Math.ceil(rows.length/limit)).appendTo($nav);
+        $('<button type="button" class="btn btn-default btn-sm">').text('›').prop('disabled',(page+1)*limit>=rows.length).on('click',function(){page++;draw();}).appendTo($nav);
+    }
+    draw();
+    return draw;
+}
+function scanHelp($panel,notice){
+    if(!notice)return;
+    var $help=$('<details class="ccp-usage-help">').appendTo($panel);
+    $('<summary class="btn btn-default btn-xs">').attr('aria-label','{{ text_usage_help|escape('js') }}').text('?').appendTo($help);
+    $('<p>').text(notice).appendTo($help);
+}
+function scanResultActions($panel,eligible,groups){
+    var selected=new Set(),statuses=new Map(),busy=false,redraw=function(){};
+    var $actions=$('<div class="ccp-scan-actions">'),$summary=$('<span role="status">').appendTo($actions);
+    var $all=$('<button type="button" class="btn btn-default btn-sm">').text('{{ text_scan_select_all|escape('js') }}').appendTo($actions);
+    var $none=$('<button type="button" class="btn btn-default btn-sm">').text('{{ text_scan_clear_selection|escape('js') }}').appendTo($actions);
+    var $move=$('<button type="button" class="btn btn-primary btn-sm">').text('{{ button_trash_move|escape('js') }}').appendTo($actions);
+    var $trashButton=$('<button type="button" class="btn btn-default btn-sm">').text('{{ button_trash_open|escape('js') }}').appendTo($actions);
+    var $report=$('<p role="status">');
+    function available(path){return eligible.has(path)&&!statuses.has(path);}
+    function sync(){
+        $summary.text(scanFormat('{{ text_scan_selected|escape('js') }}',[selected.size]));
+        $move.prop('disabled',busy||!selected.size);$none.prop('disabled',busy||!selected.size);$all.prop('disabled',busy||!Array.from(eligible).some(available));$trashButton.prop('disabled',busy);
+        $panel.find('input.ccp-scan-select').each(function(){var path=this.value;this.checked=selected.has(path);this.disabled=busy||!available(path);});
+    }
+    function row($row,path){
+        var state=statuses.get(path);if(state)$row.attr('data-trash-status',state);
+        if(eligible.has(path)){
+            $('<input type="checkbox" class="ccp-scan-select">').val(path).attr('aria-label',path).prop('checked',selected.has(path)).prop('disabled',busy||!available(path)).on('change',function(){if(this.checked)selected.add(path);else selected.delete(path);sync();}).appendTo($row);
+        }
+        if(state){var labels={moved:'{{ text_trash_moved|escape('js') }}',used:'{{ error_trash_used|escape('js') }}',ambiguous:'{{ text_scan_issue_ambiguous|escape('js') }}',incomplete:'{{ error_content_audit_incomplete|escape('js') }}',invalid:'{{ error_trash_operation|escape('js') }}',changed:'{{ text_scan_file_changed|escape('js') }}',failed:'{{ error_trash_operation|escape('js') }}'};$('<small class="ccp-scan-state">').text(labels[state]||state).appendTo($row);}
+        if(state!=='moved')$row.append(scanThumbnail(path));
+        $row.append(scanPathLink(path));
+    }
+    $all.on('click',function(){
+        if(groups){ // Keep one known remaining copy in each exact group.
+            groups.forEach(function(group){var remaining=group.files.filter(function(path){return statuses.get(path)!=='moved';});remaining.slice(1).forEach(function(path){if(available(path))selected.add(path);});});
+        }else eligible.forEach(function(path){if(available(path))selected.add(path);});
+        redraw();sync();
+    });
+    $none.on('click',function(){selected.clear();redraw();sync();});
+    $trashButton.on('click',function(){$panel.prop('hidden',true);openTrash(1,$panel);});
+    $move.on('click',async function(){
+        if(busy||trashBusy||!selected.size)return;
+        if(groups&&groups.some(function(group){var remaining=group.files.filter(function(path){return statuses.get(path)!=='moved';});return remaining.length&&remaining.every(function(path){return selected.has(path);});})){ $report.text('{{ text_scan_keep_copy|escape('js') }}');return; }
+        if(!confirm(scanFormat('{{ text_trash_batch_confirm|escape('js') }}',[selected.size])))return;
+        busy=true;sync();
+        await moveToTrashBatches(Array.from(selected),function(result){statuses.set(result.path,result.status);selected.delete(result.path);},$report);
+        busy=false;redraw();sync();
+    });
+    return {row:row,attach:function(draw){redraw=draw;$actions.appendTo($panel);$report.appendTo($panel);sync();},sync:sync};
+}
+async function startImageScan(mode){
+    if(activeImageScan||(typeof trashBusy!=='undefined'&&trashBusy))return;
+    var $panel=$manager.find(mode==='unused'?'#ccp-unused-results':'#ccp-duplicate-results').empty().prop('hidden',false);
+    var $buttons=$manager.find('#ccp-find-unused,#ccp-find-duplicates').prop('disabled',true);
+    var recursive=currentFolder===''||$manager.find('#ccp-search-recursive').prop('checked');
+    var scope={directory:currentFolder,scope:recursive?'tree':'folder'};
+    var job={cancelled:false,xhr:null};activeImageScan=job;
+    var $close=$('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').appendTo($panel);
+    var $title=$('<strong>').text(mode==='unused'?'{{ button_find_unused|escape('js') }}':'{{ button_find_duplicates|escape('js') }}').appendTo($panel);
+    var $scope=$('<p class="ccp-scan-scope">').text(recursive?'{{ text_scan_tree|escape('js') }}':'{{ text_scan_folder|escape('js') }}').appendTo($panel);
+    var $status=$('<p role="status">').text('{{ text_usage_loading|escape('js') }}').appendTo($panel);
+    var $progress=$('<progress class="ccp-scan-progress" max="1" value="0">').appendTo($panel);
+    var $cancel=$('<button type="button" class="btn btn-default btn-sm">').text('{{ text_scan_cancel|escape('js') }}').appendTo($panel);
+    function cancel(){job.cancelled=true;if(job.xhr)job.xhr.abort();}
+    $cancel.on('click',cancel);$close.on('click',function(){cancel();$panel.prop('hidden',true);});
+    function alive(){return !job.cancelled&&$manager[0].isConnected&&!$panel.prop('hidden');}
+    var total=0,processed=0,partial=false,notice='',confirmed=[],unverified=[],usedPaths=new Set(),hashes=new Map(),failure='',inventoryLoaded=false,issues=new Set();
+    async function request(route,data){
+        job.xhr=scanRequest(route,data);
+        try{var json=await job.xhr;if(!json||json.error)throw new Error(json&&json.error||'{{ error_usage_report|escape('js') }}');if(json.scan_revision!==11)throw new Error('{{ error_scan_revision|escape('js') }}');return json;}
+        finally{job.xhr=null;}
+    }
+    function progress(){
+        $progress.attr('max',Math.max(1,total)).val(processed);
+        $status.text(scanFormat('{{ text_scan_progress|escape('js') }}',[processed,total]));
+    }
+    try{
+        var inventory=await request('scanInventory',scope);
+        var entries=Array.isArray(inventory.entries)?inventory.entries:[];
+        if(!Array.isArray(inventory.entries)||inventory.total!==entries.length||inventory.recursive!==recursive||entries.some(function(item){return !item||typeof item.path!=='string'||item.path.indexOf('catalog/')!==0||!Number.isSafeInteger(item.size)||item.size<0;}))throw new Error('{{ error_scan_continue|escape('js') }}');
+        if(new Set(entries.map(function(item){return item.path;})).size!==entries.length)throw new Error('{{ error_scan_continue|escape('js') }}');
+        inventoryLoaded=true;total=entries.length;partial=!!inventory.partial;
+        var todo=entries;
+        if(mode==='duplicates'){
+            var sizes=new Map();entries.forEach(function(item){sizes.set(item.size,(sizes.get(item.size)||0)+1);});
+            // Identical byte contents must have identical lengths. Unique-sized
+            // files need no disk read; all matching lengths are hashed globally.
+            todo=entries.filter(function(item){return item.size>0&&sizes.get(item.size)>1;});
+            var invalid=entries.filter(function(item){return item.size<=0;}).length;partial=partial||invalid>0;
+            processed=entries.length-todo.length-invalid;
+        }
+        progress();
+        for(var offset=0;offset<todo.length&&alive();){
+            var batch=[],bytes=0;
+            while(offset<todo.length&&batch.length<(mode==='unused'?100:50)){
+                var entry=todo[offset];
+                if(mode==='duplicates'&&batch.length&&bytes+entry.size>64*1024*1024)break;
+                batch.push(entry);bytes+=entry.size;offset++;
+            }
+            var data=$.extend({},scope,{path:batch.map(function(item){return item.path;})});
+            if(mode==='unused'){
+                var remaining=data.path.slice(),cursor=null,seenCursors=new Set(),batchIssues=new Set(),ambiguous=new Set(),batchFailed=false,sourceRestarts=0;
+                try{
+                    do{
+                        if(!alive())break;
+                        var payload=$.extend({},scope,{path:remaining});if(cursor)payload.cursor=cursor;
+                        var json=await request('referenceScanPage',payload);
+                        if(!alive())break;
+                        if(!Array.isArray(json.matched)||!Array.isArray(json.ambiguous)||!Array.isArray(json.issues)||!Object.prototype.hasOwnProperty.call(json,'next')||!Number.isSafeInteger(json.skipped)||json.skipped<0)throw new Error('{{ error_scan_continue|escape('js') }}');
+                        var known=new Set(remaining);
+                        json.matched.forEach(function(path){if(!known.has(path))throw new Error('{{ error_scan_continue|escape('js') }}');});
+                        var found=new Set(json.matched);json.ambiguous.forEach(function(path){if(!known.has(path))throw new Error('{{ error_scan_continue|escape('js') }}');ambiguous.add(path);});found.forEach(function(path){usedPaths.add(path);});remaining=remaining.filter(function(path){return !found.has(path);});
+                        json.issues.forEach(function(issue){batchIssues.add(issue);issues.add(issue);});
+                        if(json.skipped)batchIssues.add('missing_images');
+                        cursor=json.next;
+                        if(json.source_restart===true){
+                            if(!cursor||cursor.phase!=='sources'||cursor.offset!==0||cursor.position!==0||typeof cursor.signature!=='string'||++sourceRestarts>3)throw new Error('{{ error_scan_source_unstable|escape('js') }}');
+                            seenCursors.clear();
+                            $status.text('{{ text_scan_source_restart|escape('js') }}'+' '+sourceRestarts+'/3');
+                        }
+                        if(cursor!==null){
+                            if(!cursor||!['database','sources'].includes(cursor.phase)||!Number.isSafeInteger(cursor.offset)||cursor.offset<0||!Number.isSafeInteger(cursor.position)||cursor.position<0||typeof cursor.signature!=='string')throw new Error('{{ error_scan_continue|escape('js') }}');
+                            var key=JSON.stringify(cursor);if(seenCursors.has(key))throw new Error('{{ error_scan_continue|escape('js') }}');seenCursors.add(key);
+                            if(seenCursors.size>20000)throw new Error('{{ error_scan_continue|escape('js') }}');
+                            if(json.source_restart!==true)$status.text(scanFormat('{{ text_scan_progress|escape('js') }}',[processed,total])+' · '+(cursor.phase==='sources'?'{{ text_scan_sources_stage|escape('js') }}':'{{ text_scan_database_stage|escape('js') }}')+' · '+cursor.offset);
+                        }
+                    }while(cursor&&remaining.length&&alive());
+                }catch(error){if(!alive())break;batchFailed=true;failure=error instanceof Error?error.message:'{{ error_usage_report|escape('js') }}';}
+                if(!alive())break;
+                if(batchFailed||batchIssues.size){partial=true;unverified=unverified.concat(remaining);}
+                else {confirmed=confirmed.concat(remaining.filter(function(path){return !ambiguous.has(path);}));unverified=unverified.concat(remaining.filter(function(path){return ambiguous.has(path);}));if(remaining.some(function(path){return ambiguous.has(path);}))issues.add('ambiguous_names');}
+                processed=usedPaths.size+confirmed.length;
+                if(batchFailed)break;
+            }else if(mode==='duplicates'){
+                var json=await request('duplicateHashes',data);if(!alive())break;
+                var expected=new Map(batch.map(function(item){return [item.path,item.size];}));
+                var received=new Set();
+                (Array.isArray(json.hashes)?json.hashes:[]).forEach(function(item){
+                    if(!expected.has(item.path)||received.has(item.path)||expected.get(item.path)!==item.size||!(/^[a-f0-9]{64}$/).test(item.hash)){partial=true;return;}
+                    received.add(item.path);
+                    if(!hashes.has(item.hash))hashes.set(item.hash,{size:item.size,files:[]});
+                    hashes.get(item.hash).files.push(item.path);processed++;
+                });
+                partial=partial||!!json.partial||received.size!==batch.length;
+            }
+            progress();
+        }
+    }catch(error){if(!job.cancelled)failure=error instanceof Error?error.message:'{{ error_usage_report|escape('js') }}';partial=true;}
+    finally{
+        activeImageScan=null;$buttons.prop('disabled',false);
+        if(!$manager[0].isConnected||$panel.prop('hidden'))return;
+        $cancel.remove();$progress.remove();$status.remove();
+        if(mode==='unused'&&inventoryLoaded){
+            var completed=new Set(confirmed);usedPaths.forEach(function(path){completed.add(path);});
+            unverified=entries.filter(function(item){return !completed.has(item.path);}).map(function(item){return item.path;});
+            processed=completed.size;
+        }
+        partial=partial||job.cancelled||processed<total||!inventoryLoaded;
+        $close.off('click').on('click',function(){$panel.prop('hidden',true);});
+        if(failure)$('<p class="ccp-usage-warning">').text(failure).appendTo($panel);
+        $('<p>').text(scanFormat('{{ text_scan_progress|escape('js') }}',[processed,total])).appendTo($panel);
+        if(partial)$('<p class="ccp-usage-warning">').text('{{ text_scan_partial|escape('js') }}').appendTo($panel);
+        if(mode==='unused'){
+            $title.text(scanFormat('{{ text_scan_unused_total|escape('js') }}',[confirmed.length,unverified.length]));
+            var rows=confirmed.map(function(path){return {path:path,confirmed:true};}).concat(unverified.map(function(path){return {path:path,confirmed:false};}));
+            {% if can_modify %}var actions=scanResultActions($panel,new Set(confirmed),null);{% endif %}
+            var draw=scanResultPager($panel,rows,function($list,row){
+                var $row=$('<div class="ccp-scan-row">').appendTo($list);
+                $('<span class="ccp-scan-state">').text(row.confirmed?'{{ text_scan_candidate|escape('js') }}':'{{ text_scan_unverified|escape('js') }}').appendTo($row);
+                {% if can_modify %}actions.row($row,row.path);{% else %}$row.append(scanThumbnail(row.path),scanPathLink(row.path));{% endif %}
+            });
+            {% if can_modify %}actions.attach(draw);{% endif %}
+            var issueLabels={columns:'{{ text_scan_issue_columns|escape('js') }}',database_time:'{{ text_scan_issue_db_time|escape('js') }}',database_read:'{{ text_scan_issue_db_read|escape('js') }}',sources:'{{ text_scan_issue_sources|escape('js') }}',source_budget:'{{ text_scan_issue_budget|escape('js') }}',missing_images:'{{ text_scan_issue_missing|escape('js') }}',ambiguous_names:'{{ text_scan_issue_ambiguous|escape('js') }}'};
+            var explanation=Array.from(issues).map(function(issue){return issueLabels[issue]||'';}).filter(Boolean).join(' ');
+            scanHelp($panel,[explanation,notice||'{{ text_usage_scope|escape('js') }}'].filter(Boolean).join(' '));
+        }else{
+            var groups=Array.from(hashes.values()).filter(function(group){return group.files.length>1;});
+            groups.sort(function(a,b){return b.size*(b.files.length-1)-a.size*(a.files.length-1);});
+            $title.text(scanFormat('{{ text_duplicate_count|escape('js') }}',[groups.length]));
+            $('<p class="small">').text('{{ text_scan_exact_duplicates|escape('js') }}').appendTo($panel);
+            {% if can_modify %}var actions=scanResultActions($panel,new Set(groups.flatMap(function(group){return group.files;})),groups);{% endif %}
+            var draw=scanResultPager($panel,groups,function($list,group){
+                var $group=$('<div class="ccp-scan-group">').appendTo($list);
+                $('<strong>').text(group.files.length+' × '+Math.round(group.size/1024)+' KB').appendTo($group);
+                group.files.forEach(function(path){var $row=$('<div class="ccp-scan-row">').appendTo($group);{% if can_modify %}actions.row($row,path);{% else %}$row.append(scanThumbnail(path),scanPathLink(path));{% endif %}});
+            });
+            {% if can_modify %}actions.attach(draw);{% endif %}
+        }
+    }
+}
+$manager.find('#ccp-find-unused').on('click',function(){startImageScan('unused');});
 $manager.find('#ccp-clear-cache').on('click',function(){
     var paths=selectedImages();
     if(!paths.length||!confirm('{{ text_cache_confirm|escape('js') }}'))return;
@@ -521,6 +946,31 @@ $manager.find('#ccp-clear-cache').on('click',function(){
 {% if can_modify %}
 var $trash = $manager.find('#ccp-trash-results');
 var trashBusy = false;
+async function moveToTrashBatches(paths,onResult,$report){
+    if(trashBusy)return;
+    trashBusy=true;updateOperations();$manager.find('#ccp-trash-open').prop('disabled',true);
+    var moved=0,blocked=0,done=0;
+    try{
+        for(var offset=0;offset<paths.length;offset+=20){
+            var batch=paths.slice(offset,offset+20);
+            $report.text(scanFormat('{{ text_trash_batch_result|escape('js') }}',[moved,blocked,done,paths.length])+' · '+ '{{ text_scan_database_stage|escape('js') }} / {{ text_scan_sources_stage|escape('js') }}');
+            var json=await scanRequest('trash',{action:'put_batch',path:batch});
+            if(!json||json.scan_revision!==11||json.error||!Array.isArray(json.results))throw new Error(json&&json.error||'{{ error_trash_operation|escape('js') }}');
+            var expected=new Set(batch);
+            json.results.forEach(function(result){
+                if(!expected.has(result.path)||!['moved','used','ambiguous','incomplete','invalid','changed','failed'].includes(result.status))return;
+                expected.delete(result.path);done++;
+                if(result.status==='moved'){
+                    moved++;$manager.find('.ccp-files-tile input[name="path[]"]').filter(function(){return this.value===result.path;}).closest('.ccp-files-tile').remove();
+                }else blocked++;
+                onResult(result);
+            });
+            if(expected.size)throw new Error('{{ error_trash_operation|escape('js') }}');
+            $report.text(scanFormat('{{ text_trash_batch_result|escape('js') }}',[moved,blocked,done,paths.length]));
+        }
+    }catch(error){$report.text(scanFormat('{{ text_trash_batch_result|escape('js') }}',[moved,blocked,done,paths.length])+' · '+(error instanceof Error?error.message:'{{ error_trash_operation|escape('js') }}'));}
+    finally{trashBusy=false;$manager.find('#ccp-trash-open').prop('disabled',false);updateOperations();}
+}
 function trashRequest(data,success) {
     if(trashBusy)return;
     trashBusy=true;
@@ -532,30 +982,47 @@ function trashRequest(data,success) {
         complete:function(){trashBusy=false;$manager.find('#ccp-trash-open').prop('disabled',false);updateOperations();}
     });
 }
-function openTrash() {
+function openTrash(page,$previous) {
+    if(trashBusy)return;
+    page=Number.isInteger(page)?page:1;
     $trash.empty().prop('hidden',false);
     $('<p>').text('{{ text_usage_loading|escape('js') }}').appendTo($trash);
-    trashRequest({action:'list'},function(json){
+    trashRequest({action:'list',page:page},function(json){
         $trash.empty();
-        $('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').on('click',function(){$trash.prop('hidden',true);}).appendTo($trash);
+        $('<button type="button" class="close">').attr('aria-label','{{ button_close|default('Close')|escape('js') }}').text('×').on('click',function(){$trash.prop('hidden',true);if($previous)$previous.prop('hidden',false);}).appendTo($trash);
         $('<strong>').text('{{ button_trash_open|escape('js') }}').appendTo($trash);
         if(!json.items || !json.items.length)$('<p>').text('{{ text_trash_empty|escape('js') }}').appendTo($trash);
+        var $list=$('<div class="ccp-scan-list">').appendTo($trash);
         (json.items||[]).forEach(function(item){
-            var $row=$('<div class="ccp-trash-entry">').appendTo($trash);
-            var modified = new Date(item.created*1000).toLocaleString();
-            $('<span>').text(item.path+' · '+Math.round(item.size/1024)+' KB · '+modified).appendTo($row);
+            var $row=$('<div class="ccp-trash-entry">').appendTo($list);
+            $row.append(scanThumbnail(null,item.id));
+            var modified = new Date(item.created*1000),fullDate=modified.toLocaleString();
+            var size=Math.round(item.size/1024)+' KB',name=item.path.split('/').pop();
+            var details=item.path+' · '+size+' · '+fullDate;
+            $('<span class="ccp-trash-name">').attr({'title':details,'aria-label':details}).text(name).appendTo($row);
+            $('<span class="ccp-trash-size">').text(size).appendTo($row);
+            $('<span class="ccp-trash-date">').attr('title',fullDate).text(modified.toLocaleDateString(undefined,{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+modified.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})).appendTo($row);
             $('<button type="button" class="btn btn-default btn-sm">').text('{{ button_trash_restore|escape('js') }}').on('click',function(){
-                trashRequest({action:'restore',id:item.id},function(result){CodeCartAdmin.toast('success',result.success);$manager.find('#button-refresh').trigger('click');});
+                trashRequest({action:'restore',id:item.id},function(result){CodeCartAdmin.toast('success',result.success);setTimeout(function(){openTrash(page,$previous);},0);});
             }).appendTo($row);
         });
+        if(json.pages>1){
+            var $nav=$('<div class="ccp-scan-nav">').appendTo($trash);
+            $('<button type="button" class="btn btn-default btn-sm">').text('‹').prop('disabled',json.page<=1).on('click',function(){openTrash(json.page-1,$previous);}).appendTo($nav);
+            $('<span>').text(json.page+' / '+json.pages).appendTo($nav);
+            $('<button type="button" class="btn btn-default btn-sm">').text('›').prop('disabled',json.page>=json.pages).on('click',function(){openTrash(json.page+1,$previous);}).appendTo($nav);
+        }
         if(json.partial)$('<p>').text('{{ text_trash_partial|escape('js') }}').appendTo($trash);
     });
 }
-$manager.find('#ccp-trash-open').on('click',openTrash);
+$manager.find('#ccp-trash-open').on('click',function(){openTrash(1);});
 $manager.find('#ccp-trash-move').on('click',function(){
     var paths=selectedImages();
-    if(paths.length!==1||!confirm('{{ text_trash_confirm|escape('js') }}'))return;
-    trashRequest({action:'put',path:paths[0]},function(json){CodeCartAdmin.toast('success',json.success);$manager.find('#button-refresh').trigger('click');});
+    if(!paths.length||trashBusy||!confirm(scanFormat('{{ text_trash_batch_confirm|escape('js') }}',[paths.length])))return;
+    $trash.empty().prop('hidden',false);
+    $('<button type="button" class="close">').text('×').on('click',function(){$trash.prop('hidden',true);}).appendTo($trash);
+    var $report=$('<p role="status">').text('{{ text_usage_loading|escape('js') }}').appendTo($trash),$details=$('<div class="ccp-scan-list">').appendTo($trash);
+    moveToTrashBatches(paths,function(result){if(result.status!=='moved')$('<div>').text(result.path+' · '+({used:'{{ error_trash_used|escape('js') }}',ambiguous:'{{ text_scan_issue_ambiguous|escape('js') }}',incomplete:'{{ error_content_audit_incomplete|escape('js') }}',changed:'{{ text_scan_file_changed|escape('js') }}'}[result.status]||'{{ error_trash_operation|escape('js') }}')).appendTo($details);},$report);
 });
 {% endif %}
 var treeKey = 'codecart_image_folder_tree';
@@ -611,7 +1078,15 @@ function showTree(open) {
 $treeButton.on('click',function(){showTree($panel.prop('hidden'));});
 try{showTree(localStorage.getItem(treeKey)==='1');}catch(e){showTree(false);}
 var $menu=$manager.find('#ccp-context-menu');
+var contextTrigger=null;
 function closeMenu(){ $menu.prop('hidden',true).empty(); }
+function positionMenu(x,y){
+    var rect=$manager.find('.modal-content')[0].getBoundingClientRect();
+    var left=Math.max(8,8-rect.left),top=Math.max(8,8-rect.top);
+    var right=Math.min(rect.width-8,window.innerWidth-rect.left-8),bottom=Math.min(rect.height-8,window.innerHeight-rect.top-8);
+    $menu.css({left:0,top:0,maxHeight:Math.max(32,bottom-top)});
+    $menu.css({left:Math.max(left,Math.min(x-rect.left,right-$menu.outerWidth())),top:Math.max(top,Math.min(y-rect.top,bottom-$menu.outerHeight()))});
+}
 function openMenu(tile,x,y) {
     var $tile=$(tile),$box=$tile.find('input[name="path[]"]');
     if(!$box.length) return;
@@ -620,10 +1095,11 @@ function openMenu(tile,x,y) {
         $box.prop('checked',true);
         updateOperations();
     }
-    closeMenu();
+    closeMenu();$more.prop('open',false);contextTrigger=tile.querySelector('.ccp-tile-menu');
     function action($source,label) {
         if(!$source.length || $source.prop('disabled')) return;
-        $('<button type="button" class="btn btn-default btn-sm">').text(label).on('click',function(){closeMenu();$source.trigger('click');}).appendTo($menu);
+        var $action=$('<button type="button" class="btn btn-default btn-sm">').toggleClass('btn-danger',$source.hasClass('btn-danger'));
+        $action.append($source.find('i').first().clone().attr('aria-hidden','true'),$('<span>').text(label)).on('click',function(){closeMenu();$source.trigger('click');}).appendTo($menu);
     }
     action($tile.find('.ccp-image-preview'),'{{ button_preview_image|escape('js') }}');
     action($manager.find('#ccp-image-properties'),'{{ button_image_properties|escape('js') }}');
@@ -633,10 +1109,11 @@ function openMenu(tile,x,y) {
     action($manager.find('#ccp-copy-images'),'{{ button_copy_images|escape('js') }}');
     action($manager.find('#ccp-rename-image'),'{{ button_rename_image|escape('js') }}');
     action($manager.find('#ccp-trash-move'),'{{ button_trash_move|escape('js') }}');
+    if($tile.find('a.thumbnail').length)action($manager.find('#button-webp-selected'),'{{ button_webp_selected|escape('js') }}');
     action($manager.find('#button-delete'),'{{ button_delete|escape('js') }}');
     if(!$menu.children().length) return;
     $menu.prop('hidden',false).css({left:0,top:0});
-    $menu.css({left:Math.max(4,Math.min(x,window.innerWidth-$menu.outerWidth()-8)),top:Math.max(4,Math.min(y,window.innerHeight-$menu.outerHeight()-8))});
+    positionMenu(x,y);
     $menu.find('button').first().trigger('focus');
 }
 $manager.on('contextmenu','.ccp-files-tile',function(e){e.preventDefault();openMenu(this,e.clientX,e.clientY);});
@@ -645,34 +1122,23 @@ $manager.on('keydown','.ccp-files-tile',function(e){
         e.preventDefault();var rect=this.getBoundingClientRect();openMenu(this,rect.left,rect.top);
     }
 });
-$manager.on('click',function(e){if(!$(e.target).closest('#ccp-context-menu').length)closeMenu();});
-$menu.on('keydown',function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeMenu();}});
-$manager.find('.ccp-files-scroll').on('scroll',closeMenu);
-$manager.find('#ccp-find-duplicates').on('click', function() {
-    var $button = $(this).prop('disabled', true);
-    var $results = $manager.find('#ccp-duplicate-results').empty().prop('hidden', false);
-    $('<p>').text('{{ text_duplicate_scanning|escape('js') }}').appendTo($results);
-    $.ajax({
-        url: 'index.php?route=common/filemanager/duplicates&user_token={{ user_token }}',
-        type: 'post',
-        dataType: 'json',
-        data: {directory: currentFolder},
-        success: function(json) {
-            $results.empty();
-            var $close = $('<button type="button" class="close" aria-label="Close">').text('×').on('click', function() { $results.prop('hidden', true); });
-            $results.append($close);
-            if (json.error) { $('<p>').text(json.error).appendTo($results); return; }
-            var groups = Array.isArray(json.groups) ? json.groups : [];
-            $('<p>').text('{{ text_duplicate_count|escape('js') }}'.replace('%d', groups.length)).appendTo($results);
-            if (json.truncated) { $('<p>').text('{{ text_duplicate_partial|escape('js') }}').appendTo($results); }
-            groups.forEach(function(group) {
-                $('<p>').text(group.files.join(' / ') + ' (' + Math.round(group.size / 1024) + ' KB)').appendTo($results);
-            });
-        },
-        error: function(xhr, status, error) { $results.prop('hidden', true); CodeCartAdmin.ajaxError(xhr, error); },
-        complete: function() { $button.prop('disabled', false); }
-    });
+$manager.on('click','.ccp-tile-menu',function(e){
+    e.preventDefault();e.stopPropagation();var rect=this.getBoundingClientRect();openMenu($(this).closest('.ccp-files-tile')[0],rect.left,rect.bottom);
 });
+$manager.on('click',function(e){
+    if(!$(e.target).closest('#ccp-context-menu,.ccp-tile-menu').length)closeMenu();
+    if(!$(e.target).closest('.ccp-more-actions').length)$more.prop('open',false);
+});
+$manager.on('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(!$preview.prop('hidden')){e.preventDefault();e.stopPropagation();closePreview();return;}
+    if(!$menu.prop('hidden')){e.preventDefault();e.stopPropagation();closeMenu();if(contextTrigger)contextTrigger.focus();return;}
+    if($more.prop('open')){e.preventDefault();e.stopPropagation();$more.prop('open',false);$more.find('summary').trigger('focus');return;}
+    var $visible=$manager.find(overlaySelector).filter(function(){return !this.hidden;});
+    if($visible.length){e.preventDefault();e.stopPropagation();$visible.prop('hidden',true);$more.find('summary').trigger('focus');}
+});
+$manager.find('.ccp-files-scroll').on('scroll',closeMenu);
+$manager.find('#ccp-find-duplicates').on('click', function() { startImageScan('duplicates'); });
 $manager.find('#ccp-paste-images').on('click', function() { if (clipboard.length) { copyRequest(clipboard, 'copy', '', currentFolder); } });
 $manager.find('#ccp-relink-images').on('click', function() {
     if (clipboard.length && confirm('{{ text_confirm_relink|escape('js') }}')) { copyRequest(clipboard, 'relink', '', currentFolder); }
@@ -687,9 +1153,27 @@ $manager.find('#ccp-rename-image').on('click', function() {
     if (!name || name === stem) { return; }
     if (confirm('{{ text_confirm_relink|escape('js') }}')) { copyRequest(paths, 'relink', name, parts.slice(1).join('/')); }
 });
+var $preview=$manager.find('#ccp-full-preview'),$previewImg=$preview.find('img'),previewTrigger=null;
+function closePreview(){
+    $preview.prop('hidden',true);$previewImg.removeAttr('src');
+    if(previewTrigger && previewTrigger.isConnected)previewTrigger.focus();
+    previewTrigger=null;
+}
+$preview.find('#ccp-preview-close').on('click',closePreview);
+$preview.on('click',function(e){if(e.target===this)closePreview();}).on('keydown',function(e){if(e.key==='Tab'){e.preventDefault();$preview.find('#ccp-preview-close').trigger('focus');}});
+$previewImg.on('error',function(){if(!$preview.prop('hidden')){$previewImg.prop('hidden',true);$preview.find('.ccp-preview-error').prop('hidden',false);}});
 $manager.find('.ccp-image-preview').on('click', function() {
-    var url = this.dataset.preview;
-    if (url) { window.open(url, '_blank', 'noopener,noreferrer'); }
+    try {
+        var url=new URL(this.dataset.preview,document.baseURI);
+        if(['http:','https:'].indexOf(url.protocol)===-1||url.username||url.password)return;
+        var name=$(this).closest('.ccp-files-tile').find('a.thumbnail img').attr('alt')||'';
+        previewTrigger=this;
+        $preview.find('#ccp-preview-title').text(name||'{{ button_preview_image|escape('js') }}');
+        $preview.find('.ccp-preview-error').prop('hidden',true);
+        $preview.prop('hidden',false);
+        $previewImg.prop('hidden',false).attr({alt:name,src:url.href});
+        $preview.find('#ccp-preview-close').trigger('focus');
+    } catch(e) { /* Invalid preview URL. */ }
 });
 function setThumbnailSize(value) {
     value = Number(value);
@@ -706,14 +1190,14 @@ $manager.find('#ccp-thumbnail-size').on('change',function(){
     var url = new URL($manager.find('#button-refresh')[0].href, window.location.href);
     url.searchParams.set('thumbnail',this.value);
     var filter = $manager.find('input[name="search"]').val();
-    if(filter){
-        url.searchParams.set('filter_name',filter);
-        if($manager.find('#ccp-search-recursive').prop('checked')) url.searchParams.set('scope','tree');
-    }
+    if(filter) url.searchParams.set('filter_name',filter); else url.searchParams.delete('filter_name');
+    if($manager.find('#ccp-search-recursive').prop('checked')) url.searchParams.set('scope','tree'); else url.searchParams.delete('scope');
     loadFileManager(url.href,'#ccp-thumbnail-size');
 });
 function setListMode(value) {
     $manager.find('.ccp-files-grid').toggleClass('ccp-view-list', value);
+    $manager.toggleClass('ccp-list-active',value);
+    $manager.find('.ccp-list-head').prop('hidden',!value);
     $manager.find('#ccp-thumbnail-size').prop('disabled',value);
     $manager.find('#ccp-toggle-list').attr('aria-pressed', value ? 'true' : 'false').toggleClass('btn-primary', value).toggleClass('btn-default', !value);
 }
@@ -726,12 +1210,14 @@ $manager.find('#ccp-toggle-list').on('click', function() {
 updateOperations();
 
 function loadFileManager(url, focus) {
+    if(activeImageScan){activeImageScan.cancelled=true;if(activeImageScan.xhr)activeImageScan.xhr.abort();}
 	if ($manager.attr('aria-busy') === 'true') {
 		return;
 	}
 	$manager.attr('aria-busy', 'true');
 	$manager.find('[data-toggle="tooltip"]').tooltip('hide');
-	$('#modal-image').load(url, function(response, status, xhr) {
+	var freshUrl=new URL(url,window.location.href);freshUrl.searchParams.set('_ccp_fm','8');freshUrl.searchParams.set('_',Date.now().toString());
+	$('#modal-image').load(freshUrl.href, function(response, status, xhr) {
 		$manager.removeAttr('aria-busy');
 		if (status === 'error') {
 			CodeCartAdmin.ajaxError(xhr, xhr.statusText);
@@ -794,10 +1280,8 @@ function searchFileManager(sort, order, limit, focus) {
 
 	var filter_name = $('#filemanager input[name=\'search\']').val();
 
-	if (filter_name) {
-		url += '&filter_name=' + encodeURIComponent(filter_name);
-		if ($('#ccp-search-recursive').prop('checked')) { url += '&scope=tree'; }
-	}
+	if (filter_name) { url += '&filter_name=' + encodeURIComponent(filter_name); }
+	if ($('#ccp-search-recursive').prop('checked')) { url += '&scope=tree'; }
 
 	{% if thumb %}
 	url += '&thumb=' + '{{ thumb|escape('js') }}';
@@ -816,13 +1300,13 @@ function searchFileManager(sort, order, limit, focus) {
 	loadFileManager(url, focus);
 }
 $('#ccp-search-recursive').on('change', function() {
-	if ($('#filemanager input[name="search"]').val()) { $('#button-search').trigger('click'); }
+	searchFileManager('{{ sort }}', '{{ order }}', '{{ limit }}', '#ccp-search-recursive');
 });
 $('#button-search').on('click', function() {
 	searchFileManager('{{ sort }}', '{{ order }}', '{{ limit }}', 'input[name="search"]');
 });
-$('#filemanager .ccp-files-sort button').on('click', function() {
-	var focus = '.ccp-files-sort [aria-pressed="true"]';
+$('#filemanager .ccp-files-sort button, #filemanager .ccp-list-head button[data-sort]').on('click', function() {
+	var focus = ($(this).closest('.ccp-list-head').length ? '.ccp-list-head' : '.ccp-files-sort') + ' [aria-pressed="true"]';
 	searchFileManager(this.dataset.sort, this.dataset.order, '{{ limit }}', focus);
 });
 $('#filemanager-limit').on('change', function() {

@@ -124,3 +124,6 @@ $_['ui_view_modified'] = 'Date modified';
 $_['ui_view_total'] = 'Total';
 $_['ui_view_customer'] = 'Customer';
 $_['text_table_actions'] = 'Actions';
+$_['ui_special_characters'] = 'Special characters';
+$_['ui_insert_code_block'] = 'Insert code block';
+$_['ui_insert_code'] = 'Insert';

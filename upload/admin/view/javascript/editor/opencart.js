@@ -2,7 +2,7 @@
     'use strict';
     if (window.CodeCartEditorLoader) return;
     var scripts = Object.create(null), styles = Object.create(null);
-    var VERSION = '3.0.6.1-editor3';
+    var VERSION = '3.0.6.1-editor11';
     var selector = '[data-toggle="summernote"]';
     var ckUnavailable = false, scheduled = false, running = false, again = false;
     var tail = Promise.resolve();
@@ -57,20 +57,27 @@
     }
     function loadStyle(href) {
         var id = key(href);
-        if(styles[id] || Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(function(node){return node.href && key(node.href)===id;}))return;
-        styles[id]=true;
-        var link=document.createElement('link');link.rel='stylesheet';link.href=versioned(href);document.head.appendChild(link);
+        if(styles[id])return styles[id];
+        styles[id]=new Promise(function(resolve,reject){
+            var existing=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(function(node){return node.href && key(node.href)===id;});
+            var link=existing||document.createElement('link');
+            if(existing && existing.sheet){resolve();return;}
+            var timer=window.setTimeout(function(){finish(new Error('Editor stylesheet timeout: '+href));},15000);
+            function finish(error){window.clearTimeout(timer);link.removeEventListener('load',loaded);link.removeEventListener('error',failed);if(error){if(!existing)link.remove();reject(error);}else resolve();}
+            function loaded(){finish();}function failed(){finish(new Error('Unable to load '+href));}
+            link.addEventListener('load',loaded);link.addEventListener('error',failed);
+            if(!existing){link.rel='stylesheet';link.href=versioned(href);document.head.appendChild(link);}
+        }).catch(function(error){delete styles[id];throw error;});
+        return styles[id];
     }
     function loadCodeMirror(){
-        loadStyle('view/javascript/codemirror/lib/codemirror.css');
-        return loadScript('view/javascript/codemirror/lib/codemirror.js',function(){return !!window.CodeMirror;})
+        return Promise.all([loadStyle('view/javascript/codemirror/lib/codemirror.css'),
+            loadScript('view/javascript/codemirror/lib/codemirror.js',function(){return !!window.CodeMirror;})])
             .then(function(){return loadScript('view/javascript/codemirror/lib/xml.js',function(){return !!(window.CodeMirror && window.CodeMirror.modes && window.CodeMirror.modes.xml);});});
     }
     function initSummernote(){
         if(!candidates(document).length)return Promise.resolve();
-        loadStyle('view/stylesheet/codecart-editor.css?v=2.3.23');
-        loadStyle('view/javascript/summernote/summernote.min.css');
-        return loadScript('view/javascript/summernote/summernote.min.js',function(){return !!(window.jQuery && window.jQuery.fn.summernote && !window.jQuery.fn.summernote.codecartCKShim);})
+        return Promise.all([loadStyle('view/stylesheet/codecart-editor.css?v=2.3.23'),loadStyle('view/javascript/summernote/summernote.min.css'),loadScript('view/javascript/summernote/summernote.min.js',function(){return !!(window.jQuery && window.jQuery.fn.summernote && !window.jQuery.fn.summernote.codecartCKShim);})])
             .then(function(){return loadScript('view/javascript/summernote/summernote-image-attributes.js?v=2.3.24',function(){return !!(window.jQuery && window.jQuery.summernote && window.jQuery.summernote.plugins && window.jQuery.summernote.plugins.imageAttributes);});})
             .then(function(){return loadScript('view/javascript/summernote/opencart.js?v=2.3.24',function(){return typeof window.CodeCartSummernoteInit==='function';});})
             .then(function(){return window.CodeCartSummernoteInit(document);});
@@ -90,7 +97,7 @@
         if(scheduled)return;
         scheduled=true;window.setTimeout(initialize,0);
     }
-    window.CodeCartEditorLoader={eligible:eligible,candidates:candidates,enqueue:enqueue,loadCodeMirror:loadCodeMirror,request:request};
+    window.CodeCartEditorLoader={eligible:eligible,candidates:candidates,enqueue:enqueue,loadCodeMirror:loadCodeMirror,loadStyle:loadStyle,request:request};
     function ready(){
         request();
         if(window.jQuery)window.jQuery(document).on('shown.bs.tab.codecartEditors shown.bs.collapse.codecartEditors shown.bs.modal.codecartEditors',request);

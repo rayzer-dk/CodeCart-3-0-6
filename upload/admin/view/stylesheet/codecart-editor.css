@@ -9,3 +9,19 @@
     .note-image-popover { max-width: calc(100vw - 44px); }
     .note-image-popover .popover-content { display: flex; flex-wrap: wrap; gap: 4px; }
 }
+
+/* Scope fixes to native editor dialogs and source view. */
+.ccp-special-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(36px,1fr));gap:5px}
+.ccp-special-grid .btn{min-height:36px;font-size:17px;padding:4px}
+.note-editor.codeview .note-editing-area .CodeMirror{direction:ltr;min-width:0;width:100%;max-width:100%}
+.note-editor.codeview .note-editing-area .CodeMirror pre.CodeMirror-line,.note-editor.codeview .note-editing-area .CodeMirror pre.CodeMirror-line-like{padding:0 6px;border:0;background:transparent;box-shadow:none}
+
+.ccp-code-block-input{font-family:monospace;resize:vertical;margin-bottom:10px}
+
+/* Native source editor: retain the normal CodeMirror gutter instead of compensating a sticky gutter. */
+.ccp-native-summernote.codeview .CodeMirror .CodeMirror-gutters{left:0!important}
+.ccp-native-summernote.codeview .CodeMirror .CodeMirror-linenumber{font-family:monospace;font-size:13px;font-weight:400;line-height:inherit}
+/* A consistent 34 x 32 px target for icon-only toolbar buttons. */
+.note-editor.ccp-native-summernote .note-toolbar > .note-btn-group > .note-btn:not(.dropdown-toggle):not(.note-current-fontname):not(.note-current-fontsize):not(.note-current-color-button){width:34px!important;min-width:34px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.note-editor.ccp-native-summernote .note-toolbar > .note-btn-group > .note-btn i:not(.caret),.note-editor.ccp-native-summernote .note-toolbar .ccp-toolbar-symbol{font-size:15px!important;line-height:1!important;display:inline-flex;align-items:center;justify-content:center;min-width:16px;text-align:center}
+.note-editor.ccp-native-summernote .note-toolbar .ccp-toolbar-symbol{font-family:Arial,sans-serif;font-weight:600;}

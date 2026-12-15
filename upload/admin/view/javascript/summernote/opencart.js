@@ -107,45 +107,63 @@
         return theme;
     }
 
+    // Theme CSS must be ready before CodeMirror measures its gutters.
+    var themeStyles = Object.create(null);
     function ensureCodeMirrorThemeCss(theme) {
-        if (codeMirrorThemes.indexOf(theme) === -1 || theme === 'default') {
-            return;
+        if (codeMirrorThemes.indexOf(theme) === -1 || theme === 'default') return Promise.resolve();
+        var href = 'view/javascript/codemirror/theme/' + encodeURIComponent(theme) + '.css?v=5.65.21';
+        if (window.CodeCartEditorLoader && window.CodeCartEditorLoader.loadStyle) {
+            return window.CodeCartEditorLoader.loadStyle(href);
         }
-        var id = 'ccp-codemirror-theme-' + theme;
-        if (document.getElementById(id)) {
-            return;
-        }
-        var link = document.createElement('link');
-        link.id = id;
-        link.rel = 'stylesheet';
-        link.href = 'view/javascript/codemirror/theme/' + encodeURIComponent(theme) + '.css?v=5.65.21';
-        document.head.appendChild(link);
+        if (themeStyles[theme]) return themeStyles[theme];
+        themeStyles[theme] = new Promise(function(resolve,reject){
+            var link=document.createElement('link'),timer;
+            function finish(error){window.clearTimeout(timer);link.onload=link.onerror=null;if(error){link.remove();reject(error);}else resolve();}
+            link.rel='stylesheet';link.href=href;
+            link.onload=function(){finish();};link.onerror=function(){finish(new Error('Cannot load CodeMirror theme'));};
+            timer=window.setTimeout(function(){finish(new Error('CodeMirror theme timeout'));},15000);
+            document.head.appendChild(link);
+        }).catch(function(error){delete themeStyles[theme];throw error;});
+        return themeStyles[theme];
+    }
+
+    function refreshSourceGeometry(cm) {
+        var wrapper=cm.getWrapperElement();
+        if (!wrapper.isConnected || !wrapper.getClientRects().length || !wrapper.offsetWidth) return;
+        // Refresh alone can retain a stale fixed-gutter offset. A fresh array
+        // invokes CodeMirror's gutter rebuild even if the theme is unchanged.
+        cm.operation(function(){
+            cm.setOption('gutters',cm.getOption('gutters').slice());
+            cm.refresh();
+        });
+    }
+    function scheduleSourceGeometry(cm) {
+        window.requestAnimationFrame(function(){
+            refreshSourceGeometry(cm);
+            window.requestAnimationFrame(function(){refreshSourceGeometry(cm);});
+        });
     }
 
     function applyCodeMirrorTheme($element, theme) {
-        if (codeMirrorThemes.indexOf(theme) === -1) {
-            return;
-        }
-        ensureCodeMirrorThemeCss(theme);
-        try {
-            if (window.localStorage) {
-                window.localStorage.setItem('codecart_codemirror_theme', theme);
-            }
-        } catch (e) {}
-
+        if (codeMirrorThemes.indexOf(theme) === -1) return Promise.resolve();
         var context = $element.data('summernote');
-        if (context && context.options && context.options.codemirror) {
-            context.options.codemirror.theme = theme;
-        }
-        if (context && context.layoutInfo && context.layoutInfo.codable) {
-            var cm = context.layoutInfo.codable.data('cmEditor');
-            if (cm && typeof cm.setOption === 'function') {
-                cm.setOption('theme', theme);
-                if (typeof cm.refresh === 'function') {
-                    cm.refresh();
-                }
+        if (!context || !context.options || !context.options.codemirror) return Promise.resolve();
+        var request = (context.ccpThemeRequest || 0) + 1;
+        context.ccpThemeRequest=request;
+        return ensureCodeMirrorThemeCss(theme).then(function(){return theme;},function(error){
+            console.warn('CodeMirror theme unavailable; using Default',error);return 'default';
+        }).then(function(loadedTheme){
+            if ($element.data('summernote')!==context || context.ccpThemeRequest!==request) return;
+            context.options.codemirror.theme=loadedTheme;
+            try {window.localStorage.setItem('codecart_codemirror_theme',loadedTheme);} catch(e) {}
+            context.layoutInfo.toolbar.find('.ccp-codemirror-theme').val(loadedTheme);
+            var cm=context.layoutInfo.codable.data('cmEditor');
+            if (context.modules.codeview.isActivated() && cm && cm.getWrapperElement().isConnected) {
+                cm.setOption('theme',loadedTheme);
+                refreshSourceGeometry(cm);
+                scheduleSourceGeometry(cm);
             }
-        }
+        });
     }
 
     function attachCodeMirrorThemeSelector($element) {
@@ -170,9 +188,7 @@
         });
         $wrap.append($select).appendTo($toolbar);
 
-        $element.off('summernote.codeview.toggled.codecartTheme').on('summernote.codeview.toggled.codecartTheme', function() {
-            applyCodeMirrorTheme($element, String($select.val() || current));
-        });
+        // Source activation loads the selected theme before constructing CodeMirror.
     }
 
     function ccpAnchorSlug(value) {
@@ -211,6 +227,7 @@
                 lang: effectiveLang,
                 disableDragAndDrop: true,
                 tooltip: true, // Bundled renderer uses native titles, not Bootstrap Tooltip instances.
+                codecartLazyPalette: true, // Build color swatches on the first opening of the native dropdown.
                 codeviewFilter: true,
                 codeviewFilterRegex: /<\/*(?:applet|b(?:ase|gsound|link)|embed|frame(?:set)?|ilayer|l(?:ayer|ink)|meta|object|s(?:cript|tyle)|t(?:itle|extarea)|xml)[^>]*?>|(?:\s|\/)+on[a-z0-9_:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)|(?:\s|\/)+srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)|(?:\s|\/)+(?:href|src|xlink:href|action|formaction)\s*=\s*(?:"\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^"]*"|'\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^']*'|(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml)):[^\s>]*)/gi,
                 codeviewIframeFilter: true,
@@ -220,6 +237,8 @@
                     mode: 'text/html',
                     htmlMode: true,
                     lineNumbers: true,
+                    // Wrapped HTML uses a normal left gutter; avoid stale fixed-gutter compensation.
+                    fixedGutter: false,
                     lineWrapping: true,
                     indentUnit: 2,
                     tabSize: 2,
@@ -233,7 +252,7 @@
                     ['fontname', ['fontname']], ['fontsize', ['fontsize']], ['height', ['height']], ['color', ['color']],
                     ['para', ['ul', 'ol', 'paragraph']], ['table', ['table']],
                     ['insert', ['link', 'image', 'video', 'hr']],
-                    ['codecart', ['ccpAnchor', 'ccpToc']],
+                    ['codecart', ['ccpAnchor', 'ccpToc', 'ccpSpecialCharacters', 'ccpCodeBlock']],
                     ['history', ['undo', 'redo']],
                     ['view', ['fullscreen', 'codeview', 'help']]
                 ],
@@ -257,6 +276,54 @@
                             tooltip: label,
                             click: function() { showImageSpacing($element.data('summernote')); }
                         }).render().attr('aria-label', label);
+                    },
+                    ccpSpecialCharacters: function() {
+                        var label = (window.CodeCartI18n || {}).ui_special_characters || ({da:'Specialtegn',de:'Sonderzeichen',pl:'Znaki specjalne'})[effectiveLang.split('-')[0]] || 'Special characters';
+                        return $.summernote.ui.button({
+                            contents:'<span class="ccp-toolbar-symbol" aria-hidden="true">Ω</span>', tooltip:label,
+                            click:function(){
+                                var context=$element.data('summernote');
+                                context.invoke('editor.saveRange');
+                                var $dialog=$.summernote.ui.dialog({title:label,body:'',footer:''}).render().appendTo(document.body);
+                                var $grid=$('<div role="group" class="ccp-special-grid">').attr('aria-label',label).appendTo($dialog.find('.modal-body'));
+                                var chars=Array.from('©®™€£¥₴₽¢§¶°±×÷≠≤≥≈∞√∑πΩαβγδμ–—…«»„“”‘’•·✓✗★☆♥→←↑↓↔¼½¾²³¹');
+                                var chosen=null;
+                                chars.forEach(function(ch){$('<button type="button" class="btn btn-default">').text(ch).attr('aria-label',ch).on('click',function(){chosen=ch;$.summernote.ui.hideDialog($dialog);}).appendTo($grid);});
+                                $.summernote.ui.onDialogHidden($dialog,function(){
+                                    $dialog.remove();
+                                    if(chosen!==null){context.invoke('editor.restoreRange');context.invoke('editor.insertText',chosen);}
+                                });
+                                $.summernote.ui.onDialogShown($dialog,function(){$grid.find('button').first().trigger('focus');});
+                                $.summernote.ui.showDialog($dialog);
+                            }
+                        }).render().addClass('ccp-icon-tool').attr('aria-label',label);
+                    },
+                    ccpCodeBlock: function() {
+                        var language=effectiveLang.split('-')[0];
+                        var label=(window.CodeCartI18n || {}).ui_insert_code_block || ({da:'Indsæt kodeblok',de:'Codeblock einfügen',pl:'Wstaw blok kodu'})[language] || 'Insert code block';
+                        var apply=(window.CodeCartI18n || {}).ui_insert_code || ({da:'Indsæt',de:'Einfügen',pl:'Wstaw'})[language] || 'Insert';
+                        return $.summernote.ui.button({
+                            contents:'<i class="fa fa-file-code-o" aria-hidden="true"></i>', tooltip:label,
+                            click:function(){
+                                var context=$element.data('summernote');
+                                context.invoke('editor.saveRange');
+                                var $dialog=$.summernote.ui.dialog({title:label,body:'',footer:''}).render().appendTo(document.body);
+                                var $input=$('<textarea class="form-control ccp-code-block-input" rows="8" spellcheck="false">').attr('aria-label',label).appendTo($dialog.find('.modal-body'));
+                                var value=null;
+                                $('<button type="button" class="btn btn-primary ccp-code-block-insert">').text(apply).on('click',function(){value=$input.val();$.summernote.ui.hideDialog($dialog);}).appendTo($dialog.find('.modal-body'));
+                                $.summernote.ui.onDialogHidden($dialog,function(){
+                                    $dialog.remove();
+                                    if(value!==null && value!==''){
+                                        var pre=document.createElement('pre'),code=document.createElement('code');
+                                        code.textContent=value;pre.appendChild(code);
+                                        context.invoke('editor.restoreRange');
+                                        context.invoke('editor.pasteHTML',pre.outerHTML);
+                                    }
+                                });
+                                $.summernote.ui.onDialogShown($dialog,function(){$input.trigger('focus');});
+                                $.summernote.ui.showDialog($dialog);
+                            }
+                        }).render().attr('aria-label',label);
                     },
                     ccpAnchor: function() {
                         var ui = $.summernote.ui;
@@ -325,25 +392,33 @@
             // after custom button factories. Wrap the actual module instead.
             var context = $element.data('summernote');
             var sourceMode = context && context.modules.codeview;
+            $element.on('summernote.codeview.toggled.codecartGeometry',function(){
+                var cm=context.layoutInfo.codable.data('cmEditor');
+                if(sourceMode.isActivated() && cm) scheduleSourceGeometry(cm);
+            });
             if (sourceMode && window.CodeCartEditorLoader) {
                 var nativeToggle = sourceMode.toggle.bind(sourceMode);
                 var loadingSource = false;
                 sourceMode.toggle = function(){
-                    if (sourceMode.isActivated() || window.CodeMirror && window.CodeMirror.modes && window.CodeMirror.modes.xml) {
-                        if (!sourceMode.isActivated()) sourceMode.CodeMirrorConstructor = window.CodeMirror;
-                        return nativeToggle();
-                    }
+                    if (sourceMode.isActivated()) return nativeToggle();
                     if (loadingSource) return;
                     loadingSource = true;
                     window.CodeCartEditorLoader.loadCodeMirror().catch(function(error){
                         console.warn('CodeMirror unavailable; using plain HTML mode', error);
-                    }).then(function(){
+                        return false;
+                    }).then(function(result){
                         if (!element.isConnected || $element.data('summernote') !== context || sourceMode.isActivated()) return;
-                        sourceMode.CodeMirrorConstructor = window.CodeMirror;
-                        return nativeToggle();
+                        sourceMode.CodeMirrorConstructor = result === false ? null : window.CodeMirror;
+                        if (result === false) return nativeToggle();
+                        var chosen=context.layoutInfo.toolbar.find('.ccp-codemirror-theme').val() || getCodeMirrorTheme();
+                        return applyCodeMirrorTheme($element,String(chosen)).then(function(){
+                            if (!element.isConnected || $element.data('summernote') !== context || sourceMode.isActivated()) return;
+                            return nativeToggle();
+                        });
                     }).finally(function(){loadingSource=false;});
                 };
             }
+            context.layoutInfo.editor.addClass('ccp-native-summernote');
             attachCodeMirrorThemeSelector($element);
             (function(){
                 var context = $element.data('summernote');

@@ -1,4 +1,32 @@
-# CodeCart 3.0.6.1 — Build 2.6.2 (candidate)
+# CodeCart 3.0.6.1 — Build 2.6.3 (candidate)
+
+- Validate optional Compatibility PRO 1.0.6 against its stable modification identity, original guards and native header anchors. Publish an explicit protected 2.6.2 upgrade ZIP and checksum; preserve merchant root .htaccess and document recovery of custom XML feed rules.
+
+- Display recoverable trash entries in compact single-line rows with aligned thumbnails, filenames, sizes, dates and restore actions. Preserve full paths in accessible titles; hide secondary metadata on narrow displays without introducing nested scrollbars.
+
+- Resume read-only image-reference scans from source offset zero when the source plan changes, with three bounded restarts and final plan validation. Unstable scans remain unverified; destructive audits retain strict validation. Synchronize scan protocol and template revision markers.
+
+- Compact image manager settings into two responsive groups without horizontal scrolling. Use normal non-sticky line numbers in wrapped native Summernote source view and normalize visible icon-only toolbar controls.
+
+- Reduce repeated image-reference scan work using larger bounded read-only batches and request-local audit plans, with fresh plan validation before trash operations. Add lazy, authenticated raster thumbnails for scan results and trash, and clarify the copy-and-relink action.
+
+- Remove perceptual image matching and its endpoint; retain exact byte-content duplicate scanning and guarded bulk trash. Await the selected CodeMirror theme before first source activation and rebuild gutter geometry after the layout settles, including same-theme opens.
+
+- Add selectable scan results, bulk recoverable trash operations across folders, per-file outcome reports and paginated restoration. Server-owned repeat reference checks reuse the continuation audit and block ambiguous, incomplete, referenced or changed files. Exact duplicate result selection retains at least one group member in the interface.
+
+- Reject stale image manager scan protocols instead of returning misleading folder-only results. Resume read-only reference audits across database columns and source-file chunks; distinguish complete path matches from ambiguous filename hints.
+
+- Run recursive unused-image reports and exact-content duplicate searches across all catalog folders in bounded batches, with progress, cancellation, linked results and explicit incomplete-audit diagnostics. No automatic deletion; existing destructive checks remain in force.
+
+- Expand the native image manager to a responsive near-full-window workspace. Group frequent controls, move secondary actions to labeled menus, and bound context menus to the visible modal.
+- Show properties, reference results, photo editing and manager settings in separate overlay panels rather than shrinking the grid. Preserve existing permission checks and file operations.
+- Defer native Summernote color palettes until the first dropdown opening; retain legacy third-party initialization behavior. Add browser regression coverage for repeated palette openings and modal layout.
+- Keep the CKEditor toolbar on a single row with the image manager among formatting controls; place overflow controls in the native dropdown.
+- Add native special-character and escaped code-block insertion in Summernote, and wait for CodeMirror styles before measuring source-view gutters.
+- Scale folder icons with thumbnail size, simplify the grid, provide sortable list headers, anchor secondary actions and show images in a modal preview.
+- Allow a flat recursive image listing without a search term. Improve reference reporting, prioritize known database columns, expose incomplete scans explicitly and retain fail-closed deletion and restoration safeguards.
+
+# CodeCart 3.0.6.1 — Build 2.6.2 (2026-12-12)
 
 - Extend the native image manager with lazy folder navigation, configurable thumbnail resolutions, compact list view, properties and context actions, drag-and-drop upload, recursive search and exact duplicate detection.
 - Normalize new image and folder names; preserve support for legacy punctuation and prevent filename collisions. Copy and relink known image fields without removing original files.

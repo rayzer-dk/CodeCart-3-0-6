@@ -54,7 +54,7 @@ $_['text_in_use'] = 'Warning: the selected files are used as pictures by %d prod
 $_['button_webp_cancel'] = 'Cancel conversion';
 $_['error_webp_batch'] = 'WebP job unavailable or busy. Retry to resume.';
 
-$_['text_search_subfolders'] = 'Include subfolders';
+$_['text_search_subfolders'] = 'All images in subfolders';
 $_['text_search_truncated'] = 'Search limit reached. Results are partial; choose a narrower folder.';
 
 $_['text_copied'] = 'Copied %d image(s).';
@@ -64,7 +64,7 @@ $_['error_relink_kept'] = 'Reference update failed or could not be confirmed. Bo
 
 $_['button_copy_images'] = 'Copy selected images';
 $_['button_paste_images'] = 'Paste copies here';
-$_['button_relink_images'] = 'Relocate references here (keep originals)';
+$_['button_relink_images'] = 'Copy here and update references (keep originals)';
 $_['button_rename_image'] = 'Rename and update references (keep original)';
 $_['button_toggle_list'] = 'Toggle list / grid';
 $_['button_preview_image'] = 'Open full preview';
@@ -72,7 +72,7 @@ $_['text_clipboard_images'] = 'Copied %d image paths. Open destination folder an
 $_['text_confirm_relink'] = 'Create new files and update known core references? Original files are retained to protect external links.';
 $_['text_rename_stem'] = 'New name without extension:';
 
-$_['button_find_duplicates'] = 'Find identical images in this folder';
+$_['button_find_duplicates'] = 'Find exact duplicates (SHA-256)';
 $_['text_duplicate_scanning'] = 'Scanning image contents…';
 $_['text_duplicate_count'] = 'Identical image groups: %d. No files are deleted.';
 $_['text_duplicate_partial'] = 'Scan limit reached; results are partial.';
@@ -178,3 +178,54 @@ $_['text_usage_uni_news'] = 'UniShop news';
 $_['text_usage_uni_news_category'] = 'UniShop news categories';
 $_['text_usage_uni_gallery'] = 'UniShop galleries';
 $_['text_usage_uni_banner'] = 'UniShop category banners';
+$_['text_usage_information'] = 'Information pages';
+$_['text_usage_help'] = 'What is checked?';
+$_['text_usage_report_incomplete'] = 'The search is incomplete; further references may exist.';
+$_['text_usage_none'] = 'No references found in the checked sources.';
+
+$_['text_unused_unverified'] = 'Unverified: %d images with no match so far. The audit is incomplete; deletion is not allowed.';
+$_['text_preview_error'] = 'Unable to open image.';
+$_['text_scan_tree'] = 'Entire folder tree';
+$_['text_scan_folder'] = 'Current folder only';
+$_['text_scan_cancel'] = 'Stop scan';
+$_['text_scan_progress'] = 'Checked: %d / %d images';
+$_['text_scan_partial'] = 'Scan incomplete. Some images or reference sources could not be checked. No files are removed.';
+$_['text_scan_unused_total'] = 'Candidates: %d · Unverified: %d';
+$_['text_scan_candidate'] = 'No known links';
+$_['text_scan_unverified'] = 'Unverified';
+$_['text_scan_exact_duplicates'] = 'Exact byte-for-byte copies, regardless of filename or folder. Re-encoded or resized copies may differ.';
+$_['text_scan_issue_columns'] = 'Database column limit reached.';
+$_['text_scan_issue_db_time'] = 'Database time limit reached.';
+$_['text_scan_issue_db_read'] = 'Some database fields could not be read.';
+$_['text_scan_issue_sources'] = 'Some source files or folders were unavailable.';
+$_['text_scan_issue_budget'] = 'Source-file scan limit reached.';
+
+
+$_['error_scan_revision'] = 'Image Manager files are out of sync. Replace the controller, template and language files; refresh Modifications, clear Twig/OPcache and reopen the manager (FM11).';
+
+$_['error_scan_continue'] = 'Could not continue the reference scan. The remaining files are unverified.';
+
+
+$_['text_scan_database_stage'] = 'Database references';
+
+$_['text_scan_sources_stage'] = 'Site source references';
+
+
+
+
+$_['text_scan_result_limit'] = 'Showing %d of %d pairs.';
+
+$_['text_scan_issue_missing'] = 'Some images disappeared or could not be opened.';
+
+$_['text_scan_issue_ambiguous'] = 'A bare filename or cached thumbnail may refer to another file with the same name. Such matches require review.';
+
+
+$_['text_scan_select_all'] = 'Select all candidates';
+$_['text_scan_clear_selection'] = 'Clear selection';
+$_['text_scan_selected'] = 'Selected: %d';
+$_['text_scan_keep_copy'] = 'Keep at least one remaining file in every exact duplicate group.';
+$_['text_trash_batch_confirm'] = 'Move %d selected images to recoverable trash? Each file will be checked again; referenced and unverified files will be skipped.';
+$_['text_trash_batch_result'] = 'Moved: %d · Blocked: %d · Processed: %d / %d';
+$_['text_scan_file_changed'] = 'File changed since verification; run the check again.';
+$_['text_scan_source_restart'] = 'Site files changed. Restarting source checks:';
+$_['error_scan_source_unstable'] = 'Site files keep changing. The remaining images are unverified.';

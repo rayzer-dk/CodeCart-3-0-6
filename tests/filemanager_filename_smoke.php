@@ -1,6 +1,6 @@
 <?php
 // Execute real filename and filesystem routines without bootstrapping a shop.
-class Controller {}
+class Controller { public $load, $language, $user, $request, $response, $log; }
 if (!function_exists('utf8_strtolower')) { function utf8_strtolower($s) { return mb_strtolower($s, 'UTF-8'); } }
 require dirname(__DIR__) . '/upload/admin/controller/common/filemanager.php';
 $c = new ControllerCommonFileManager();
@@ -35,16 +35,40 @@ try {
         fmCheck(fmCall($c, 'resolveCatalogEntry', 'catalog/alias/PHOTO.JPG', $root) === null, 'Symlink ancestor rejected');
         unlink($root . '/alias');
     }
-    $dupes = fmCall($c, 'findDuplicateImages', $dir);
-    fmCheck(count($dupes['groups']) === 1 && count($dupes['groups'][0]['files']) === 2, 'Identical contents detected across names');
-    file_put_contents($dir . '/other.PNG', 'new');
-    $dupes = fmCall($c, 'findDuplicateImages', $dir);
-    fmCheck(!$dupes['groups'], 'Same size but different bytes not duplicates');
-    file_put_contents($dir . '/other.PNG', 'old');
-    $dupes = fmCall($c, 'findDuplicateImages', $dir, 1);
-    fmCheck($dupes['truncated'], 'Duplicate scan entry budget');
-    $dupes = fmCall($c, 'findDuplicateImages', $dir, 2000, 1);
-    fmCheck($dupes['truncated'], 'Duplicate scan byte budget');
+    // Exercise the current bounded hash endpoint, not the retired folder-only helper.
+    if (!defined('DIR_IMAGE')) { define('DIR_IMAGE', $root . '/'); }
+    mkdir($root . '/catalog');
+    mkdir($root . '/catalog/second');
+    file_put_contents($root . '/catalog/PHOTO.JPG', 'old');
+    file_put_contents($root . '/catalog/second/other.PNG', 'old');
+    $c->load = new class { function language($route) {} };
+    $c->language = new class { function get($key) { return $key; } };
+    $c->user = new class { function hasPermission($kind, $route) { return true; } };
+    $c->request = (object)['server'=>['REQUEST_METHOD'=>'POST'],'post'=>[]];
+    $c->response = new class { public array $json = []; function addHeader($v) {} function setOutput($v) { $this->json = json_decode($v,true,512,JSON_THROW_ON_ERROR); } };
+    $c->log = new class { function write($message) {} };
+    $scan = function(array $paths) use ($c) {
+        $c->request->post = ['directory'=>'','path'=>$paths];
+        $c->duplicateHashes();
+        return $c->response->json;
+    };
+    $paths = ['catalog/PHOTO.JPG','catalog/second/other.PNG'];
+    $dupes = $scan($paths);
+    fmCheck(count($dupes['hashes']) === 2 && $dupes['hashes'][0]['hash'] === $dupes['hashes'][1]['hash'], 'Identical contents detected across names and folders');
+    file_put_contents($root . '/catalog/second/other.PNG', 'new');
+    $dupes = $scan($paths);
+    fmCheck($dupes['hashes'][0]['hash'] !== $dupes['hashes'][1]['hash'], 'Same size but different bytes not duplicates');
+    fmCheck(isset($scan(array_fill(0,51,$paths[0]))['error']), 'Duplicate scan entry budget enforced');
+    $large = fopen($root . '/catalog/large.jpg','wb');
+    ftruncate($large,134217729);
+    fclose($large);
+    $dupes = $scan(['catalog/large.jpg']);
+    fmCheck($dupes['partial'] && $dupes['skipped'] === 1 && !$dupes['hashes'], 'Duplicate scan byte budget reported');
+    unlink($root . '/catalog/large.jpg');
+    unlink($root . '/catalog/PHOTO.JPG');
+    unlink($root . '/catalog/second/other.PNG');
+    rmdir($root . '/catalog/second');
+    rmdir($root . '/catalog');
     $png = $dir . '/metadata.png';
     file_put_contents($png, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0ioAAAAASUVORK5CYII='));
     $meta = fmCall($c, 'imageMetadata', $png);

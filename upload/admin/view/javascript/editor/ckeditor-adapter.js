@@ -65,7 +65,7 @@
                 editor.ui.componentFactory.add('codecartImage', function(loc){
                     var view = new CK.ButtonView(loc);
                     var label = ({ru:'Менеджер изображений',uk:'Менеджер зображень',da:'Billedhåndtering',de:'Bildverwaltung',pl:'Menedżer obrazów'})[locale] || 'Image manager';
-                    view.set({label:label,icon:CK.IconImage,withText:!CK.IconImage,tooltip:true});
+                    view.set({label:label,icon:CK.IconImageAssetManager || CK.IconImage || CK.IconImageUpload,withText:!(CK.IconImageAssetManager || CK.IconImage || CK.IconImageUpload),tooltip:true});
                     view.on('execute',function(){ imagePicker(editor); });
                     return view;
                 });
@@ -74,7 +74,7 @@
         plugins.push(FileManager);
         return {
             licenseKey:'GPL',language:locale,plugins:plugins,
-            toolbar:{items:['undo','redo','|','sourceEditing','heading','style','|','bold','italic','underline','strikethrough','subscript','superscript','removeFormat','|','fontFamily','fontSize','fontColor','fontBackgroundColor','|','alignment','bulletedList','numberedList','outdent','indent','|','link','codecartImage','insertTable','blockQuote','codeBlock','horizontalLine','specialCharacters','bookmark','findAndReplace','fullscreen'],shouldNotGroupWhenFull:false},
+            toolbar:{items:['sourceEditing','|','undo','redo','|','heading','style','|','bold','italic','underline','strikethrough','subscript','superscript','removeFormat','|','fontFamily','fontSize','fontColor','fontBackgroundColor','|','codecartImage','alignment','bulletedList','numberedList','outdent','indent','|','link','insertTable','blockQuote','codeBlock','horizontalLine','specialCharacters','bookmark','findAndReplace','fullscreen'],shouldNotGroupWhenFull:false},
             heading:{options:[{model:'paragraph',title:'Paragraph',class:'ck-heading_paragraph'}].concat([1,2,3,4,5,6].map(function(n){return {model:'heading'+n,view:'h'+n,title:'Heading '+n,class:'ck-heading_heading'+n};}))},
             image:{resizeUnit:'%',resizeOptions:[{name:'resizeImage:original',value:null,label:'Original'},{name:'resizeImage:25',value:'25',label:'25%'},{name:'resizeImage:50',value:'50',label:'50%'},{name:'resizeImage:75',value:'75',label:'75%'}],toolbar:['imageTextAlternative','toggleImageCaption','|','imageStyle:inline','imageStyle:block','imageStyle:side','|','resizeImage','|','linkImage']},
             table:{contentToolbar:['tableColumn','tableRow','mergeTableCells','tableProperties','tableCellProperties','toggleTableCaption']},
