@@ -29,3 +29,7 @@ To repair damaged files/dependencies, upload the same production package and cho
 For remaining MyISAM/older character sets, use **Core / Compatibility → Database Schema → Modernize tables** after a verified backup. Large tables require the CLI path described by that screen. Verify extensions before enabling strict SQL mode; the default connection mode follows OpenCart compatibility.
 
 Support: [support@codecartpro.com](mailto:support@codecartpro.com) · [CodeCart PRO community](https://t.me/codecartpro)
+
+### Store-specific XML feeds
+
+The protected update ZIP deliberately excludes the live root `.htaccess`. Do not replace it with the clean-install file. Keep reviewed extension-specific rules (for example UniShop2 news sitemap, Simple XML feeds and Sitemap PRO) before the generic SEO catch-all. Restore a missing rule from the store's own backup; do not copy another store's domain, language codes or currency settings. For an installed UniShop2 news feed, an unprefixed example is `RewriteRule ^uni_news_sitemap\.xml$ index.php?route=extension/feed/uni_news_sitemap&_codecart_sitemap_clean=1 [L,QSA]`. Confirm the controller is enabled and test both direct and friendly URLs. Language-specific rules must match the store's actual language setup. The clean-install Core does not install third-party feeds. Never disable WAF or storage protection to resolve a feed 404.

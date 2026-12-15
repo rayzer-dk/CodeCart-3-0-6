@@ -1,5 +1,7 @@
 # CodeCart 3.0.6.1 — Build 2.6.3 (candidate)
 
+- Validate optional Compatibility PRO 1.0.6 against its stable modification identity, original guards and native header anchors. Publish an explicit protected 2.6.2 upgrade ZIP and checksum; preserve merchant root .htaccess and document recovery of custom XML feed rules.
+
 - Display recoverable trash entries in compact single-line rows with aligned thumbnails, filenames, sizes, dates and restore actions. Preserve full paths in accessible titles; hide secondary metadata on narrow displays without introducing nested scrollbars.
 
 - Resume read-only image-reference scans from source offset zero when the source plan changes, with three bounded restarts and final plan validation. Unstable scans remain unverified; destructive audits retain strict validation. Synchronize scan protocol and template revision markers.
