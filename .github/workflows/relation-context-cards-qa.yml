@@ -1,0 +1,28 @@
+name: Context relation cards QA
+on:
+  push:
+    branches: [seo-relations-2.6.4]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  relations:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4','8.2','8.4','8.5']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring
+          coverage: none
+      - run: |
+          php -l upload/system/library/codecart/src/RelationArticleCards.php
+          php -l upload/system/library/codecart/src/RelationLayer.php
+          php -l upload/catalog/controller/extension/module/featured_article.php
+          php -l upload/catalog/controller/extension/module/featured_product.php
+          php -l upload/catalog/controller/blog/article.php
+          php tests/relation_context_cards_smoke.php

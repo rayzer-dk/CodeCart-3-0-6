@@ -11,6 +11,19 @@ final class RelationLayer {
         $this->config = $registry->get('config');
     }
 
+    /** Unified article lookup for the native storefront recommendation modules. */
+    public function contextArticleCards(array $request, int $limit = 6): array {
+        if (!$this->storefrontEnabled()) { return array(); }
+        list($type,$id) = RelationArticleCards::context($request);
+        return (new RelationArticleCards($this->db,$this->config))->cards($type,$id,$limit);
+    }
+
+    public function contextLinkedProductIds(array $request): array {
+        if (!$this->storefrontEnabled()) { return array(); }
+        list($type,$id) = RelationArticleCards::context($request);
+        return (new RelationArticleCards($this->db,$this->config))->linkedProductIds($type,$id);
+    }
+
     public function enabled(): bool {
         return (bool)$this->config->get('codecart_relation_status');
     }
@@ -416,7 +429,7 @@ final class RelationLayer {
         foreach ($query->rows as $row) {
             $candidateIds[] = (int)$row['product_id'];
         }
-        $sharedAttributes = $this->sharedAttributeCounts($candidateIds, $source['attributes']);
+        $sharedAttributes = $this->sharedAttributeCounts((int)$source['product_id'], $candidateIds, $source['attributes']);
         $rows = array();
         foreach ($query->rows as $row) {
             $id = (int)$row['product_id'];
@@ -593,14 +606,14 @@ final class RelationLayer {
         return array_values(array_unique(array_filter($ids)));
     }
 
-    private function sharedAttributeCounts(array $candidateIds, array $attributeIds): array {
+    private function sharedAttributeCounts(int $sourceId, array $candidateIds, array $attributeIds): array {
         $candidateIds = array_values(array_unique(array_filter(array_map('intval', $candidateIds))));
         $attributeIds = array_values(array_unique(array_filter(array_map('intval', $attributeIds))));
         if (!$candidateIds || !$attributeIds || !$this->boolSetting('codecart_relation_use_attributes', true)) {
             return array();
         }
         $languageId = (int)$this->config->get('config_language_id');
-        $query = $this->db->query("SELECT product_id, COUNT(DISTINCT attribute_id) AS total FROM `" . DB_PREFIX . "product_attribute` WHERE language_id='" . $languageId . "' AND product_id IN (" . implode(',', $candidateIds) . ") AND attribute_id IN (" . implode(',', $attributeIds) . ") GROUP BY product_id");
+        $query = $this->db->query("SELECT a.product_id, COUNT(DISTINCT a.attribute_id) AS total FROM " . chr(96) . DB_PREFIX . "product_attribute" . chr(96) . " a INNER JOIN " . chr(96) . DB_PREFIX . "product_attribute" . chr(96) . " src ON src.product_id=" . $sourceId . " AND src.attribute_id=a.attribute_id AND src.language_id=a.language_id WHERE a.language_id=" . $languageId . " AND a.product_id IN (" . implode(',', $candidateIds) . ") AND a.attribute_id IN (" . implode(',', $attributeIds) . ") AND TRIM(a.text)<>'' AND LOWER(TRIM(a.text))=LOWER(TRIM(src.text)) GROUP BY a.product_id");
         $counts = array();
         foreach ($query->rows as $row) { $counts[(int)$row['product_id']] = (int)$row['total']; }
         return $counts;

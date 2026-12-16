@@ -230,7 +230,10 @@ class ControllerBlogArticle extends Controller {
 			
 			$this->load->model('tool/image');
 			
-			$results = $this->model_blog_article->getArticleRelated($article_id);
+			$relations = new \CodeCart\Core\RelationLayer($this->registry);
+			$results = $relations->storefrontEnabled()
+				? $relations->contextArticleCards(array('route'=>'blog/article','article_id'=>$article_id), max(1,(int)($this->config->get('codecart_relation_article_limit') ?: 6)))
+				: $this->model_blog_article->getArticleRelated($article_id);
 			
 			foreach ($results as $result) {
 				if ($result['image']) {
@@ -254,7 +257,7 @@ class ControllerBlogArticle extends Controller {
 					'date_added'  => date($this->language->get('date_format_short'), strtotime($result['date_added'])),
 					'viewed'      => $result['viewed'],
 					'reviews'    => sprintf($this->language->get('text_reviews'), (int)$result['reviews']),
-					'href'    	 => $this->url->link('blog/article', 'article_id=' . $result['article_id']),
+					'href'    	 => (($result['relation_source'] ?? '') === 'uni_news' ? $this->url->link('information/uni_news_story', 'news_id=' . (int)$result['article_id']) : $this->url->link('blog/article', 'article_id=' . $result['article_id'])),
 				);
 			}
 
@@ -263,6 +266,15 @@ class ControllerBlogArticle extends Controller {
 			$data['products'] = array();
 			
 			$results = $this->model_blog_article->getArticleRelatedProduct($article_id);
+			if ($relations->storefrontEnabled()) {
+				$ids = $relations->contextLinkedProductIds(array('route'=>'blog/article','article_id'=>$article_id));
+				$seen = array();
+				foreach ($results as $item) { $seen[(int)$item['product_id']] = true; }
+				$ids = array_values(array_filter($ids, static function($id) use ($seen) { return !isset($seen[(int)$id]); }));
+				if ($ids) {
+					foreach ($this->model_catalog_product->getProductCardsByIds($ids) as $item) { $results[(int)$item['product_id']] = $item; }
+				}
+			}
 			$blog_card_attributes = array();
 			$card_theme = 'theme_' . $this->config->get('config_theme') . '_';
 			$card_mode = (string)$this->config->get($card_theme . 'product_card_content');

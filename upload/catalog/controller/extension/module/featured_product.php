@@ -42,7 +42,11 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
         $data['products'] = array();
         $results = array();
 
-        if (isset($this->request->get['product_id'])) {
+        $relations = new \CodeCart\Core\RelationLayer($this->registry);
+        if (($this->request->get['route'] ?? '') === 'information/uni_news_story' && $relations->storefrontEnabled()) {
+            $ids = array_slice($relations->contextLinkedProductIds($this->request->get), 0, $limit);
+            if ($ids) { $results = $this->model_catalog_product->getProductCardsByIds($ids); }
+        } elseif (isset($this->request->get['product_id'])) {
             $productId = (int)$this->request->get['product_id'];
 
             // The product template already renders manual and Auto Relation products.

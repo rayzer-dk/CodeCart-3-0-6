@@ -42,6 +42,12 @@ class ControllerExtensionModuleFeaturedArticle extends Controller {
 		$data['articles'] = array();
         $results = array();
 
+        $relations = new \CodeCart\Core\RelationLayer($this->registry);
+        if ($relations->storefrontEnabled()) {
+            // The native blog article already has its own related article section.
+            if (($this->request->get['route'] ?? '') === 'blog/article') { return ''; }
+            $results = $relations->contextArticleCards($this->request->get, $limit);
+        } else {
         if (isset($this->request->get['product_id'])) {
             $productId = (int)$this->request->get['product_id'];
             $results = $this->model_blog_article->getArticleRelatedByProduct(array(
@@ -77,6 +83,8 @@ class ControllerExtensionModuleFeaturedArticle extends Controller {
             }
         }
 
+        }
+
         if (!$results) { return ''; }
         $descriptionLength = (int)$this->config->get('configblog_article_description_length');
         if ($descriptionLength < 1) { $descriptionLength = 100; }
@@ -97,7 +105,7 @@ class ControllerExtensionModuleFeaturedArticle extends Controller {
                 'viewed' => (int)$result['viewed'],
                 'reviews' => sprintf($this->language->get('text_reviews'), (int)$result['reviews']),
                 'rating' => $reviewStatus ? $result['rating'] : false,
-                'href' => $this->url->link('blog/article', 'article_id=' . (int)$result['article_id'])
+                'href' => (($result['relation_source'] ?? '') === 'uni_news' ? $this->url->link('information/uni_news_story', 'news_id=' . (int)$result['article_id']) : $this->url->link('blog/article', 'article_id=' . (int)$result['article_id']))
             );
         }
 
