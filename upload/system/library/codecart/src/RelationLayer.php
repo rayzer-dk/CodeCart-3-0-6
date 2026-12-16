@@ -703,6 +703,51 @@ final class RelationLayer {
         return $result;
     }
 
+
+    /**
+     * Products related to either article source. Explicit editorial links
+     * are retained even if out of stock; generated suggestions honor stock.
+     */
+    public function recommendedArticleProductIds(string $type,int $id,int $limit=8): array {
+        if (!$this->storefrontEnabled() || !in_array($type,array('article','news'),true) || $id<1) { return array(); }
+        $limit=max(1,min(24,$limit));
+        $base=$type==='article'?'article':'uni_news_story';
+        $key=$type==='article'?'article_id':'news_id';
+        $store=(int)$this->config->get('config_store_id');
+        $language=(int)$this->config->get('config_language_id');
+        if (!$this->tableExists($base) || !$this->tableExists($base.'_description') || !$this->tableExists($base.'_to_store')) { return array(); }
+        $q=$this->db->query("SELECT d.name FROM ".DB_PREFIX.$base." b JOIN ".DB_PREFIX.$base."_description d ON d.$key=b.$key AND d.language_id=".$language." JOIN ".DB_PREFIX.$base."_to_store st ON st.$key=b.$key AND st.store_id=".$store." WHERE b.$key=".$id." AND b.status=1".($type==='article'?" AND b.date_available<=NOW()":"")." LIMIT 1");
+        if (!$q->num_rows) { return array(); }
+        $tokens=$this->tokens((string)$q->row['name']);
+        $manual=array();
+        foreach ($type==='article'?array('article_related_product','product_related_article'):array('uni_news_product_related') as $table) {
+            if ($this->tableExists($table)) { $manual[]="EXISTS (SELECT 1 FROM ".DB_PREFIX.$table." r WHERE r.product_id=p.product_id AND r.$key=".$id.")"; }
+        }
+        $manualSql=$manual?'('.implode(' OR ',$manual).')':'0=1';
+        $text=array();
+        foreach ($tokens as $token) { $text[]="d.name LIKE '%".$this->db->escape($token)."%'"; }
+        if (!$manual && !$text) { return array(); }
+        $stock=$this->config->get('codecart_relation_in_stock_only')?" AND p.quantity>0":"";
+        $where="p.status=1 AND p.date_available<=NOW() AND d.language_id=".$language." AND st.store_id=".$store;
+        if ($this->config->get('config_noindex_status')) { $where.=" AND p.noindex>0"; }
+        $where.=" AND (".$manualSql.($text?" OR ((".implode(' OR ',$text).")".$stock.")":"").")";
+        $q=$this->db->query("SELECT p.product_id,d.name,CASE WHEN ".$manualSql." THEN 1 ELSE 0 END AS manual_match FROM ".DB_PREFIX."product p JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id WHERE ".$where." ORDER BY manual_match DESC,p.product_id ASC LIMIT 120");
+        $rows=array();
+        foreach($q->rows as $row){
+            $score=$this->articleRecommendationScore($tokens,$this->tokens((string)$row['name']),!empty($row['manual_match']));
+            if($score){$rows[]=array('id'=>(int)$row['product_id'],'score'=>$score);}
+        }
+        usort($rows,static function($a,$b){return ($b['score']<=>$a['score'])?:($a['id']<=>$b['id']);});
+        return array_column(array_slice($rows,0,$limit),'id');
+    }
+
+    /** Existing UniShop2 product cards should not be rendered twice. */
+    public function manualNewsProductIds(int $id): array {
+        if ($id<1 || !$this->tableExists('uni_news_product_related')) { return array(); }
+        $q=$this->db->query("SELECT product_id FROM ".DB_PREFIX."uni_news_product_related WHERE news_id=".$id);
+        return array_map('intval',array_column($q->rows,'product_id'));
+    }
+
     private function articleRecommendationScore(array $source, array $target, bool $manual): int {
         if ($manual) { return 100; }
         $shared = array_intersect($source,$target);

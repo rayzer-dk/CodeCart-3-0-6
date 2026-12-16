@@ -42,7 +42,19 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
         $data['products'] = array();
         $results = array();
 
-        if (isset($this->request->get['product_id'])) {
+        $relationLayer = new \CodeCart\Core\RelationLayer($this->registry);
+        $route = (string)($this->request->get['route'] ?? '');
+        if ($relationLayer->storefrontEnabled() && in_array($route,array('blog/article','information/uni_news_story'),true)) {
+            if ($this->registry->get('codecart_relation_native_product_cards')) { return ''; }
+            $type = $route==='blog/article'?'article':'news';
+            $id = (int)($this->request->get[$type==='article'?'article_id':'news_id']??0);
+            $results = $this->model_catalog_product->getProductCardsByIds($relationLayer->recommendedArticleProductIds($type,$id,$limit));
+            // UniShop2 renders its original manually related products itself.
+            if ($type==='news' && $id>0) {
+                $known=$relationLayer->manualNewsProductIds($id);
+                $results=array_values(array_filter($results,static function($row)use($known){return !in_array((int)$row['product_id'],$known,true);}));
+            }
+        } elseif (isset($this->request->get['product_id'])) {
             $productId = (int)$this->request->get['product_id'];
 
             // The product template already renders manual and Auto Relation products.

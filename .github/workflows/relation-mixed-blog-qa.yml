@@ -34,6 +34,9 @@ jobs:
           php -l upload/system/library/codecart/src/RelationLayer.php
           php -l upload/catalog/controller/extension/module/featured_article.php
           php -l upload/catalog/controller/extension/module/blog_latest.php
+          php -l upload/catalog/controller/extension/module/featured_product.php
+          php -l upload/catalog/controller/blog/article.php
+          php -l upload/catalog/model/blog/article.php
           php -l tests/relation_mixed_blog_mariadb.php
       - name: MariaDB integration
         env:

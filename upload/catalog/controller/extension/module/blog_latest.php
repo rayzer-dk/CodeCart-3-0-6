@@ -44,7 +44,7 @@ class ControllerExtensionModuleBlogLatest extends Controller {
 
 		$limit = max(1, min(30, (int)($setting['limit'] ?? 4)));
 		$relation = new \CodeCart\Core\RelationLayer($this->registry);
-		$results = $relation->storefrontEnabled() ? $relation->recommendedArticleCards('latest',0,$limit) : $this->model_blog_article->getLatestArticleCards($limit);
+		$results = $relation->storefrontEnabled() ? $this->model_blog_article->hydrateRelationArticleCards($relation->recommendedArticleCards('latest',0,$limit)) : $this->model_blog_article->getLatestArticleCards($limit);
 
 		if ($results) {
 			foreach ($results as $result) {

@@ -101,6 +101,24 @@ class ModelBlogArticle extends Model {
 		return $data;
 	}
 
+	public function hydrateRelationArticleCards(array $cards): array {
+		$native = array();
+		foreach ($cards as $card) {
+			if (($card['_source'] ?? 'article') === 'article') { $native[] = (int)$card['article_id']; }
+		}
+		$nativeCards = $this->getArticleCardsByIds($native);
+		$result = array();
+		foreach ($cards as $card) {
+			$id = (int)$card['article_id'];
+			if (($card['_source'] ?? 'article') === 'article') {
+				if (!isset($nativeCards[$id])) { continue; }
+				$card = array_replace($card,$nativeCards[$id]);
+			}
+			$result[] = $card;
+		}
+		return $result;
+	}
+
 	public function getLatestArticleCards($limit) {
 		$limit = max(1, min(100, (int)$limit));
 		$query = $this->db->query("SELECT a.article_id FROM " . DB_PREFIX . "article a INNER JOIN " . DB_PREFIX . "article_to_store a2s ON (a.article_id = a2s.article_id) WHERE a.status = '1' AND a.date_available <= NOW() AND a2s.store_id = '" . (int)$this->config->get('config_store_id') . "' ORDER BY a.date_added DESC, a.article_id DESC LIMIT " . $limit);

@@ -230,7 +230,11 @@ class ControllerBlogArticle extends Controller {
 			
 			$this->load->model('tool/image');
 			
-			$results = $this->model_blog_article->getArticleRelated($article_id);
+			$relationLayer = new \CodeCart\Core\RelationLayer($this->registry);
+			$results = $relationLayer->storefrontEnabled()
+				? $this->model_blog_article->hydrateRelationArticleCards($relationLayer->recommendedArticleCards('article',(int)$article_id, max(1,min(12,(int)($this->config->get('codecart_relation_article_limit') ?: 6)))))
+				: $this->model_blog_article->getArticleRelated($article_id);
+			if ($relationLayer->storefrontEnabled()) { $this->registry->set('codecart_relation_native_article_cards', true); }
 			
 			foreach ($results as $result) {
 				if ($result['image']) {
@@ -254,7 +258,7 @@ class ControllerBlogArticle extends Controller {
 					'date_added'  => date($this->language->get('date_format_short'), strtotime($result['date_added'])),
 					'viewed'      => $result['viewed'],
 					'reviews'    => sprintf($this->language->get('text_reviews'), (int)$result['reviews']),
-					'href'    	 => $this->url->link('blog/article', 'article_id=' . $result['article_id']),
+					'href'    	 => (($result['_source'] ?? 'article') === 'news') ? $this->url->link('information/uni_news_story', 'news_id=' . (int)$result['article_id']) : $this->url->link('blog/article', 'article_id=' . (int)$result['article_id']),
 				);
 			}
 
@@ -262,7 +266,10 @@ class ControllerBlogArticle extends Controller {
 			$this->load->model('catalog/product');
 			$data['products'] = array();
 			
-			$results = $this->model_blog_article->getArticleRelatedProduct($article_id);
+			$results = $relationLayer->storefrontEnabled()
+				? $this->model_catalog_product->getProductCardsByIds($relationLayer->recommendedArticleProductIds('article',(int)$article_id,max(1,min(24,(int)($this->config->get('codecart_relation_product_limit') ?: 8)))))
+				: $this->model_blog_article->getArticleRelatedProduct($article_id);
+			if ($relationLayer->storefrontEnabled()) { $this->registry->set('codecart_relation_native_product_cards', true); }
 			$blog_card_attributes = array();
 			$card_theme = 'theme_' . $this->config->get('config_theme') . '_';
 			$card_mode = (string)$this->config->get($card_theme . 'product_card_content');
