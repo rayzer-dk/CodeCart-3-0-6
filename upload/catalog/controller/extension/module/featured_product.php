@@ -72,9 +72,9 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
             $explicit = $this->model_catalog_product->getProductRelated($productId);
             $hasAuto = false;
             if ((bool)$this->config->get('codecart_relation_status') && (bool)$this->config->get('codecart_relation_storefront_status')) {
-                $hasAuto = (bool)(new \CodeCart\Core\RelationLayer($this->registry))->getAutoProductIds($productId, 1);
+                $hasAuto = (bool)(new \CodeCart\Core\RelationLayer($this->registry))->recommendedAnalogIds($productId, max(1,min(24,(int)($this->config->get('codecart_relation_product_limit') ?: 8))));
             }
-            if ($explicit || $hasAuto) {
+            if ($explicit || $hasAuto || $relationLayer->storefrontEnabled()) {
                 return '';
             }
 
@@ -119,6 +119,14 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
             }
         }
 
+        if ($relationLayer->storefrontEnabled()) {
+            $links=array();
+            foreach ($results as $row) {
+                if (!empty($row['product_id'])) { $links[]=array('href'=>$this->url->link('product/product','product_id='.(int)$row['product_id']),'product_id'=>(int)$row['product_id']); }
+            }
+            $allowed=array_column(\CodeCart\Core\InternalLinking::excludeRendered($this->registry,$links),'product_id');
+            $results=array_values(array_filter($results,static function($row)use($allowed){return in_array((int)$row['product_id'],$allowed,true);}));
+        }
         $card_attributes = array();
         $card_theme = 'theme_' . $this->config->get('config_theme') . '_';
 			$card_mode = (string)$this->config->get($card_theme . 'product_card_content');

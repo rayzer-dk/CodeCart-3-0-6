@@ -202,6 +202,20 @@ $db->exec("DELETE FROM qa_article_related_mn WHERE article_id=81");
 $db->exec("DELETE FROM qa_article WHERE article_id IN (80,81)");
 $db->exec("DELETE FROM qa_article_description WHERE article_id IN (80,81)");
 $db->exec("DELETE FROM qa_article_to_store WHERE article_id IN (80,81)");
+// Analogues must work before batch generation and stay inside store/language.
+$db->exec("ALTER TABLE qa_product ADD model VARCHAR(64) DEFAULT '', ADD sort_order INT DEFAULT 0");
+$db->exec("CREATE TABLE qa_product_attribute (product_id INT,attribute_id INT,language_id INT,text VARCHAR(255),PRIMARY KEY(product_id,attribute_id,language_id))");
+$db->exec("CREATE TABLE qa_product_related (product_id INT,related_id INT,PRIMARY KEY(product_id,related_id))");
+addEntity($db,'product',15,'Електропастух ELEON other store',5);
+addEntity($db,'product',16,'Електропастух ELEON noindex');
+$db->exec("UPDATE qa_product SET noindex=0 WHERE product_id=16");
+$db->exec("INSERT INTO qa_product_to_category VALUES(15,20),(16,20)");
+$analog=new \CodeCart\Core\RelationLayer(new FixtureRegistry($db,$cfg,new FixtureCache()));
+check(in_array(11,$analog->recommendedAnalogIds(10,8),true),'Analogs work without queued generation');
+check(!in_array(15,$analog->recommendedAnalogIds(10,8),true)&&!in_array(16,$analog->recommendedAnalogIds(10,8),true),'Analog candidates exclude other stores and noindex');
+$analog->setConfirmedAccessory(10,11,true);
+check(!in_array(11,$analog->recommendedAnalogIds(10,8),true),'Confirmed accessory is excluded from automatic analogs');
+$analog->setConfirmedAccessory(10,11,false);
 // Separate synthetic scale scenario. MariaDB sequence tables avoid thousands
 // of individual INSERT statements. Timings are diagnostic, not SLA claims.
 $db->exec("CREATE TABLE qa_uni_news_story_to_store (news_id INT,store_id INT,PRIMARY KEY(news_id,store_id)) ENGINE=InnoDB");

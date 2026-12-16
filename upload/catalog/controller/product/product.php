@@ -574,7 +574,7 @@ class ControllerProductProduct extends Controller {
                 $manualIds = array();
                 foreach ($results as $manualRelated) { $manualIds[(int)$manualRelated['product_id']] = true; }
                 $remainingAuto = max(0, $autoLimit - count($manualIds));
-                $autoIds = $remainingAuto > 0 ? (new \CodeCart\Core\RelationLayer($this->registry))->getAutoProductIds((int)$this->request->get['product_id'], $remainingAuto) : array();
+                $autoIds = $remainingAuto > 0 ? (new \CodeCart\Core\RelationLayer($this->registry))->recommendedAnalogIds((int)$this->request->get['product_id'], $remainingAuto) : array();
                 $autoIds = array_values(array_filter($autoIds, static function($id) use ($manualIds) { return !isset($manualIds[(int)$id]); }));
                 if ($autoIds) {
                     foreach ($this->model_catalog_product->getProductCardsByIds($autoIds) as $autoProduct) {
@@ -782,6 +782,7 @@ class ControllerProductProduct extends Controller {
 
 			$this->model_catalog_product->updateViewed($this->request->get['product_id']);
 
+			\CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['products']);
 			$data['column_left'] = $this->load->controller('common/column_left');
 			$data['column_right'] = $this->load->controller('common/column_right');
 			$data['content_top'] = $this->load->controller('common/content_top');

@@ -185,6 +185,35 @@ final class RelationLayer {
         return array('status' => 'ok', 'product_id' => $productId, 'products' => $products, 'articles' => $articles);
     }
 
+
+    /**
+     * Storefront analogues are selected lazily, scoped to the current
+     * store/language, and cached daily. The administrative batch remains
+     * available, but a newly created product does not depend on its execution.
+     */
+    public function recommendedAnalogIds(int $productId,int $limit=8,bool $preview=false): array {
+        if (!($preview?$this->enabled():$this->storefrontEnabled()) || $productId<1 || $limit<1) { return array(); }
+        $limit=min(24,$limit);
+        $language=(int)$this->config->get('config_language_id');
+        $store=(int)$this->config->get('config_store_id');
+        $key=$preview?'':$this->mixedCacheKey('analogs','product',$productId,$limit,'');
+        $cached=$this->readMixedCache($key);
+        if ($cached!==null && $this->visibleCachedProducts($cached,$language,$store)) { return array_column($cached,'id'); }
+        $source=$this->getProductSource($productId);
+        if (!$source) { return array(); }
+        $rows=$this->excludeManualProductTargets($productId,'product',$this->suggestProductsForSource($source,min(120,$limit*3)));
+        // A confirmed accessory is not an automatically inferred substitute.
+        $accessories=$this->compatibleAccessoryIds($productId,24);
+        $result=array();
+        foreach ($rows as $row) {
+            if (in_array((int)$row['id'],$accessories,true)) { continue; }
+            $result[]=array('id'=>(int)$row['id'],'name'=>$row['name'],'manual'=>false);
+            if (count($result)>=$limit) { break; }
+        }
+        $this->writeMixedCache($key,$result);
+        return array_column($result,'id');
+    }
+
     public function getAutoProductIds(int $productId, int $limit = 12): array {
         if (!$this->storefrontEnabled() || $productId < 1) {
             return array();
@@ -358,7 +387,7 @@ final class RelationLayer {
 
     private function getProductSource(int $productId): array {
         $languageId = (int)$this->config->get('config_language_id');
-        $query = $this->db->query("SELECT p.product_id, p.manufacturer_id, p.quantity, p.model, pd.name FROM `" . DB_PREFIX . "product` p INNER JOIN `" . DB_PREFIX . "product_description` pd ON (pd.product_id=p.product_id AND pd.language_id='" . $languageId . "') WHERE p.product_id='" . (int)$productId . "' LIMIT 1");
+        $query = $this->db->query("SELECT p.product_id, p.manufacturer_id, p.quantity, p.model, pd.name FROM `" . DB_PREFIX . "product` p INNER JOIN `" . DB_PREFIX . "product_description` pd ON (pd.product_id=p.product_id AND pd.language_id='" . $languageId . "') WHERE p.product_id='" . (int)$productId . "' AND p.status=1 AND p.date_available<=NOW() AND EXISTS (SELECT 1 FROM `" . DB_PREFIX . "product_to_store` ps WHERE ps.product_id=p.product_id AND ps.store_id=" . (int)$this->config->get('config_store_id') . ") LIMIT 1");
         if (!$query->num_rows) {
             return array();
         }
@@ -402,6 +431,8 @@ final class RelationLayer {
         $directSql = $directCategories ? implode(',', array_map('intval', $directCategories)) : '0';
         $branchSql = $branchCategories ? implode(',', array_map('intval', $branchCategories)) : '0';
         $stockSql = $this->boolSetting('codecart_relation_in_stock_only', true) ? " AND p.quantity > 0" : '';
+        $stockSql .= " AND EXISTS (SELECT 1 FROM `" . DB_PREFIX . "product_to_store` ps WHERE ps.product_id=p.product_id AND ps.store_id=" . (int)$this->config->get('config_store_id') . ")";
+        if ($this->config->get('config_noindex_status')) { $stockSql .= " AND p.noindex>0"; }
 
         $sql = "SELECT p.product_id, p.manufacturer_id, p.quantity, p.sort_order, pd.name, " .
             "MAX(CASE WHEN p2c.category_id IN (" . $directSql . ") THEN 1 ELSE 0 END) AS direct_category, " .
@@ -475,11 +506,13 @@ final class RelationLayer {
         }
         if (!$likes) { return array(); }
         $stockSql = $this->boolSetting('codecart_relation_in_stock_only', true) ? " AND p.quantity > 0" : '';
+        $stockSql .= " AND EXISTS (SELECT 1 FROM `" . DB_PREFIX . "product_to_store` ps WHERE ps.product_id=p.product_id AND ps.store_id=" . (int)$this->config->get('config_store_id') . ")";
+        if ($this->config->get('config_noindex_status')) { $stockSql .= " AND p.noindex>0"; }
         $query = $this->db->query("SELECT p.product_id, pd.name, p.quantity FROM `" . DB_PREFIX . "product` p INNER JOIN `" . DB_PREFIX . "product_description` pd ON (pd.product_id=p.product_id AND pd.language_id='" . $languageId . "') WHERE p.product_id <> '" . (int)$source['product_id'] . "' AND p.status='1' AND p.date_available <= NOW()" . $stockSql . " AND (" . implode(' OR ', $likes) . ") ORDER BY p.sort_order ASC, p.product_id ASC LIMIT 80");
         $rows = array();
         foreach ($query->rows as $row) {
             $overlap = $this->tokenOverlap($tokens, $this->tokens((string)$row['name']));
-            if ($overlap < 1) { continue; }
+            if ($overlap < 2) { continue; }
             $rows[] = array('id'=>(int)$row['product_id'], 'name'=>(string)$row['name'], 'score'=>min(45, 20 + $overlap * 8), 'reason'=>'name:' . $overlap);
         }
         usort($rows, static function($a,$b){ return (int)$b['score'] <=> (int)$a['score']; });

@@ -1,3 +1,9 @@
+# CodeCart 3.0.6.1 — Build 2.6.4 (candidate)
+
+- Unified native and UniShop2 article recommendations, reciprocal editorial relations, daily cache independent of price edits, contextual links, scoped bestsellers, confirmed accessories and diagnostic link audit.
+- Storefront analogues are generated on demand with daily caching and store/language visibility checks; no prior full catalog generation is required. Existing manual relations are retained.
+- Bundle UniShop2 Compatibility PRO 1.0.7 from source. Full release and live proprietary theme compatibility remain subject to validation.
+
 # CodeCart 3.0.6.1 — Build 2.6.3 (candidate)
 
 - Validate optional Compatibility PRO 1.0.6 against its stable modification identity, original guards and native header anchors. Publish an explicit protected 2.6.2 upgrade ZIP and checksum; preserve merchant root .htaccess and document recovery of custom XML feed rules.
