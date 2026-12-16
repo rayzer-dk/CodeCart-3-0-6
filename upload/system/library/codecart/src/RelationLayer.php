@@ -631,6 +631,131 @@ final class RelationLayer {
         return count(array_intersect($a, $b));
     }
 
+
+    /**
+     * Unified article cards for the existing layout modules. Source types are
+     * deliberately separate: article_id and news_id can overlap.
+     * Read-only; manual relationships precede textual suggestions.
+     */
+    public function recommendedArticleCards(string $type, int $id, int $limit = 6): array {
+        if (!$this->storefrontEnabled() || !in_array($type, array('product','category','article','news','latest'), true)) { return array(); }
+        $limit = max(1, min(30, $limit));
+        $language = (int)$this->config->get('config_language_id');
+        $store = (int)$this->config->get('config_store_id');
+        $sources = array(
+            'product'=>array('product','product_id'),
+            'category'=>array('category','category_id'),
+            'article'=>array('article','article_id'),
+            'news'=>array('uni_news_story','news_id')
+        );
+        $tokens = array();
+        if ($type !== 'latest') {
+            if ($id < 1) { return array(); }
+            list($base,$key) = $sources[$type];
+            if (!$this->tableExists($base) || !$this->tableExists($base.'_description') || !$this->tableExists($base.'_to_store')) { return array(); }
+            $q = $this->db->query("SELECT d.name FROM ".DB_PREFIX.$base." b JOIN ".DB_PREFIX.$base."_description d ON d.$key=b.$key AND d.language_id=".$language." JOIN ".DB_PREFIX.$base."_to_store st ON st.$key=b.$key AND st.store_id=".$store." WHERE b.$key=".$id." AND b.status=1".(in_array($type,array('product','article'),true)?" AND b.date_available<=NOW()":"")." LIMIT 1");
+            if (!$q->num_rows) { return array(); }
+            $tokens = $this->tokens((string)$q->row['name']);
+        }
+        $cards = array();
+        foreach (array('article','news') as $target) {
+            list($base,$key) = $sources[$target];
+            if (!$this->tableExists($base) || !$this->tableExists($base.'_description') || !$this->tableExists($base.'_to_store')) { continue; }
+            $manual = $this->articleManualPredicates($type,$id,$target,$store);
+            $manualSql = $manual ? '('.implode(' OR ',$manual).')' : '0=1';
+            $text = array();
+            foreach (array_slice($tokens,0,12) as $token) {
+                $text[] = "d.name LIKE '%".$this->db->escape($token)."%'";
+            }
+            if ($type !== 'latest' && !$manual && !$text) { continue; }
+            $where = "b.status=1 AND d.language_id=".$language." AND st.store_id=".$store." AND TRIM(d.name)<>''";
+            if ($target === 'article') {
+                $where .= " AND b.date_available<=NOW()";
+                if ($this->config->get('config_noindex_status')) { $where .= " AND b.noindex>0"; }
+            }
+            if ($type === $target) { $where .= " AND b.$key<>".$id; }
+            if ($type !== 'latest') { $where .= " AND (".$manualSql.($text?' OR ('.implode(' OR ',$text).')':'').")"; }
+            // Bound the candidate pool; do not load full article bodies for scoring.
+            $q = $this->db->query("SELECT b.$key AS article_id,b.image,b.date_added,b.viewed,d.name,d.meta_description AS description,CASE WHEN ".$manualSql." THEN 1 ELSE 0 END AS manual_match FROM ".DB_PREFIX.$base." b JOIN ".DB_PREFIX.$base."_description d ON d.$key=b.$key JOIN ".DB_PREFIX.$base."_to_store st ON st.$key=b.$key WHERE ".$where." ORDER BY manual_match DESC,b.date_added DESC,b.$key DESC LIMIT ".($type==='latest'?min(120,$limit*3):120));
+            foreach ($q->rows as $row) {
+                $score = $type==='latest' ? 0 : $this->articleRecommendationScore($tokens,$this->tokens((string)$row['name']),!empty($row['manual_match']));
+                if ($type !== 'latest' && !$score) { continue; }
+                $row['_source'] = $target;
+                $row['_score'] = $score;
+                $row['rating'] = 0;
+                $row['reviews'] = 0;
+                $cards[] = $row;
+            }
+        }
+        usort($cards,static function($a,$b){
+            return ((int)$b['_score']<=>(int)$a['_score']) ?: strcmp((string)$b['date_added'],(string)$a['date_added']) ?: strcmp($a['_source'],$b['_source']) ?: ((int)$a['article_id']<=>(int)$b['article_id']);
+        });
+        $result = array();
+        $seen = array();
+        foreach ($cards as $card) {
+            $title = mb_strtolower(trim(html_entity_decode(strip_tags((string)$card['name']),ENT_QUOTES,'UTF-8')),'UTF-8');
+            $title = preg_replace('/[^\p{L}\p{N}]+/u',' ',$title);
+            if (!$title || isset($seen[$title])) { continue; }
+            $seen[$title] = true;
+            $result[] = $card;
+            if (count($result)>=$limit) { break; }
+        }
+        return $result;
+    }
+
+    private function articleRecommendationScore(array $source, array $target, bool $manual): int {
+        if ($manual) { return 100; }
+        $shared = array_intersect($source,$target);
+        if (count($shared)>=2) { return min(90,45+count($shared)*10); }
+        // A single distinctive long term can match a short category name.
+        if (count($source)===1 && count($shared)===1 && mb_strlen((string)reset($shared),'UTF-8')>=10) { return 55; }
+        return 0;
+    }
+
+    private function articleManualPredicates(string $type,int $id,string $target,int $store): array {
+        if ($type==='latest') { return array(); }
+        $key = $target==='article' ? 'article_id' : 'news_id';
+        $links = $target==='article' ? array('article_related_product','product_related_article') : array('uni_news_product_related');
+        $out = array();
+        foreach ($links as $table) {
+            if (!$this->tableExists($table)) { continue; }
+            $rel = DB_PREFIX.$table;
+            if ($type==='product') {
+                $out[] = "EXISTS (SELECT 1 FROM ".$rel." r WHERE r.$key=b.$key AND r.product_id=".$id.")";
+            } elseif ($type==='category' && $this->tableExists('product_to_category') && $this->tableExists('product_to_store')) {
+                $out[] = "EXISTS (SELECT 1 FROM ".$rel." r JOIN ".DB_PREFIX."product_to_category pc ON pc.product_id=r.product_id JOIN ".DB_PREFIX."product p ON p.product_id=r.product_id AND p.status=1 AND p.date_available<=NOW() JOIN ".DB_PREFIX."product_to_store ps ON ps.product_id=p.product_id AND ps.store_id=".$store." WHERE r.$key=b.$key AND pc.category_id=".$id.")";
+            } elseif (in_array($type,array('article','news'),true) && $this->tableExists('product_to_store')) {
+                $sourceKey = $type==='article'?'article_id':'news_id';
+                $sourceLinks = $type==='article'?array('article_related_product','product_related_article'):array('uni_news_product_related');
+                foreach ($sourceLinks as $sourceTable) {
+                    if (!$this->tableExists($sourceTable)) { continue; }
+                    $out[] = "EXISTS (SELECT 1 FROM ".$rel." r JOIN ".DB_PREFIX.$sourceTable." sr ON sr.product_id=r.product_id JOIN ".DB_PREFIX."product p ON p.product_id=r.product_id AND p.status=1 AND p.date_available<=NOW() JOIN ".DB_PREFIX."product_to_store ps ON ps.product_id=p.product_id AND ps.store_id=".$store." WHERE r.$key=b.$key AND sr.$sourceKey=".$id.")";
+                }
+            }
+        }
+        if ($target==='article' && $type==='article' && $this->tableExists('article_related')) {
+            $out[] = "EXISTS (SELECT 1 FROM ".DB_PREFIX."article_related r WHERE (r.article_id=".$id." AND r.related_id=b.article_id) OR (r.related_id=".$id." AND r.article_id=b.article_id))";
+        }
+        if ($target==='article' && $type==='category' && $this->tableExists('article_related_wb')) {
+            $out[] = "EXISTS (SELECT 1 FROM ".DB_PREFIX."article_related_wb r WHERE r.article_id=b.article_id AND r.category_id=".$id.")";
+        }
+        return $out;
+    }
+
+    /** Preserve existing callers and recognize only known storefront routes. */
+    public function recommendedArticleCardsForRoute(array $request,int $limit): ?array {
+        if (!$this->storefrontEnabled()) { return null; }
+        $route = (string)($request['route']??'');
+        if ($route==='product/product') { return $this->recommendedArticleCards('product',(int)($request['product_id']??0),$limit); }
+        if ($route==='product/category') {
+            $parts = explode('_',(string)($request['path']??''));
+            return $this->recommendedArticleCards('category',(int)end($parts),$limit);
+        }
+        if ($route==='blog/article') { return $this->recommendedArticleCards('article',(int)($request['article_id']??0),$limit); }
+        if ($route==='information/uni_news_story') { return $this->recommendedArticleCards('news',(int)($request['news_id']??0),$limit); }
+        return null;
+    }
+
     private function intSetting(string $key, int $default, int $min, int $max): int {
         $value = $this->config->get($key);
         if ($value === null || $value === '') { return $default; }

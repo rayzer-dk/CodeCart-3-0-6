@@ -42,7 +42,10 @@ class ControllerExtensionModuleFeaturedArticle extends Controller {
 		$data['articles'] = array();
         $results = array();
 
-        if (isset($this->request->get['product_id'])) {
+        $unified = (new \CodeCart\Core\RelationLayer($this->registry))->recommendedArticleCardsForRoute($this->request->get,$limit);
+        if ($unified !== null) {
+            $results = $unified;
+        } elseif (isset($this->request->get['product_id'])) {
             $productId = (int)$this->request->get['product_id'];
             $results = $this->model_blog_article->getArticleRelatedByProduct(array(
                 'product_id' => $productId,
@@ -97,7 +100,7 @@ class ControllerExtensionModuleFeaturedArticle extends Controller {
                 'viewed' => (int)$result['viewed'],
                 'reviews' => sprintf($this->language->get('text_reviews'), (int)$result['reviews']),
                 'rating' => $reviewStatus ? $result['rating'] : false,
-                'href' => $this->url->link('blog/article', 'article_id=' . (int)$result['article_id'])
+                'href' => (($result['_source'] ?? 'article') === 'news') ? $this->url->link('information/uni_news_story', 'news_id=' . (int)$result['article_id']) : $this->url->link('blog/article', 'article_id=' . (int)$result['article_id'])
             );
         }
 

@@ -43,7 +43,8 @@ class ControllerExtensionModuleBlogLatest extends Controller {
 		$data['articles'] = array();
 
 		$limit = max(1, min(30, (int)($setting['limit'] ?? 4)));
-		$results = $this->model_blog_article->getLatestArticleCards($limit);
+		$relation = new \CodeCart\Core\RelationLayer($this->registry);
+		$results = $relation->storefrontEnabled() ? $relation->recommendedArticleCards('latest',0,$limit) : $this->model_blog_article->getLatestArticleCards($limit);
 
 		if ($results) {
 			foreach ($results as $result) {
@@ -67,7 +68,7 @@ class ControllerExtensionModuleBlogLatest extends Controller {
 					'rating'      => $rating,
 					'date_added'  => date($this->language->get('date_format_short'), strtotime($result['date_added'])),
 					'viewed'      => $result['viewed'],
-					'href'        => $this->url->link('blog/article', 'article_id=' . $result['article_id'])
+					'href'        => (($result['_source'] ?? 'article') === 'news') ? $this->url->link('information/uni_news_story', 'news_id=' . (int)$result['article_id']) : $this->url->link('blog/article', 'article_id=' . (int)$result['article_id'])
 				);
 			}
 
