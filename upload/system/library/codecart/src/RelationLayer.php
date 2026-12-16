@@ -416,7 +416,7 @@ final class RelationLayer {
         foreach ($query->rows as $row) {
             $candidateIds[] = (int)$row['product_id'];
         }
-        $sharedAttributes = $this->sharedAttributeCounts($candidateIds, $source['attributes']);
+        $sharedAttributes = $this->sharedAttributeCounts($candidateIds, $source['attributes'], (int)$source['product_id']);
         $rows = array();
         foreach ($query->rows as $row) {
             $id = (int)$row['product_id'];
@@ -527,7 +527,7 @@ final class RelationLayer {
         $limit=max(1,min(100,$limit));
         $q=$this->db->query("SELECT a.article_id,ad.name,ad.tag,ad.meta_keyword FROM `".DB_PREFIX."article` a INNER JOIN `".DB_PREFIX."article_description` ad ON (ad.article_id=a.article_id AND ad.language_id='".$languageId."') WHERE a.status='1' AND a.date_available<=NOW() AND (".implode(' OR ',$likes).") ORDER BY a.viewed DESC,a.sort_order ASC,a.article_id ASC LIMIT ".$limit);
         $rows=array();
-        foreach($q->rows as $row){$overlap=$this->tokenOverlap($tokens,$this->tokens((string)$row['name'].' '.(string)$row['tag'].' '.(string)$row['meta_keyword']));if($overlap<1)continue;$rows[]=array('id'=>(int)$row['article_id'],'name'=>(string)$row['name'],'score'=>min(85,35+$overlap*12),'reason'=>'text:'.$overlap);}
+        foreach($q->rows as $row){$overlap=$this->tokenOverlap($tokens,$this->tokens((string)$row['name'].' '.(string)$row['tag'].' '.(string)$row['meta_keyword']));if($overlap<2)continue;$rows[]=array('id'=>(int)$row['article_id'],'name'=>(string)$row['name'],'score'=>min(85,35+$overlap*12),'reason'=>'text:'.$overlap);}
         usort($rows,static function($a,$b){return ((int)$b['score']<=> (int)$a['score']) ?: ((int)$a['id']<=> (int)$b['id']);});
         return $rows;
     }
@@ -542,7 +542,7 @@ final class RelationLayer {
         $limit=max(1,min(120,$limit));
         $q=$this->db->query("SELECT p.product_id,p.quantity,p.model,pd.name,pd.tag FROM `".DB_PREFIX."product` p INNER JOIN `".DB_PREFIX."product_description` pd ON (pd.product_id=p.product_id AND pd.language_id='".$languageId."') WHERE p.status='1' AND p.date_available<=NOW()".$stockSql." AND (".implode(' OR ',$likes).") ORDER BY p.quantity DESC,p.sort_order ASC,p.product_id ASC LIMIT ".$limit);
         $rows=array();
-        foreach($q->rows as $row){$overlap=$this->tokenOverlap($tokens,$this->tokens((string)$row['name'].' '.(string)$row['model'].' '.(string)$row['tag']));if($overlap<1)continue;$score=min(80,30+$overlap*12+((int)$row['quantity']>0?3:0));$rows[]=array('id'=>(int)$row['product_id'],'name'=>(string)$row['name'],'score'=>$score,'reason'=>'text:'.$overlap);}
+        foreach($q->rows as $row){$overlap=$this->tokenOverlap($tokens,$this->tokens((string)$row['name'].' '.(string)$row['model'].' '.(string)$row['tag']));if($overlap<2)continue;$score=min(80,30+$overlap*12+((int)$row['quantity']>0?3:0));$rows[]=array('id'=>(int)$row['product_id'],'name'=>(string)$row['name'],'score'=>$score,'reason'=>'text:'.$overlap);}
         usort($rows,static function($a,$b){return ((int)$b['score']<=> (int)$a['score']) ?: ((int)$a['id']<=> (int)$b['id']);});
         return $rows;
     }
@@ -593,14 +593,12 @@ final class RelationLayer {
         return array_values(array_unique(array_filter($ids)));
     }
 
-    private function sharedAttributeCounts(array $candidateIds, array $attributeIds): array {
+    private function sharedAttributeCounts(array $candidateIds, array $attributeIds, int $sourceId): array {
         $candidateIds = array_values(array_unique(array_filter(array_map('intval', $candidateIds))));
         $attributeIds = array_values(array_unique(array_filter(array_map('intval', $attributeIds))));
-        if (!$candidateIds || !$attributeIds || !$this->boolSetting('codecart_relation_use_attributes', true)) {
-            return array();
-        }
+        if (!$candidateIds || !$attributeIds || $sourceId < 1 || !$this->boolSetting('codecart_relation_use_attributes', true)) { return array(); }
         $languageId = (int)$this->config->get('config_language_id');
-        $query = $this->db->query("SELECT product_id, COUNT(DISTINCT attribute_id) AS total FROM `" . DB_PREFIX . "product_attribute` WHERE language_id='" . $languageId . "' AND product_id IN (" . implode(',', $candidateIds) . ") AND attribute_id IN (" . implode(',', $attributeIds) . ") GROUP BY product_id");
+        $query = $this->db->query("SELECT p.product_id, COUNT(DISTINCT p.attribute_id) AS total FROM `" . DB_PREFIX . "product_attribute` p INNER JOIN `" . DB_PREFIX . "product_attribute` src ON src.attribute_id=p.attribute_id AND src.language_id=p.language_id AND src.product_id=" . $sourceId . " WHERE p.language_id=" . $languageId . " AND p.product_id IN (" . implode(',', $candidateIds) . ") AND p.attribute_id IN (" . implode(',', $attributeIds) . ") AND TRIM(p.text)<>'' AND LOWER(TRIM(p.text))=LOWER(TRIM(src.text)) GROUP BY p.product_id");
         $counts = array();
         foreach ($query->rows as $row) { $counts[(int)$row['product_id']] = (int)$row['total']; }
         return $counts;
@@ -618,7 +616,7 @@ final class RelationLayer {
         $value = html_entity_decode(strip_tags($value), ENT_QUOTES, 'UTF-8');
         $value = mb_strtolower($value, 'UTF-8');
         $parts = preg_split('/[^\p{L}\p{N}]+/u', $value, -1, PREG_SPLIT_NO_EMPTY);
-        $stop = array('для'=>1,'with'=>1,'the'=>1,'and'=>1,'або'=>1,'или'=>1,'та'=>1,'из'=>1,'від'=>1,'from'=>1,'product'=>1,'товар'=>1);
+        $stop = array('для'=>1,'with'=>1,'the'=>1,'and'=>1,'або'=>1,'или'=>1,'та'=>1,'из'=>1,'від'=>1,'from'=>1,'product'=>1,'товар'=>1,'how'=>1,'what'=>1,'which'=>1,'your'=>1,'best'=>1,'buy'=>1,'guide'=>1,'choose'=>1,'купити'=>1,'купить'=>1,'вибрати'=>1,'выбрать'=>1,'вибір'=>1,'выбор'=>1,'правильно'=>1,'кращий'=>1,'лучший'=>1,'поради'=>1,'советы'=>1,'ціна'=>1,'цена'=>1,'товари'=>1,'товары'=>1,'україні'=>1,'украине'=>1,'equipment'=>1,'обладнання'=>1,'оборудование'=>1);
         $tokens = array();
         foreach ((array)$parts as $part) {
             if (mb_strlen($part, 'UTF-8') < 3 || isset($stop[$part])) { continue; }
