@@ -38,7 +38,8 @@ class ControllerExtensionModuleBestSeller extends Controller {
 		$data['loop'] = !isset($setting['loop']) || !empty($setting['loop']) ? 1 : 0;
 		$data['carousel_step'] = (isset($setting['carousel_step']) && $setting['carousel_step'] === 'page') ? 'page' : 'item';
 
-		$results = $this->model_catalog_product->getBestSellerProductCards($limit);
+		$contextIds = (new \CodeCart\Core\RelationLayer($this->registry))->contextualBestsellerIds($this->request->get,$limit);
+		$results = $contextIds === null ? $this->model_catalog_product->getBestSellerProductCards($limit) : $this->model_catalog_product->getProductCardsByIds($contextIds);
 
 		if ($results) {
 			$card_attributes = array();

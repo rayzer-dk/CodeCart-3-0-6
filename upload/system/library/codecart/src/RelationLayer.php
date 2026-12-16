@@ -979,6 +979,70 @@ final class RelationLayer {
         return null;
     }
 
+
+    /**
+     * Contextual bestseller IDs. Null preserves the existing homepage/global
+     * collection; an empty array deliberately suppresses unrelated fallbacks.
+     */
+    public function contextualBestsellerIds(array $request,int $limit=8): ?array {
+        if (!$this->storefrontEnabled()) { return null; }
+        $route=(string)($request['route']??'');
+        if (!in_array($route,array('product/category','product/product','product/manufacturer/info'),true)) { return null; }
+        $limit=max(1,min(30,$limit));
+        $store=(int)$this->config->get('config_store_id');
+        $language=(int)$this->config->get('config_language_id');
+        $scope='';
+        $current=0;
+        if ($route==='product/category') {
+            $parts=explode('_',(string)($request['path']??''));
+            $id=(int)end($parts);
+            if ($id<1) { return array(); }
+            $scope=" AND EXISTS (SELECT 1 FROM ".DB_PREFIX."product_to_category pc JOIN ".DB_PREFIX."category_path cp ON cp.category_id=pc.category_id WHERE pc.product_id=p.product_id AND cp.path_id=".$id.")";
+        } elseif ($route==='product/product') {
+            $current=(int)($request['product_id']??0);
+            if ($current<1) { return array(); }
+            $scope=" AND p.product_id<>".$current." AND EXISTS (SELECT 1 FROM ".DB_PREFIX."product_to_category pc JOIN ".DB_PREFIX."product_to_category src ON src.category_id=pc.category_id AND src.product_id=".$current." WHERE pc.product_id=p.product_id)";
+        } else {
+            $id=(int)($request['manufacturer_id']??0);
+            if ($id<1) { return array(); }
+            $scope=" AND p.manufacturer_id=".$id;
+        }
+        // Only configured paid/processing or completed states, not all nonzero states.
+        $statuses=array_values(array_unique(array_filter(array_map('intval',array_merge((array)$this->config->get('config_processing_status'),(array)$this->config->get('config_complete_status'))),static function($id){return $id>0;})));
+        if (!$statuses) { return array(); }
+        $visibility=$this->boolSetting('codecart_relation_in_stock_only',true)?" AND p.quantity>0":"";
+        if ($this->config->get('config_noindex_status')) { $visibility.=" AND p.noindex>0"; }
+        $q=$this->db->query("SELECT p.product_id,SUM(op.quantity) AS total FROM ".DB_PREFIX."order_product op JOIN `".DB_PREFIX."order` o ON o.order_id=op.order_id JOIN ".DB_PREFIX."product p ON p.product_id=op.product_id JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id AND d.language_id=".$language." JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id AND st.store_id=".$store." WHERE o.store_id=".$store." AND o.order_status_id IN (".implode(',',$statuses).") AND op.quantity>0 AND p.status=1 AND p.date_available<=NOW()".$visibility.$scope." GROUP BY p.product_id ORDER BY total DESC,p.product_id ASC LIMIT ".$limit);
+        return array_map('intval',array_column($q->rows,'product_id'));
+    }
+
+    /** Explicitly verified, directional accessory links only. Similarity and
+     * shared attributes alone are never evidence of physical compatibility. */
+    public function compatibleAccessoryIds(int $productId,int $limit=6): array {
+        if (!$this->storefrontEnabled() || $productId<1 || !$this->tableExists('codecart_relation')) { return array(); }
+        $limit=max(1,min(24,$limit));
+        $language=(int)$this->config->get('config_language_id');
+        $store=(int)$this->config->get('config_store_id');
+        $where=$this->boolSetting('codecart_relation_in_stock_only',true)?" AND p.quantity>0":"";
+        if ($this->config->get('config_noindex_status')) { $where.=" AND p.noindex>0"; }
+        $q=$this->db->query("SELECT p.product_id,MAX(r.score) AS score FROM ".DB_PREFIX."codecart_relation r JOIN ".DB_PREFIX."product p ON p.product_id=r.target_id JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id AND d.language_id=".$language." JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id AND st.store_id=".$store." WHERE r.source_type='product' AND r.target_type='product' AND r.source_id=".$productId." AND r.target_id<>".$productId." AND r.relation_type='accessory' AND r.origin='module' AND r.status=1 AND p.status=1 AND p.date_available<=NOW()".$where." GROUP BY p.product_id ORDER BY score DESC,p.product_id ASC LIMIT ".$limit);
+        return array_map('intval',array_column($q->rows,'product_id'));
+    }
+
+    /** Administrator-confirmed compatibility; never changes legacy analogues. */
+    public function setConfirmedAccessory(int $sourceId,int $targetId,bool $enabled): bool {
+        if (!$this->enabled() || $sourceId<1 || $targetId<1 || $sourceId===$targetId || !$this->tableExists('codecart_relation')) { return false; }
+        if (!$enabled) {
+            $this->db->query("DELETE FROM ".DB_PREFIX."codecart_relation WHERE source_type='product' AND target_type='product' AND source_id=".$sourceId." AND target_id=".$targetId." AND relation_type='accessory' AND origin='module'");
+        } else {
+            $q=$this->db->query("SELECT COUNT(*) AS total FROM ".DB_PREFIX."product WHERE product_id IN (".$sourceId.",".$targetId.")");
+            if ((int)$q->row['total']!==2) { return false; }
+            $this->upsertRelation('product',$sourceId,'product',$targetId,'accessory','module',100,'confirmed_accessory');
+        }
+        self::invalidateMixedCache($this->registry);
+        return true;
+    }
+
     private function intSetting(string $key, int $default, int $min, int $max): int {
         $value = $this->config->get($key);
         if ($value === null || $value === '') { return $default; }
