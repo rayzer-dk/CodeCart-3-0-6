@@ -778,6 +778,7 @@ class ControllerProductProduct extends Controller {
 				$link_category_id = (int)array_pop($link_parts);
 			}
 			$data['internal_links'] = (new \CodeCart\Core\InternalLinking($this->registry))->product((int)$product_id, $link_category_id, (int)$product_info['manufacturer_id'], 8);
+			$data['description'] = \CodeCart\Core\ContextualLinking::forPage($this->registry,'product',(int)$product_id,(string)$data['description']);
 
 			$this->model_catalog_product->updateViewed($this->request->get['product_id']);
 

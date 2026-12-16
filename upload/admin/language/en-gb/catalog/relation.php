@@ -115,3 +115,5 @@ $_['button_accessory_remove'] = 'Remove link';
 $_['text_accessory_saved'] = 'Link updated.';
 $_['error_accessory_invalid'] = 'Check product IDs and engine status.';
 $_['reason_confirmed_accessory'] = 'Confirmed compatibility';
+$_['entry_contextual_status'] = 'Contextual links';
+$_['help_contextual_status'] = 'Up to three exact topical links in ordinary paragraphs. Stored descriptions remain unchanged. Complex markup and existing links are preserved.';

@@ -468,6 +468,7 @@ class ControllerProductCategory extends Controller {
 			$this->load->language('common/internal_links');
 			$data['text_internal_links'] = $this->language->get('text_internal_links');
 			$data['internal_links'] = (new \CodeCart\Core\InternalLinking($this->registry))->category((int)$category_id, 8);
+			$data['description'] = \CodeCart\Core\ContextualLinking::forPage($this->registry,'category',(int)$category_id,(string)$data['description']);
 
 			$data['sort'] = $sort;
 			$data['order'] = $order;

@@ -221,6 +221,9 @@
       <search index="0"><![CDATA[$this->response->setOutput($this->load->view('information/uni_news_story', $data));]]></search>
       <add position="replace"><![CDATA[
         $ccp_news_bridge = '';
+        if (class_exists('\CodeCart\Core\ContextualLinking') && !empty($data['description'])) {
+            $data['description']=\CodeCart\Core\ContextualLinking::forPage($this->registry,'news',(int)($this->request->get['news_id']??0),(string)$data['description']);
+        }
         if (class_exists('\CodeCart\Core\UniShopRelationBridge') && method_exists('\CodeCart\Core\RelationLayer','recommendedArticleCardsForRoute')
             && (new \CodeCart\Core\RelationLayer($this->registry))->storefrontEnabled()) {
             if (!$this->registry->get('codecart_relation_featured_article_rendered')) {

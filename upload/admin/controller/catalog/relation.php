@@ -62,7 +62,7 @@ class ControllerCatalogRelation extends Controller {
 
         $data = array();
         foreach (array(
-            'heading_title','text_edit','text_enabled','text_disabled','text_engine_help','text_storefront_help','text_manual_priority','text_manual_priority_help','text_scoring','text_scoring_help','text_queue','text_queue_help','text_stats','text_sources','text_product_relations','text_article_relations','text_total_relations','text_no_data','entry_status','entry_storefront_status','entry_product_limit','entry_article_limit','entry_in_stock','entry_use_manufacturer','entry_use_attributes','entry_relation_source_native','entry_relation_source_news','text_accessory_title','text_accessory_help','entry_accessory_source','entry_accessory_target','button_accessory_add','button_accessory_remove','text_mixed_preview','text_mixed_preview_help','text_news','text_blog_category','text_news_category','text_category','entry_preview_id','entry_preview_language','entry_preview_store','button_preview_mixed','text_preview_empty','text_preview_manual','text_preview_topic','text_preview_default_store','button_save','button_cancel','button_queue_all','button_clear','text_confirm_clear','error_permission','text_relations_table','text_filter','text_search','text_all','text_product','text_article','text_active','text_inactive','text_queue_pending','text_queue_processing','text_queue_done','text_queue_failed','text_queue_waiting','column_source','column_target','column_type','column_score','column_reason','column_status','column_modified','button_filter','button_reset','button_enable','button_disable','button_delete','button_scheduler','text_confirm_delete_selected','error_selected_relation'
+            'heading_title','text_edit','text_enabled','text_disabled','text_engine_help','text_storefront_help','text_manual_priority','text_manual_priority_help','text_scoring','text_scoring_help','text_queue','text_queue_help','text_stats','text_sources','text_product_relations','text_article_relations','text_total_relations','text_no_data','entry_status','entry_storefront_status','entry_product_limit','entry_article_limit','entry_in_stock','entry_use_manufacturer','entry_use_attributes','entry_relation_source_native','entry_relation_source_news','entry_contextual_status','help_contextual_status','text_accessory_title','text_accessory_help','entry_accessory_source','entry_accessory_target','button_accessory_add','button_accessory_remove','text_mixed_preview','text_mixed_preview_help','text_news','text_blog_category','text_news_category','text_category','entry_preview_id','entry_preview_language','entry_preview_store','button_preview_mixed','text_preview_empty','text_preview_manual','text_preview_topic','text_preview_default_store','button_save','button_cancel','button_queue_all','button_clear','text_confirm_clear','error_permission','text_relations_table','text_filter','text_search','text_all','text_product','text_article','text_active','text_inactive','text_queue_pending','text_queue_processing','text_queue_done','text_queue_failed','text_queue_waiting','column_source','column_target','column_type','column_score','column_reason','column_status','column_modified','button_filter','button_reset','button_enable','button_disable','button_delete','button_scheduler','text_confirm_delete_selected','error_selected_relation'
         ) as $key) {
             $data[$key] = $this->language->get($key);
         }
@@ -91,6 +91,7 @@ class ControllerCatalogRelation extends Controller {
         $data['codecart_relation_use_attributes'] = $this->settingBool('codecart_relation_use_attributes', true);
         $data['codecart_relation_source_native'] = $this->settingBool('codecart_relation_source_native', true);
         $data['codecart_relation_source_news'] = $this->settingBool('codecart_relation_source_news', true);
+        $data['codecart_relation_contextual_status'] = $this->settingBool('codecart_relation_contextual_status', false);
         $layer = new \CodeCart\Core\RelationLayer($this->registry);
         $data['stats'] = $layer->stats();
         $this->prepareMixedPreview($data,$layer);
@@ -300,7 +301,8 @@ class ControllerCatalogRelation extends Controller {
             'codecart_relation_use_manufacturer' => !empty($this->request->post['codecart_relation_use_manufacturer']) ? 1 : 0,
             'codecart_relation_use_attributes' => !empty($this->request->post['codecart_relation_use_attributes']) ? 1 : 0,
             'codecart_relation_source_native' => !empty($this->request->post['codecart_relation_source_native']) ? 1 : 0,
-            'codecart_relation_source_news' => !empty($this->request->post['codecart_relation_source_news']) ? 1 : 0
+            'codecart_relation_source_news' => !empty($this->request->post['codecart_relation_source_news']) ? 1 : 0,
+            'codecart_relation_contextual_status' => !empty($this->request->post['codecart_relation_contextual_status']) ? 1 : 0
         );
         $this->model_setting_setting->editSetting('codecart_relation', $settings);
         foreach ($settings as $key => $value) { $this->config->set($key, $value); }

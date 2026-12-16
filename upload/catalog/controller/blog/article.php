@@ -415,6 +415,7 @@ class ControllerBlogArticle extends Controller {
 			$this->load->language('common/internal_links');
 			$data['text_internal_links'] = $this->language->get('text_internal_links');
 			$data['internal_links'] = (new \CodeCart\Core\InternalLinking($this->registry))->article($article_id, 8);
+			$data['description'] = \CodeCart\Core\ContextualLinking::forPage($this->registry,'article',(int)$article_id,(string)$data['description']);
 
 			$this->model_blog_article->updateViewed($article_id);
 
