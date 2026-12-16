@@ -113,7 +113,10 @@ class ControllerExtensionModuleFeaturedArticle extends Controller {
         $this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.0-8', 'footer');
 
         $articlesHtml = $this->load->view('extension/module/featured_article', $data);
-        if (trim((string)$articlesHtml)!=='') { \CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['articles']); }
+        if (trim((string)$articlesHtml)!=='') {
+            \CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['articles']);
+            if ($unified !== null) { $this->registry->set('codecart_relation_featured_article_rendered',true); }
+        }
         return $articlesHtml;
     }
 }

@@ -6,6 +6,9 @@ on:
       - 'upload/system/library/codecart/src/RelationLayer.php'
       - 'upload/catalog/controller/extension/module/**'
       - 'tests/relation_mixed_blog_mariadb.php'
+      - 'tests/relation_unishop_bridge_smoke.php'
+      - 'upload/system/library/codecart/src/UniShopRelationBridge.php'
+      - 'bonus-source/unishop2_compatibility/**'
       - '.github/workflows/relation-mixed-blog-qa.yml'
   workflow_dispatch:
 permissions:
@@ -27,11 +30,13 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: mbstring, pdo_mysql
+          extensions: mbstring, pdo_mysql, simplexml
           coverage: none
       - name: PHP syntax
         run: |
           php -l upload/system/library/codecart/src/RelationLayer.php
+          php -l upload/system/library/codecart/src/UniShopRelationBridge.php
+          php tests/relation_unishop_bridge_smoke.php
           php -l upload/system/library/codecart/src/InternalLinking.php
           php -l upload/catalog/controller/extension/module/featured_article.php
           php -l upload/catalog/controller/extension/module/blog_latest.php
