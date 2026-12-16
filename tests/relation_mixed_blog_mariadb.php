@@ -4,11 +4,12 @@ require __DIR__.'/../upload/system/library/codecart/src/RelationLayer.php';
 define('DB_PREFIX','qa_');
 final class FixtureDb {
     public $pdo;
+    public $queries=0;
     public function __construct() {
         $this->pdo=new PDO(getenv('RELATION_TEST_DSN'),getenv('RELATION_TEST_USER')?:'root',getenv('RELATION_TEST_PASSWORD')?:'',array(PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC));
     }
     public function escape($s){return substr($this->pdo->quote($s),1,-1);}
-    public function query($s){$rows=$this->pdo->query($s)->fetchAll();return (object)array('rows'=>$rows,'row'=>$rows[0]??array(),'num_rows'=>count($rows));}
+    public function query($s){$this->queries++;$rows=$this->pdo->query($s)->fetchAll();return (object)array('rows'=>$rows,'row'=>$rows[0]??array(),'num_rows'=>count($rows));}
     public function exec($s){$this->pdo->exec($s);}
 }
 final class FixtureConfig {
@@ -158,4 +159,33 @@ $db->exec("UPDATE qa_product SET quantity=0 WHERE product_id=11");
 check($rank->compatibleAccessoryIds(10)===array(),'Unavailable confirmed accessory hidden');
 $db->exec("UPDATE qa_product SET quantity=10 WHERE product_id=11");
 check($rank->setConfirmedAccessory(10,11,false)&&$rank->compatibleAccessoryIds(10)===array(),'Confirmed accessory can be removed');
+// Separate synthetic scale scenario. MariaDB sequence tables avoid thousands
+// of individual INSERT statements. Timings are diagnostic, not SLA claims.
+$db->exec("CREATE TABLE qa_uni_news_story_to_store (news_id INT,store_id INT,PRIMARY KEY(news_id,store_id)) ENGINE=InnoDB");
+$db->exec("INSERT INTO qa_uni_news_story_to_store SELECT news_id,0 FROM qa_uni_news_story WHERE news_id<>3");
+$db->exec("INSERT INTO qa_product (product_id,status,manufacturer_id) SELECT 1000+seq,1,7 FROM seq_1_to_50000");
+$db->exec("INSERT INTO qa_product_description (product_id,language_id,name) SELECT 1000+seq,1,CASE WHEN MOD(seq,1000)=0 THEN CONCAT('Електропастух ELEON ',seq) ELSE CONCAT('Unrelated industrial item ',seq) END FROM seq_1_to_50000");
+$db->exec("INSERT INTO qa_product_to_store SELECT 1000+seq,0 FROM seq_1_to_50000");
+foreach(array('article'=>'article_id','uni_news_story'=>'news_id') as $table=>$key){
+    $db->exec("INSERT INTO qa_$table ($key,status) SELECT 1000+seq,1 FROM seq_1_to_2000");
+    $db->exec("INSERT INTO qa_".$table."_description ($key,language_id,name) SELECT 1000+seq,1,CASE WHEN MOD(seq,100)=0 THEN CONCAT('Електропастух ELEON ',seq,' ".$table."') ELSE CONCAT('Unrelated editorial item ',seq) END FROM seq_1_to_2000");
+    $db->exec("INSERT INTO qa_".$table."_to_store SELECT 1000+seq,0 FROM seq_1_to_2000");
+}
+$scaleCache=new FixtureCache();
+$scaleRegistry=new FixtureRegistry($db,$cfg,$scaleCache);
+$scale=new \CodeCart\Core\RelationLayer($scaleRegistry);
+$beforeQueries=$db->queries;$start=hrtime(true);
+$largeArticles=$scale->recommendedArticleCards('product',10,6);
+$largeProducts=$scale->recommendedArticleProductIds('article',2,8);
+$coldMs=(hrtime(true)-$start)/1000000;$coldQueries=$db->queries-$beforeQueries;
+check(count($largeArticles)===6&&count($largeProducts)===8,'50k products and 4k posts produce bounded nonempty recommendations');
+check($coldQueries<=40,'Cold recommendation SQL count stays bounded independently of catalog size');
+$beforeQueries=$db->queries;$start=hrtime(true);
+$warm=new \CodeCart\Core\RelationLayer($scaleRegistry);
+$warmArticles=$warm->recommendedArticleCards('product',10,6);
+$warmProducts=$warm->recommendedArticleProductIds('article',2,8);
+$warmMs=(hrtime(true)-$start)/1000000;$warmQueries=$db->queries-$beforeQueries;
+check($keys($warmArticles)===$keys($largeArticles)&&$warmProducts===$largeProducts,'Warm-cache large catalog results match cold selection');
+check($warmQueries<=30&&$scaleCache->hits>=2,'Warm-cache SQL count remains bounded');
+printf("BENCHMARK synthetic products=50000 posts=4000 cold_ms=%.2f cold_queries=%d warm_ms=%.2f warm_queries=%d\n",$coldMs,$coldQueries,$warmMs,$warmQueries);
 echo "Mixed-blog MariaDB tests passed\n";
