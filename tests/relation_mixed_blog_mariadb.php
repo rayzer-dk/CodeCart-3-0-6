@@ -182,6 +182,26 @@ $db->exec("UPDATE qa_product SET quantity=0 WHERE product_id=11");
 check($rank->compatibleAccessoryIds(10)===array(),'Unavailable confirmed accessory hidden');
 $db->exec("UPDATE qa_product SET quantity=10 WHERE product_id=11");
 check($rank->setConfirmedAccessory(10,11,false)&&$rank->compatibleAccessoryIds(10)===array(),'Confirmed accessory can be removed');
+// Product-level recommendations must preserve older category/manufacturer
+// editorial links, even when the titles have no lexical overlap.
+$db->exec("CREATE TABLE qa_article_related_mn (article_id INT,manufacturer_id INT,PRIMARY KEY(article_id,manufacturer_id))");
+addEntity($db,'article',80,'Manual category handbook');
+addEntity($db,'article',81,'Manual manufacturer guide');
+$db->exec("INSERT INTO qa_article_related_wb VALUES(80,20)");
+$db->exec("INSERT INTO qa_article_related_mn VALUES(81,5)");
+$inherit=new \CodeCart\Core\RelationLayer(new FixtureRegistry($db,$cfg));
+$inherited=$keys($inherit->recommendedArticleCards('product',10,10));
+check(in_array('article:80',$inherited,true)&&in_array('article:81',$inherited,true),'Product inherits native editorial category and manufacturer article links');
+$cfg->values['codecart_relation_article_limit']=1;
+check(count($inherit->recommendedArticleCardsForRoute(array('route'=>'product/product','product_id'=>10),10))===1,'Module cannot exceed global recommendation article limit');
+$cfg->values['codecart_relation_article_limit']=0;
+check($inherit->recommendedArticleCardsForRoute(array('route'=>'product/product','product_id'=>10),10)===array(),'Zero global article limit hides thematic article module');
+unset($cfg->values['codecart_relation_article_limit']);
+$db->exec("DELETE FROM qa_article_related_wb WHERE article_id=80");
+$db->exec("DELETE FROM qa_article_related_mn WHERE article_id=81");
+$db->exec("DELETE FROM qa_article WHERE article_id IN (80,81)");
+$db->exec("DELETE FROM qa_article_description WHERE article_id IN (80,81)");
+$db->exec("DELETE FROM qa_article_to_store WHERE article_id IN (80,81)");
 // Separate synthetic scale scenario. MariaDB sequence tables avoid thousands
 // of individual INSERT statements. Timings are diagnostic, not SLA claims.
 $db->exec("CREATE TABLE qa_uni_news_story_to_store (news_id INT,store_id INT,PRIMARY KEY(news_id,store_id)) ENGINE=InnoDB");

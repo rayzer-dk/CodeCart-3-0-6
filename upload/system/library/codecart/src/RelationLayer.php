@@ -970,6 +970,19 @@ final class RelationLayer {
         if ($target==='article' && $type==='article' && $this->tableExists('article_related')) {
             $out[] = "EXISTS (SELECT 1 FROM ".DB_PREFIX."article_related r WHERE (r.article_id=".$id." AND r.related_id=b.article_id) OR (r.related_id=".$id." AND r.article_id=b.article_id))";
         }
+        // Preserve the original native editorial inheritance on product pages.
+        if ($target==='article' && $type==='product') {
+            if ($this->tableExists('article_related_wb') && $this->tableExists('product_to_category')) {
+                $categoryLink="pc.category_id=r.category_id";
+                if ($this->tableExists('category_path')) {
+                    $categoryLink="(".$categoryLink." OR EXISTS (SELECT 1 FROM ".DB_PREFIX."category_path cp WHERE cp.category_id=pc.category_id AND cp.path_id=r.category_id))";
+                }
+                $out[]="EXISTS (SELECT 1 FROM ".DB_PREFIX."article_related_wb r JOIN ".DB_PREFIX."product_to_category pc ON ".$categoryLink." WHERE r.article_id=b.article_id AND pc.product_id=".$id.")";
+            }
+            if ($this->tableExists('article_related_mn')) {
+                $out[]="EXISTS (SELECT 1 FROM ".DB_PREFIX."article_related_mn r JOIN ".DB_PREFIX."product p ON p.manufacturer_id=r.manufacturer_id AND p.manufacturer_id>0 WHERE r.article_id=b.article_id AND p.product_id=".$id.")";
+            }
+        }
         if ($target==='article' && $type==='category' && $this->tableExists('article_related_wb')) {
             $out[] = "EXISTS (SELECT 1 FROM ".DB_PREFIX."article_related_wb r WHERE r.article_id=b.article_id AND r.category_id=".$id.")";
         }
@@ -979,6 +992,7 @@ final class RelationLayer {
     /** Preserve existing callers and recognize only known storefront routes. */
     public function recommendedArticleCardsForRoute(array $request,int $limit): ?array {
         if (!$this->storefrontEnabled()) { return null; }
+        $limit=min($limit,$this->intSetting('codecart_relation_article_limit',3,0,12));
         $route = (string)($request['route']??'');
         if ($route==='product/product') { return $this->recommendedArticleCards('product',(int)($request['product_id']??0),$limit); }
         if ($route==='product/category') {

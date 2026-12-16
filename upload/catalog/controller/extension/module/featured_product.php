@@ -44,7 +44,10 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
 
         $relationLayer = new \CodeCart\Core\RelationLayer($this->registry);
         $route = (string)($this->request->get['route'] ?? '');
-        if (($setting['relation_mode'] ?? 'related') === 'accessory') {
+        $mode = ($setting['relation_mode'] ?? 'related') === 'accessory' ? 'accessory' : 'related';
+        $renderKey = 'codecart_relation_featured_product_rendered_'.$mode;
+        if ($relationLayer->storefrontEnabled() && $this->registry->get($renderKey)) { return ''; }
+        if ($mode === 'accessory') {
             if ($route !== 'product/product') { return ''; }
             $results = $this->model_catalog_product->getProductCardsByIds($relationLayer->compatibleAccessoryIds((int)($this->request->get['product_id'] ?? 0),$limit));
             if ($custom_heading === '' && (!isset($setting['show_heading']) || $setting['show_heading'])) { $data['heading_title']=$this->language->get('heading_accessories'); }
@@ -171,7 +174,10 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
         $this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.0-8', 'footer');
 
         $productsHtml = $this->load->view('extension/module/featured_product', $data);
-        if (trim((string)$productsHtml)!=='') { \CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['products']); }
+        if (trim((string)$productsHtml)!=='') {
+            \CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['products']);
+            if ($relationLayer->storefrontEnabled()) { $this->registry->set($renderKey,true); }
+        }
         return $productsHtml;
     }
 }

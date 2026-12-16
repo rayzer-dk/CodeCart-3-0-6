@@ -42,6 +42,7 @@ class ControllerExtensionModuleFeaturedArticle extends Controller {
 		$data['articles'] = array();
         $results = array();
 
+        if ($this->registry->get('codecart_relation_featured_article_rendered')) { return ''; }
         $unified = (new \CodeCart\Core\RelationLayer($this->registry))->recommendedArticleCardsForRoute($this->request->get,$limit);
         if ($unified !== null) {
             if ($this->registry->get('codecart_relation_native_article_cards')) { return ''; }
