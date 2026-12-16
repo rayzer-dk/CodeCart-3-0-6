@@ -232,7 +232,7 @@ class ControllerBlogArticle extends Controller {
 			
 			$relationLayer = new \CodeCart\Core\RelationLayer($this->registry);
 			$results = $relationLayer->storefrontEnabled()
-				? $this->model_blog_article->hydrateRelationArticleCards($relationLayer->recommendedArticleCards('article',(int)$article_id, max(1,min(12,(int)($this->config->get('codecart_relation_article_limit') ?: 6)))))
+				? $this->model_blog_article->hydrateRelationArticleCards($relationLayer->recommendedArticleCards('article',(int)$article_id, max(0,min(12,(int)($this->config->get('codecart_relation_article_limit') ?? 3)))))
 				: $this->model_blog_article->getArticleRelated($article_id);
 			if ($relationLayer->storefrontEnabled() && $results) { $this->registry->set('codecart_relation_native_article_cards', true); }
 			
@@ -422,7 +422,7 @@ class ControllerBlogArticle extends Controller {
 			$data['column_right'] = $this->load->controller('common/column_right');
 			$data['content_top'] = $this->load->controller('common/content_top');
 			$data['content_bottom'] = $this->load->controller('common/content_bottom');
-			$data['internal_links'] = \CodeCart\Core\InternalLinking::excludeRendered($this->registry,$data['internal_links'],array_merge($data['products'] ?? array(),$data['articles'] ?? array()));
+			$data['internal_links'] = \CodeCart\Core\InternalLinking::excludeRendered($this->registry,$data['internal_links'],array_merge($data['products'],$data['articles']));
 			$data['footer'] = $this->load->controller('common/footer');
 			$data['header'] = $this->load->controller('common/header');
 			

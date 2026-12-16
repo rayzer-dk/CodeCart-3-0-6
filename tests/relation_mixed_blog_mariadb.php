@@ -89,4 +89,17 @@ $cfg->values['codecart_relation_storefront_status']=1;
 $db->exec("DROP TABLE qa_uni_news_story_to_store");
 $r2=new \CodeCart\Core\RelationLayer(new FixtureRegistry($db,$cfg));
 check(count($r2->recommendedArticleCards('product',10,10))===2,'Missing UniShop2 schema does not break native blog');
+check($r2->recommendedArticleCards('product',10,0)===array(),'Zero article limit respected');
+$cfg->values['codecart_relation_storefront_status']=0;
+check(count($r2->recommendedArticleCards('product',10,10,true))===2,'Read-only preview works while storefront is disabled');
+require __DIR__.'/../upload/system/library/codecart/src/InternalLinking.php';
+final class LinkRegistry {
+    private $items=array();
+    public function get($key){return $this->items[$key]??null;}
+    public function set($key,$value){$this->items[$key]=$value;}
+}
+$linkRegistry=new LinkRegistry();
+\CodeCart\Core\InternalLinking::rememberCards($linkRegistry,array(array('href'=>'https://example.test/a?x=1&amp;y=2')));
+$links=\CodeCart\Core\InternalLinking::excludeRendered($linkRegistry,array(array('href'=>'https://example.test/a?x=1&y=2#section'),array('href'=>'https://example.test/b'),array('href'=>'https://example.test/en/a?x=1&y=2')),array(array('href'=>'https://example.test/b')));
+check(count($links)===1&&$links[0]['href']==='https://example.test/en/a?x=1&y=2','Rendered links deduplicate without merging language URLs');
 echo "Mixed-blog MariaDB tests passed\n";

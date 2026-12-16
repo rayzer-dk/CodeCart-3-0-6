@@ -32,6 +32,7 @@ jobs:
       - name: PHP syntax
         run: |
           php -l upload/system/library/codecart/src/RelationLayer.php
+          php -l upload/system/library/codecart/src/InternalLinking.php
           php -l upload/catalog/controller/extension/module/featured_article.php
           php -l upload/catalog/controller/extension/module/blog_latest.php
           php -l upload/catalog/controller/extension/module/featured_product.php

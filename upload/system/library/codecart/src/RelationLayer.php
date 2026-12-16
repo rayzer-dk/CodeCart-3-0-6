@@ -637,9 +637,10 @@ final class RelationLayer {
      * deliberately separate: article_id and news_id can overlap.
      * Read-only; manual relationships precede textual suggestions.
      */
-    public function recommendedArticleCards(string $type, int $id, int $limit = 6): array {
-        if (!$this->storefrontEnabled() || !in_array($type, array('product','category','article','news','blog_category','news_category','latest'), true)) { return array(); }
-        $limit = max(1, min(30, $limit));
+    public function recommendedArticleCards(string $type, int $id, int $limit = 6, bool $preview = false): array {
+        if (!($preview ? $this->enabled() : $this->storefrontEnabled()) || !in_array($type, array('product','category','article','news','blog_category','news_category','latest'), true)) { return array(); }
+        if ($limit < 1) { return array(); }
+        $limit = min(30, $limit);
         $language = (int)$this->config->get('config_language_id');
         $store = (int)$this->config->get('config_store_id');
         $sources = array(
@@ -651,12 +652,14 @@ final class RelationLayer {
             'news_category'=>array('uni_news_category','category_id')
         );
         $tokens = array();
+        $sourceTitle = '';
         if ($type !== 'latest') {
             if ($id < 1) { return array(); }
             list($base,$key) = $sources[$type];
             if (!$this->tableExists($base) || !$this->tableExists($base.'_description') || !$this->tableExists($base.'_to_store')) { return array(); }
             $q = $this->db->query("SELECT d.name FROM ".DB_PREFIX.$base." b JOIN ".DB_PREFIX.$base."_description d ON d.$key=b.$key AND d.language_id=".$language." JOIN ".DB_PREFIX.$base."_to_store st ON st.$key=b.$key AND st.store_id=".$store." WHERE b.$key=".$id." AND b.status=1".(in_array($type,array('product','article'),true)?" AND b.date_available<=NOW()":"")." LIMIT 1");
             if (!$q->num_rows) { return array(); }
+            $sourceTitle = $this->normalizedArticleTitle((string)$q->row['name']);
             $tokens = $this->topicTokens((string)$q->row['name']);
         }
         $cards = array();
@@ -697,9 +700,8 @@ final class RelationLayer {
         $result = array();
         $seen = array();
         foreach ($cards as $card) {
-            $title = mb_strtolower(trim(html_entity_decode(strip_tags((string)$card['name']),ENT_QUOTES,'UTF-8')),'UTF-8');
-            $title = preg_replace('/[^\p{L}\p{N}]+/u',' ',$title);
-            if (!$title || isset($seen[$title])) { continue; }
+            $title = $this->normalizedArticleTitle((string)$card['name']);
+            if ($title==='' || isset($seen[$title]) || (in_array($type,array('article','news'),true) && $title===$sourceTitle)) { continue; }
             $seen[$title] = true;
             $result[] = $card;
             if (count($result)>=$limit) { break; }
@@ -712,9 +714,10 @@ final class RelationLayer {
      * Products related to either article source. Explicit editorial links
      * are retained even if out of stock; generated suggestions honor stock.
      */
-    public function recommendedArticleProductIds(string $type,int $id,int $limit=8): array {
-        if (!$this->storefrontEnabled() || !in_array($type,array('article','news','blog_category','news_category'),true) || $id<1) { return array(); }
-        $limit=max(1,min(24,$limit));
+    public function recommendedArticleProductIds(string $type,int $id,int $limit=8,bool $preview=false): array {
+        if (!($preview ? $this->enabled() : $this->storefrontEnabled()) || !in_array($type,array('article','news','blog_category','news_category'),true) || $id<1) { return array(); }
+        if ($limit<1) { return array(); }
+        $limit=min(24,$limit);
         $sources=array('article'=>array('article','article_id'),'news'=>array('uni_news_story','news_id'),'blog_category'=>array('blog_category','blog_category_id'),'news_category'=>array('uni_news_category','category_id'));
         list($base,$key)=$sources[$type];
         $store=(int)$this->config->get('config_store_id');
@@ -762,6 +765,11 @@ final class RelationLayer {
         if ($id<1 || !$this->tableExists('uni_news_product_related')) { return array(); }
         $q=$this->db->query("SELECT product_id FROM ".DB_PREFIX."uni_news_product_related WHERE news_id=".$id);
         return array_map('intval',array_column($q->rows,'product_id'));
+    }
+
+    private function normalizedArticleTitle(string $value): string {
+        $title=mb_strtolower(trim(strip_tags(html_entity_decode($value,ENT_QUOTES,'UTF-8'))),'UTF-8');
+        return trim((string)preg_replace('/[^\p{L}\p{N}]+/u',' ',$title));
     }
 
     /** Conservative normalization: keep original names for display, normalize only matching terms. */
