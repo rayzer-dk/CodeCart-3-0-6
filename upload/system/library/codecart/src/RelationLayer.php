@@ -5,8 +5,10 @@ final class RelationLayer {
     private $db;
     private $config;
     private $tableExistsCache = array();
+    private $registry;
 
     public function __construct($registry) {
+        $this->registry = $registry;
         $this->db = $registry->get('db');
         $this->config = $registry->get('config');
     }
@@ -632,6 +634,87 @@ final class RelationLayer {
     }
 
 
+
+    /** Keep expensive candidate selection bounded to a short lifetime.
+     * Visibility is rechecked on every cache hit. Native writes bump a revision.
+     */
+    public static function invalidateMixedCache($registry): void {
+        try {
+            $cache=$registry->get('cache');
+            if ($cache) { $cache->set('relation_mixed_revision',bin2hex(random_bytes(12))); }
+        } catch (\Throwable $e) {
+            // Cache unavailability must not prevent an editorial/catalog write.
+        }
+    }
+
+    private function mixedCacheKey(string $kind,string $type,int $id,int $limit,string $sourceTitle): string {
+        try {
+            $cache=$this->registry->get('cache');
+            if (!$cache) { return ''; }
+            $revision=$cache->get('relation_mixed_revision');
+            return 'relation_mixed.v2.'.hash('sha256',json_encode(array($kind,$type,$id,$limit,$sourceTitle,$revision,(int)$this->config->get('config_language_id'),(int)$this->config->get('config_store_id'),$this->boolSetting('config_noindex_status',false),$this->boolSetting('codecart_relation_in_stock_only',true),$this->boolSetting('codecart_relation_source_native',true),$this->boolSetting('codecart_relation_source_news',true))));
+        } catch (\Throwable $e) { return ''; }
+    }
+
+    private function readMixedCache(string $key): ?array {
+        if ($key==='') { return null; }
+        try {
+            $entry=$this->registry->get('cache')->get($key);
+            if (is_array($entry) && isset($entry['expires'],$entry['rows']) && (int)$entry['expires']>time() && is_array($entry['rows'])) { return $entry['rows']; }
+        } catch (\Throwable $e) { }
+        return null;
+    }
+
+    private function writeMixedCache(string $key,array $rows): void {
+        if ($key==='') { return; }
+        try { $this->registry->get('cache')->set($key,array('expires'=>time()+300,'rows'=>$rows)); }
+        catch (\Throwable $e) { }
+    }
+
+    private function articleVisibilitySql(string $target,string $alias): string {
+        if ($target==='news') { return " AND ".$alias.".date_added<=NOW()"; }
+        $where=" AND ".$alias.".date_available<=NOW()";
+        if ($this->config->get('config_noindex_status')) { $where.=" AND ".$alias.".noindex>0"; }
+        return $where;
+    }
+
+    private function visibleCachedArticles(array $cards,int $language,int $store): ?array {
+        $visible=array();
+        foreach (array('article','news') as $type) {
+            $ids=array();
+            foreach ($cards as $card) {
+                if ($card['_source']===$type) { $ids[]=(int)$card['article_id']; }
+            }
+            if (!$ids) { continue; }
+            $base=$type==='article'?'article':'uni_news_story';
+            $key=$type==='article'?'article_id':'news_id';
+            if (!$this->tableExists($base) || !$this->tableExists($base.'_description') || !$this->tableExists($base.'_to_store')) { return null; }
+            $q=$this->db->query("SELECT b.$key AS article_id,b.image,b.date_added,b.viewed,d.name,d.meta_description AS description FROM ".DB_PREFIX.$base." b JOIN ".DB_PREFIX.$base."_description d ON d.$key=b.$key AND d.language_id=".$language." JOIN ".DB_PREFIX.$base."_to_store st ON st.$key=b.$key AND st.store_id=".$store." WHERE b.status=1".$this->articleVisibilitySql($type,'b')." AND b.$key IN (".implode(',',array_unique($ids)).")");
+            foreach ($q->rows as $row) { $visible[$type.':'.(int)$row['article_id']]=$row; }
+        }
+        foreach ($cards as $i=>$card) {
+            $key=$card['_source'].':'.(int)$card['article_id'];
+            if (!isset($visible[$key]) || $visible[$key]['name']!==$card['name']) { return null; }
+            $cards[$i]=array_replace($card,$visible[$key]);
+        }
+        return $cards;
+    }
+
+    private function visibleCachedProducts(array $rows,int $language,int $store): bool {
+        if (!$rows) { return true; }
+        $ids=array_map('intval',array_column($rows,'id'));
+        $where=$this->config->get('config_noindex_status')?" AND p.noindex>0":"";
+        $q=$this->db->query("SELECT p.product_id,p.quantity,d.name FROM ".DB_PREFIX."product p JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id AND d.language_id=".$language." JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id AND st.store_id=".$store." WHERE p.status=1 AND p.date_available<=NOW()".$where." AND p.product_id IN (".implode(',',$ids).")");
+        $visible=array();
+        foreach($q->rows as $row){$visible[(int)$row['product_id']]=$row;}
+        foreach($rows as $row){
+            $id=(int)$row['id'];
+            if (!isset($visible[$id]) || $visible[$id]['name']!==$row['name']) { return false; }
+            if (empty($row['manual']) && $this->boolSetting('codecart_relation_in_stock_only',true) && (int)$visible[$id]['quantity']<1) { return false; }
+        }
+        return true;
+    }
+
     /**
      * Unified article cards for the existing layout modules. Source types are
      * deliberately separate: article_id and news_id can overlap.
@@ -662,6 +745,12 @@ final class RelationLayer {
             $sourceTitle = $this->normalizedArticleTitle((string)$q->row['name']);
             $tokens = $this->topicTokens((string)$q->row['name']);
         }
+        $cacheKey=$preview?'':$this->mixedCacheKey('articles',$type,$id,$limit,$sourceTitle);
+        $cached=$this->readMixedCache($cacheKey);
+        if ($cached!==null) {
+            $visible=$this->visibleCachedArticles($cached,$language,$store);
+            if ($visible!==null) { return $visible; }
+        }
         $cards = array();
         foreach (array('article','news') as $target) {
             if (!$this->boolSetting($target==='article'?'codecart_relation_source_native':'codecart_relation_source_news',true)) { continue; }
@@ -677,10 +766,7 @@ final class RelationLayer {
             }
             if ($type !== 'latest' && !$manual && !$text) { continue; }
             $where = "b.status=1 AND d.language_id=".$language." AND st.store_id=".$store." AND TRIM(d.name)<>''";
-            if ($target === 'article') {
-                $where .= " AND b.date_available<=NOW()";
-                if ($this->config->get('config_noindex_status')) { $where .= " AND b.noindex>0"; }
-            }
+            $where .= $this->articleVisibilitySql($target,'b');
             if ($type === $target) { $where .= " AND b.$key<>".$id; }
             if ($type !== 'latest') { $where .= " AND (".$manualSql.($text?' OR ('.implode(' OR ',$text).')':'').")"; }
             // Bound the candidate pool; do not load full article bodies for scoring.
@@ -707,6 +793,7 @@ final class RelationLayer {
             $result[] = $card;
             if (count($result)>=$limit) { break; }
         }
+        $this->writeMixedCache($cacheKey,$result);
         return $result;
     }
 
@@ -727,6 +814,9 @@ final class RelationLayer {
         $q=$this->db->query("SELECT d.name FROM ".DB_PREFIX.$base." b JOIN ".DB_PREFIX.$base."_description d ON d.$key=b.$key AND d.language_id=".$language." JOIN ".DB_PREFIX.$base."_to_store st ON st.$key=b.$key AND st.store_id=".$store." WHERE b.$key=".$id." AND b.status=1".($type==='article'?" AND b.date_available<=NOW()":"")." LIMIT 1");
         if (!$q->num_rows) { return array(); }
         $tokens=$this->topicTokens((string)$q->row['name']);
+        $cacheKey=$preview?'':$this->mixedCacheKey('products',$type,$id,$limit,(string)$q->row['name']);
+        $cached=$this->readMixedCache($cacheKey);
+        if ($cached!==null && $this->visibleCachedProducts($cached,$language,$store)) { return array_column($cached,'id'); }
         $manual=array();
         $native=in_array($type,array('article','blog_category'),true);
         $linkKey=$native?'article_id':'news_id';
@@ -747,7 +837,7 @@ final class RelationLayer {
         $text=array();
         foreach ($tokens as $token) { $text[]="d.name LIKE '%".$this->db->escape($token)."%'"; }
         if (!$manual && !$text) { return array(); }
-        $stock=$this->config->get('codecart_relation_in_stock_only')?" AND p.quantity>0":"";
+        $stock=$this->boolSetting('codecart_relation_in_stock_only',true)?" AND p.quantity>0":"";
         $where="p.status=1 AND p.date_available<=NOW() AND d.language_id=".$language." AND st.store_id=".$store;
         if ($this->config->get('config_noindex_status')) { $where.=" AND p.noindex>0"; }
         $where.=" AND (".$manualSql.($text?" OR ((".implode(' OR ',$text).")".$stock.")":"").")";
@@ -755,10 +845,12 @@ final class RelationLayer {
         $rows=array();
         foreach($q->rows as $row){
             $score=$this->articleRecommendationScore($tokens,$this->topicTokens((string)$row['name']),!empty($row['manual_match']));
-            if($score){$rows[]=array('id'=>(int)$row['product_id'],'score'=>$score);}
+            if($score){$rows[]=array('id'=>(int)$row['product_id'],'score'=>$score,'name'=>$row['name'],'manual'=>!empty($row['manual_match']));}
         }
         usort($rows,static function($a,$b){return ($b['score']<=>$a['score'])?:($a['id']<=>$b['id']);});
-        return array_column(array_slice($rows,0,$limit),'id');
+        $rows=array_slice($rows,0,$limit);
+        $this->writeMixedCache($cacheKey,$rows);
+        return array_column($rows,'id');
     }
 
     /** Existing UniShop2 product cards should not be rendered twice. */

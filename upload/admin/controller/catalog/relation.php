@@ -291,6 +291,7 @@ class ControllerCatalogRelation extends Controller {
         );
         $this->model_setting_setting->editSetting('codecart_relation', $settings);
         foreach ($settings as $key => $value) { $this->config->set($key, $value); }
+        \CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 
         if (!$settings['codecart_relation_status']) {
             // OFF must not leave queued generation waiting to resume unexpectedly.

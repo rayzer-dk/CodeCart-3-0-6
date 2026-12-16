@@ -17,7 +17,7 @@ final class FixtureConfig {
 }
 final class FixtureRegistry {
     private $items;
-    public function __construct($db,$config){$this->items=array('db'=>$db,'config'=>$config);}
+    public function __construct($db,$config,$cache=null){$this->items=array('db'=>$db,'config'=>$config,'cache'=>$cache);}
     public function get($key){return $this->items[$key]??null;}
 }
 function check($ok,$msg){if(!$ok){throw new RuntimeException($msg);} echo "PASS: ".$msg.PHP_EOL;}
@@ -109,4 +109,23 @@ $linkRegistry=new LinkRegistry();
 \CodeCart\Core\InternalLinking::rememberCards($linkRegistry,array(array('href'=>'https://example.test/a?x=1&amp;y=2')));
 $links=\CodeCart\Core\InternalLinking::excludeRendered($linkRegistry,array(array('href'=>'https://example.test/a?x=1&y=2#section'),array('href'=>'https://example.test/b'),array('href'=>'https://example.test/en/a?x=1&y=2')),array(array('href'=>'https://example.test/b')));
 check(count($links)===1&&$links[0]['href']==='https://example.test/en/a?x=1&y=2','Rendered links deduplicate without merging language URLs');
+final class FixtureCache {
+    public $entries=array();
+    public $hits=0;
+    public function get($key){if(isset($this->entries[$key])){$this->hits++;return $this->entries[$key];}return null;}
+    public function set($key,$value){$this->entries[$key]=$value;}
+}
+$cfg->values['codecart_relation_storefront_status']=1;
+$cache=new FixtureCache();
+$cachedRegistry=new FixtureRegistry($db,$cfg,$cache);
+$cachedLayer=new \CodeCart\Core\RelationLayer($cachedRegistry);
+$before=$cachedLayer->recommendedArticleCards('product',10,10);
+check(count($before)===2,'Cached selection initial result');
+$cachedLayer->recommendedArticleCards('product',10,10);
+check($cache->hits>0,'Second call uses cache');
+$db->exec("UPDATE qa_article SET status=0 WHERE article_id=1");
+check(count($cachedLayer->recommendedArticleCards('product',10,10))===1,'Disabled article is removed even on cache hit');
+$db->exec("UPDATE qa_article SET status=1 WHERE article_id=1");
+\CodeCart\Core\RelationLayer::invalidateMixedCache($cachedRegistry);
+check(count($cachedLayer->recommendedArticleCards('product',10,10))===2,'Native edit invalidation refreshes selection');
 echo "Mixed-blog MariaDB tests passed\n";

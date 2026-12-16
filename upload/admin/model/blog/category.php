@@ -49,6 +49,7 @@ class ModelBlogCategory extends Model {
 			}
 		}
 		$this->cache->delete('blog_category');
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 		
 		if($this->config->get('config_seo_pro')){		
 		$this->cache->delete('seopro');
@@ -125,6 +126,7 @@ class ModelBlogCategory extends Model {
 			}
 		}
 		$this->cache->delete('category');
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 		
 		if($this->config->get('config_seo_pro')){		
 		$this->cache->delete('seopro');
@@ -135,6 +137,7 @@ class ModelBlogCategory extends Model {
         $this->db->query("UPDATE " . DB_PREFIX . "blog_category SET status = '" . (int)$status . "', date_modified = NOW() WHERE blog_category_id = '" . (int)$blog_category_id . "'");
         
 		$this->cache->delete('category');
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
     }
 	public function deleteCategory($blog_category_id) {
 		$this->db->query("DELETE FROM " . DB_PREFIX . "blog_category_path WHERE blog_category_id = '" . (int)$blog_category_id . "'");
@@ -149,6 +152,7 @@ class ModelBlogCategory extends Model {
 		$this->db->query("DELETE FROM " . DB_PREFIX . "article_to_blog_category WHERE blog_category_id = '" . (int)$blog_category_id . "'");
 		$this->db->query("DELETE FROM " . DB_PREFIX . "seo_url WHERE query = 'blog_category_id=" . (int)$blog_category_id . "'");
 		$this->cache->delete('blog_category');
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 		
 		if($this->config->get('config_seo_pro')){		
 		$this->cache->delete('seopro');
