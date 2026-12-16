@@ -47,15 +47,43 @@ class ModelCatalogProduct extends Model {
 	}
 
 	public function editProduct($product_id, $data) {
+        $relationEnabled=(bool)$this->config->get('codecart_relation_status');
+        $before=$relationEnabled?$this->relationProductFingerprint((int)$product_id):null;
 		\CodeCart\Core\Transaction::run($this->db, function () use ($product_id, $data) {
 			$this->updateProduct($product_id, $data);
 		});
 
 		$this->cache->delete('product');
-		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
+		if ($relationEnabled && ($before===null || $before!==$this->relationProductFingerprint((int)$product_id))) {
+            \CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
+        }
 		\CodeCart\Core\SearchIndex::invalidateIfInstalled($this->db);
 		$this->cache->delete('admin.product_sidebar_stats');
 	}
+
+    /**
+     * Full-form saves also distinguish editorial changes from price/stock edits.
+     * Read narrow, ordered snapshots only in admin and only with the engine ON.
+     * Failure is conservative: invalidate rather than risk stale relationships.
+     */
+    private function relationProductFingerprint(int $productId): ?string {
+        try {
+            $parts=array();
+            $tables=array(
+                'product'=>'status,noindex,manufacturer_id,date_available,sort_order',
+                'product_description'=>'language_id,name',
+                'product_to_store'=>'store_id',
+                'product_to_category'=>'category_id',
+                'product_attribute'=>'attribute_id,language_id,text',
+                'product_related'=>'related_id',
+                'product_related_article'=>'article_id'
+            );
+            foreach ($tables as $table=>$columns) {
+                $parts[$table]=$this->db->query("SELECT ".$columns." FROM ".DB_PREFIX.$table." WHERE product_id=".$productId." ORDER BY ".$columns)->rows;
+            }
+            return hash('sha256',serialize($parts));
+        } catch (\Throwable $e) { return null; }
+    }
 
 	private function insertProduct($data) {
 		$google_product_category_id = preg_replace('/[^0-9]/', '', (string)(isset($data['google_product_category_id']) ? $data['google_product_category_id'] : ''));
@@ -206,7 +234,6 @@ class ModelCatalogProduct extends Model {
 		$this->savePurchaseBlocks('product', $product_id, $data);
 
 		$this->cache->delete('product');
-		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 		$this->cache->delete('admin.product_sidebar_stats');
 		$this->cache->deleteTag('catalog.category_counts', 'category_product_counts');
 		
@@ -409,7 +436,6 @@ class ModelCatalogProduct extends Model {
 		$this->savePurchaseBlocks('product', $product_id, $data);
 
 		$this->cache->delete('product');
-		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 		$this->cache->delete('admin.product_sidebar_stats');
 		$this->cache->deleteTag('catalog.category_counts', 'category_product_counts');
 		
@@ -610,7 +636,6 @@ class ModelCatalogProduct extends Model {
 		if (!$query->num_rows) { return false; }
 		$this->db->query("UPDATE `" . DB_PREFIX . "product` SET price = '" . $this->db->escape((string)$price) . "', date_modified = NOW() WHERE product_id = '" . $product_id . "'");
 		$this->cache->delete('product');
-		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 		return true;
 	}
 
@@ -643,7 +668,7 @@ class ModelCatalogProduct extends Model {
 		$updated = (int)$this->db->countAffected();
 		if ($updated) {
 			$this->cache->delete('product');
-			\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
+			if ($field==='status' || $field==='noindex') { \CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry); }
 			\CodeCart\Core\SearchIndex::invalidateIfInstalled($this->db);
 			$this->cache->delete('admin.product_sidebar_stats');
 		}
@@ -743,7 +768,11 @@ class ModelCatalogProduct extends Model {
 			}
 		}
 
-		$this->clearBulkCaches();
+		$relationChanged=false;
+        foreach ($undo as $entry) {
+            if (isset($entry['manufacturer_id']) || isset($entry['category_id']) || !empty($entry['categories_removed'])) { $relationChanged=true; break; }
+        }
+        $this->clearBulkCaches($relationChanged);
 
 		return $undo;
 	}
@@ -781,14 +810,18 @@ class ModelCatalogProduct extends Model {
 			}
 		}
 
-		$this->clearBulkCaches();
+		$relationChanged=false;
+        foreach ($undo as $entry) {
+            if (isset($entry['manufacturer_id']) || isset($entry['category_id']) || !empty($entry['categories_removed'])) { $relationChanged=true; break; }
+        }
+        $this->clearBulkCaches($relationChanged);
 
 		return $restored;
 	}
 
-	private function clearBulkCaches() {
+	private function clearBulkCaches(bool $relationChanged) {
 		$this->cache->delete('product');
-		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
+		if ($relationChanged) { \CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry); }
 		\CodeCart\Core\SearchIndex::invalidateIfInstalled($this->db);
 		$this->cache->delete('admin.product_sidebar_stats');
 		$this->cache->deleteTag('catalog.category_counts', 'category_product_counts');
@@ -1189,7 +1222,6 @@ class ModelCatalogProduct extends Model {
 		}
 
 		$this->cache->delete('product');
-		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 		\CodeCart\Core\SearchIndex::invalidateIfInstalled($this->db);
 		$this->cache->delete('admin.product_sidebar_stats');
 		$this->cache->deleteTag('catalog.category_counts', 'category_product_counts');

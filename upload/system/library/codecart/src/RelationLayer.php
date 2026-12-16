@@ -6,6 +6,8 @@ final class RelationLayer {
     private $config;
     private $tableExistsCache = array();
     private $registry;
+    private $mixedRevision = '';
+    private const MIXED_CACHE_SECONDS = 86400;
 
     public function __construct($registry) {
         $this->registry = $registry;
@@ -188,7 +190,9 @@ final class RelationLayer {
             return array();
         }
         $limit = max(1, min(48, $limit));
-        $query = $this->db->query("SELECT cr.target_id FROM `" . DB_PREFIX . "codecart_relation` cr INNER JOIN `" . DB_PREFIX . "product_to_store` p2s ON (p2s.product_id=cr.target_id AND p2s.store_id='" . (int)$this->config->get('config_store_id') . "') WHERE cr.source_type='product' AND cr.source_id='" . (int)$productId . "' AND cr.target_type='product' AND cr.relation_type='related' AND cr.origin='rule' AND cr.status='1' ORDER BY cr.score DESC, cr.relation_id ASC LIMIT " . (int)$limit);
+        $visibility=$this->boolSetting('codecart_relation_in_stock_only',true)?" AND p.quantity>0":"";
+        if ($this->config->get('config_noindex_status')) { $visibility.=" AND p.noindex>0"; }
+        $query = $this->db->query("SELECT cr.target_id FROM `" . DB_PREFIX . "codecart_relation` cr INNER JOIN `" . DB_PREFIX . "product_to_store` p2s ON (p2s.product_id=cr.target_id AND p2s.store_id='" . (int)$this->config->get('config_store_id') . "') JOIN `" . DB_PREFIX . "product` p ON p.product_id=cr.target_id AND p.status=1 AND p.date_available<=NOW() WHERE cr.source_type='product' AND cr.source_id='" . (int)$productId . "' AND cr.target_type='product' AND cr.relation_type='related' AND cr.origin='rule' AND cr.status='1'" . $visibility . " ORDER BY cr.score DESC, cr.relation_id ASC LIMIT " . (int)$limit);
         $ids = array();
         foreach ($query->rows as $row) {
             $ids[] = (int)$row['target_id'];
@@ -638,10 +642,16 @@ final class RelationLayer {
     /** Keep expensive candidate selection bounded to a short lifetime.
      * Visibility is rechecked on every cache hit. Native writes bump a revision.
      */
+    /** Keep revision keys longer than result entries, using the active backend. */
+    private static function setMixedEntry($cache,string $key,$value,int $seconds): void {
+        if (method_exists($cache,'setFor')) { $cache->setFor($key,$value,$seconds); }
+        else { $cache->set($key,$value); }
+    }
+
     public static function invalidateMixedCache($registry): void {
         try {
             $cache=$registry->get('cache');
-            if ($cache) { $cache->set('relation_mixed_revision',bin2hex(random_bytes(12))); }
+            if ($cache) { self::setMixedEntry($cache,'relation_mixed_revision',bin2hex(random_bytes(12)),604800); }
         } catch (\Throwable $e) {
             // Cache unavailability must not prevent an editorial/catalog write.
         }
@@ -652,7 +662,13 @@ final class RelationLayer {
             $cache=$this->registry->get('cache');
             if (!$cache) { return ''; }
             $revision=$cache->get('relation_mixed_revision');
-            return 'relation_mixed.v2.'.hash('sha256',json_encode(array($kind,$type,$id,$limit,$sourceTitle,$revision,(int)$this->config->get('config_language_id'),(int)$this->config->get('config_store_id'),$this->boolSetting('config_noindex_status',false),$this->boolSetting('codecart_relation_in_stock_only',true),$this->boolSetting('codecart_relation_source_native',true),$this->boolSetting('codecart_relation_source_news',true))));
+            if (!is_string($revision) || $revision==='') {
+                $revision=bin2hex(random_bytes(12));
+                self::setMixedEntry($cache,'relation_mixed_revision',$revision,604800);
+            }
+            $this->mixedRevision=$revision;
+            // Keep stable result keys across revisions, avoiding abandoned files.
+            return 'relation_mixed.v3.'.hash('sha256',json_encode(array($kind,$type,$id,$limit,$sourceTitle,(int)$this->config->get('config_language_id'),(int)$this->config->get('config_store_id'),$this->boolSetting('config_noindex_status',false),$this->boolSetting('codecart_relation_in_stock_only',true),$this->boolSetting('codecart_relation_source_native',true),$this->boolSetting('codecart_relation_source_news',true))));
         } catch (\Throwable $e) { return ''; }
     }
 
@@ -660,14 +676,14 @@ final class RelationLayer {
         if ($key==='') { return null; }
         try {
             $entry=$this->registry->get('cache')->get($key);
-            if (is_array($entry) && isset($entry['expires'],$entry['rows']) && (int)$entry['expires']>time() && is_array($entry['rows'])) { return $entry['rows']; }
+            if (is_array($entry) && isset($entry['expires'],$entry['rows'],$entry['revision']) && $entry['revision']===$this->mixedRevision && (int)$entry['expires']>time() && is_array($entry['rows'])) { return $entry['rows']; }
         } catch (\Throwable $e) { }
         return null;
     }
 
     private function writeMixedCache(string $key,array $rows): void {
         if ($key==='') { return; }
-        try { $this->registry->get('cache')->set($key,array('expires'=>time()+300,'rows'=>$rows)); }
+        try { self::setMixedEntry($this->registry->get('cache'),$key,array('expires'=>time()+self::MIXED_CACHE_SECONDS,'revision'=>$this->mixedRevision,'rows'=>$rows),self::MIXED_CACHE_SECONDS); }
         catch (\Throwable $e) { }
     }
 
@@ -993,6 +1009,7 @@ final class RelationLayer {
         $language=(int)$this->config->get('config_language_id');
         $scope='';
         $current=0;
+        $id=0;
         if ($route==='product/category') {
             $parts=explode('_',(string)($request['path']??''));
             $id=(int)end($parts);
@@ -1001,6 +1018,7 @@ final class RelationLayer {
         } elseif ($route==='product/product') {
             $current=(int)($request['product_id']??0);
             if ($current<1) { return array(); }
+            $id=$current;
             $scope=" AND p.product_id<>".$current." AND EXISTS (SELECT 1 FROM ".DB_PREFIX."product_to_category pc JOIN ".DB_PREFIX."product_to_category src ON src.category_id=pc.category_id AND src.product_id=".$current." WHERE pc.product_id=p.product_id)";
         } else {
             $id=(int)($request['manufacturer_id']??0);
@@ -1010,10 +1028,17 @@ final class RelationLayer {
         // Only configured paid/processing or completed states, not all nonzero states.
         $statuses=array_values(array_unique(array_filter(array_map('intval',array_merge((array)$this->config->get('config_processing_status'),(array)$this->config->get('config_complete_status'))),static function($id){return $id>0;})));
         if (!$statuses) { return array(); }
+        sort($statuses,SORT_NUMERIC);
+        $cacheKey=$this->mixedCacheKey('bestsellers',$route,$id,$limit,implode(',',$statuses));
+        $cached=$this->readMixedCache($cacheKey);
+        if ($cached!==null && $this->visibleCachedProducts($cached,$language,$store)) { return array_column($cached,'id'); }
         $visibility=$this->boolSetting('codecart_relation_in_stock_only',true)?" AND p.quantity>0":"";
         if ($this->config->get('config_noindex_status')) { $visibility.=" AND p.noindex>0"; }
-        $q=$this->db->query("SELECT p.product_id,SUM(op.quantity) AS total FROM ".DB_PREFIX."order_product op JOIN `".DB_PREFIX."order` o ON o.order_id=op.order_id JOIN ".DB_PREFIX."product p ON p.product_id=op.product_id JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id AND d.language_id=".$language." JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id AND st.store_id=".$store." WHERE o.store_id=".$store." AND o.order_status_id IN (".implode(',',$statuses).") AND op.quantity>0 AND p.status=1 AND p.date_available<=NOW()".$visibility.$scope." GROUP BY p.product_id ORDER BY total DESC,p.product_id ASC LIMIT ".$limit);
-        return array_map('intval',array_column($q->rows,'product_id'));
+        $q=$this->db->query("SELECT p.product_id,d.name,SUM(op.quantity) AS total FROM ".DB_PREFIX."order_product op JOIN `".DB_PREFIX."order` o ON o.order_id=op.order_id JOIN ".DB_PREFIX."product p ON p.product_id=op.product_id JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id AND d.language_id=".$language." JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id AND st.store_id=".$store." WHERE o.store_id=".$store." AND o.order_status_id IN (".implode(',',$statuses).") AND op.quantity>0 AND p.status=1 AND p.date_available<=NOW()".$visibility.$scope." GROUP BY p.product_id,d.name ORDER BY total DESC,p.product_id ASC LIMIT ".$limit);
+        $rows=array();
+        foreach ($q->rows as $row) { $rows[]=array('id'=>(int)$row['product_id'],'name'=>$row['name'],'manual'=>false); }
+        $this->writeMixedCache($cacheKey,$rows);
+        return array_column($rows,'id');
     }
 
     /** Explicitly verified, directional accessory links only. Similarity and

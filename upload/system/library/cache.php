@@ -68,6 +68,12 @@ class Cache {
 		return $this->adaptor->set($key, $value);
 	}
 
+    /** Per-entry lifetime without changing the general catalog cache lifetime. */
+    public function setFor($key, $value, int $seconds) {
+        $scoped = new self($this->active, max(1,$seconds));
+        return $scoped->set($key,$value);
+    }
+
 	public function deleteTag($tag, $fallbackPrefix = '') {
 		if (method_exists($this->adaptor, 'deleteTag')) {
 			return $this->adaptor->deleteTag((string)$tag);

@@ -113,6 +113,8 @@ check(count($links)===1&&$links[0]['href']==='https://example.test/en/a?x=1&y=2'
 final class FixtureCache {
     public $entries=array();
     public $hits=0;
+    public $lifetimes=array();
+    public function setFor($key,$value,int $seconds){$this->lifetimes[$key]=$seconds;$this->set($key,$value);}
     public function get($key){if(isset($this->entries[$key])){$this->hits++;return $this->entries[$key];}return null;}
     public function set($key,$value){$this->entries[$key]=$value;}
 }
@@ -124,6 +126,11 @@ $before=$cachedLayer->recommendedArticleCards('product',10,10);
 check(count($before)===2,'Cached selection initial result');
 $cachedLayer->recommendedArticleCards('product',10,10);
 check($cache->hits>0,'Second call uses cache');
+check(in_array(86400,$cache->lifetimes,true)&&$cache->lifetimes['relation_mixed_revision']===604800,'Daily recommendation TTL is passed to the actual cache backend');
+$cachedEntries=count($cache->entries);
+\CodeCart\Core\RelationLayer::invalidateMixedCache($cachedRegistry);
+$cachedLayer->recommendedArticleCards('product',10,10);
+check(count($cache->entries)===$cachedEntries,'Revision changes reuse the same result cache key');
 $db->exec("UPDATE qa_article SET status=0 WHERE article_id=1");
 check(count($cachedLayer->recommendedArticleCards('product',10,10))===1,'Disabled article is removed even on cache hit');
 $db->exec("UPDATE qa_article SET status=1 WHERE article_id=1");
@@ -152,6 +159,22 @@ check($rank->contextualBestsellerIds(array('route'=>'product/category','path'=>'
 check($rank->contextualBestsellerIds(array('route'=>'product/product','product_id'=>10),8)===array(11),'Product bestseller excludes current product and unrelated categories');
 check($rank->contextualBestsellerIds(array('route'=>'product/manufacturer/info','manufacturer_id'=>5),8)===array(11,10),'Manufacturer bestseller restricted to manufacturer');
 check($rank->contextualBestsellerIds(array('route'=>'product/category','path'=>'12345'),8)===array(),'No global fallback for empty category');
+$dailyCache=new FixtureCache();
+$dailyRegistry=new FixtureRegistry($db,$cfg,$dailyCache);
+$daily=new \CodeCart\Core\RelationLayer($dailyRegistry);
+$scope=array('route'=>'product/category','path'=>'20');
+check($daily->contextualBestsellerIds($scope,8)===array(13,11,10),'Daily bestseller cold result');
+$db->exec("UPDATE qa_order_product SET quantity=200 WHERE order_id=1 AND product_id=10");
+check($daily->contextualBestsellerIds($scope,8)===array(13,11,10),'New sales do not trigger immediate full reranking');
+$db->exec("UPDATE qa_product SET quantity=0 WHERE product_id=13");
+check($daily->contextualBestsellerIds($scope,8)===array(10,11),'Stock loss forces refresh only for affected cached recommendation');
+$db->exec("UPDATE qa_product SET quantity=10 WHERE product_id=13");
+$db->exec("UPDATE qa_order_product SET quantity=5 WHERE order_id=1 AND product_id=10");
+$db->exec("INSERT INTO qa_codecart_relation (source_type,source_id,target_type,target_id,relation_type,origin,score,reason,status,date_added,date_modified) VALUES('product',10,'product',14,'related','rule',90,'fixture',1,NOW(),NOW()),('product',10,'product',11,'related','rule',80,'fixture',1,NOW(),NOW())");
+check($rank->getAutoProductIds(10,8)===array(11),'Persisted automatic analogs filter current stock at read time');
+$db->exec("UPDATE qa_product SET quantity=10 WHERE product_id=14");
+check($rank->getAutoProductIds(10,8)===array(14,11),'Restocked persisted analog is visible without regeneration');
+$db->exec("UPDATE qa_product SET quantity=0 WHERE product_id=14");
 check($rank->setConfirmedAccessory(10,11,true),'Confirmed accessory can be saved');
 check(!$rank->setConfirmedAccessory(10,999,true)&&!$rank->setConfirmedAccessory(10,10,true),'Invalid and self accessory rejected');
 check($rank->compatibleAccessoryIds(10)===array(11)&&$rank->compatibleAccessoryIds(11)===array(),'Compatibility is directional');
