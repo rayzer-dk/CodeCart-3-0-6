@@ -664,6 +664,7 @@ final class RelationLayer {
         }
         $cards = array();
         foreach (array('article','news') as $target) {
+            if (!$this->boolSetting($target==='article'?'codecart_relation_source_native':'codecart_relation_source_news',true)) { continue; }
             // The archive already lists articles from its own source.
             if (($type==='blog_category' && $target==='article') || ($type==='news_category' && $target==='news')) { continue; }
             list($base,$key) = $sources[$target];
@@ -765,6 +766,26 @@ final class RelationLayer {
         if ($id<1 || !$this->tableExists('uni_news_product_related')) { return array(); }
         $q=$this->db->query("SELECT product_id FROM ".DB_PREFIX."uni_news_product_related WHERE news_id=".$id);
         return array_map('intval',array_column($q->rows,'product_id'));
+    }
+
+
+    /** Read-only storefront-equivalent preview, with typed IDs. Never writes manual or rule relations. */
+    public function previewMixedRecommendations(string $type,int $id,int $articleLimit=6,int $productLimit=8): array {
+        if (!$this->enabled()) { return array('articles'=>array(),'products'=>array()); }
+        $articles=$this->recommendedArticleCards($type,$id,$articleLimit,true);
+        $products=array();
+        if (in_array($type,array('article','news','blog_category','news_category'),true)) {
+            $ids=$this->recommendedArticleProductIds($type,$id,$productLimit,true);
+            if ($ids) {
+                $language=(int)$this->config->get('config_language_id');
+                $store=(int)$this->config->get('config_store_id');
+                $q=$this->db->query("SELECT p.product_id AS id,d.name FROM ".DB_PREFIX."product p JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id AND d.language_id=".$language." JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id AND st.store_id=".$store." WHERE p.product_id IN (".implode(',',array_map('intval',$ids)).") AND p.status=1 AND p.date_available<=NOW()");
+                $indexed=array();
+                foreach ($q->rows as $row) { $indexed[(int)$row['id']]=$row; }
+                foreach ($ids as $productId) { if (isset($indexed[$productId])) { $products[]=$indexed[$productId]; } }
+            }
+        }
+        return array('articles'=>$articles,'products'=>$products);
     }
 
     private function normalizedArticleTitle(string $value): string {

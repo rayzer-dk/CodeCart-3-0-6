@@ -68,6 +68,13 @@ check($r->recommendedArticleProductIds('news_category',40,8)===array(10),'UniSho
 check(in_array('news:1',$keys($r->recommendedArticleCards('blog_category',30,10)),true),'Native archive can recommend related news');
 check(in_array('article:1',$keys($r->recommendedArticleCards('news_category',40,10)),true),'News archive can recommend native article');
 check(count(array_filter($r->recommendedArticleCards('blog_category',30,10),static function($x){return $x['_source']==='article';}))===0,'Archive does not duplicate its own article list');
+$cfg->values['codecart_relation_source_news']=0;
+check(count(array_filter($r->recommendedArticleCards('product',10,10),static function($x){return $x['_source']==='news';}))===0,'News source can be disabled');
+$cfg->values['codecart_relation_source_news']=1;
+$cfg->values['codecart_relation_source_native']=0;
+check(count(array_filter($r->recommendedArticleCards('product',10,10),static function($x){return $x['_source']==='article';}))===0,'Native source can be disabled');
+$cfg->values['codecart_relation_source_native']=1;
+check(count($r->previewMixedRecommendations('news',1,6,8)['products'])===1,'Mixed preview includes product cards');
 $rows=$r->recommendedArticleCards('product',10,10);$k=$keys($rows);
 check(count($rows)===3,'Manual links plus one deduplicated textual match');
 check(in_array('article:1',$k,true)&&in_array('news:1',$k,true),'Equal IDs from two blogs remain distinct');
