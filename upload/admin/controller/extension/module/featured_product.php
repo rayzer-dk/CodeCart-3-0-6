@@ -23,6 +23,7 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
 					$this->request->post['heading'][$language_id] = utf8_substr(trim(strip_tags((string)$heading)), 0, 120);
 				}
 			}
+			$this->request->post['relation_mode'] = ($this->request->post['relation_mode'] ?? '') === 'accessory' ? 'accessory' : 'related';
 			$this->request->post['display_mode'] = (isset($this->request->post['display_mode']) && $this->request->post['display_mode'] === 'grid') ? 'grid' : 'carousel';
 			$this->request->post['show_heading'] = !isset($this->request->post['show_heading']) || !empty($this->request->post['show_heading']) ? 1 : 0;
 			$this->request->post['columns_desktop'] = max(1, min(6, (int)($this->request->post['columns_desktop'] ?? 4)));
@@ -152,6 +153,7 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
 
 
 		$display_defaults = array(
+			'relation_mode' => 'related',
 			'display_mode' => 'carousel',
 			'show_heading' => 1,
 			'columns_desktop' => 4,

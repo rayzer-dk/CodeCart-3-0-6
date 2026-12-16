@@ -44,7 +44,11 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
 
         $relationLayer = new \CodeCart\Core\RelationLayer($this->registry);
         $route = (string)($this->request->get['route'] ?? '');
-        if ($relationLayer->storefrontEnabled() && (in_array($route,array('blog/article','information/uni_news_story','blog/category'),true) || ($route==='information/uni_news' && !empty($this->request->get['news_path'])))) {
+        if (($setting['relation_mode'] ?? 'related') === 'accessory') {
+            if ($route !== 'product/product') { return ''; }
+            $results = $this->model_catalog_product->getProductCardsByIds($relationLayer->compatibleAccessoryIds((int)($this->request->get['product_id'] ?? 0),$limit));
+            if ($custom_heading === '' && (!isset($setting['show_heading']) || $setting['show_heading'])) { $data['heading_title']=$this->language->get('heading_accessories'); }
+        } elseif ($relationLayer->storefrontEnabled() && (in_array($route,array('blog/article','information/uni_news_story','blog/category'),true) || ($route==='information/uni_news' && !empty($this->request->get['news_path'])))) {
             if ($this->registry->get('codecart_relation_native_product_cards')) { return ''; }
             $types=array('blog/article'=>'article','information/uni_news_story'=>'news','blog/category'=>'blog_category','information/uni_news'=>'news_category');
             $keys=array('article'=>'article_id','news'=>'news_id','blog_category'=>'blog_category_id','news_category'=>'news_path');

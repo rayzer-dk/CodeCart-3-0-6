@@ -78,6 +78,16 @@
       </div>
     </div>
 
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">{{ text_accessory_title }}</h3></div>
+      <div class="panel-body"><p>{{ text_accessory_help }}</p>
+        <form action="{{ action }}" method="post" class="row">
+          <div class="col-sm-4"><label for="accessory-source">{{ entry_accessory_source }}</label><input id="accessory-source" type="number" min="1" name="accessory_source_id" class="form-control" required></div>
+          <div class="col-sm-4"><label for="accessory-target">{{ entry_accessory_target }}</label><input id="accessory-target" type="number" min="1" name="accessory_target_id" class="form-control" required></div>
+          <div class="col-sm-4"><label>&nbsp;</label><div><button name="relation_action" value="accessory_add" class="btn btn-primary" type="submit"{% if not codecart_relation_status %} disabled{% endif %}>{{ button_accessory_add }}</button> <button name="relation_action" value="accessory_remove" class="btn btn-default" type="submit"{% if not codecart_relation_status %} disabled{% endif %}>{{ button_accessory_remove }}</button></div></div>
+        </form>
+      </div>
+    </div>
     <div class="panel panel-default ccp-relation-table-panel">
       <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-table"></i> {{ text_relations_table }}</h3></div>
       <div class="panel-body">

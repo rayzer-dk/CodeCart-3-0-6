@@ -9,3 +9,4 @@ $_['heading_title'] = 'Recommended products';
 $_['text_tax']      = 'Ex Tax:';
 $_['text_tax_amount'] = 'Tax amount:';
 $_['text_tax_included'] = 'Incl. VAT:';
+$_['heading_accessories'] = 'Compatible accessories';

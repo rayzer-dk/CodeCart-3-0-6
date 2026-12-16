@@ -50,3 +50,7 @@ $_['help_heading'] = 'Optional. Leave blank to use the standard translated modul
 
 $_['entry_show_heading'] = 'Show heading';
 $_['help_show_heading'] = 'Hide the storefront module heading without removing the multilingual heading text.';
+$_['entry_relation_mode'] = 'Recommendation type';
+$_['text_relation_related'] = 'Recommended products';
+$_['text_relation_accessory'] = 'Compatible accessories';
+$_['help_relation_accessory'] = 'Shows only confirmed links on product pages. Hides the block when no links exist.';
