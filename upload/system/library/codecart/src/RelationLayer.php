@@ -638,7 +638,7 @@ final class RelationLayer {
      * Read-only; manual relationships precede textual suggestions.
      */
     public function recommendedArticleCards(string $type, int $id, int $limit = 6): array {
-        if (!$this->storefrontEnabled() || !in_array($type, array('product','category','article','news','latest'), true)) { return array(); }
+        if (!$this->storefrontEnabled() || !in_array($type, array('product','category','article','news','blog_category','news_category','latest'), true)) { return array(); }
         $limit = max(1, min(30, $limit));
         $language = (int)$this->config->get('config_language_id');
         $store = (int)$this->config->get('config_store_id');
@@ -646,7 +646,9 @@ final class RelationLayer {
             'product'=>array('product','product_id'),
             'category'=>array('category','category_id'),
             'article'=>array('article','article_id'),
-            'news'=>array('uni_news_story','news_id')
+            'news'=>array('uni_news_story','news_id'),
+            'blog_category'=>array('blog_category','blog_category_id'),
+            'news_category'=>array('uni_news_category','category_id')
         );
         $tokens = array();
         if ($type !== 'latest') {
@@ -655,10 +657,12 @@ final class RelationLayer {
             if (!$this->tableExists($base) || !$this->tableExists($base.'_description') || !$this->tableExists($base.'_to_store')) { return array(); }
             $q = $this->db->query("SELECT d.name FROM ".DB_PREFIX.$base." b JOIN ".DB_PREFIX.$base."_description d ON d.$key=b.$key AND d.language_id=".$language." JOIN ".DB_PREFIX.$base."_to_store st ON st.$key=b.$key AND st.store_id=".$store." WHERE b.$key=".$id." AND b.status=1".(in_array($type,array('product','article'),true)?" AND b.date_available<=NOW()":"")." LIMIT 1");
             if (!$q->num_rows) { return array(); }
-            $tokens = $this->tokens((string)$q->row['name']);
+            $tokens = $this->topicTokens((string)$q->row['name']);
         }
         $cards = array();
         foreach (array('article','news') as $target) {
+            // The archive already lists articles from its own source.
+            if (($type==='blog_category' && $target==='article') || ($type==='news_category' && $target==='news')) { continue; }
             list($base,$key) = $sources[$target];
             if (!$this->tableExists($base) || !$this->tableExists($base.'_description') || !$this->tableExists($base.'_to_store')) { continue; }
             $manual = $this->articleManualPredicates($type,$id,$target,$store);
@@ -678,7 +682,7 @@ final class RelationLayer {
             // Bound the candidate pool; do not load full article bodies for scoring.
             $q = $this->db->query("SELECT b.$key AS article_id,b.image,b.date_added,b.viewed,d.name,d.meta_description AS description,CASE WHEN ".$manualSql." THEN 1 ELSE 0 END AS manual_match FROM ".DB_PREFIX.$base." b JOIN ".DB_PREFIX.$base."_description d ON d.$key=b.$key JOIN ".DB_PREFIX.$base."_to_store st ON st.$key=b.$key WHERE ".$where." ORDER BY manual_match DESC,b.date_added DESC,b.$key DESC LIMIT ".($type==='latest'?min(120,$limit*3):120));
             foreach ($q->rows as $row) {
-                $score = $type==='latest' ? 0 : $this->articleRecommendationScore($tokens,$this->tokens((string)$row['name']),!empty($row['manual_match']));
+                $score = $type==='latest' ? 0 : $this->articleRecommendationScore($tokens,$this->topicTokens((string)$row['name']),!empty($row['manual_match']));
                 if ($type !== 'latest' && !$score) { continue; }
                 $row['_source'] = $target;
                 $row['_score'] = $score;
@@ -709,19 +713,31 @@ final class RelationLayer {
      * are retained even if out of stock; generated suggestions honor stock.
      */
     public function recommendedArticleProductIds(string $type,int $id,int $limit=8): array {
-        if (!$this->storefrontEnabled() || !in_array($type,array('article','news'),true) || $id<1) { return array(); }
+        if (!$this->storefrontEnabled() || !in_array($type,array('article','news','blog_category','news_category'),true) || $id<1) { return array(); }
         $limit=max(1,min(24,$limit));
-        $base=$type==='article'?'article':'uni_news_story';
-        $key=$type==='article'?'article_id':'news_id';
+        $sources=array('article'=>array('article','article_id'),'news'=>array('uni_news_story','news_id'),'blog_category'=>array('blog_category','blog_category_id'),'news_category'=>array('uni_news_category','category_id'));
+        list($base,$key)=$sources[$type];
         $store=(int)$this->config->get('config_store_id');
         $language=(int)$this->config->get('config_language_id');
         if (!$this->tableExists($base) || !$this->tableExists($base.'_description') || !$this->tableExists($base.'_to_store')) { return array(); }
         $q=$this->db->query("SELECT d.name FROM ".DB_PREFIX.$base." b JOIN ".DB_PREFIX.$base."_description d ON d.$key=b.$key AND d.language_id=".$language." JOIN ".DB_PREFIX.$base."_to_store st ON st.$key=b.$key AND st.store_id=".$store." WHERE b.$key=".$id." AND b.status=1".($type==='article'?" AND b.date_available<=NOW()":"")." LIMIT 1");
         if (!$q->num_rows) { return array(); }
-        $tokens=$this->tokens((string)$q->row['name']);
+        $tokens=$this->topicTokens((string)$q->row['name']);
         $manual=array();
-        foreach ($type==='article'?array('article_related_product','product_related_article'):array('uni_news_product_related') as $table) {
-            if ($this->tableExists($table)) { $manual[]="EXISTS (SELECT 1 FROM ".DB_PREFIX.$table." r WHERE r.product_id=p.product_id AND r.$key=".$id.")"; }
+        $native=in_array($type,array('article','blog_category'),true);
+        $linkKey=$native?'article_id':'news_id';
+        foreach ($native?array('article_related_product','product_related_article'):array('uni_news_product_related') as $table) {
+            if (!$this->tableExists($table)) { continue; }
+            if ($type==='article' || $type==='news') {
+                $manual[]="EXISTS (SELECT 1 FROM ".DB_PREFIX.$table." r WHERE r.product_id=p.product_id AND r.$linkKey=".$id.")";
+            } else {
+                $map=$native?'article_to_blog_category':'uni_news_story_to_category';
+                $articleBase=$native?'article':'uni_news_story';
+                if (!$this->tableExists($map) || !$this->tableExists($articleBase) || !$this->tableExists($articleBase.'_to_store') || !$this->tableExists($articleBase.'_description')) { continue; }
+                $visible=$native?" AND a.date_available<=NOW()":"";
+                if ($native && $this->config->get('config_noindex_status')) { $visible.=" AND a.noindex>0"; }
+                $manual[]="EXISTS (SELECT 1 FROM ".DB_PREFIX.$table." r JOIN ".DB_PREFIX.$map." m ON m.$linkKey=r.$linkKey JOIN ".DB_PREFIX.$articleBase." a ON a.$linkKey=r.$linkKey AND a.status=1".$visible." JOIN ".DB_PREFIX.$articleBase."_to_store ast ON ast.$linkKey=a.$linkKey AND ast.store_id=".$store." JOIN ".DB_PREFIX.$articleBase."_description ad ON ad.$linkKey=a.$linkKey AND ad.language_id=".$language." WHERE r.product_id=p.product_id AND m.$key=".$id.")";
+            }
         }
         $manualSql=$manual?'('.implode(' OR ',$manual).')':'0=1';
         $text=array();
@@ -734,7 +750,7 @@ final class RelationLayer {
         $q=$this->db->query("SELECT p.product_id,d.name,CASE WHEN ".$manualSql." THEN 1 ELSE 0 END AS manual_match FROM ".DB_PREFIX."product p JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id WHERE ".$where." ORDER BY manual_match DESC,p.product_id ASC LIMIT 120");
         $rows=array();
         foreach($q->rows as $row){
-            $score=$this->articleRecommendationScore($tokens,$this->tokens((string)$row['name']),!empty($row['manual_match']));
+            $score=$this->articleRecommendationScore($tokens,$this->topicTokens((string)$row['name']),!empty($row['manual_match']));
             if($score){$rows[]=array('id'=>(int)$row['product_id'],'score'=>$score);}
         }
         usort($rows,static function($a,$b){return ($b['score']<=>$a['score'])?:($a['id']<=>$b['id']);});
@@ -746,6 +762,21 @@ final class RelationLayer {
         if ($id<1 || !$this->tableExists('uni_news_product_related')) { return array(); }
         $q=$this->db->query("SELECT product_id FROM ".DB_PREFIX."uni_news_product_related WHERE news_id=".$id);
         return array_map('intval',array_column($q->rows,'product_id'));
+    }
+
+    /** Conservative normalization: keep original names for display, normalize only matching terms. */
+    private function topicTokens(string $value): array {
+        $out=array();
+        foreach ($this->tokens($value) as $token) {
+            if (preg_match('/^[\p{Cyrillic}]{7,}$/u',$token)) {
+                $stem=preg_replace('/(?:ами|ями|ого|ому|ими|ыми|ій|ий|ої|ой|ів|ов|ах|ях|ам|ям|ом|ем|а|я|и|ы|і|у|ю|е|є)$/u','',$token);
+                if (mb_strlen($stem,'UTF-8')>=6) { $token=$stem; }
+            } elseif (preg_match('/^[a-z]{6,}s$/D',$token) && !preg_match('/(?:ss|us|is)$/D',$token)) {
+                $token=substr($token,0,-1);
+            }
+            $out[$token]=true;
+        }
+        return array_keys($out);
     }
 
     private function articleRecommendationScore(array $source, array $target, bool $manual): int {
@@ -778,6 +809,27 @@ final class RelationLayer {
                 }
             }
         }
+        // Related posts in the other blog can inherit a manually linked
+        // product from a visible article in the archive's category.
+        if (in_array($type,array('blog_category','news_category'),true)) {
+            $native=$type==='blog_category';
+            $srcKey=$native?'article_id':'news_id';
+            $catKey=$native?'blog_category_id':'category_id';
+            $srcBase=$native?'article':'uni_news_story';
+            $map=$native?'article_to_blog_category':'uni_news_story_to_category';
+            $lang=(int)$this->config->get('config_language_id');
+            if ($this->tableExists($map) && $this->tableExists($srcBase) && $this->tableExists($srcBase.'_to_store') && $this->tableExists($srcBase.'_description') && $this->tableExists('product_to_store')) {
+                $visible=$native?" AND a.date_available<=NOW()":"";
+                if ($native && $this->config->get('config_noindex_status')) { $visible.=" AND a.noindex>0"; }
+                foreach ($links as $table) {
+                    if (!$this->tableExists($table)) { continue; }
+                    foreach ($native?array('article_related_product','product_related_article'):array('uni_news_product_related') as $sourceTable) {
+                        if (!$this->tableExists($sourceTable)) { continue; }
+                        $out[]="EXISTS (SELECT 1 FROM ".DB_PREFIX.$table." r JOIN ".DB_PREFIX.$sourceTable." sr ON sr.product_id=r.product_id JOIN ".DB_PREFIX.$map." m ON m.$srcKey=sr.$srcKey JOIN ".DB_PREFIX.$srcBase." a ON a.$srcKey=sr.$srcKey AND a.status=1".$visible." JOIN ".DB_PREFIX.$srcBase."_to_store ast ON ast.$srcKey=a.$srcKey AND ast.store_id=".$store." JOIN ".DB_PREFIX.$srcBase."_description ad ON ad.$srcKey=a.$srcKey AND ad.language_id=".$lang." JOIN ".DB_PREFIX."product p ON p.product_id=r.product_id AND p.status=1 AND p.date_available<=NOW() JOIN ".DB_PREFIX."product_to_store ps ON ps.product_id=p.product_id AND ps.store_id=".$store." WHERE r.$key=b.$key AND m.$catKey=".$id.")";
+                    }
+                }
+            }
+        }
         if ($target==='article' && $type==='article' && $this->tableExists('article_related')) {
             $out[] = "EXISTS (SELECT 1 FROM ".DB_PREFIX."article_related r WHERE (r.article_id=".$id." AND r.related_id=b.article_id) OR (r.related_id=".$id." AND r.article_id=b.article_id))";
         }
@@ -798,6 +850,11 @@ final class RelationLayer {
         }
         if ($route==='blog/article') { return $this->recommendedArticleCards('article',(int)($request['article_id']??0),$limit); }
         if ($route==='information/uni_news_story') { return $this->recommendedArticleCards('news',(int)($request['news_id']??0),$limit); }
+        if ($route==='blog/category' || ($route==='information/uni_news' && !empty($request['news_path']))) {
+            $native=$route==='blog/category';
+            $parts=explode('_',(string)($request[$native?'blog_category_id':'news_path']??''));
+            return $this->recommendedArticleCards($native?'blog_category':'news_category',(int)end($parts),$limit);
+        }
         return null;
     }
 

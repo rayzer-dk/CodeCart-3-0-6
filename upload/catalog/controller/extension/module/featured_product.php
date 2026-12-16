@@ -44,10 +44,13 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
 
         $relationLayer = new \CodeCart\Core\RelationLayer($this->registry);
         $route = (string)($this->request->get['route'] ?? '');
-        if ($relationLayer->storefrontEnabled() && in_array($route,array('blog/article','information/uni_news_story'),true)) {
+        if ($relationLayer->storefrontEnabled() && (in_array($route,array('blog/article','information/uni_news_story','blog/category'),true) || ($route==='information/uni_news' && !empty($this->request->get['news_path'])))) {
             if ($this->registry->get('codecart_relation_native_product_cards')) { return ''; }
-            $type = $route==='blog/article'?'article':'news';
-            $id = (int)($this->request->get[$type==='article'?'article_id':'news_id']??0);
+            $types=array('blog/article'=>'article','information/uni_news_story'=>'news','blog/category'=>'blog_category','information/uni_news'=>'news_category');
+            $keys=array('article'=>'article_id','news'=>'news_id','blog_category'=>'blog_category_id','news_category'=>'news_path');
+            $type=$types[$route];
+            $parts=explode('_',(string)($this->request->get[$keys[$type]]??''));
+            $id=(int)end($parts);
             $results = $this->model_catalog_product->getProductCardsByIds($relationLayer->recommendedArticleProductIds($type,$id,$limit));
             // UniShop2 renders its original manually related products itself.
             if ($type==='news' && $id>0) {

@@ -22,23 +22,25 @@ final class FixtureRegistry {
 }
 function check($ok,$msg){if(!$ok){throw new RuntimeException($msg);} echo "PASS: ".$msg.PHP_EOL;}
 $db=new FixtureDb();$cfg=new FixtureConfig();
-foreach(array('product','category','article','uni_news_story') as $base){
-    $id=$base==='uni_news_story'?'news_id':$base.'_id';
+foreach(array('product','category','article','uni_news_story','blog_category','uni_news_category') as $base){
+    $id=$base==='uni_news_story'?'news_id':($base==='uni_news_category'?'category_id':$base.'_id');
     $db->exec("CREATE TABLE qa_$base ($id INT PRIMARY KEY,status INT NOT NULL DEFAULT 1,image VARCHAR(255) DEFAULT '',date_added DATETIME NOT NULL DEFAULT '2026-01-01 00:00:00',viewed INT DEFAULT 0,quantity INT DEFAULT 10".($base==='uni_news_story'?'':",date_available DATE DEFAULT '2020-01-01',noindex INT DEFAULT 1").") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("CREATE TABLE qa_".$base."_description ($id INT,language_id INT,name VARCHAR(255),meta_description VARCHAR(255) DEFAULT '',PRIMARY KEY($id,language_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("CREATE TABLE qa_".$base."_to_store ($id INT,store_id INT,PRIMARY KEY($id,store_id)) ENGINE=InnoDB");
 }
-foreach(array('article_related_product'=>'article_id,product_id','product_related_article'=>'article_id,product_id','uni_news_product_related'=>'news_id,product_id','article_related'=>'article_id,related_id','article_related_wb'=>'article_id,category_id','product_to_category'=>'product_id,category_id') as $t=>$fields){
+foreach(array('article_related_product'=>'article_id,product_id','product_related_article'=>'article_id,product_id','uni_news_product_related'=>'news_id,product_id','article_related'=>'article_id,related_id','article_related_wb'=>'article_id,category_id','product_to_category'=>'product_id,category_id','article_to_blog_category'=>'article_id,blog_category_id','uni_news_story_to_category'=>'news_id,category_id') as $t=>$fields){
     list($a,$b)=explode(',',$fields);$db->exec("CREATE TABLE qa_$t ($a INT,$b INT,PRIMARY KEY($a,$b)) ENGINE=InnoDB");
 }
 function addEntity($db,$base,$id,$title,$store=0,$language=1,$status=1,$date='2026-01-01'){
-    $key=$base==='uni_news_story'?'news_id':$base.'_id';
+    $key=$base==='uni_news_story'?'news_id':($base==='uni_news_category'?'category_id':$base.'_id');
     $db->exec("INSERT INTO qa_$base ($key,status,date_added) VALUES ($id,$status,'$date')");
     $st=$db->pdo->prepare("INSERT INTO qa_".$base."_description ($key,language_id,name) VALUES (?,?,?)");$st->execute(array($id,$language,$title));
     $db->exec("INSERT INTO qa_".$base."_to_store VALUES ($id,$store)");
 }
 addEntity($db,'product',10,'Електропастух ELEON');
-addEntity($db,'category',20,'Електропастух');
+addEntity($db,'category',20,'Електропастухи');
+addEntity($db,'blog_category',30,'Електропастухи');
+addEntity($db,'uni_news_category',40,'Електропастухи');
 addEntity($db,'article',1,'Монтаж огорожі');
 addEntity($db,'uni_news_story',1,'Інструкція генератора');
 addEntity($db,'article',2,'Електропастух ELEON монтаж');
@@ -54,11 +56,18 @@ $db->exec("UPDATE qa_article SET date_available='2099-01-01' WHERE article_id=6"
 $db->exec("INSERT INTO qa_article_related_product VALUES(1,10)");
 $db->exec("INSERT INTO qa_uni_news_product_related VALUES(1,10)");
 $db->exec("INSERT INTO qa_product_to_category VALUES(10,20)");
+$db->exec("INSERT INTO qa_article_to_blog_category VALUES(1,30)");
+$db->exec("INSERT INTO qa_uni_news_story_to_category VALUES(1,40)");
 $r=new \CodeCart\Core\RelationLayer(new FixtureRegistry($db,$cfg));
 $keys=static function($rows){return array_map(static function($x){return $x['_source'].':'.$x['article_id'];},$rows);};
 check($r->recommendedArticleProductIds('article',1,8)===array(10),'Native article shows manually linked product');
 check($r->recommendedArticleProductIds('news',1,8)===array(10),'UniShop2 article shows manually linked product');
 check($r->manualNewsProductIds(1)===array(10),'Original UniShop2 product IDs for duplicate suppression');
+check($r->recommendedArticleProductIds('blog_category',30,8)===array(10),'Native archive inherits visible manual product relations');
+check($r->recommendedArticleProductIds('news_category',40,8)===array(10),'UniShop2 archive inherits visible manual product relations');
+check(in_array('news:1',$keys($r->recommendedArticleCards('blog_category',30,10)),true),'Native archive can recommend related news');
+check(in_array('article:1',$keys($r->recommendedArticleCards('news_category',40,10)),true),'News archive can recommend native article');
+check(count(array_filter($r->recommendedArticleCards('blog_category',30,10),static function($x){return $x['_source']==='article';}))===0,'Archive does not duplicate its own article list');
 $rows=$r->recommendedArticleCards('product',10,10);$k=$keys($rows);
 check(count($rows)===3,'Manual links plus one deduplicated textual match');
 check(in_array('article:1',$k,true)&&in_array('news:1',$k,true),'Equal IDs from two blogs remain distinct');
