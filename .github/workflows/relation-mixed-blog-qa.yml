@@ -8,6 +8,8 @@ on:
       - 'tests/relation_mixed_blog_mariadb.php'
       - 'tests/relation_unishop_bridge_smoke.php'
       - 'tests/relation_contextual_smoke.php'
+      - 'tools/relation_link_audit.py'
+      - 'tests/relation_link_audit_smoke.py'
       - 'upload/system/library/codecart/src/ContextualLinking.php'
       - 'upload/system/library/codecart/src/UniShopRelationBridge.php'
       - 'bonus-source/unishop2_compatibility/**'
@@ -49,6 +51,8 @@ jobs:
           php -l upload/catalog/controller/blog/article.php
           php -l upload/catalog/model/blog/article.php
           php -l tests/relation_mixed_blog_mariadb.php
+      - name: Internal link graph audit fixtures
+        run: python3 tests/relation_link_audit_smoke.py
       - name: MariaDB integration
         env:
           RELATION_TEST_DSN: "mysql:host=127.0.0.1;port=${{ job.services.mariadb.ports[3306] }};dbname=relation_qa;charset=utf8mb4"
