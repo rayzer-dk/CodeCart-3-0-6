@@ -112,6 +112,8 @@ class ControllerExtensionModuleFeaturedArticle extends Controller {
         $this->document->addStyle('catalog/view/javascript/codecart/modules/native-modules.css?v=3.0.6.0-9');
         $this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.0-8', 'footer');
 
-        return $this->load->view('extension/module/featured_article', $data);
+        $articlesHtml = $this->load->view('extension/module/featured_article', $data);
+        if (trim((string)$articlesHtml)!=='') { \CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['articles']); }
+        return $articlesHtml;
     }
 }

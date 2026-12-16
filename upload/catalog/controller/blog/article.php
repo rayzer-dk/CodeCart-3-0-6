@@ -234,7 +234,7 @@ class ControllerBlogArticle extends Controller {
 			$results = $relationLayer->storefrontEnabled()
 				? $this->model_blog_article->hydrateRelationArticleCards($relationLayer->recommendedArticleCards('article',(int)$article_id, max(1,min(12,(int)($this->config->get('codecart_relation_article_limit') ?: 6)))))
 				: $this->model_blog_article->getArticleRelated($article_id);
-			if ($relationLayer->storefrontEnabled()) { $this->registry->set('codecart_relation_native_article_cards', true); }
+			if ($relationLayer->storefrontEnabled() && $results) { $this->registry->set('codecart_relation_native_article_cards', true); }
 			
 			foreach ($results as $result) {
 				if ($result['image']) {
@@ -269,7 +269,7 @@ class ControllerBlogArticle extends Controller {
 			$results = $relationLayer->storefrontEnabled()
 				? $this->model_catalog_product->getProductCardsByIds($relationLayer->recommendedArticleProductIds('article',(int)$article_id,max(1,min(24,(int)($this->config->get('codecart_relation_product_limit') ?: 8)))))
 				: $this->model_blog_article->getArticleRelatedProduct($article_id);
-			if ($relationLayer->storefrontEnabled()) { $this->registry->set('codecart_relation_native_product_cards', true); }
+			if ($relationLayer->storefrontEnabled() && $results) { $this->registry->set('codecart_relation_native_product_cards', true); }
 			$blog_card_attributes = array();
 			$card_theme = 'theme_' . $this->config->get('config_theme') . '_';
 			$card_mode = (string)$this->config->get($card_theme . 'product_card_content');
@@ -422,6 +422,7 @@ class ControllerBlogArticle extends Controller {
 			$data['column_right'] = $this->load->controller('common/column_right');
 			$data['content_top'] = $this->load->controller('common/content_top');
 			$data['content_bottom'] = $this->load->controller('common/content_bottom');
+			$data['internal_links'] = \CodeCart\Core\InternalLinking::excludeRendered($this->registry,$data['internal_links'],array_merge($data['products'] ?? array(),$data['articles'] ?? array()));
 			$data['footer'] = $this->load->controller('common/footer');
 			$data['header'] = $this->load->controller('common/header');
 			

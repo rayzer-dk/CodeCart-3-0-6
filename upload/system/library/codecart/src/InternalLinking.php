@@ -37,9 +37,11 @@ final class InternalLinking {
             $q = $this->safeQuery("SELECT name FROM `" . DB_PREFIX . "manufacturer` WHERE manufacturer_id='".(int)$manufacturerId."' LIMIT 1");
             if ($q && $q->num_rows) { $this->push($items, 'manufacturer:' . $manufacturerId, $q->row['name'], $this->url->link('product/manufacturer/info','manufacturer_id='.(int)$manufacturerId), 'manufacturer'); }
         }
-        if ($this->tableExists('article_related_product') && $this->tableExists('article_description') && $this->tableExists('article_to_store')) {
-            $q = $this->safeQuery("SELECT a.article_id, ad.name FROM `".DB_PREFIX."article_related_product` rp JOIN `".DB_PREFIX."article` a ON a.article_id=rp.article_id JOIN `".DB_PREFIX."article_description` ad ON ad.article_id=a.article_id JOIN `".DB_PREFIX."article_to_store` a2s ON a2s.article_id=a.article_id WHERE rp.product_id='".(int)$productId."' AND ad.language_id='".$languageId."' AND a2s.store_id='".$storeId."' AND a.status='1' AND a.date_available<=NOW() ORDER BY a.sort_order ASC,a.article_id DESC LIMIT ".$limit);
+        foreach (array('article_related_product','product_related_article') as $relationTable) {
+        if ($this->tableExists($relationTable) && $this->tableExists('article_description') && $this->tableExists('article_to_store')) {
+            $q = $this->safeQuery("SELECT a.article_id, ad.name FROM `".DB_PREFIX.$relationTable."` rp JOIN `".DB_PREFIX."article` a ON a.article_id=rp.article_id JOIN `".DB_PREFIX."article_description` ad ON ad.article_id=a.article_id JOIN `".DB_PREFIX."article_to_store` a2s ON a2s.article_id=a.article_id WHERE rp.product_id='".(int)$productId."' AND ad.language_id='".$languageId."' AND a2s.store_id='".$storeId."' AND a.status='1' AND a.date_available<=NOW() ORDER BY a.sort_order ASC,a.article_id DESC LIMIT ".$limit);
             if ($q) { foreach ($q->rows as $row) { $this->push($items, 'article:' . (int)$row['article_id'], $row['name'], $this->url->link('blog/article','article_id='.(int)$row['article_id']), 'article'); } }
+        }
         }
         return array_slice(array_values($items), 0, $limit);
     }
@@ -62,6 +64,34 @@ final class InternalLinking {
         if($this->tableExists('article_related_product')){$q=$this->safeQuery("SELECT p.product_id,pd.name FROM `".DB_PREFIX."article_related_product` r JOIN `".DB_PREFIX."product` p ON p.product_id=r.product_id JOIN `".DB_PREFIX."product_description` pd ON pd.product_id=p.product_id JOIN `".DB_PREFIX."product_to_store` p2s ON p2s.product_id=p.product_id WHERE r.article_id='".(int)$articleId."' AND pd.language_id='".$languageId."' AND p2s.store_id='".$storeId."' AND p.status='1' AND p.date_available<=NOW() ORDER BY p.sort_order ASC,LCASE(pd.name) ASC LIMIT ".$limit);if($q){foreach($q->rows as $row){$this->push($items,'product:'.(int)$row['product_id'],$row['name'],$this->url->link('product/product','product_id='.(int)$row['product_id']),'product');}}}
         if(count($items)<$limit&&$this->tableExists('article_related')){$remaining=$limit-count($items);$q=$this->safeQuery("SELECT a.article_id,ad.name FROM `".DB_PREFIX."article_related` r JOIN `".DB_PREFIX."article` a ON a.article_id=r.related_id JOIN `".DB_PREFIX."article_description` ad ON ad.article_id=a.article_id JOIN `".DB_PREFIX."article_to_store` a2s ON a2s.article_id=a.article_id WHERE r.article_id='".(int)$articleId."' AND ad.language_id='".$languageId."' AND a2s.store_id='".$storeId."' AND a.status='1' AND a.date_available<=NOW() ORDER BY a.sort_order ASC,a.article_id DESC LIMIT ".$remaining);if($q){foreach($q->rows as $row){$this->push($items,'article:'.(int)$row['article_id'],$row['name'],$this->url->link('blog/article','article_id='.(int)$row['article_id']),'article');}}}
         return array_slice(array_values($items),0,$limit);
+    }
+
+
+    public static function rememberCards($registry, array $cards): void {
+        $seen=(array)$registry->get('codecart_relation_rendered_urls');
+        foreach($cards as $card) {
+            $href=self::normalizeHref((string)($card['href']??''));
+            if ($href!=='') { $seen[$href]=true; }
+        }
+        $registry->set('codecart_relation_rendered_urls',$seen);
+    }
+
+    public static function excludeRendered($registry,array $links,array $cards=array()): array {
+        $seen=(array)$registry->get('codecart_relation_rendered_urls');
+        foreach ($cards as $card) {
+            $href=self::normalizeHref((string)($card['href']??''));
+            if ($href!=='') { $seen[$href]=true; }
+        }
+        return array_values(array_filter($links,static function($link)use($seen){
+            $href=self::normalizeHref((string)($link['href']??''));
+            return $href!=='' && !isset($seen[$href]);
+        }));
+    }
+
+    private static function normalizeHref(string $href): string {
+        $href=trim(html_entity_decode($href,ENT_QUOTES,'UTF-8'));
+        // Ignore the fragment, but preserve query parameters and language paths.
+        return explode('#',$href,2)[0];
     }
 
     private function productCategoryId(int $productId): int {
