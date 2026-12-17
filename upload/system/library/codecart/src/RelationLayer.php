@@ -7,6 +7,7 @@ final class RelationLayer {
     private $tableExistsCache = array();
     private $registry;
     private $mixedRevision = '';
+    private $mixedKind = '';
     private $articleFulltextAvailable = null;
     private $topicSynonyms = null;
     private $topicSynonymConfig = null;
@@ -727,6 +728,24 @@ final class RelationLayer {
         }
     }
 
+    /** Invalidate an existing entity and cached selections depending on it.
+     * Newly eligible candidates are discovered on daily expiry; structural and
+     * manual relationship changes retain the wider domain invalidation.
+     */
+    public static function invalidateEntityCache($registry,string $type,int $id): void {
+        if ($id<1 || !in_array($type,array('product','article','news','category','blog_category','news_category'),true)) { return; }
+        try {
+            $cache=$registry->get('cache');
+            if ($cache) { self::setMixedEntry($cache,'relation_entity_revision.'.$type.'.'.$id,bin2hex(random_bytes(12)),604800); }
+        } catch (\Throwable $e) { }
+    }
+
+    private function entityRevision($cache,string $type,int $id): string {
+        if ($id<1 || !in_array($type,array('product','article','news','category','blog_category','news_category'),true)) { return '0'; }
+        $revision=$cache->get('relation_entity_revision.'.$type.'.'.$id);
+        return is_string($revision)&&$revision!==''?$revision:'0';
+    }
+
     private function mixedCacheKey(string $kind,string $type,int $id,int $limit,string $sourceTitle): string {
         try {
             $cache=$this->registry->get('cache');
@@ -744,25 +763,41 @@ final class RelationLayer {
                 }
                 $revision.=':'.$editorial;
             }
-            $this->mixedRevision=$revision;
+            $this->mixedRevision=$revision.':'.$this->entityRevision($cache,$type,$id);
+            $this->mixedKind=$kind;
             // Keep stable result keys across revisions, avoiding abandoned files.
-            return 'relation_mixed.v7.'.hash('sha256',json_encode(array($kind,$type,$id,$limit,$sourceTitle,(int)$this->config->get('config_language_id'),(int)$this->config->get('config_store_id'),$this->boolSetting('config_noindex_status',false),$this->boolSetting('codecart_relation_in_stock_only',true),$this->boolSetting('codecart_relation_source_native',true),$this->boolSetting('codecart_relation_source_news',true),$this->boolSetting('codecart_relation_use_manufacturer',true),$this->boolSetting('codecart_relation_use_attributes',true),$this->relevanceMode(),$this->productWeights(),$this->intSetting('codecart_relation_min_score',45,35,90),hash('sha256',(string)$this->config->get('codecart_search_synonyms_'.(int)$this->config->get('config_language_id'))))));
+            return 'relation_mixed.v8.'.hash('sha256',json_encode(array($kind,$type,$id,$limit,$sourceTitle,(int)$this->config->get('config_language_id'),(int)$this->config->get('config_store_id'),$this->boolSetting('config_noindex_status',false),$this->boolSetting('codecart_relation_in_stock_only',true),$this->boolSetting('codecart_relation_source_native',true),$this->boolSetting('codecart_relation_source_news',true),$this->boolSetting('codecart_relation_use_manufacturer',true),$this->boolSetting('codecart_relation_use_attributes',true),$this->relevanceMode(),$this->productWeights(),$this->intSetting('codecart_relation_min_score',45,35,90),hash('sha256',(string)$this->config->get('codecart_search_synonyms_'.(int)$this->config->get('config_language_id'))))));
         } catch (\Throwable $e) { return ''; }
     }
 
     private function readMixedCache(string $key): ?array {
         if ($key==='') { return null; }
         try {
-            $entry=$this->registry->get('cache')->get($key);
-            if (is_array($entry) && isset($entry['expires'],$entry['rows'],$entry['revision']) && $entry['revision']===$this->mixedRevision && (int)$entry['expires']>time() && is_array($entry['rows'])) { return $entry['rows']; }
+            $cache=$this->registry->get('cache');
+            $entry=$cache->get($key);
+            if (is_array($entry) && isset($entry['expires'],$entry['rows'],$entry['revision'],$entry['dependencies']) && $entry['revision']===$this->mixedRevision && (int)$entry['expires']>time() && is_array($entry['rows']) && is_array($entry['dependencies'])) {
+                foreach ($entry['dependencies'] as $dependency) {
+                    if ($this->entityRevision($cache,(string)$dependency['type'],(int)$dependency['id'])!==$dependency['revision']) { return null; }
+                }
+                return $entry['rows'];
+            }
         } catch (\Throwable $e) { }
         return null;
     }
 
     private function writeMixedCache(string $key,array $rows): void {
         if ($key==='') { return; }
-        try { self::setMixedEntry($this->registry->get('cache'),$key,array('expires'=>time()+self::MIXED_CACHE_SECONDS,'revision'=>$this->mixedRevision,'rows'=>$rows),self::MIXED_CACHE_SECONDS); }
-        catch (\Throwable $e) { }
+        try {
+            $cache=$this->registry->get('cache');
+            $dependencies=array();
+            foreach ($rows as $row) {
+                $type=$this->mixedKind==='articles'?($row['_source']??'article'):'product';
+                $id=(int)($this->mixedKind==='articles'?($row['article_id']??0):($row['id']??0));
+                if ($id<1) { continue; }
+                $dependencies[$type.':'.$id]=array('type'=>$type,'id'=>$id,'revision'=>$this->entityRevision($cache,$type,$id));
+            }
+            self::setMixedEntry($cache,$key,array('expires'=>time()+self::MIXED_CACHE_SECONDS,'revision'=>$this->mixedRevision,'rows'=>$rows,'dependencies'=>array_values($dependencies)),self::MIXED_CACHE_SECONDS);
+        } catch (\Throwable $e) { }
     }
 
     private function articleVisibilitySql(string $target,string $alias): string {
@@ -1360,7 +1395,7 @@ final class RelationLayer {
             if ((int)$q->row['total']!==2) { return false; }
             $this->upsertRelation('product',$sourceId,'product',$targetId,'accessory','module',100,'confirmed_accessory');
         }
-        self::invalidateMixedCache($this->registry);
+        self::invalidateEntityCache($this->registry,'product',$sourceId);
         return true;
     }
 
