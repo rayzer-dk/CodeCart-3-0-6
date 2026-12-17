@@ -194,13 +194,17 @@ final class RelationLayer {
      * available, but a newly created product does not depend on its execution.
      */
     public function recommendedAnalogIds(int $productId,int $limit=8,bool $preview=false): array {
+        return array_column($this->recommendedAnalogRows($productId,$limit,$preview),'id');
+    }
+
+    private function recommendedAnalogRows(int $productId,int $limit,bool $preview): array {
         if (!($preview?$this->enabled():$this->storefrontEnabled()) || $productId<1 || $limit<1) { return array(); }
         $limit=min(24,$limit);
         $language=(int)$this->config->get('config_language_id');
         $store=(int)$this->config->get('config_store_id');
         $key=$preview?'':$this->mixedCacheKey('analogs','product',$productId,$limit,'');
         $cached=$this->readMixedCache($key);
-        if ($cached!==null && $this->visibleCachedProducts($cached,$language,$store)) { return array_column($cached,'id'); }
+        if ($cached!==null && $this->visibleCachedProducts($cached,$language,$store)) { return $cached; }
         $source=$this->getProductSource($productId);
         if (!$source) { return array(); }
         $rows=$this->excludeManualProductTargets($productId,'product',$this->suggestProductsForSource($source,min(120,$limit*3)));
@@ -209,11 +213,11 @@ final class RelationLayer {
         $result=array();
         foreach ($rows as $row) {
             if (in_array((int)$row['id'],$accessories,true)) { continue; }
-            $result[]=array('id'=>(int)$row['id'],'name'=>$row['name'],'manual'=>false);
+            $result[]=array('id'=>(int)$row['id'],'name'=>$row['name'],'score'=>$row['score'],'reason'=>$row['reason'],'manual'=>false);
             if (count($result)>=$limit) { break; }
         }
         $this->writeMixedCache($key,$result);
-        return array_column($result,'id');
+        return $result;
     }
 
     public function getAutoProductIds(int $productId, int $limit = 12): array {
@@ -464,32 +468,33 @@ final class RelationLayer {
             $candidateIds[] = (int)$row['product_id'];
         }
         $sharedAttributes = $this->sharedAttributeCounts($candidateIds, $source['attributes'], (int)$source['product_id']);
+        $weights=$this->productWeights();
         $rows = array();
         foreach ($query->rows as $row) {
             $id = (int)$row['product_id'];
             $score = 0;
             $reasons = array();
             if (!empty($row['direct_category'])) {
-                $score += 60;
+                $score += $weights['category'];
                 $reasons[] = 'same_category';
             } elseif (!empty($row['branch_category'])) {
-                $score += 40;
+                $score += (int)round($weights['category']*2/3);
                 $reasons[] = 'subcategory';
             }
             if ($this->boolSetting('codecart_relation_use_manufacturer', true) && $manufacturerId > 0 && (int)$row['manufacturer_id'] === $manufacturerId) {
-                $score += 20;
+                $score += $weights['manufacturer'];
                 $reasons[] = 'manufacturer';
             }
             $shared = isset($sharedAttributes[$id]) ? (int)$sharedAttributes[$id] : 0;
             if ($shared > 0) {
-                $score += min(18, $shared * 3);
+                $score += min($weights['attributes'], (int)round($shared*$weights['attributes']/6));
                 $reasons[] = 'attributes:' . $shared;
             }
             $candidateTokens = $this->topicTokens((string)$row['name'].' '.(string)$row['model']);
             $sourceTokens = $this->topicTokens((string)$source['name'].' '.(string)$source['model']);
             $overlap = count($this->topicMatches($sourceTokens, $candidateTokens));
             $matchingCode=(bool)array_intersect($source['codes']??array(),$this->catalogCodes((string)$row['model'].' '.(string)$row['sku'].' '.(string)$row['mpn']));
-            if ($matchingCode) { $score+=20; $reasons[]='catalog_code'; }
+            if ($matchingCode) { $score+=$weights['code']; $reasons[]='catalog_code'; }
             // Category and brand alone do not prove that two products are substitutes.
             $distinctive = count($sourceTokens)===1 && $overlap===1 && mb_strlen($sourceTokens[0],'UTF-8')>=8;
             $mode=$this->relevanceMode();
@@ -503,11 +508,11 @@ final class RelationLayer {
             if ($matchingCode && (!empty($row['direct_category']) || $overlap>0 || $shared>0)) { $evidence=true; }
             if (!$evidence) { continue; }
             if ($overlap > 0) {
-                $score += min(15, $overlap * 5);
+                $score += min($weights['name'], (int)round($overlap*$weights['name']/3));
                 $reasons[] = 'name:' . $overlap;
             }
             if ((int)$row['quantity'] > 0) {
-                $score += 4;
+                $score += $weights['stock'];
             }
             if ($score < $this->intSetting('codecart_relation_min_score',45,35,90)) {
                 continue;
@@ -740,7 +745,7 @@ final class RelationLayer {
             }
             $this->mixedRevision=$revision;
             // Keep stable result keys across revisions, avoiding abandoned files.
-            return 'relation_mixed.v5.'.hash('sha256',json_encode(array($kind,$type,$id,$limit,$sourceTitle,(int)$this->config->get('config_language_id'),(int)$this->config->get('config_store_id'),$this->boolSetting('config_noindex_status',false),$this->boolSetting('codecart_relation_in_stock_only',true),$this->boolSetting('codecart_relation_source_native',true),$this->boolSetting('codecart_relation_source_news',true),$this->boolSetting('codecart_relation_use_manufacturer',true),$this->boolSetting('codecart_relation_use_attributes',true),$this->relevanceMode(),$this->intSetting('codecart_relation_min_score',45,35,90),hash('sha256',(string)$this->config->get('codecart_search_synonyms_'.(int)$this->config->get('config_language_id'))))));
+            return 'relation_mixed.v6.'.hash('sha256',json_encode(array($kind,$type,$id,$limit,$sourceTitle,(int)$this->config->get('config_language_id'),(int)$this->config->get('config_store_id'),$this->boolSetting('config_noindex_status',false),$this->boolSetting('codecart_relation_in_stock_only',true),$this->boolSetting('codecart_relation_source_native',true),$this->boolSetting('codecart_relation_source_news',true),$this->boolSetting('codecart_relation_use_manufacturer',true),$this->boolSetting('codecart_relation_use_attributes',true),$this->relevanceMode(),$this->productWeights(),$this->intSetting('codecart_relation_min_score',45,35,90),hash('sha256',(string)$this->config->get('codecart_search_synonyms_'.(int)$this->config->get('config_language_id'))))));
         } catch (\Throwable $e) { return ''; }
     }
 
@@ -898,6 +903,10 @@ final class RelationLayer {
      * are retained even if out of stock; generated suggestions honor stock.
      */
     public function recommendedArticleProductIds(string $type,int $id,int $limit=8,bool $preview=false): array {
+        return array_column($this->recommendedArticleProductRows($type,$id,$limit,$preview),'id');
+    }
+
+    private function recommendedArticleProductRows(string $type,int $id,int $limit,bool $preview): array {
         if (!($preview ? $this->enabled() : $this->storefrontEnabled()) || !in_array($type,array('article','news','blog_category','news_category'),true) || $id<1) { return array(); }
         if ($limit<1) { return array(); }
         $limit=min(24,$limit);
@@ -912,7 +921,7 @@ final class RelationLayer {
         $tokens=$this->sourceTopicTokens($q->row);
         $cacheKey=$preview?'':$this->mixedCacheKey('products',$type,$id,$limit,(string)$q->row['name'].':'.implode('|',$tokens));
         $cached=$this->readMixedCache($cacheKey);
-        if ($cached!==null && $this->visibleCachedProducts($cached,$language,$store)) { return array_column($cached,'id'); }
+        if ($cached!==null && $this->visibleCachedProducts($cached,$language,$store)) { return $cached; }
         $manual=array();
         $native=in_array($type,array('article','blog_category'),true);
         $linkKey=$native?'article_id':'news_id';
@@ -946,12 +955,12 @@ final class RelationLayer {
             $titleTokens=$this->topicTokens((string)$row['name']);
             $support=$this->topicTokens((string)$row['tag'].' '.(string)$row['meta_keyword'].' '.(string)$row['model'].' '.(string)$row['sku'].' '.(string)$row['mpn']);
             $score=$this->articleRecommendationScore($tokens,$titleTokens,!empty($row['manual_match']),$support);
-            if($score){$rows[]=array('id'=>(int)$row['product_id'],'score'=>$score,'name'=>$row['name'],'manual'=>!empty($row['manual_match']));}
+            if($score){$rows[]=array('id'=>(int)$row['product_id'],'score'=>$score,'name'=>$row['name'],'manual'=>!empty($row['manual_match']),'reason'=>!empty($row['manual_match'])?'manual':'topic');}
         }
         usort($rows,static function($a,$b){return ($b['score']<=>$a['score'])?:($a['id']<=>$b['id']);});
         $rows=array_slice($rows,0,$limit);
         $this->writeMixedCache($cacheKey,$rows);
-        return array_column($rows,'id');
+        return $rows;
     }
 
     /** Existing UniShop2 product cards should not be rendered twice. */
@@ -968,15 +977,9 @@ final class RelationLayer {
         $articles=$this->recommendedArticleCards($type,$id,$articleLimit,$preview);
         $products=array();
         if (in_array($type,array('article','news','blog_category','news_category'),true)) {
-            $ids=$this->recommendedArticleProductIds($type,$id,$productLimit,$preview);
-            if ($ids) {
-                $language=(int)$this->config->get('config_language_id');
-                $store=(int)$this->config->get('config_store_id');
-                $q=$this->db->query("SELECT p.product_id AS id,d.name FROM ".DB_PREFIX."product p JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id AND d.language_id=".$language." JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id AND st.store_id=".$store." WHERE p.product_id IN (".implode(',',array_map('intval',$ids)).") AND p.status=1 AND p.date_available<=NOW()");
-                $indexed=array();
-                foreach ($q->rows as $row) { $indexed[(int)$row['id']]=$row; }
-                foreach ($ids as $productId) { if (isset($indexed[$productId])) { $products[]=$indexed[$productId]; } }
-            }
+            $products=$this->recommendedArticleProductRows($type,$id,$productLimit,$preview);
+        } elseif ($type==='product' && $preview && $productLimit>0) {
+            $products=$this->recommendedAnalogRows($id,$productLimit,true);
         }
         return array('articles'=>$articles,'products'=>$products);
     }
@@ -1089,6 +1092,14 @@ final class RelationLayer {
             foreach ($groups[$token]??array() as $term) { $terms[$term]=true; }
         }
         return array_slice(array_keys($terms),0,24);
+    }
+
+    private function productWeights(): array {
+        $weights=array('category'=>60,'manufacturer'=>20,'attributes'=>18,'name'=>15,'code'=>20,'stock'=>4);
+        foreach ($weights as $key=>$default) {
+            $weights[$key]=$this->intSetting('codecart_relation_weight_'.$key,$default,0,100);
+        }
+        return $weights;
     }
 
     private function relevanceMode(): string {

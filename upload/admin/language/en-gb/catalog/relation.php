@@ -129,3 +129,12 @@ $_['text_all_time'] = 'All time';
 $_['text_days'] = 'days';
 
 $_['entry_context_collections'] = 'Contextual latest, popular and special collections';
+
+$_['entry_weights'] = 'Analogue ranking weights';
+$_['help_weights'] = 'Scores affect analogue ranking but cannot replace minimum similarity evidence. Manual relations are unchanged.';
+$_['weight_category'] = 'Category';
+$_['weight_manufacturer'] = 'Manufacturer';
+$_['weight_attributes'] = 'Attributes';
+$_['weight_name'] = 'Name';
+$_['weight_code'] = 'Catalog code';
+$_['weight_stock'] = 'Stock';
