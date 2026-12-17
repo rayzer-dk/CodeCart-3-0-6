@@ -9,8 +9,8 @@ class ModelReportLostUrl extends Model {
     private function where(array $filter): string {
         $where = ' WHERE store_id=' . (int)$filter['store_id'];
         $view = $filter['view'] ?? 'attention';
-        if ($view === 'attention') { $where .= " AND status='new' AND (browser_hits>=2 OR referred_hits>0)"; }
-        elseif ($view === 'doubtful') { $where .= " AND status='new' AND browser_hits<2 AND referred_hits=0"; }
+        if ($view === 'attention') { $where .= " AND status='new' AND (kind IN ('product','article','content') OR referred_hits>0)"; }
+        elseif ($view === 'doubtful') { $where .= " AND status='new' AND kind='unknown' AND referred_hits=0"; }
         elseif ($view === 'ignored' || $view === 'fixed') { $where .= " AND status='" . $view . "'"; }
         if (!empty($filter['search'])) {
             $search = str_replace(array('!', '%', '_'), array('!!', '!%', '!_'), $filter['search']);
@@ -36,7 +36,7 @@ class ModelReportLostUrl extends Model {
 
     public function saveRedirect(int $id, string $target): string {
         $row = $this->getEntry($id);
-        if (!$row || !\CodeCart\Core\LostUrlMonitor::validSlug($row['slug']) || !\CodeCart\Core\LostUrlMonitor::validSlug($target) || $row['slug'] === $target) { return 'error_slug'; }
+        if (!$row || \CodeCart\Core\LostUrlMonitor::technicalPath((string)parse_url($row['url'], PHP_URL_PATH)) || !\CodeCart\Core\LostUrlMonitor::validSlug($row['slug']) || !\CodeCart\Core\LostUrlMonitor::validSlug($target) || $row['slug'] === $target) { return 'error_slug'; }
         $scope = 'store_id=' . (int)$row['store_id'] . ' AND language_id=' . (int)$row['language_id'];
         $old = $this->db->escape($row['slug']); $new = $this->db->escape($target);
         // Existing SEO URLs always win. Never replace a live source or build redirect chains.

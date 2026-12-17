@@ -26,6 +26,7 @@ final class LostUrlMonitor {
         if (preg_match('~(?:^|/)(?:\.[^/]*|wp-[^/]*|wordpress|administrator|admin|system|vendor|storage|image|images|assets|catalog|cache|api|cron|account|checkout|payment|shipping|cgi-bin|phpmyadmin)(?:/|$)~i', $decoded) || preg_match('/\.(?:php(?!$)|php$|js|css|map|json|xml|txt|ico|png|jpe?g|webp|avif|gif|svg|zip|sql|bak|ini|log|asp|aspx|env)(?:$|\/)/i', $decoded)) {
             if (basename($decoded) !== 'index.php' || trim($decoded, '/') !== 'index.php') { return null; }
         }
+        if (self::technicalPath($decoded)) { return null; }
         $query = array();
         if (!empty($parts['query'])) { parse_str($parts['query'], $query); }
         $route = isset($query['route']) && is_string($query['route']) ? $query['route'] : '';
@@ -43,7 +44,7 @@ final class LostUrlMonitor {
         } else {
             $last = basename(rtrim($decoded, '/'));
             if (strlen($last) < 3 || !preg_match('/^[\p{L}\p{N}][\p{L}\p{N}_.-]*$/uD', $last)) { return null; }
-            foreach ($ids as $key => $type) { if (!empty($get[$key]) && is_scalar($get[$key])) { $kind = $type; break; } }
+            foreach ($ids as $key => $type) { if (!empty($get[$key]) && is_scalar($get[$key])) { if ($kind === 'unknown' || $type === 'product' || $type === 'article') { $kind = $type; } if ($kind === 'product') { break; } } }
             if ($kind === 'unknown' && preg_match('~(?:^|/)(?:news|blog|articles?)(?:/|$)~i', $decoded)) { $kind = 'article'; }
         }
         $agent = (string)($server['HTTP_USER_AGENT'] ?? '');
@@ -53,12 +54,25 @@ final class LostUrlMonitor {
         $refHost = strtolower((string)(parse_url($ref, PHP_URL_HOST) ?: ''));
         $storeHost = strtolower((string)(parse_url($base, PHP_URL_HOST) ?: ''));
         $referred = $refHost !== '' && $refHost === $storeHost;
+        // A self-referral to the same missing path is not evidence of an internal link.
+        if ($referred && rtrim(rawurldecode((string)parse_url($ref, PHP_URL_PATH)), '/') === rtrim(rawurldecode($path), '/')) { $referred = false; }
         foreach (array('google.com','google.dk','google.com.ua','bing.com','duckduckgo.com','yahoo.com','facebook.com','instagram.com','t.co','t.me') as $host) {
             if ($refHost === $host || substr($refHost, -strlen('.' . $host)) === '.' . $host) { $referred = true; }
         }
+        // Do not create SEO work from unreferenced unknown requests masquerading as browsers.
+        // Existing records may still receive counters; only verified content or plausible referrals may create new rows.
         $slug = empty($safe) && self::validSlug(basename(rtrim($decoded, '/'))) ? basename(rtrim($decoded, '/')) : '';
         $url = $path . ($safe ? '?' . http_build_query($safe, '', '&', PHP_QUERY_RFC3986) : '');
         return array('url' => $url, 'slug' => $slug, 'kind' => $kind, 'bot' => $bot, 'referer' => $ref, 'referred' => $referred);
+    }
+
+    /** Ignore unmistakable technical probes, not ordinary nested SEO content. */
+    public static function technicalPath(string $path): bool {
+        $path = rawurldecode($path);
+        if (preg_match('~(?:^|/)(?:ipfs|ipns|\.git|\.svn|\.well-known|cgi-bin|phpmyadmin|wp-admin|wp-content|wp-includes|vendor|storage)(?:/|$)~i', $path)) { return true; }
+        if (preg_match('~(?:^|/)(?:https?:|ftp:)(?:/|$)~i', $path)) { return true; }
+        if (preg_match('~(?:^|/)[^/]+\.(?:ya?ml|toml|tfvars|tf|config|conf|properties|pem|key|crt|p12|pfx|sqlite3?|db|dump|sql|tar|gz|tgz|bz2|xz|7z|rar|zip|bak|backup|old|orig|swp|env|ini|log)(?:/|$)~i', $path)) { return true; }
+        return (bool)preg_match('~(?:^|/)(?:dockerfile|docker-compose|composer\.lock|package-lock\.json|web\.config)(?:/|$)~i', $path);
     }
 
     private static function safeReferer(string $url): string {
@@ -92,7 +106,7 @@ final class LostUrlMonitor {
         $where = "store_id=" . $store . " AND url_key='" . $db->escape($hash) . "'";
         $db->query("UPDATE `" . DB_PREFIX . "codecart_lost_url` SET " . $changes . " WHERE " . $where);
         // Declared crawlers only contribute to URLs already seen from browsers.
-        if ($db->countAffected() || $item['bot']) { return; }
+        if ($db->countAffected() || $item['bot'] || ($item['kind'] === 'unknown' && !$item['referred'])) { return; }
         $lock = 'cc_lost_url_' . $store;
         $q = $db->query("SELECT GET_LOCK('" . $db->escape($lock) . "',0) AS acquired");
         if (empty($q->row['acquired'])) { return; }
@@ -121,6 +135,7 @@ final class LostUrlMonitor {
         $path = parse_url($uri, PHP_URL_PATH);
         if (!is_string($path) || strpos($path, '..') !== false || preg_match('/%2f|%5c/i', $path)) { return null; }
         if (preg_match('~(?:^|/)(?:\.[^/]*|wp-[^/]*|wordpress|administrator|admin|system|vendor|storage|image|images|assets|catalog|cache|api|cron|account|checkout|payment|shipping|cgi-bin|phpmyadmin)(?:/|$)~i', rawurldecode($path))) { return null; }
+        if (self::technicalPath($path)) { return null; }
         $slug = rawurldecode(basename(rtrim($path, '/')));
         if (!self::validSlug($slug)) { return null; }
         $db = $this->registry->get('db'); $store = (int)$this->config->get('config_store_id');
@@ -140,7 +155,7 @@ final class LostUrlMonitor {
         // Keep unresolved useful addresses and all manually configured redirects.
         $days = self::retentionDays($this->config->get('codecart_lost_url_days'));
         $all = $this->config->get('codecart_lost_url_cleanup_mode') === 'all';
-        $db->query("DELETE FROM `" . DB_PREFIX . "codecart_lost_url` WHERE last_seen < DATE_SUB(NOW(),INTERVAL " . $days . " DAY)" . ($all ? '' : " AND (status IN ('ignored','fixed') OR (browser_hits<2 AND referred_hits=0))") . " ORDER BY last_seen ASC LIMIT 500");
+        $db->query("DELETE FROM `" . DB_PREFIX . "codecart_lost_url` WHERE last_seen < DATE_SUB(NOW(),INTERVAL " . $days . " DAY)" . ($all ? '' : " AND (status IN ('ignored','fixed') OR (kind='unknown' AND referred_hits=0))") . " ORDER BY last_seen ASC LIMIT 500");
         return array('success'=>true,'message'=>'Pruned: ' . (int)$db->countAffected());
     }
 

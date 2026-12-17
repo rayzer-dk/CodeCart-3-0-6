@@ -1,6 +1,6 @@
 <?php
 $_['heading_title'] = 'Lost URLs (404)';
-$_['text_help'] = 'Attention: repeat browser-like requests or referrals from this store, search engines or social sites. Other single requests are under Doubtful.';
+$_['text_help'] = 'Attention: identified content or referrals from the store, search or social sites. Unknown addresses without referrals are doubtful.';
 $_['text_privacy'] = 'Technical probes, assets and API calls are excluded. IP addresses and User-Agent are not retained; query strings and referral queries are removed.';
 $_['text_enabled'] = 'Enable monitoring';
 $_['text_disabled'] = 'Disabled';
@@ -18,8 +18,8 @@ $_['text_counts'] = 'Counts are requests, not unique people. Repeat visits in th
 $_['text_bot_help'] = 'How filtering works';
 $_['text_cron'] = 'Daily cleanup uses the shared scheduler. No separate server cron is needed if the scheduler already runs.';
 $_['column_url'] = 'Missing address';
-$_['column_hits'] = 'Browser-like requests';
-$_['column_bots'] = 'Bots';
+$_['column_hits'] = 'Unidentified requests';
+$_['column_bots'] = 'Recognized bots';
 $_['column_seen'] = 'Last / first seen';
 $_['column_referrer'] = 'Last referral';
 $_['column_language'] = 'Language ID';
