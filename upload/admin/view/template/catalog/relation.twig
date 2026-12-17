@@ -29,6 +29,8 @@
           <div class="form-group"><label class="col-sm-3 control-label" for="input-relation-storefront">{{ entry_storefront_status }}</label><div class="col-sm-9"><select name="codecart_relation_storefront_status" id="input-relation-storefront" class="form-control"><option value="1"{% if codecart_relation_storefront_status %} selected{% endif %}>{{ text_enabled }}</option><option value="0"{% if not codecart_relation_storefront_status %} selected{% endif %}>{{ text_disabled }}</option></select><p class="help-block">{{ text_storefront_help }}</p></div></div>
           <div class="form-group"><label class="col-sm-3 control-label" for="input-relation-product-limit">{{ entry_product_limit }}</label><div class="col-sm-3"><input type="number" min="1" max="24" name="codecart_relation_product_limit" value="{{ codecart_relation_product_limit }}" id="input-relation-product-limit" class="form-control"></div><label class="col-sm-3 control-label" for="input-relation-article-limit">{{ entry_article_limit }}</label><div class="col-sm-3"><input type="number" min="0" max="12" name="codecart_relation_article_limit" value="{{ codecart_relation_article_limit }}" id="input-relation-article-limit" class="form-control"></div></div>
           <div class="form-group"><label class="col-sm-3 control-label">{{ text_scoring }}</label><div class="col-sm-9"><label class="checkbox-inline"><input type="checkbox" name="codecart_relation_in_stock_only" value="1"{% if codecart_relation_in_stock_only %} checked{% endif %}> {{ entry_in_stock }}</label><label class="checkbox-inline"><input type="checkbox" name="codecart_relation_use_manufacturer" value="1"{% if codecart_relation_use_manufacturer %} checked{% endif %}> {{ entry_use_manufacturer }}</label><label class="checkbox-inline"><input type="checkbox" name="codecart_relation_use_attributes" value="1"{% if codecart_relation_use_attributes %} checked{% endif %}> {{ entry_use_attributes }}</label><p class="help-block">{{ text_scoring_help }}</p></div></div>
+          <div class="form-group"><label class="col-sm-3 control-label">{{ text_article_relations }}</label><div class="col-sm-9"><label class="checkbox-inline"><input type="checkbox" name="codecart_relation_source_native" value="1"{% if codecart_relation_source_native %} checked{% endif %}> {{ entry_relation_source_native }}</label><label class="checkbox-inline"><input type="checkbox" name="codecart_relation_source_news" value="1"{% if codecart_relation_source_news %} checked{% endif %}> {{ entry_relation_source_news }}</label></div></div>
+          <div class="form-group"><label class="col-sm-3 control-label" for="relation-contextual">{{ entry_contextual_status }}</label><div class="col-sm-9"><label class="checkbox-inline"><input type="checkbox" id="relation-contextual" name="codecart_relation_contextual_status" value="1"{% if codecart_relation_contextual_status %} checked{% endif %}> {{ text_enabled }}</label><p class="help-block">{{ help_contextual_status }}</p></div></div>
           <div class="form-group"><label class="col-sm-3 control-label">{{ text_manual_priority }}</label><div class="col-sm-9"><div class="alert alert-info" style="margin-bottom:0"><i class="fa fa-info-circle"></i> {{ text_manual_priority_help }}</div></div></div>
         </form>
       </div>
@@ -51,6 +53,42 @@
       </div>
     </div>
 
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-search"></i> {{ text_mixed_preview }}</h3></div>
+      <div class="panel-body">
+        <p>{{ text_mixed_preview_help }}</p>
+        <form method="get" action="index.php" class="row">
+          <input type="hidden" name="route" value="catalog/relation"><input type="hidden" name="user_token" value="{{ user_token|e('html') }}">
+          <div class="col-sm-3"><label for="relation-preview-type">{{ column_type }}</label><select class="form-control" id="relation-preview-type" name="preview_type">{% for key,label in preview_types %}<option value="{{ key }}"{% if key == preview_type %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+          <div class="col-sm-2"><label for="relation-preview-id">{{ entry_preview_id }}</label><input id="relation-preview-id" class="form-control" type="number" min="1" name="preview_id" value="{{ preview_id ?: '' }}" required></div>
+          <div class="col-sm-2"><label for="relation-preview-language">{{ entry_preview_language }}</label><select id="relation-preview-language" class="form-control" name="preview_language_id">{% for language in preview_languages %}<option value="{{ language.id }}"{% if language.id == preview_language_id %} selected{% endif %}>{{ language.name|e('html') }}</option>{% endfor %}</select></div>
+          <div class="col-sm-3"><label for="relation-preview-store">{{ entry_preview_store }}</label><select class="form-control" id="relation-preview-store" name="preview_store_id">{% for store in preview_stores %}<option value="{{ store.id }}"{% if store.id == preview_store_id %} selected{% endif %}>{{ store.name|e('html') }}</option>{% endfor %}</select></div>
+          <div class="col-sm-2"><label>&nbsp;</label><button class="btn btn-primary btn-block" type="submit"{% if not codecart_relation_status %} disabled{% endif %}>{{ button_preview_mixed }}</button></div>
+        </form>
+        {% if mixed_preview is not null %}
+          {% if mixed_preview.articles or mixed_preview.products %}
+            <div class="table-responsive" style="margin-top:15px"><table class="table table-bordered">
+              <thead><tr><th>{{ column_type }}</th><th>ID</th><th>{{ column_target }}</th><th>{{ column_score }}</th><th>{{ column_reason }}</th></tr></thead>
+              <tbody>
+              {% for item in mixed_preview.articles %}<tr><td>{{ item._source == 'news' ? text_news : text_article }}</td><td>{{ item.article_id }}</td><td>{{ item.name|e('html') }}</td><td>{{ item._score }}</td><td>{{ item.manual_match ? text_preview_manual : text_preview_topic }}</td></tr>{% endfor %}
+              {% for item in mixed_preview.products %}<tr><td>{{ text_product }}</td><td>{{ item.id }}</td><td>{{ item.name|e('html') }}</td><td colspan="2">—</td></tr>{% endfor %}
+              </tbody>
+            </table></div>
+          {% else %}<p class="text-muted" style="margin-top:12px">{{ text_preview_empty }}</p>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">{{ text_accessory_title }}</h3></div>
+      <div class="panel-body"><p>{{ text_accessory_help }}</p>
+        <form action="{{ action }}" method="post" class="row">
+          <div class="col-sm-4"><label for="accessory-source">{{ entry_accessory_source }}</label><input id="accessory-source" type="number" min="1" name="accessory_source_id" class="form-control" required></div>
+          <div class="col-sm-4"><label for="accessory-target">{{ entry_accessory_target }}</label><input id="accessory-target" type="number" min="1" name="accessory_target_id" class="form-control" required></div>
+          <div class="col-sm-4"><label>&nbsp;</label><div><button name="relation_action" value="accessory_add" class="btn btn-primary" type="submit"{% if not codecart_relation_status %} disabled{% endif %}>{{ button_accessory_add }}</button> <button name="relation_action" value="accessory_remove" class="btn btn-default" type="submit"{% if not codecart_relation_status %} disabled{% endif %}>{{ button_accessory_remove }}</button></div></div>
+        </form>
+      </div>
+    </div>
     <div class="panel panel-default ccp-relation-table-panel">
       <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-table"></i> {{ text_relations_table }}</h3></div>
       <div class="panel-body">

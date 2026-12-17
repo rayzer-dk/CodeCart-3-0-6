@@ -2,7 +2,7 @@
 <modification>
   <name>UniShop2 Compatibility PRO</name>
   <code>unishop2_compatibility_pro_100</code>
-  <version>1.0.6</version>
+  <version>1.0.7</version>
   <author>CodeCart PRO</author>
   <link>https://codecartpro.com</link>
   <file path="catalog/controller/extension/module/uni_new_data.php">
@@ -212,6 +212,43 @@
         return $output;
     }
 </add>
+    </operation>
+  </file>
+  <!-- Guarded migration of the known UniShop2 related-news carousel.
+       If the installed theme has a different signature, keep its original output. -->
+  <file path="catalog/controller/information/uni_news_story.php">
+    <operation error="skip">
+      <search index="0"><![CDATA[$this->response->setOutput($this->load->view('information/uni_news_story', $data));]]></search>
+      <add position="replace"><![CDATA[
+        $ccp_news_bridge = '';
+        if (class_exists('\CodeCart\Core\ContextualLinking') && !empty($data['description'])) {
+            $data['description']=\CodeCart\Core\ContextualLinking::forPage($this->registry,'news',(int)($this->request->get['news_id']??0),(string)$data['description']);
+        }
+        if (class_exists('\CodeCart\Core\UniShopRelationBridge') && method_exists('\CodeCart\Core\RelationLayer','recommendedArticleCardsForRoute')
+            && (new \CodeCart\Core\RelationLayer($this->registry))->storefrontEnabled()) {
+            if (!$this->registry->get('codecart_relation_featured_article_rendered')) {
+                $ccp_news_limit = (int)($this->config->get('codecart_relation_article_limit') ?? 3);
+                if ($ccp_news_limit > 0) {
+                    $ccp_news_bridge = (string)$this->load->controller('extension/module/featured_article', array('limit'=>min(12,$ccp_news_limit),'width'=>320,'height'=>240,'display_mode'=>'carousel','columns_desktop'=>4,'columns_tablet'=>3,'columns_mobile'=>2,'show_heading'=>1));
+                }
+            }
+            $ccp_news_output = $this->load->view('information/uni_news_story', $data);
+            $this->response->setOutput(\CodeCart\Core\UniShopRelationBridge::replaceLegacyNewsBlock($ccp_news_output,$ccp_news_bridge));
+        } else {
+            $this->response->setOutput($this->load->view('information/uni_news_story', $data));
+        }
+      ]]></add>
+    </operation>
+  </file>
+  <file path="catalog/view/theme/unishop2/template/product/product.twig|catalog/view/theme/unishop2/template/product/category.twig|catalog/view/theme/unishop2/template/blog/article.twig">
+    <operation error="skip">
+      <ignoreif>internal_links</ignoreif>
+      <search index="0"><![CDATA[{{ content_bottom }}]]></search>
+      <add position="before"><![CDATA[
+{% if internal_links is defined and internal_links %}
+<div class="codecart-internal-links"><div class="heading">{{ text_internal_links }}</div><ul class="list-inline">{% for link in internal_links %}<li><a href="{{ link.href|e('html_attr') }}">{{ link.title|e('html') }}</a></li>{% endfor %}</ul></div>
+{% endif %}
+      ]]></add>
     </operation>
   </file>
 </modification>

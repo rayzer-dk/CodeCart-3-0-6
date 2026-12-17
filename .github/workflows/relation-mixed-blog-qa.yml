@@ -1,0 +1,103 @@
+name: SEO RelationLayer MariaDB QA
+on:
+  push:
+    branches: [release-2.6.4-seo-relations]
+    paths:
+      - 'upload/system/library/codecart/src/RelationLayer.php'
+      - 'upload/system/library/cache.php'
+      - 'upload/admin/model/catalog/product.php'
+      - 'upload/catalog/controller/product/product.php'
+      - 'upload/catalog/controller/extension/module/**'
+      - 'tests/relation_mixed_blog_mariadb.php'
+      - 'tests/relation_unishop_bridge_smoke.php'
+      - 'tests/relation_contextual_smoke.php'
+      - 'tools/relation_link_audit.py'
+      - 'tests/relation_link_audit_smoke.py'
+      - 'upload/system/library/codecart/src/ContextualLinking.php'
+      - 'upload/system/library/codecart/src/UniShopRelationBridge.php'
+      - 'bonus-source/unishop2_compatibility/**'
+      - '.github/workflows/relation-mixed-blog-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: fixture
+          MARIADB_DATABASE: relation_qa
+        ports:
+          - 3306/tcp
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_mysql, simplexml
+          coverage: none
+      - name: PHP syntax
+        run: |
+          php -l upload/system/library/codecart/src/RelationLayer.php
+          php -l upload/system/library/codecart/src/UniShopRelationBridge.php
+          php tests/relation_unishop_bridge_smoke.php
+          php -l upload/system/library/codecart/src/ContextualLinking.php
+          php tests/relation_contextual_smoke.php
+          php -l upload/system/library/codecart/src/InternalLinking.php
+          php -l upload/catalog/controller/extension/module/featured_article.php
+          php -l upload/catalog/controller/extension/module/blog_latest.php
+          php -l upload/catalog/controller/extension/module/featured_product.php
+          php -l upload/catalog/controller/extension/module/bestseller.php
+          php -l upload/catalog/controller/blog/article.php
+          php -l upload/catalog/model/blog/article.php
+          php -l tests/relation_mixed_blog_mariadb.php
+      - name: Internal link graph audit fixtures
+        run: python3 tests/relation_link_audit_smoke.py
+      - name: MariaDB integration
+        env:
+          RELATION_TEST_DSN: "mysql:host=127.0.0.1;port=${{ job.services.mariadb.ports[3306] }};dbname=relation_qa;charset=utf8mb4"
+          RELATION_TEST_USER: root
+          RELATION_TEST_PASSWORD: fixture
+        run: php tests/relation_mixed_blog_mariadb.php
+  native-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_mysql, simplexml
+          coverage: none
+      - name: Install native MariaDB (independent of Docker Hub)
+        run: |
+          sudo systemctl stop mysql || true
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mariadb-server
+          sudo systemctl start mariadb
+          sudo mariadb -e "CREATE DATABASE relation_qa CHARACTER SET utf8mb4; CREATE USER 'relation_qa'@'127.0.0.1' IDENTIFIED BY 'fixture'; GRANT ALL ON relation_qa.* TO 'relation_qa'@'127.0.0.1';"
+      - name: PHP syntax
+        run: |
+          php -l upload/system/library/codecart/src/RelationLayer.php
+          php -l upload/system/library/codecart/src/UniShopRelationBridge.php
+          php tests/relation_unishop_bridge_smoke.php
+          php -l upload/system/library/codecart/src/ContextualLinking.php
+          php tests/relation_contextual_smoke.php
+          php -l upload/system/library/codecart/src/InternalLinking.php
+          php -l upload/catalog/controller/extension/module/featured_article.php
+          php -l upload/catalog/controller/extension/module/blog_latest.php
+          php -l upload/catalog/controller/extension/module/featured_product.php
+          php -l upload/catalog/controller/extension/module/bestseller.php
+          php -l upload/catalog/controller/blog/article.php
+          php -l upload/catalog/model/blog/article.php
+          php -l tests/relation_mixed_blog_mariadb.php
+      - name: Internal link graph audit fixtures
+        run: python3 tests/relation_link_audit_smoke.py
+      - name: MariaDB integration
+        env:
+          RELATION_TEST_DSN: "mysql:host=127.0.0.1;port=3306;dbname=relation_qa;charset=utf8mb4"
+          RELATION_TEST_USER: relation_qa
+          RELATION_TEST_PASSWORD: fixture
+        run: php tests/relation_mixed_blog_mariadb.php

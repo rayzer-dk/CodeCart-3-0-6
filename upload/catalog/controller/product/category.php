@@ -468,6 +468,7 @@ class ControllerProductCategory extends Controller {
 			$this->load->language('common/internal_links');
 			$data['text_internal_links'] = $this->language->get('text_internal_links');
 			$data['internal_links'] = (new \CodeCart\Core\InternalLinking($this->registry))->category((int)$category_id, 8);
+			$data['description'] = \CodeCart\Core\ContextualLinking::forPage($this->registry,'category',(int)$category_id,(string)$data['description']);
 
 			$data['sort'] = $sort;
 			$data['order'] = $order;
@@ -479,6 +480,7 @@ class ControllerProductCategory extends Controller {
 			$data['column_right'] = $this->load->controller('common/column_right');
 			$data['content_top'] = $this->load->controller('common/content_top');
 			$data['content_bottom'] = $this->load->controller('common/content_bottom');
+			$data['internal_links'] = \CodeCart\Core\InternalLinking::excludeRendered($this->registry,$data['internal_links'],array_merge($data['products'],$data['categories']));
 			$data['footer'] = $this->load->controller('common/footer');
 			$data['header'] = $this->load->controller('common/header');
 

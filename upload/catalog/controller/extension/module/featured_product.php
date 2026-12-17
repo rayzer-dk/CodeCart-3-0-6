@@ -42,7 +42,29 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
         $data['products'] = array();
         $results = array();
 
-        if (isset($this->request->get['product_id'])) {
+        $relationLayer = new \CodeCart\Core\RelationLayer($this->registry);
+        $route = (string)($this->request->get['route'] ?? '');
+        $mode = ($setting['relation_mode'] ?? 'related') === 'accessory' ? 'accessory' : 'related';
+        $renderKey = 'codecart_relation_featured_product_rendered_'.$mode;
+        if ($relationLayer->storefrontEnabled() && $this->registry->get($renderKey)) { return ''; }
+        if ($mode === 'accessory') {
+            if ($route !== 'product/product') { return ''; }
+            $results = $this->model_catalog_product->getProductCardsByIds($relationLayer->compatibleAccessoryIds((int)($this->request->get['product_id'] ?? 0),$limit));
+            if ($custom_heading === '' && (!isset($setting['show_heading']) || $setting['show_heading'])) { $data['heading_title']=$this->language->get('heading_accessories'); }
+        } elseif ($relationLayer->storefrontEnabled() && (in_array($route,array('blog/article','information/uni_news_story','blog/category'),true) || ($route==='information/uni_news' && !empty($this->request->get['news_path'])))) {
+            if ($this->registry->get('codecart_relation_native_product_cards')) { return ''; }
+            $types=array('blog/article'=>'article','information/uni_news_story'=>'news','blog/category'=>'blog_category','information/uni_news'=>'news_category');
+            $keys=array('article'=>'article_id','news'=>'news_id','blog_category'=>'blog_category_id','news_category'=>'news_path');
+            $type=$types[$route];
+            $parts=explode('_',(string)($this->request->get[$keys[$type]]??''));
+            $id=(int)end($parts);
+            $results = $this->model_catalog_product->getProductCardsByIds($relationLayer->recommendedArticleProductIds($type,$id,$limit));
+            // UniShop2 renders its original manually related products itself.
+            if ($type==='news' && $id>0) {
+                $known=$relationLayer->manualNewsProductIds($id);
+                $results=array_values(array_filter($results,static function($row)use($known){return !in_array((int)$row['product_id'],$known,true);}));
+            }
+        } elseif (isset($this->request->get['product_id'])) {
             $productId = (int)$this->request->get['product_id'];
 
             // The product template already renders manual and Auto Relation products.
@@ -50,9 +72,9 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
             $explicit = $this->model_catalog_product->getProductRelated($productId);
             $hasAuto = false;
             if ((bool)$this->config->get('codecart_relation_status') && (bool)$this->config->get('codecart_relation_storefront_status')) {
-                $hasAuto = (bool)(new \CodeCart\Core\RelationLayer($this->registry))->getAutoProductIds($productId, 1);
+                $hasAuto = (bool)(new \CodeCart\Core\RelationLayer($this->registry))->recommendedAnalogIds($productId, max(1,min(24,(int)($this->config->get('codecart_relation_product_limit') ?: 8))));
             }
-            if ($explicit || $hasAuto) {
+            if ($explicit || $hasAuto || $relationLayer->storefrontEnabled()) {
                 return '';
             }
 
@@ -97,6 +119,14 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
             }
         }
 
+        if ($relationLayer->storefrontEnabled()) {
+            $links=array();
+            foreach ($results as $row) {
+                if (!empty($row['product_id'])) { $links[]=array('href'=>$this->url->link('product/product','product_id='.(int)$row['product_id']),'product_id'=>(int)$row['product_id']); }
+            }
+            $allowed=array_column(\CodeCart\Core\InternalLinking::excludeRendered($this->registry,$links),'product_id');
+            $results=array_values(array_filter($results,static function($row)use($allowed){return in_array((int)$row['product_id'],$allowed,true);}));
+        }
         $card_attributes = array();
         $card_theme = 'theme_' . $this->config->get('config_theme') . '_';
 			$card_mode = (string)$this->config->get($card_theme . 'product_card_content');
@@ -151,6 +181,11 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
         $this->document->addStyle('catalog/view/javascript/codecart/modules/native-modules.css?v=3.0.6.0-9');
         $this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.0-8', 'footer');
 
-        return $this->load->view('extension/module/featured_product', $data);
+        $productsHtml = $this->load->view('extension/module/featured_product', $data);
+        if (trim((string)$productsHtml)!=='') {
+            \CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['products']);
+            if ($relationLayer->storefrontEnabled()) { $this->registry->set($renderKey,true); }
+        }
+        return $productsHtml;
     }
 }

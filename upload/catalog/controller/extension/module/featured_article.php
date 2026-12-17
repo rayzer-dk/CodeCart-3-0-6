@@ -42,7 +42,12 @@ class ControllerExtensionModuleFeaturedArticle extends Controller {
 		$data['articles'] = array();
         $results = array();
 
-        if (isset($this->request->get['product_id'])) {
+        if ($this->registry->get('codecart_relation_featured_article_rendered')) { return ''; }
+        $unified = (new \CodeCart\Core\RelationLayer($this->registry))->recommendedArticleCardsForRoute($this->request->get,$limit);
+        if ($unified !== null) {
+            if ($this->registry->get('codecart_relation_native_article_cards')) { return ''; }
+            $results = $this->model_blog_article->hydrateRelationArticleCards($unified);
+        } elseif (isset($this->request->get['product_id'])) {
             $productId = (int)$this->request->get['product_id'];
             $results = $this->model_blog_article->getArticleRelatedByProduct(array(
                 'product_id' => $productId,
@@ -97,7 +102,7 @@ class ControllerExtensionModuleFeaturedArticle extends Controller {
                 'viewed' => (int)$result['viewed'],
                 'reviews' => sprintf($this->language->get('text_reviews'), (int)$result['reviews']),
                 'rating' => $reviewStatus ? $result['rating'] : false,
-                'href' => $this->url->link('blog/article', 'article_id=' . (int)$result['article_id'])
+                'href' => (($result['_source'] ?? 'article') === 'news') ? $this->url->link('information/uni_news_story', 'news_id=' . (int)$result['article_id']) : $this->url->link('blog/article', 'article_id=' . (int)$result['article_id'])
             );
         }
 
@@ -108,6 +113,11 @@ class ControllerExtensionModuleFeaturedArticle extends Controller {
         $this->document->addStyle('catalog/view/javascript/codecart/modules/native-modules.css?v=3.0.6.0-9');
         $this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.0-8', 'footer');
 
-        return $this->load->view('extension/module/featured_article', $data);
+        $articlesHtml = $this->load->view('extension/module/featured_article', $data);
+        if (trim((string)$articlesHtml)!=='') {
+            \CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['articles']);
+            if ($unified !== null) { $this->registry->set('codecart_relation_featured_article_rendered',true); }
+        }
+        return $articlesHtml;
     }
 }

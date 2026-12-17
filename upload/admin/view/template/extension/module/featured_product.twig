@@ -49,6 +49,10 @@
             <div class="col-sm-10"><select name="show_heading" id="input-show-heading" class="form-control"><option value="1"{% if show_heading %} selected="selected"{% endif %}>{{ text_enabled }}</option><option value="0"{% if not show_heading %} selected="selected"{% endif %}>{{ text_disabled }}</option></select></div>
           </div>
           <div class="form-group">
+            <label class="col-sm-2 control-label" for="input-relation-mode">{{ entry_relation_mode }}</label>
+            <div class="col-sm-10"><select name="relation_mode" id="input-relation-mode" class="form-control"><option value="related"{% if relation_mode != 'accessory' %} selected{% endif %}>{{ text_relation_related }}</option><option value="accessory"{% if relation_mode == 'accessory' %} selected{% endif %}>{{ text_relation_accessory }}</option></select><p class="help-block">{{ help_relation_accessory }}</p></div>
+          </div>
+          <div class="form-group">
             <label class="col-sm-2 control-label" for="input-limit">{{ entry_limit }}</label>
             <div class="col-sm-10">
               <input type="number" min="1" max="30" name="limit" value="{{ limit }}" placeholder="{{ entry_limit }}" id="input-limit" class="form-control" />

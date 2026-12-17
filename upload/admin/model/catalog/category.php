@@ -10,6 +10,7 @@ class ModelCatalogCategory extends Model {
 
 		// The body clears the cache inside the transaction; clear again now that the data is committed.
 		$this->cache->delete('category');
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 
 		return $category_id;
 	}
@@ -20,6 +21,7 @@ class ModelCatalogCategory extends Model {
 		});
 
 		$this->cache->delete('category');
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 	}
 
 	private function insertCategory($data) {
@@ -109,6 +111,7 @@ class ModelCatalogCategory extends Model {
 		$this->saveCategoryPurchaseBlocks($category_id, $data);
 
 		$this->cache->delete('category');
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 		$this->cache->deleteTag('catalog.category_counts', 'category_product_counts');
 		
 		if($this->config->get('config_seo_pro')){		
@@ -249,6 +252,7 @@ class ModelCatalogCategory extends Model {
 		$this->saveCategoryPurchaseBlocks($category_id, $data);
 
 		$this->cache->delete('category');
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 		$this->cache->deleteTag('catalog.category_counts', 'category_product_counts');
 		
 		if($this->config->get('config_seo_pro')){		
@@ -260,6 +264,7 @@ class ModelCatalogCategory extends Model {
         $this->db->query("UPDATE " . DB_PREFIX . "category SET status = '" . (int)$status . "', date_modified = NOW() WHERE category_id = '" . (int)$category_id . "'");
         
 		$this->cache->delete('category');
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 		$this->cache->deleteTag('catalog.category_counts', 'category_product_counts');
 		
 		if($this->config->get('config_seo_pro')){		
@@ -293,6 +298,7 @@ class ModelCatalogCategory extends Model {
 		try { (new \CodeCart\Core\RelationLayer($this->registry))->purgeEntity('category', (int)$category_id); } catch (\Throwable $e) { $this->log->write('Relation purge category: ' . $e->getMessage()); }
 
 		$this->cache->delete('category');
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
 		$this->cache->deleteTag('catalog.category_counts', 'category_product_counts');
 		
 		if($this->config->get('config_seo_pro')){		

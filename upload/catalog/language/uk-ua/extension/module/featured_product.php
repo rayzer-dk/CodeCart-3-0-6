@@ -7,3 +7,4 @@ $_['heading_title'] = 'Рекомендовані товари';
 $_['text_tax']      = 'Без податку:';
 $_['text_tax_amount'] = 'ПДВ:';
 $_['text_tax_included'] = 'З ПДВ:';
+$_['heading_accessories'] = 'Сумісні комплектуючі';

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 $root = dirname(__DIR__);
 $xml = simplexml_load_file($root . '/bonus-source/unishop2_compatibility/install.xml');
-if (!$xml || (string)$xml->code !== 'unishop2_compatibility_pro_100' || (string)$xml->version !== '1.0.6') {
+if (!$xml || (string)$xml->code !== 'unishop2_compatibility_pro_100' || (string)$xml->version !== '1.0.7') {
     throw new RuntimeException('Compatibility modification identity changed');
 }
 $fixtures = [
@@ -20,6 +20,8 @@ $targets = [
     'catalog/view/theme/unishop2/template/common/header.twig' => 1,
     'catalog/view/theme/unishop2/template/common/language.twig' => 3,
     'catalog/controller/extension/feed/uni_news_sitemap.php' => 5,
+    'catalog/controller/information/uni_news_story.php' => 1,
+    'catalog/view/theme/unishop2/template/product/product.twig|catalog/view/theme/unishop2/template/product/category.twig|catalog/view/theme/unishop2/template/blog/article.twig' => 1,
 ];
 $seen = [];
 foreach ($xml->file as $file) {
@@ -82,4 +84,4 @@ if (is_file($root . '/bonuses/Settings_Cleaner_Pro_v1.0.0.ocmod.zip') ||
     !is_file($root . '/bonuses/Settings_Cleaner_Pro_v1.1.0.ocmod.zip')) {
     throw new RuntimeException('Duplicate or missing cleaner archive');
 }
-echo "PASS: optional theme guards, 1.0.6 identity, target structure, native header syntax and unique settings cleaner bonus.\n";
+echo "PASS: optional theme guards, 1.0.7 identity, target structure, native header syntax and unique settings cleaner bonus.\n";
