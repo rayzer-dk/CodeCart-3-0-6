@@ -102,6 +102,8 @@ class ModelBlogArticle extends Model {
 	}
 
 	public function editArticle($article_id, $data) {
+        $relationEnabled=(bool)$this->config->get('codecart_relation_status');
+        $scopeBefore=$relationEnabled?$this->relationScopeFingerprint((int)$article_id):null;
 		require_once(DIR_SYSTEM . 'library/codecart/schema_types.php');
 		CodeCartSchemaTypes::save($this->db, 'article', $article_id, isset($data['schema_type']) ? $data['schema_type'] : 'auto');
 
@@ -201,7 +203,16 @@ class ModelBlogArticle extends Model {
 		}
 		
 		$this->cache->delete('article');
-		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry,'editorial');
+		if ($relationEnabled) {
+            $scopeAfter=$this->relationScopeFingerprint((int)$article_id);
+            if ($scopeBefore===null || $scopeAfter===null || $scopeBefore!==$scopeAfter) {
+                \CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry,'editorial');
+            } else {
+                \CodeCart\Core\RelationLayer::invalidateEntityCache($this->registry,'article',(int)$article_id);
+            }
+        } else {
+            \CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry,'editorial');
+        }
 
 		if($this->config->get('config_seo_pro')){		
 		$this->cache->delete('seopro');
@@ -209,14 +220,29 @@ class ModelBlogArticle extends Model {
 
 	}
 	
-	public function editArticleFlag($article_id, $field, $value) {
+	/** Structural/editorial changes may introduce new explicit links and
+     * need domain invalidation. Text-only edits affect existing dependencies.
+     */
+    private function relationScopeFingerprint(int $id): ?string {
+        try {
+            $parts=array();
+            $tables=array('article'=>'status,noindex,date_available','article_to_store'=>'store_id','article_to_blog_category'=>'blog_category_id','article_related'=>'related_id','article_related_product'=>'product_id','article_related_wb'=>'category_id','article_related_mn'=>'manufacturer_id','product_related_article'=>'product_id');
+            foreach ($tables as $table=>$columns) {
+                $parts[$table]=$this->db->query("SELECT ".$columns." FROM ".DB_PREFIX.$table." WHERE article_id=".$id." ORDER BY ".$columns)->rows;
+            }
+            return hash('sha256',serialize($parts));
+        } catch (\Throwable $e) { return null; }
+    }
+
+    public function editArticleFlag($article_id, $field, $value) {
 		// Field identifiers are fixed; no user input is interpolated into SQL identifiers.
 		if (!in_array($field, array('status', 'noindex'), true)) {
 			throw new \InvalidArgumentException('Invalid article field.');
 		}
 		$this->db->query("UPDATE `" . DB_PREFIX . "article` SET `" . $field . "` = '" . (int)(bool)$value . "', date_modified = NOW() WHERE article_id = '" . (int)$article_id . "'");
 		$this->cache->delete('article');
-		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry,'editorial');
+		if (!(bool)$value) { \CodeCart\Core\RelationLayer::invalidateEntityCache($this->registry,'article',(int)$article_id); }
+        else { \CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry,'editorial'); }
 		if ($this->config->get('config_seo_pro')) {
 			$this->cache->delete('seopro');
 		}
