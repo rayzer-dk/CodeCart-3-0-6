@@ -228,17 +228,17 @@ class ControllerProductSearch extends Controller {
 				}
 			}
 
+			if ((new \CodeCart\Core\SeoPolicy($this->registry))->handlePagination('product/search',$rawPage,(int)$product_total,(int)$limit)) { return; }
+			$results = $this->model_catalog_product->getProducts($filter_data);
+
 			if ($page === 1 && !preg_match('/bot|crawl|spider|slurp|headless|preview/i', (string)(isset($this->request->server['HTTP_USER_AGENT']) ? $this->request->server['HTTP_USER_AGENT'] : '')) && isset($this->request->get['search'])) {
 				try {
-					\CodeCart\Core\SearchStats::record($this->db, (int)$this->config->get('config_store_id'), (int)$this->config->get('config_language_id'), $search, $product_total, $corrected_search);
+					\CodeCart\Core\SearchStats::record($this->db, (int)$this->config->get('config_store_id'), (int)$this->config->get('config_language_id'), $search, count($results), $corrected_search);
 				} catch (\Throwable $e) {
 					// Statistics are optional and must never break the search; the table is created by the next update run.
 					$this->log->write('Search statistics: ' . $e->getMessage());
 				}
 			}
-
-			if ((new \CodeCart\Core\SeoPolicy($this->registry))->handlePagination('product/search',$rawPage,(int)$product_total,(int)$limit)) { return; }
-			$results = $this->model_catalog_product->getProducts($filter_data);
 
 			$card_attributes = array();
 			$card_theme = 'theme_' . $this->config->get('config_theme') . '_';

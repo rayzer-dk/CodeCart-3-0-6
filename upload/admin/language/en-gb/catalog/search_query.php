@@ -1,7 +1,7 @@
 <?php
 $_['heading_title']      = 'Search queries';
 $_['text_home']          = 'Home';
-$_['text_help']          = 'What store visitors search for. "No results" lists searches that found nothing even after spelling correction: products or names missing from the site. Data is kept for 90 days; IP addresses are not stored.';
+$_['text_help'] = 'Historical search statistics. No results means searches that returned no products even after attempted correction. With results counts searches that returned products, not clicks or purchases. Filter by language and store. Catalog updates do not change old counters. Data is retained for 90 days; IP addresses are not recorded.';
 $_['text_filter_all']    = 'All queries';
 $_['text_filter_zero']   = 'No results';
 $_['text_days']          = 'days';
@@ -34,3 +34,7 @@ $_['button_search_rebuild'] = 'Rebuild index';
 $_['text_search_saved'] = 'Search settings saved.';
 $_['text_search_permission'] = 'You do not have permission to change search settings.';
 $_['text_search_too_long'] = 'Synonym dictionary exceeds 6000 bytes.';
+
+$_['column_found'] = 'With results';
+$_['text_all_languages'] = 'All languages';
+$_['text_report_language'] = 'Search language';

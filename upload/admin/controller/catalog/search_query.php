@@ -61,20 +61,44 @@ class ControllerCatalogSearchQuery extends Controller {
 		$limit = 25;
 		$token = 'user_token=' . $this->session->data['user_token'];
 
+		$sorts = array('query','searches','zero','found','corrected','last');
+		$sort = $this->request->get['sort'] ?? '';
+		if (!is_string($sort) || !in_array($sort,$sorts,true)) { $sort = $zero_only ? 'zero' : 'searches'; }
+		$order = ($this->request->get['order'] ?? '') === 'ASC' ? 'ASC' : 'DESC';
+		$language_id = max(0,(int)($this->request->get['language_id'] ?? 0));
+		$language_ids = array_column($data['search_languages'],'language_id');
+		if (!in_array($language_id,$language_ids,true)) { $language_id = 0; }
+		$scope = '&store_id='.$store_id.'&period='.$days.($zero_only?'&filter=zero':'').'&language_id='.$language_id;
+		$sort_query = '&sort='.$sort.'&order='.$order;
+		$data['sort_links'] = array();
+		foreach ($sorts as $key) {
+			$next = $sort === $key && $order === 'DESC' ? 'ASC' : 'DESC';
+			$data['sort_links'][$key] = $this->url->link('catalog/search_query',$token.$scope.'&sort='.$key.'&order='.$next,true);
+		}
+		$data['sort']=$sort; $data['order']=$order;
+		$data['report_languages']=array();
+		foreach (array_merge(array(array('language_id'=>0,'name'=>$this->language->get('text_all_languages'))),$data['search_languages']) as $language) {
+			$id=(int)$language['language_id'];
+			$data['report_languages'][]=array('name'=>$language['name'],'active'=>$id===$language_id,'href'=>$this->url->link('catalog/search_query',$token.'&store_id='.$store_id.'&period='.$days.($zero_only?'&filter=zero':'').'&language_id='.$id.$sort_query,true));
+		}
+		$data['column_found']=$this->language->get('column_found');
+		$data['text_all_languages']=$this->language->get('text_all_languages');
+		$data['text_report_language']=$this->language->get('text_report_language');
 		$data['queries'] = array();
-		foreach ($this->model_catalog_search_query->getQueries($days, $zero_only, ($page - 1) * $limit, $limit, $store_id) as $row) {
+		foreach ($this->model_catalog_search_query->getQueries($days, $zero_only, ($page - 1) * $limit, $limit, $store_id, $sort, $order, $language_id) as $row) {
 			$data['queries'][] = array(
 				'text'         => $row['query_text'],
 				'searches'     => (int)$row['searches'],
 				'zero_results' => (int)$row['zero_results'],
+				'found' => max(0,(int)$row['searches']-(int)$row['zero_results']),
 				'corrected'    => (int)$row['corrected'],
 				'corrected_to' => $row['corrected_to'],
 				'last_day'     => date($this->language->get('date_format_short'), strtotime($row['last_day']))
 			);
 		}
 
-		$total = $this->model_catalog_search_query->getTotalQueries($days, $zero_only, $store_id);
-		$url = '&store_id=' . $store_id . '&period=' . $days . ($zero_only ? '&filter=zero' : '');
+		$total = $this->model_catalog_search_query->getTotalQueries($days, $zero_only, $store_id, $language_id);
+		$url = $scope . $sort_query;
 
 		$pagination = new Pagination();
 		$pagination->total = $total;
@@ -87,11 +111,11 @@ class ControllerCatalogSearchQuery extends Controller {
 
 		$data['periods'] = array();
 		foreach (array(7, 30, 90) as $period) {
-			$data['periods'][] = array('days' => $period, 'active' => $period === $days, 'href' => $this->url->link('catalog/search_query', $token . '&store_id=' . $store_id . '&period=' . $period . ($zero_only ? '&filter=zero' : ''), true));
+			$data['periods'][] = array('days' => $period, 'active' => $period === $days, 'href' => $this->url->link('catalog/search_query', $token . '&store_id=' . $store_id . '&period=' . $period . ($zero_only ? '&filter=zero' : '') . '&language_id='.$language_id.$sort_query, true));
 		}
 
-		$data['filter_all'] = $this->url->link('catalog/search_query', $token . '&store_id=' . $store_id . '&period=' . $days, true);
-		$data['filter_zero'] = $this->url->link('catalog/search_query', $token . '&store_id=' . $store_id . '&period=' . $days . '&filter=zero', true);
+		$data['filter_all'] = $this->url->link('catalog/search_query', $token . '&store_id=' . $store_id . '&period=' . $days . '&language_id='.$language_id.$sort_query, true);
+		$data['filter_zero'] = $this->url->link('catalog/search_query', $token . '&store_id=' . $store_id . '&period=' . $days . '&filter=zero' . '&language_id='.$language_id.'&sort=zero&order=DESC', true);
 		$data['zero_only'] = $zero_only;
 		$data['clear'] = $this->url->link('catalog/search_query/clear', $token, true);
 		$data['can_modify'] = $this->user->hasPermission('modify', 'catalog/search_query');
