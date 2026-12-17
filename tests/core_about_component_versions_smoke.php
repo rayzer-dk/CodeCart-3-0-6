@@ -75,7 +75,7 @@ $frontend = json_decode((string)file_get_contents($root . '/package.json'), true
 $compressor = (string)file_get_contents($root . '/tools/build_theme_css.sh');
 $tools = ['Vite'=>$frontend['vite'] ?? '', 'Vitest'=>$frontend['vitest'] ?? '', 'Playwright'=>$frontend['@playwright/test'] ?? ''];
 foreach (['Terser'=>'terser', 'Lightning CSS CLI'=>'lightningcss-cli'] as $label => $binary) {
-    if (!preg_match('~npx --yes ' . preg_quote($binary, '~') . '@([0-9]+\\.[0-9]+\\.[0-9]+) ~', $compressor, $m)) {
+    if (!preg_match('~(?:^|\\s)' . preg_quote($binary, '~') . '@([0-9]+\\.[0-9]+\\.[0-9]+)(?=\\s|$)~m', $compressor, $m)) {
         $issues[] = 'Missing pinned compressor: ' . $label;
     } else { $tools[$label] = $m[1]; }
 }
