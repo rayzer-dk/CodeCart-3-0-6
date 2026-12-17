@@ -17,11 +17,11 @@
         },
         {
             "name": "league/uri",
-            "version": "7.10.0"
+            "version": "7.10.1"
         },
         {
             "name": "league/uri-interfaces",
-            "version": "7.10.0"
+            "version": "7.10.1"
         },
         {
             "name": "psr/http-client",
@@ -53,7 +53,7 @@
         },
         {
             "name": "symfony/filesystem",
-            "version": "v7.4.25"
+            "version": "v7.4.27"
         },
         {
             "name": "symfony/polyfill-ctype",
@@ -61,7 +61,7 @@
         },
         {
             "name": "symfony/polyfill-mbstring",
-            "version": "v1.43.3"
+            "version": "v1.44.1"
         },
         {
             "name": "symfony/polyfill-php80",

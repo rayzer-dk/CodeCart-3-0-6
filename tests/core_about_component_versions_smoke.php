@@ -14,7 +14,7 @@ $locked = [
     'Guzzle' => ['guzzlehttp/guzzle', '8.8.1'],
     'Guzzle Promises' => ['guzzlehttp/promises', '3.2.0'],
     'Guzzle PSR-7' => ['guzzlehttp/psr7', '3.6.2'],
-    'Symfony Filesystem' => ['symfony/filesystem', '7.4.25'],
+    'Symfony Filesystem' => ['symfony/filesystem', '7.4.27'],
     'Symfony Polyfill PHP 8.2' => ['symfony/polyfill-php82', '1.43.0'],
 ];
 $rows = [
