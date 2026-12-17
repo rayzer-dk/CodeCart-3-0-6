@@ -33,7 +33,7 @@ class ControllerExtensionAnalyticsMarketingAnalyticsPro extends Controller {
         $store=max(0,(int)($this->request->get['store_id'] ?? 0));
         if ($store && !$this->model_setting_store->getStore($store)) { $this->response->setStatusCode(404); return; }
         $data=[];
-        foreach (['heading_title','text_help','text_enabled','text_disabled','text_report','column_first','column_source','column_medium','column_campaign','column_orders','column_revenue','column_currency','button_save','button_cancel','text_empty','error_permission','text_success'] as $key) { $data[$key]=$this->language->get($key); }
+        foreach (['heading_title','text_help','text_enabled','text_disabled','text_report','column_first','column_source','column_medium','column_campaign','column_orders','column_revenue','column_currency','button_save','button_cancel','text_empty','error_permission','text_success','text_period','text_days','text_search','button_filter','column_average','text_limit'] as $key) { $data[$key]=$this->language->get($key); }
         $this->document->setTitle($data['heading_title']);
         $data['error']=''; $data['success']='';
         $status=self::CODE.'_status';
@@ -48,12 +48,26 @@ class ControllerExtensionAnalyticsMarketingAnalyticsPro extends Controller {
         $data['can_modify']=$this->allowed(true);
         $data['action']=$this->url->link(self::ROUTE,'user_token='.$this->session->data['user_token'].'&store_id='.$store,true);
         $data['cancel']=$this->url->link('marketplace/extension','user_token='.$this->session->data['user_token'].'&type=analytics',true);
+        $days = $this->request->get['days'] ?? '90';
+        $data['days'] = is_scalar($days) && in_array((string)$days,['7','30','90'],true) ? (int)$days : 90;
+        $data['search'] = is_string($this->request->get['search'] ?? null) ? mb_substr(trim($this->request->get['search']),0,100,'UTF-8') : '';
+        $data['filter_token'] = $this->session->data['user_token'];
+        $data['store_id'] = $store;
         $data['rows']=[];
+        $data['totals']=[];
         $settings=$this->model_setting_setting->getSetting('config',$store);
         $statuses=$settings['config_complete_status'] ?? $this->config->get('config_complete_status');
         $statuses=is_array($statuses)?array_values(array_filter(array_map('intval',$statuses))):[];
         if ($statuses) {
-            $data['rows']=$this->db->query("SELECT a.first_source,a.last_source,a.medium,a.campaign,o.currency_code,COUNT(*) AS orders,ROUND(SUM(o.total*o.currency_value),2) AS revenue FROM ".DB_PREFIX."codecart_order_campaign a JOIN `".DB_PREFIX."order` o ON o.order_id=a.order_id AND o.store_id=a.store_id WHERE a.store_id=".$store." AND a.date_added>=DATE_SUB(NOW(),INTERVAL 90 DAY) AND o.order_status_id IN (".implode(',',$statuses).") GROUP BY a.first_source,a.last_source,a.medium,a.campaign,o.currency_code ORDER BY orders DESC LIMIT 100")->rows;
+            $where = " FROM ".DB_PREFIX."codecart_order_campaign a JOIN `".DB_PREFIX."order` o ON o.order_id=a.order_id AND o.store_id=a.store_id WHERE a.store_id=".$store." AND a.date_added>=DATE_SUB(NOW(),INTERVAL ".$data['days']." DAY) AND o.order_status_id IN (".implode(',',$statuses).")";
+            if ($data['search'] !== '') {
+                $term = $this->db->escape(str_replace(['!','%','_'],['!!','!%','!_'],$data['search']));
+                $conditions = [];
+                foreach (['first_source','last_source','medium','campaign'] as $field) { $conditions[] = "a.".$field." LIKE '%".$term."%' ESCAPE '!'"; }
+                $where .= ' AND ('.implode(' OR ',$conditions).')';
+            }
+            $data['totals']=$this->db->query("SELECT o.currency_code,COUNT(*) AS orders,ROUND(SUM(o.total*o.currency_value),2) AS revenue,ROUND(AVG(o.total*o.currency_value),2) AS average".$where." GROUP BY o.currency_code ORDER BY o.currency_code")->rows;
+            $data['rows']=$this->db->query("SELECT a.first_source,a.last_source,a.medium,a.campaign,o.currency_code,COUNT(*) AS orders,ROUND(SUM(o.total*o.currency_value),2) AS revenue,ROUND(AVG(o.total*o.currency_value),2) AS average".$where." GROUP BY a.first_source,a.last_source,a.medium,a.campaign,o.currency_code ORDER BY orders DESC,a.last_source,a.campaign LIMIT 100")->rows;
         }
         foreach (['header'=>'common/header','column_left'=>'common/column_left','footer'=>'common/footer'] as $key=>$route) { $data[$key]=$this->load->controller($route); }
         $this->response->setOutput($this->load->view(self::ROUTE,$data));
