@@ -368,7 +368,10 @@ class ControllerCommonHeader extends Controller {
 			'information/sitemap',
 			'blog/article',
 			'blog/category',
-			'blog/latest'
+			'blog/latest',
+            'information/uni_news_story',
+            'information/uni_news',
+            'information/uni_gallery'
 		);
 
 		if (!in_array($route, $supported, true)) {
@@ -382,7 +385,10 @@ class ControllerCommonHeader extends Controller {
 			'product/manufacturer/info' => array('manufacturer_id'),
 			'information/information' => array('information_id'),
 			'blog/article' => array('article_id'),
-			'blog/category' => array('blog_category_id')
+			'blog/category' => array('blog_category_id'),
+            'information/uni_news_story' => array('news_id'),
+            'information/uni_news' => array('news_path'),
+            'information/uni_gallery' => array('gallery_id')
 		);
 
 		if (isset($route_keys[$route])) {
@@ -418,6 +424,14 @@ class ControllerCommonHeader extends Controller {
 			}
 		}
 
+        if ($route==='information/uni_news' && isset($params['news_path'])) {
+            if (!is_scalar($params['news_path']) || !preg_match('/^[0-9]+(?:_[0-9]+)*$/D',(string)$params['news_path'])) { return array(); }
+            $parts=explode('_',(string)$params['news_path']);
+            $params['news_path']=(int)end($parts);
+        }
+        // Third-party pagination totals are not assumed. Only announce verified
+        // first-page news/gallery URLs until the adapter supplies their totals.
+        if (in_array($route,array('information/uni_news','information/uni_gallery'),true) && (int)($params['page']??1)>1) { return array(); }
         $policy=new \CodeCart\Core\SeoPolicy($this->registry);
         $saved_language_id=(int)$this->config->get('config_language_id');
         $saved_prefix=(string)$this->config->get('codecart_language_prefix_current');
@@ -443,10 +457,15 @@ class ControllerCommonHeader extends Controller {
                 if (!$codes) { continue; }
                 $this->config->set('config_language_id',$id);
                 $this->config->set('codecart_language_prefix_current',strtolower(trim((string)($language['url_prefix']??''))));
+                if ($route==='information/uni_gallery' && $id!==$saved_language_id) {
+                    $this->load->model('extension/module/uni_gallery');
+                    if (empty($params['gallery_id']) || !$this->model_extension_module_uni_gallery->getGallery((int)$params['gallery_id'])) { continue; }
+                }
                 $href=$id===$saved_language_id?html_entity_decode((string)$canonical_url,ENT_QUOTES,'UTF-8'):html_entity_decode((string)$this->url->link($route,$query,$secure),ENT_QUOTES,'UTF-8');
                 if ($href!=='') { $candidates[$code]=array('codes'=>$codes,'href'=>$href); }
             }
-        } finally {
+        } catch (\Throwable $e) { return array(); }
+        finally {
             $this->config->set('config_language_id',$saved_language_id);
             $this->config->set('codecart_language_prefix_current',$saved_prefix);
         }

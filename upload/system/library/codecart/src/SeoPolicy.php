@@ -113,10 +113,12 @@ final class SeoPolicy {
             'product/manufacturer/info'=>array('manufacturer','manufacturer_id','manufacturer_id',false,false),
             'information/information'=>array('information','information_id','information_id',true,false),
             'blog/article'=>array('article','article_id','article_id',true,true),
-            'blog/category'=>array('blog_category','blog_category_id','blog_category_id',true,false)
+            'blog/category'=>array('blog_category','blog_category_id','blog_category_id',true,false),
+            'information/uni_news_story'=>array('uni_news_story','news_id','news_id',true,false),
+            'information/uni_news'=>array('uni_news_category','category_id','news_path',true,false)
         );
         try {
-            if (isset($entityMap[$route])) {
+            if (isset($entityMap[$route]) && !($route==='information/uni_news' && empty($params['news_path']))) {
                 list($table,$key,$param,$status,$dated)=$entityMap[$route];
                 $parts=explode('_',(string)($params[$param]??''));
                 $id=(int)end($parts);
@@ -124,6 +126,7 @@ final class SeoPolicy {
                 $where="b.".$key."=".$id." AND st.store_id=".$store." AND d.language_id IN (".implode(',',$ids).")";
                 if ($status) { $where.=" AND b.status=1"; }
                 if ($dated) { $where.=" AND b.date_available<=NOW()"; }
+                if ($route==='information/uni_news_story') { $where.=" AND b.date_added<=NOW()"; }
                 $q=$db->query("SELECT DISTINCT d.language_id FROM `".DB_PREFIX.$table."` b JOIN `".DB_PREFIX.$table."_description` d ON d.".$key."=b.".$key." JOIN `".DB_PREFIX.$table."_to_store` st ON st.".$key."=b.".$key." WHERE ".$where);
                 $ids=array_values(array_intersect($ids,array_map('intval',array_column($q->rows,'language_id'))));
             }
@@ -165,8 +168,19 @@ final class SeoPolicy {
      */
     public static function buildHreflangSet(array $candidates,string $current,string $default): array {
         $owners=array();$urls=array();$ambiguous=array();
+        $self=$candidates[$current]['href']??'';
+        $origin=static function($url) {
+            if (!filter_var($url,FILTER_VALIDATE_URL)) { return ''; }
+            $p=parse_url($url);
+            $scheme=strtolower((string)($p['scheme']??''));
+            if (!in_array($scheme,array('http','https'),true)||empty($p['host'])||isset($p['user'])||isset($p['pass'])) { return ''; }
+            return $scheme.'://'.strtolower($p['host']).':'.($p['port']??($scheme==='https'?443:80));
+        };
+        $selfOrigin=$origin($self);
+        if ($selfOrigin==='') { return array(); }
         foreach ($candidates as $key=>$candidate) {
             $href=(string)$candidate['href'];
+            if ($origin($href)!==$selfOrigin) { $ambiguous[$key]=true;continue; }
             if (isset($urls[$href])&&$urls[$href]!==$key) { $ambiguous[$key]=true;$ambiguous[$urls[$href]]=true; }
             $urls[$href]=$key;
             foreach ($candidate['codes'] as $code) { $owners[strtolower($code)][]=$key; }
