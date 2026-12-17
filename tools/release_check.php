@@ -206,6 +206,7 @@ $gates = [
     ['seo-language-startup-check.php'],
     ['tests/language_prefix_conflict_smoke.php'],
     ['qa_lost_urls.php'],
+    ['qa_marketing_attribution.php'],
     ['qa_error_pages.php'],
     ['qa_session_rotation.php'],
     ['check_paypal_financial_guards.php'],

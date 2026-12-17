@@ -1,0 +1,14 @@
+{{ header }}{{ column_left }}
+<div id="content"><div class="page-header"><div class="container-fluid"><h1>{{ heading_title|e }}</h1></div></div>
+<div class="container-fluid">
+{% if error %}<div class="alert alert-danger">{{ error|e }}</div>{% endif %}
+{% if success %}<div class="alert alert-success">{{ success|e }}</div>{% endif %}
+<div class="panel panel-default"><div class="panel-body"><p>{{ text_help|e }}</p>
+<form action="{{ action|replace({'&amp;':'&'})|e }}" method="post">
+<select name="enabled" class="form-control" {% if not can_modify %}disabled{% endif %}><option value="0" {% if not enabled %}selected{% endif %}>{{ text_disabled|e }}</option><option value="1" {% if enabled %}selected{% endif %}>{{ text_enabled|e }}</option></select>
+<p></p><button class="btn btn-primary" {% if not can_modify %}disabled{% endif %}>{{ button_save|e }}</button> <a class="btn btn-default" href="{{ cancel|replace({'&amp;':'&'})|e }}">{{ button_cancel|e }}</a>
+</form></div></div>
+<div class="panel panel-default"><div class="panel-heading">{{ text_report|e }}</div><div class="table-responsive"><table class="table table-bordered table-hover">
+<thead><tr><th>{{ column_first|e }}</th><th>{{ column_source|e }}</th><th>{{ column_medium|e }}</th><th>{{ column_campaign|e }}</th><th>{{ column_orders|e }}</th><th>{{ column_revenue|e }}</th><th>{{ column_currency|e }}</th></tr></thead>
+<tbody>{% for row in rows %}<tr><td>{{ row.first_source|e }}</td><td>{{ row.last_source|e }}</td><td>{{ row.medium|e }}</td><td>{{ row.campaign|e }}</td><td>{{ row.orders }}</td><td>{{ row.revenue|e }}</td><td>{{ row.currency_code|e }}</td></tr>{% else %}<tr><td colspan="7">{{ text_empty|e }}</td></tr>{% endfor %}</tbody>
+</table></div></div></div></div>{{ footer }}

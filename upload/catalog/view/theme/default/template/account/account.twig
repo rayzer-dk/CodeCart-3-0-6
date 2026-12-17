@@ -17,46 +17,22 @@
     {% set class = 'col-sm-12' %}
     {% endif %}
     <div id="content" class="{{ class }}">{{ content_top }}
-      <h2>{{ text_my_account }}</h2>
-      <ul class="list-unstyled">
-        <li><a href="{{ edit }}">{{ text_edit }}</a></li>
-        <li><a href="{{ password }}">{{ text_password }}</a></li>
-        <li><a href="{{ address }}">{{ text_address }}</a></li>
-        <li><a href="{{ wishlist }}">{{ text_wishlist }}</a></li>
-      </ul>
-      {% if credit_cards %}
-      <h2>{{ text_credit_card }}</h2>
-      <ul class="list-unstyled">
-        {% for credit_card in credit_cards %}
-        <li><a href="{{ credit_card.href }}">{{ credit_card.name }}</a></li>
-        {% endfor %}
-      </ul>
+      <h1>{{ heading_title }}</h1>
+      {% set sections = [
+        {title: text_my_orders, icon: 'fa-shopping-bag', links: [{url: order, label: text_order}, {url: download, label: text_download}, {url: reward, label: text_reward}, {url: return, label: text_return}, {url: transaction, label: text_transaction}, {url: recurring, label: text_recurring}]},
+        {title: text_my_account, icon: 'fa-user', links: [{url: edit, label: text_edit}, {url: password, label: text_password}, {url: address, label: text_address}, {url: wishlist, label: text_wishlist}]},
+        {title: text_my_affiliate, icon: 'fa-handshake-o', links: [{url: affiliate, label: tracking ? text_affiliate_edit : text_affiliate_add}, {url: tracking, label: text_tracking}]},
+        {title: text_my_newsletter, icon: 'fa-envelope', links: [{url: newsletter, label: text_newsletter}, {url: gdpr, label: text_gdpr_data}]}
+      ] %}
+      {% if recent_orders %}
+      <section class="panel panel-default"><div class="panel-heading"><h2 class="panel-title"><a href="{{ order }}">{{ text_order }}</a></h2></div>
+      <div class="list-group">{% for item in recent_orders %}<a class="list-group-item" href="{{ item.href }}"><strong>#{{ item.order_id }}</strong> · {{ item.date_added }} · {{ item.status }} <span class="pull-right">{{ item.total }}</span></a>{% endfor %}</div></section>
       {% endif %}
-      <h2>{{ text_my_orders }}</h2>
-      <ul class="list-unstyled">
-        <li><a href="{{ order }}">{{ text_order }}</a></li>
-        <li><a href="{{ download }}">{{ text_download }}</a></li>
-        {% if reward %}
-        <li><a href="{{ reward }}">{{ text_reward }}</a></li>
-        {% endif %}
-        <li><a href="{{ return }}">{{ text_return }}</a></li>
-        <li><a href="{{ transaction }}">{{ text_transaction }}</a></li>
-        <li><a href="{{ recurring }}">{{ text_recurring }}</a></li>
-      </ul>
-      <h2>{{ text_my_affiliate }}</h2>
-      <ul class="list-unstyled">
-        {% if not tracking %}
-        <li><a href="{{ affiliate }}">{{ text_affiliate_add }}</a></li>
-        {% else %}
-        <li><a href="{{ affiliate }}">{{ text_affiliate_edit }}</a></li>
-        <li><a href="{{ tracking }}">{{ text_tracking }}</a></li>
-        {% endif %}
-      </ul>
-      <h2>{{ text_my_newsletter }}</h2>
-      <ul class="list-unstyled">
-        <li><a href="{{ newsletter }}">{{ text_newsletter }}</a></li>
-        {% if gdpr %}<li><a href="{{ gdpr }}">{{ text_gdpr_data }}</a></li>{% endif %}
-      </ul>
+      <div class="row">{% for section in sections %}
+      <section class="col-sm-6"><div class="panel panel-default"><div class="panel-heading"><h2 class="panel-title"><i class="fa {{ section.icon }}" aria-hidden="true"></i> {{ section.title }}</h2></div>
+      <div class="list-group">{% for link in section.links %}{% if link.url %}<a class="list-group-item" href="{{ link.url }}">{{ link.label }} <i class="fa fa-angle-right pull-right" aria-hidden="true"></i></a>{% endif %}{% endfor %}</div></div></section>
+      {% endfor %}</div>
+      {% if credit_cards %}<section class="panel panel-default"><div class="panel-heading"><h2 class="panel-title">{{ text_credit_card }}</h2></div><div class="list-group">{% for credit_card in credit_cards %}<a class="list-group-item" href="{{ credit_card.href }}">{{ credit_card.name }}</a>{% endfor %}</div></section>{% endif %}
       {{ content_bottom }}</div>
     {{ column_right }}</div>
 </div>

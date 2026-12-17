@@ -56,7 +56,8 @@ class ControllerStartupStartup extends Controller {
 			'config_codecart_workbox_status' => 0,
 			'config_codecart_workbox_used' => 0,
 			'config_codecart_pwa_status' => 0,
-			'config_codecart_pwa_used' => 0
+			'config_codecart_pwa_used' => 0,
+			'analytics_marketing_analytics_pro_status' => 0
 		) : array();
 
 		foreach ($query->rows as $result) {
@@ -307,6 +308,11 @@ class ControllerStartupStartup extends Controller {
 			$this->config->set('config_customer_group_id', $this->config->get('config_customer_group_id'));
 		}
 		
+		// Optional first-party campaign metadata. No extra DB queries on page views.
+		if ($this->config->get('analytics_marketing_analytics_pro_status') || !empty($this->session->data['codecart_campaign'])) {
+			\CodeCart\Core\CampaignAttribution::captureSession($this->registry);
+		}
+
 		// Tracking Code
 		if (isset($this->request->get['tracking']) && is_string($this->request->get['tracking']) && $this->request->get['tracking'] !== '') {
 			setcookie('tracking', $this->request->get['tracking'], time() + 3600 * 24 * 1000, '/');
