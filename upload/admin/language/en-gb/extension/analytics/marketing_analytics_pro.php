@@ -33,3 +33,6 @@ $_['column_roas'] = 'ROAS';
 $_['text_spend_error'] = 'Check CSV, dates, UTM and amounts. Import failed.';
 $_['text_spend_imported'] = 'Imported daily totals: %d.';
 $_['text_no_cost'] = 'No data';
+
+$_['text_webmcp'] = 'Orders after WebMCP cart interaction';
+$_['text_webmcp_help'] = 'Completed orders matching the cart products and quantities after a successful WebMCP action within two hours. Requires AI Ready PRO 1.8.4 and analytics consent. This is not proof of AI identity. Uses selected period/store, not campaign text filter.';

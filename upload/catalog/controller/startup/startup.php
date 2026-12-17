@@ -309,7 +309,7 @@ class ControllerStartupStartup extends Controller {
 		}
 		
 		// Optional first-party campaign metadata. No extra DB queries on page views.
-		if ($this->config->get('analytics_marketing_analytics_pro_status') || !empty($this->session->data['codecart_campaign'])) {
+		if ($this->config->get('analytics_marketing_analytics_pro_status') || !empty($this->session->data['codecart_campaign']) || !empty($this->session->data['codecart_webmcp_cart'])) {
 			\CodeCart\Core\CampaignAttribution::captureSession($this->registry);
 		}
 

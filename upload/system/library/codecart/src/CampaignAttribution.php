@@ -35,6 +35,38 @@ final class CampaignAttribution {
         return $first || $last ? ['first'=>$first,'last'=>$last] : [];
     }
 
+    /** Match product IDs and aggregate quantities, without retaining raw cart contents. */
+    public static function cartFingerprint(array $items): string {
+        $quantities=[];
+        foreach ($items as $item) {
+            if (!is_array($item) || (int)($item['product_id'] ?? 0)<1 || (int)($item['quantity'] ?? 0)<1) { return ''; }
+            $id=(int)$item['product_id'];
+            $quantities[$id]=($quantities[$id] ?? 0)+(int)$item['quantity'];
+        }
+        if (!$quantities) { return ''; }
+        ksort($quantities,SORT_NUMERIC);
+        return hash('sha256',json_encode($quantities,JSON_THROW_ON_ERROR));
+    }
+
+    public static function matchesWebMcpCart($marker,array $products,int $now): bool {
+        if (!is_array($marker) || !is_int($marker['at'] ?? null) || $marker['at']>$now || $marker['at']<$now-7200 || !is_string($marker['fingerprint'] ?? null)) { return false; }
+        $hash=self::cartFingerprint($products);
+        return $hash!=='' && hash_equals($hash,$marker['fingerprint']);
+    }
+
+    /** Called only by successful AI Ready PRO cart writes. Analytics must never affect cart actions. */
+    public static function markWebMcpCart($registry,array $items): void {
+        try {
+            $store=(int)$registry->get('config')->get('config_store_id');
+            $session=$registry->get('session');
+            if (!$session) { return; }
+            unset($session->data['codecart_webmcp_cart'][$store]);
+            if (!self::permitted($registry) || !self::storefront($registry)) { return; }
+            $fingerprint=self::cartFingerprint($items);
+            if ($fingerprint!=='') { $session->data['codecart_webmcp_cart'][$store]=['at'=>time(),'fingerprint'=>$fingerprint]; }
+        } catch (\Throwable $ignored) {}
+    }
+
     private static function permitted($registry): bool {
         if (!$registry->get('config')->get('analytics_marketing_analytics_pro_status')) { return false; }
         $consent=new CookieConsent($registry);
@@ -51,7 +83,7 @@ final class CampaignAttribution {
         $session=$registry->get('session');
         if (!$session) { return; }
         $store=(int)$registry->get('config')->get('config_store_id');
-        if (!self::permitted($registry)) { unset($session->data['codecart_campaign'][$store]); return; }
+        if (!self::permitted($registry)) { unset($session->data['codecart_campaign'][$store],$session->data['codecart_webmcp_cart'][$store]); return; }
         $request=$registry->get('request');
         if (!self::storefront($registry) || ($request->server['REQUEST_METHOD'] ?? '')!=='GET' || strtolower((string)($request->server['HTTP_X_REQUESTED_WITH'] ?? ''))==='xmlhttprequest') { return; }
         $previous=$session->data['codecart_campaign'][$store] ?? [];
@@ -61,18 +93,21 @@ final class CampaignAttribution {
     }
 
     /** Called after the order transaction commits. Analytics cannot abort an order. */
-    public static function recordOrder($registry,int $order,int $store): void {
+    public static function recordOrder($registry,int $order,int $store,array $products=[]): void {
         try {
             if ($order<1 || $store!==(int)$registry->get('config')->get('config_store_id') || !self::storefront($registry) || !self::permitted($registry)) { return; }
             $session=$registry->get('session');
             $old=$session->data['codecart_campaign'][$store] ?? [];
             $state=self::capture([],is_array($old)?$old:[],true,time());
-            if (empty($state['last'])) { return; }
+            $marker=$session->data['codecart_webmcp_cart'][$store] ?? null;
+            unset($session->data['codecart_webmcp_cart'][$store]);
+            if (self::matchesWebMcpCart($marker,$products,time())) { $state['webmcp_cart']=true; }
+            if (empty($state['last']) && empty($state['webmcp_cart'])) { return; }
             $db=$registry->get('db');
             $first=$state['first']['values'] ?? [];
-            $last=$state['last']['values'];
+            $last=$state['last']['values'] ?? [];
             $json=json_encode($state,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
-            $db->query("INSERT INTO ".DB_PREFIX."codecart_order_campaign SET order_id=".$order.", store_id=".$store.", first_source='".$db->escape($first['utm_source'] ?? '')."', last_source='".$db->escape($last['utm_source'])."', medium='".$db->escape($last['utm_medium'] ?? '')."', campaign='".$db->escape($last['utm_campaign'] ?? '')."', attribution='".$db->escape($json)."', date_added=NOW() ON DUPLICATE KEY UPDATE order_id=order_id");
+            $db->query("INSERT INTO ".DB_PREFIX."codecart_order_campaign SET order_id=".$order.", store_id=".$store.", first_source='".$db->escape($first['utm_source'] ?? '')."', last_source='".$db->escape($last['utm_source'] ?? '')."', medium='".$db->escape($last['utm_medium'] ?? '')."', campaign='".$db->escape($last['utm_campaign'] ?? '')."', attribution='".$db->escape($json)."', date_added=NOW() ON DUPLICATE KEY UPDATE order_id=order_id");
         } catch (\Throwable $e) {
             try { $registry->get('log')->write('Marketing Analytics PRO: order attribution unavailable ('.get_class($e).')'); } catch (\Throwable $ignored) {}
         }

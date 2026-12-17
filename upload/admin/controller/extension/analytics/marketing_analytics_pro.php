@@ -34,7 +34,7 @@ class ControllerExtensionAnalyticsMarketingAnalyticsPro extends Controller {
         $store=max(0,(int)($this->request->get['store_id'] ?? 0));
         if ($store && !$this->model_setting_store->getStore($store)) { $this->response->setStatusCode(404); return; }
         $data=[];
-        foreach (['heading_title','text_help','text_enabled','text_disabled','text_report','column_first','column_source','column_medium','column_campaign','column_orders','column_revenue','column_currency','button_save','button_cancel','text_empty','error_permission','text_success','text_period','text_days','text_search','button_filter','column_average','text_limit','text_store','text_spend','text_spend_help','button_import','column_cost','column_roas','text_spend_error','text_spend_imported','text_no_cost'] as $key) { $data[$key]=$this->language->get($key); }
+        foreach (['heading_title','text_help','text_enabled','text_disabled','text_report','column_first','column_source','column_medium','column_campaign','column_orders','column_revenue','column_currency','button_save','button_cancel','text_empty','error_permission','text_success','text_period','text_days','text_search','button_filter','column_average','text_limit','text_store','text_spend','text_spend_help','button_import','column_cost','column_roas','text_spend_error','text_spend_imported','text_no_cost','text_webmcp','text_webmcp_help'] as $key) { $data[$key]=$this->language->get($key); }
         $this->document->setTitle($data['heading_title']);
         $data['error']=''; $data['success']='';
         \CodeCart\Core\CampaignSpend::install($this->db);
@@ -67,11 +67,15 @@ class ControllerExtensionAnalyticsMarketingAnalyticsPro extends Controller {
         $data['stores']=array_merge([['store_id'=>0,'name'=>(string)$this->config->get('config_name')]],$this->model_setting_store->getStores());
         $data['rows']=[];
         $data['totals']=[];
+        $data['webmcp_rows']=[];
         $settings=$this->model_setting_setting->getSetting('config',$store);
         $statuses=$settings['config_complete_status'] ?? $this->config->get('config_complete_status');
         $statuses=is_array($statuses)?array_values(array_filter(array_map('intval',$statuses))):[];
         if ($statuses) {
             $where = " FROM ".DB_PREFIX."codecart_order_campaign a JOIN `".DB_PREFIX."order` o ON o.order_id=a.order_id AND o.store_id=a.store_id WHERE a.store_id=".$store." AND a.date_added>=DATE_SUB(CURDATE(),INTERVAL ".($data['days']-1)." DAY) AND a.date_added<DATE_ADD(CURDATE(),INTERVAL 1 DAY) AND o.order_status_id IN (".implode(',',$statuses).")";
+            // The marker is evidence of a recent matching WebMCP cart action, not an AI identity claim.
+            $data['webmcp_rows']=$this->db->query("SELECT o.currency_code,COUNT(*) AS orders,ROUND(SUM(o.total*o.currency_value),2) AS revenue".$where." AND CASE WHEN JSON_VALID(a.attribution) THEN JSON_EXTRACT(a.attribution,'$.webmcp_cart') ELSE NULL END = 'true' GROUP BY o.currency_code ORDER BY o.currency_code")->rows;
+            $where.=" AND a.last_source<>''";
             if ($data['search'] !== '') {
                 $term = $this->db->escape(str_replace(['!','%','_'],['!!','!%','!_'],$data['search']));
                 $conditions = [];
