@@ -26,12 +26,13 @@ $db=new FixtureDb();$cfg=new FixtureConfig();
 foreach(array('product','category','article','uni_news_story','blog_category','uni_news_category') as $base){
     $id=$base==='uni_news_story'?'news_id':($base==='uni_news_category'?'category_id':$base.'_id');
     $db->exec("CREATE TABLE qa_$base ($id INT PRIMARY KEY,status INT NOT NULL DEFAULT 1,image VARCHAR(255) DEFAULT '',date_added DATETIME NOT NULL DEFAULT '2026-01-01 00:00:00',viewed INT DEFAULT 0,quantity INT DEFAULT 10".($base==='uni_news_story'?'':",date_available DATE DEFAULT '2020-01-01',noindex INT DEFAULT 1").") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    $db->exec("CREATE TABLE qa_".$base."_description ($id INT,language_id INT,name VARCHAR(255),meta_description VARCHAR(255) DEFAULT '',PRIMARY KEY($id,language_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $db->exec("CREATE TABLE qa_".$base."_description ($id INT,language_id INT,name VARCHAR(255),meta_description VARCHAR(255) DEFAULT '',tag TEXT,meta_keyword VARCHAR(255) DEFAULT '',description TEXT,PRIMARY KEY($id,language_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $db->exec("CREATE TABLE qa_".$base."_to_store ($id INT,store_id INT,PRIMARY KEY($id,store_id)) ENGINE=InnoDB");
 }
 foreach(array('article_related_product'=>'article_id,product_id','product_related_article'=>'article_id,product_id','uni_news_product_related'=>'news_id,product_id','article_related'=>'article_id,related_id','article_related_wb'=>'article_id,category_id','product_to_category'=>'product_id,category_id','article_to_blog_category'=>'article_id,blog_category_id','uni_news_story_to_category'=>'news_id,category_id') as $t=>$fields){
     list($a,$b)=explode(',',$fields);$db->exec("CREATE TABLE qa_$t ($a INT,$b INT,PRIMARY KEY($a,$b)) ENGINE=InnoDB");
 }
+$db->exec("ALTER TABLE qa_product ADD model VARCHAR(64) DEFAULT '', ADD sku VARCHAR(64) DEFAULT '', ADD mpn VARCHAR(64) DEFAULT ''");
 function addEntity($db,$base,$id,$title,$store=0,$language=1,$status=1,$date='2026-01-01'){
     $key=$base==='uni_news_story'?'news_id':($base==='uni_news_category'?'category_id':$base.'_id');
     $db->exec("INSERT INTO qa_$base ($key,status,date_added) VALUES ($id,$status,'$date')");
@@ -222,7 +223,7 @@ $db->exec("DELETE FROM qa_article WHERE article_id IN (80,81)");
 $db->exec("DELETE FROM qa_article_description WHERE article_id IN (80,81)");
 $db->exec("DELETE FROM qa_article_to_store WHERE article_id IN (80,81)");
 // Analogues must work before batch generation and stay inside store/language.
-$db->exec("ALTER TABLE qa_product ADD model VARCHAR(64) DEFAULT ''");
+// Model and catalog identifier columns are available from the initial schema.
 $db->exec("CREATE TABLE qa_product_attribute (product_id INT,attribute_id INT,language_id INT,text VARCHAR(255),PRIMARY KEY(product_id,attribute_id,language_id))");
 $db->exec("CREATE TABLE qa_product_related (product_id INT,related_id INT,PRIMARY KEY(product_id,related_id))");
 addEntity($db,'product',15,'Електропастух ELEON other store',5);
@@ -247,9 +248,9 @@ $analog->setConfirmedAccessory(10,11,false);
 // of individual INSERT statements. Timings are diagnostic, not SLA claims.
 $db->exec("CREATE TABLE qa_uni_news_story_to_store (news_id INT,store_id INT,PRIMARY KEY(news_id,store_id)) ENGINE=InnoDB");
 $db->exec("INSERT INTO qa_uni_news_story_to_store SELECT news_id,0 FROM qa_uni_news_story WHERE news_id<>3");
-$db->exec("INSERT INTO qa_product (product_id,status,manufacturer_id) SELECT 1000+seq,1,7 FROM seq_1_to_100000");
-$db->exec("INSERT INTO qa_product_description (product_id,language_id,name) SELECT 1000+seq,1,CASE WHEN MOD(seq,1000)=0 THEN CONCAT('Електропастух ELEON ',seq) ELSE CONCAT('Unrelated industrial item ',seq) END FROM seq_1_to_100000");
-$db->exec("INSERT INTO qa_product_to_store SELECT 1000+seq,0 FROM seq_1_to_100000");
+$db->exec("INSERT INTO qa_product (product_id,status,manufacturer_id) SELECT 1000+seq,1,7 FROM seq_1_to_500000");
+$db->exec("INSERT INTO qa_product_description (product_id,language_id,name) SELECT 1000+seq,1,CASE WHEN MOD(seq,1000)=0 THEN CONCAT('Електропастух ELEON ',seq) ELSE CONCAT('Unrelated industrial item ',seq) END FROM seq_1_to_500000");
+$db->exec("INSERT INTO qa_product_to_store SELECT 1000+seq,0 FROM seq_1_to_500000");
 foreach(array('article'=>'article_id','uni_news_story'=>'news_id') as $table=>$key){
     $db->exec("INSERT INTO qa_$table ($key,status) SELECT 1000+seq,1 FROM seq_1_to_2000");
     $db->exec("INSERT INTO qa_".$table."_description ($key,language_id,name) SELECT 1000+seq,1,CASE WHEN MOD(seq,100)=0 THEN CONCAT('Електропастух ELEON ',seq,' ".$table."') ELSE CONCAT('Unrelated editorial item ',seq) END FROM seq_1_to_2000");
@@ -262,7 +263,7 @@ $beforeQueries=$db->queries;$start=hrtime(true);
 $largeArticles=$scale->recommendedArticleCards('product',10,6);
 $largeProducts=$scale->recommendedArticleProductIds('article',2,8);
 $coldMs=(hrtime(true)-$start)/1000000;$coldQueries=$db->queries-$beforeQueries;
-check(count($largeArticles)===6&&count($largeProducts)===8,'100k products and 4k posts produce bounded nonempty recommendations');
+check(count($largeArticles)===6&&count($largeProducts)===8,'500k products and 4k posts produce bounded nonempty recommendations');
 check($coldQueries<=40,'Cold recommendation SQL count stays bounded independently of catalog size');
 $beforeQueries=$db->queries;$start=hrtime(true);
 $warm=new \CodeCart\Core\RelationLayer($scaleRegistry);
@@ -271,8 +272,32 @@ $warmProducts=$warm->recommendedArticleProductIds('article',2,8);
 $warmMs=(hrtime(true)-$start)/1000000;$warmQueries=$db->queries-$beforeQueries;
 check($keys($warmArticles)===$keys($largeArticles)&&$warmProducts===$largeProducts,'Warm-cache large catalog results match cold selection');
 check($warmQueries<=30&&$scaleCache->hits>=2,'Warm-cache SQL count remains bounded');
-printf("BENCHMARK synthetic products=100000 posts=4000 cold_ms=%.2f cold_queries=%d warm_ms=%.2f warm_queries=%d\n",$coldMs,$coldQueries,$warmMs,$warmQueries);
+printf("BENCHMARK synthetic products=500000 posts=4000 cold_ms=%.2f cold_queries=%d warm_ms=%.2f warm_queries=%d\n",$coldMs,$coldQueries,$warmMs,$warmQueries);
 $beforeHits=$scaleCache->hits;
 $scale->previewMixedRecommendations('article',2,0,8,false);
 check($scaleCache->hits>$beforeHits,'Storefront contextual product links reuse cached selection');
+// Optional existing search index: only completed generation, exact scope and visibility.
+$db->exec("CREATE TABLE qa_codecart_search_index_state (store_id INT,language_id INT,generation INT,ready INT,PRIMARY KEY(store_id,language_id))");
+$db->exec("CREATE TABLE qa_codecart_search_term (store_id INT,language_id INT,generation INT,product_id INT,term VARCHAR(64),KEY lookup_term(store_id,language_id,generation,term,product_id))");
+$db->exec("INSERT INTO qa_codecart_search_index_state VALUES(0,1,1,1)");
+$db->exec("INSERT INTO qa_codecart_search_term VALUES(0,1,1,10,'електропастух'),(0,1,1,10,'eleon'),(0,1,1,11,'електропастух'),(0,1,1,11,'eleon'),(5,1,1,15,'eleon')");
+$indexed=new \CodeCart\Core\RelationLayer(new FixtureRegistry($db,$cfg));
+$ids=$indexed->recommendedArticleProductIds('article',2,8,true);
+check(in_array(10,$ids,true)&&in_array(11,$ids,true)&&!in_array(15,$ids,true),'Completed native term index supplies scoped product candidates');
+$db->exec("UPDATE qa_codecart_search_index_state SET ready=0");
+check(count($indexed->recommendedArticleProductIds('article',2,8,true))===8,'Incomplete index falls back to original catalog selection');
+require_once __DIR__.'/../upload/system/library/codecart/src/SmartSearch.php';
+$cfg->values['codecart_search_synonyms_1']="помпа,насос,pump";
+addEntity($db,'article',90,'Вакуумна помпа');
+addEntity($db,'article',91,'Вакуумна система насос');
+check(in_array('article:91',$keys($indexed->recommendedArticleCards('article',90,8,true)),true),'Configured synonyms work in article matching');
+unset($cfg->values['codecart_search_synonyms_1']);
+$domainCache=new FixtureCache();$domainRegistry=new FixtureRegistry($db,$cfg,$domainCache);
+$domainLayer=new \CodeCart\Core\RelationLayer($domainRegistry);
+$domainLayer->contextualBestsellerIds(array('route'=>'product/category','path'=>'20'),8);
+$domainLayer->recommendedArticleCards('product',10,6);
+$globalRev=$domainCache->entries['relation_mixed_revision'];
+$editorialRev=$domainCache->entries['relation_editorial_revision'];
+\CodeCart\Core\RelationLayer::invalidateMixedCache($domainRegistry,'editorial');
+check($globalRev===$domainCache->entries['relation_mixed_revision']&&$editorialRev!==$domainCache->entries['relation_editorial_revision'],'Editorial changes do not invalidate sales and analog caches');
 echo "Mixed-blog MariaDB tests passed\n";

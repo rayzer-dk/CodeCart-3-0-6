@@ -70,8 +70,8 @@ class ModelCatalogProduct extends Model {
         try {
             $parts=array();
             $tables=array(
-                'product'=>'status,noindex,manufacturer_id,date_available,sort_order',
-                'product_description'=>'language_id,name',
+                'product'=>'status,noindex,manufacturer_id,date_available,sort_order,model,sku,mpn',
+                'product_description'=>'language_id,name,tag,meta_keyword,meta_description',
                 'product_to_store'=>'store_id',
                 'product_to_category'=>'category_id',
                 'product_attribute'=>'attribute_id,language_id,text',

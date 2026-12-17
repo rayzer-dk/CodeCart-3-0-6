@@ -96,7 +96,7 @@ class ModelBlogArticle extends Model {
 		}
 
 		$this->cache->delete('article');
-		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry,'editorial');
 
 		return $article_id;
 	}
@@ -201,7 +201,7 @@ class ModelBlogArticle extends Model {
 		}
 		
 		$this->cache->delete('article');
-		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry,'editorial');
 
 		if($this->config->get('config_seo_pro')){		
 		$this->cache->delete('seopro');
@@ -216,7 +216,7 @@ class ModelBlogArticle extends Model {
 		}
 		$this->db->query("UPDATE `" . DB_PREFIX . "article` SET `" . $field . "` = '" . (int)(bool)$value . "', date_modified = NOW() WHERE article_id = '" . (int)$article_id . "'");
 		$this->cache->delete('article');
-		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry,'editorial');
 		if ($this->config->get('config_seo_pro')) {
 			$this->cache->delete('seopro');
 		}
@@ -226,7 +226,7 @@ class ModelBlogArticle extends Model {
         $this->db->query("UPDATE " . DB_PREFIX . "article SET status = '" . (int)$status . "', date_modified = NOW() WHERE article_id = '" . (int)$article_id . "'");
         
 		$this->cache->delete('article');
-		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry,'editorial');
 		
 		return $article_id;
     }
@@ -275,7 +275,7 @@ class ModelBlogArticle extends Model {
 		$this->db->query("DELETE FROM " . DB_PREFIX . "seo_url WHERE query = 'article_id=" . (int)$article_id . "'");
 
 		$this->cache->delete('article');
-		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
+		\CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry,'editorial');
 
 	}
 
