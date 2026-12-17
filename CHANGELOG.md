@@ -1,13 +1,13 @@
 # CodeCart 3.0.6.1 — Build 2.6.6 (candidate)
 
-- UniShop2 Compatibility PRO 1.1.1: localized accessible quantity and home link names on rendered output; package version follows source XML. Updated compatibility documentation.
+- Optional third-party theme compatibility adapter 1.1.1: localized accessible quantity and home link names on rendered output; package version follows source XML. Updated compatibility documentation.
 
 - Lost URLs: technical probe filtering, distinction between unresolved leaf and category prefix, exact-path redirects after actual HTML 404, scoped CSV/TXT import, explicit technical cleanup.
-- Product variants: opt-in native grouping, candidate preview by explicit model/SKU prefix, independent URLs, store/language filtering and UniShop2 adapter.
+- Product variants: opt-in native grouping, candidate preview by explicit model/SKU prefix, independent URLs, store/language filtering and optional theme adapter.
 - Marketing Analytics PRO: opt-in local first/last UTM attribution, completed order reports, daily spend CSV import, currency-scoped ROAS and optional recent WebMCP cart-interaction report (AI Ready PRO 1.8.4), explicit consent.
 - Customer account: section cards and latest five orders in native CodeCart and Default templates.
 - Protected upgrade overlay retains merchant root .htaccess, robots.txt, config and data.
-- Optional automatic server Cron search indexing. Product Fitment excluded. External advertising APIs and real-store UniShop2 validation remain separate. No release certification until CI and integration tests complete.
+- Optional automatic server Cron search indexing. Product Fitment excluded. External advertising APIs and real-store third-party theme validation remain separate. No release certification until CI and integration tests complete.
 
 # CodeCart 3.0.6.1 — Build 2.6.5
 

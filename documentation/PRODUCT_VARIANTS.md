@@ -3,4 +3,4 @@ Open the Product Variants button in the product list, enable explicitly, then gr
 
 Candidate preview: enter a seed product ID, common model/SKU prefix (3–64 characters) and existing attribute IDs. Candidates must share a category and manufacturer, be ungrouped, include the seed and have 2–50 valid distinct combinations in the admin language. Review and save manually; preview never changes a group or product.
 
-UniShop2 Compatibility PRO 1.1.1 adds independent product links before content_bottom; actual theme rendering remains to be verified on the merchant's store.
+The optional third-party theme adapter 1.1.1 adds independent product links before content_bottom; actual theme rendering remains to be verified on the merchant's store.
