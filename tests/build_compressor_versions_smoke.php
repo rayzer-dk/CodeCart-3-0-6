@@ -29,6 +29,9 @@ foreach (array('admin', 'catalog') as $side) {
         $errors[] = 'Missing JavaScript asset for ' . $side;
     }
 }
+if (!str_contains($script, 'lightningcss-cli@1.33.0 --version') || !str_contains($script, 'terser@5.51.4 --version')) {
+    $errors[] = 'Compressor version preflight is required';
+}
 if (!str_contains($workflow, 'node --check upload/admin/view/javascript/common.min.js')
     || !str_contains($workflow, 'node --check upload/catalog/view/javascript/common.min.js')) {
     $errors[] = 'Production build must check generated JavaScript syntax';

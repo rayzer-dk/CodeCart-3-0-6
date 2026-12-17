@@ -5,6 +5,12 @@
 # The source SHA-256 marker is checked by tools/release_check.php.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
+# Check actual CLI versions before generating assets. No source maps are emitted.
+css_version="$(npx --yes lightningcss-cli@1.33.0 --version)"
+js_version="$(npx --yes terser@5.51.4 --version)"
+printf '%s\n%s\n' "$css_version" "$js_version"
+[[ "$css_version" =~ (^|[[:space:]])1\.33\.0$ ]]
+[[ "$js_version" =~ (^|[[:space:]])5\.51\.4$ ]]
 for path in catalog/view/theme/codecart/stylesheet catalog/view/theme/default/stylesheet admin/view/stylesheet; do
   dir="$root/upload/$path"
   [ -f "$dir/stylesheet.css" ] || continue

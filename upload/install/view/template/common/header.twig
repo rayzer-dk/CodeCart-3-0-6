@@ -19,7 +19,7 @@
   <div class="container">
   <div class="cc-topbar-inner">
     <div class="cc-brand"><img src="view/image/logo.webp?v={{ package_build }}" alt="CodeCart PRO" /><div><strong>Installer 2.0</strong><span>CodeCart PRO</span></div></div>
-    <div class="cc-version">CodeCart PRO {{ version }}</div>
+    <div class="cc-version">CodeCart PRO {{ version }}{% if package_build %} · Build {{ package_build }}{% endif %}</div>
   </div>
   </div>
 </div>
