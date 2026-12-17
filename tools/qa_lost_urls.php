@@ -40,3 +40,23 @@ $response=new Response();lostAssert($response->getStatusCode()===200,'default re
 $response->addHeader('HTTP/1.1 404 Not Found');lostAssert($response->getStatusCode()===404,'legacy UniShop/OpenCart status header');
 $response->addHeader('HTTP/1.1 200 OK');lostAssert($response->getStatusCode()===200,'latest effective status header');
 echo "PASS: lost URL noise filters, UniShop contract, privacy and zero-work OFF\n";
+
+foreach (['/en/parts/belt-100'=>'/en/parts/belt-100','/en/parts/belt-100/'=>'/en/parts/belt-100','/en/other/belt-100'=>'/en/other/belt-100','/old.html'=>'/old.html'] as $input=>$expected) {
+    lostAssert(\CodeCart\Core\LostUrlMonitor::redirectPath($input)===$expected,'exact redirect path '.$input);
+}
+foreach (['//other.test/x','/x//y','/x/%2f','/x/../y','/backup.rar','/index.php?route=product/product','/'.str_repeat('x',192)] as $input) {
+    lostAssert(\CodeCart\Core\LostUrlMonitor::redirectPath($input)===null,'unsafe or oversized redirect path '.$input);
+}
+
+
+foreach (['/config/secrets.yml','/terraform.tfvars','/web.config','/backup.tar.gz','/backup.7z','/backup.rar','/db.sql.gz','/ipfs/bafkreicid','/Alvin9999/https://example.com/foo'] as $path) {
+    $request = ['REQUEST_METHOD'=>'GET','REQUEST_URI'=>$path,'HTTP_USER_AGENT'=>'Mozilla/5.0'];
+    lostAssert(\CodeCart\Core\LostUrlMonitor::candidate($request, [], 'https://shop.test/')===null,'exclude scanner '.$path);
+}
+$request=['REQUEST_METHOD'=>'GET','REQUEST_URI'=>'/en/parts/belt-100','HTTP_USER_AGENT'=>'Mozilla/5.0','HTTP_REFERER'=>'https://shop.test/en/parts/belt-100'];
+$item=\CodeCart\Core\LostUrlMonitor::candidate($request,['path'=>'1_2','route'=>'error/not_found'],'https://shop.test/','en');
+lostAssert($item && $item['kind']==='unknown' && !$item['referred'],'parent category and self-referral are not proof of missing content');
+$request['REQUEST_URI']='/index.php?route=product/product&path=1_2&product_id=9';
+$item=\CodeCart\Core\LostUrlMonitor::candidate($request,[],'https://shop.test/');
+lostAssert($item && $item['url']==='/index.php?route=product%2Fproduct&product_id=9','direct product identity excludes category path');
+echo "PASS: exact 404 content identity and scanner probes\n";

@@ -49,6 +49,10 @@ $check($groups[0] === array('samsung', 'prime') && in_array(array('самсун�
 $check(SmartSearch::wordGroups('') === array(), 'empty query has no word groups');
 $check(SmartSearch::wordGroups('FTH-062 12') === array(array('FTH-062', '12')), 'a technical query has a single reading');
 
+$check(in_array(['laser','cutting','engraving'],SmartSearch::wordGroups('laser-cutting-and-engraving'),true) || in_array(['laser','cutting','and','engraving'],SmartSearch::wordGroups('laser-cutting-and-engraving'),true),'hyphenated phrase reading');
+$check(in_array(['30 cm'],SmartSearch::wordGroups('30cm'),true),'attached dimension matches separated dimension');
+$check(in_array(['30cm'],SmartSearch::wordGroups('30 cm'),true),'separated dimension matches attached dimension');
+$check(SmartSearch::compactCode("FTH\u{2013}062")==='fth062','Unicode dash in model code');
 if ($failures) {
     fwrite(STDERR, 'FAIL: ' . implode('; ', $failures) . "\n");
     exit(1);

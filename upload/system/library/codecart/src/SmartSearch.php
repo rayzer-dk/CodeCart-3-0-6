@@ -32,6 +32,7 @@ final class SmartSearch {
     /** Lower case, one space between words, nothing but letters, digits and . - / + inside words. */
     public static function normalize($value) {
         $value = self::lower(html_entity_decode(strip_tags((string)$value), ENT_QUOTES, 'UTF-8'));
+        $value = preg_replace('/\p{Pd}/u','-',$value);
         $value = preg_replace('/[^\p{L}\p{N}.\/+-]+/u', ' ', $value);
         return trim(preg_replace('/\s+/u', ' ', $value));
     }
@@ -81,6 +82,26 @@ final class SmartSearch {
             }
             if ($words) {
                 $groups[] = $words;
+            }
+        }
+        $original = self::lower(html_entity_decode((string)$query, ENT_QUOTES, 'UTF-8'));
+        if (!preg_match('/\d/u', $original) && preg_match('/[\p{Pd}\/.,;:()]+/u', $original)) {
+            $separated = preg_replace('/[\p{Pd}\/.,;:()]+/u', ' ', $original);
+            $words = array_values(array_filter(preg_split('/\s+/u', trim($separated), -1, PREG_SPLIT_NO_EMPTY), static fn($word) => mb_strlen($word,'UTF-8') >= 2 && preg_match('/\p{L}/u',$word)));
+            if ($words && count($words) <= 12 && !in_array($words,$groups,true)) { $groups[]=$words; }
+        }
+        // Match common dimension spellings without splitting arbitrary model numbers.
+        $units = '(?:mm|cm|km|kg|mg|ml|kw|mm|nm|m|g|l|w|v|мм|см|км|кг|мг|мл|квт|вт|м|г|л|в)';
+        $measurement = '/(?<![\p{L}\p{N}])(\d+(?:[.,]\d+)?)\s*('.$units.')(?![\p{L}\p{N}])/u';
+        if (preg_match($measurement,$original)) {
+            foreach (['$1 $2','$1$2'] as $replacement) {
+                $reading = trim(preg_replace($measurement,$replacement,$original));
+                if ($reading !== $original) {
+                    // Treat the complete measurement as a contiguous phrase; do not turn
+                    // a query for 30 cm into independent 30 and cm clauses.
+                    $group = [$reading];
+                    if (!in_array($group,$groups,true)) { $groups[]=$group; }
+                }
             }
         }
         return $groups;

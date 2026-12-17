@@ -138,3 +138,6 @@ $_['weight_attributes'] = 'Attributes';
 $_['weight_name'] = 'Name';
 $_['weight_code'] = 'Catalog code';
 $_['weight_stock'] = 'Stock';
+
+$_['entry_batch_size'] = 'Products per batch';
+$_['help_batch_size'] = '10–200, default 100. A batch may stop earlier at its time budget; remaining products continue in the next job.';

@@ -8,6 +8,7 @@ class ControllerAccountAccount extends Controller {
 			$this->session->data['redirect'] = $this->url->link('account/account', '', true);
 
 			$this->response->redirect($this->url->link('account/login', '', true));
+			return;
 		}
 
 		$this->load->language('account/account');
@@ -88,6 +89,17 @@ class ControllerAccountAccount extends Controller {
 			$data['tracking'] = '';
 		}
 		
+		$this->load->model('account/order');
+		$data['recent_orders'] = array();
+		foreach ($this->model_account_order->getOrders(0,5) as $order) {
+			$data['recent_orders'][] = array(
+				'order_id'=>(int)$order['order_id'],
+				'status'=>$order['status'],
+				'date_added'=>date($this->language->get('date_format_short'),strtotime($order['date_added'])),
+				'total'=>$this->currency->format($order['total'],$order['currency_code'],$order['currency_value']),
+				'href'=>$this->url->link('account/order/info','order_id='.(int)$order['order_id'],true)
+			);
+		}
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['column_right'] = $this->load->controller('common/column_right');
 		$data['content_top'] = $this->load->controller('common/content_top');

@@ -16,20 +16,25 @@ class ControllerCronRelation extends Controller {
         }
 
         $afterId = isset($args['after_id']) ? max(0, (int)$args['after_id']) : 0;
-        $limit = isset($args['limit']) ? max(10, min(100, (int)$args['limit'])) : 50;
-        $query = $this->db->query("SELECT product_id FROM `" . DB_PREFIX . "product` WHERE product_id > '" . $afterId . "' ORDER BY product_id ASC LIMIT " . $limit);
+        $configured = $this->config->get('codecart_relation_batch_size');
+        $limit = max(10, min(200, (int)(($configured === null || $configured === '') ? ($args['limit'] ?? 100) : $configured)));
+        $deadline = microtime(true) + 5.0;
+        $query = $this->db->query("SELECT product_id FROM `" . DB_PREFIX . "product` WHERE product_id > '" . $afterId . "' ORDER BY product_id ASC LIMIT " . ($limit + 1));
         if (!$query->num_rows) {
             return true;
         }
 
         $lastId = $afterId;
+        $processed = 0;
         foreach ($query->rows as $row) {
+            if ($processed >= $limit || ($processed > 0 && microtime(true) >= $deadline)) { break; }
             $productId = (int)$row['product_id'];
             $layer->generateProduct($productId);
             $lastId = $productId;
+            $processed++;
         }
 
-        if ($query->num_rows >= $limit) {
+        if ($query->num_rows > $processed) {
             (new \CodeCart\Core\Queue($this->registry))->enqueue('relation.generate.all', 'cron/relation/batch', array('after_id' => $lastId, 'limit' => $limit), 95, null, 3);
         }
         return true;

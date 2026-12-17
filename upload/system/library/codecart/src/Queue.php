@@ -42,6 +42,7 @@ final class Queue {
         $processed = 0;
         $failed = 0;
         $this->recoverStale();
+        $started = microtime(true);
 
         for ($i = 0; $i < $limit; $i++) {
             $job = $this->claim();
@@ -50,6 +51,8 @@ final class Queue {
             $result = $this->executeClaimedJob($job);
             $processed += (int)$result['processed'];
             $failed += (int)$result['failed'];
+            // Bound full-catalog chains without interrupting an individual job.
+            if (($job['code'] ?? '') === 'relation.generate.all' && microtime(true) - $started >= 20.0) { break; }
         }
 
         return array('status' => $failed > 0 ? 'error' : 'ok', 'processed' => $processed, 'failed' => $failed);
@@ -72,7 +75,10 @@ final class Queue {
 
         $job = $this->claimOne($queueId);
         if (!$job) {
-            return array('status' => 'skipped', 'processed' => 0, 'failed' => 0, 'queue_id' => $queueId, 'message' => 'Queue job is not pending or is not available yet.');
+            // Another worker can claim or finish the same job between page render and click.
+            $current = $this->db->query("SELECT status FROM `" . DB_PREFIX . "codecart_queue` WHERE queue_id = '" . $queueId . "' LIMIT 1");
+            $state = $current->num_rows ? (string)$current->row['status'] : 'missing';
+            return array('status' => 'skipped', 'job_state' => $state, 'processed' => 0, 'failed' => 0, 'queue_id' => $queueId, 'message' => 'Queue job is not pending or is not available yet.');
         }
 
         $result = $this->executeClaimedJob($job);

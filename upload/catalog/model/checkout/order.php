@@ -83,6 +83,9 @@ class ModelCheckoutOrder extends Model {
 				}
 			}
 			$this->db->commit();
+			if ($this->config->get('analytics_marketing_analytics_pro_status')) {
+				\CodeCart\Core\CampaignAttribution::recordOrder($this->registry,(int)$order_id,(int)$data['store_id'],is_array($data['products'] ?? null)?$data['products']:[]);
+			}
 			return (int)$order_id;
 		} catch (\Throwable $e) {
 			$this->db->rollback();

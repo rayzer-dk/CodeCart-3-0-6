@@ -7,15 +7,15 @@
 
 The journal considers actual HTML HTTP 404 responses to storefront GET requests. JSON/AJAX, HEAD/POST, assets, API, checkout/account paths and common scanner probes are excluded. Declared bots do not create records; they can increment a separate counter for an existing address.
 
-**Needs attention** shows repeated browser-like requests or referrals from the store, recognized search engines/social sites. Other single requests appear under **Doubtful**. A browser-like request is not proof of a person and referrals can be forged. Counts represent requests, not unique visitors; same-session repeats within 60 seconds count once.
+**Needs attention** shows identified content, imported URLs and referrals from the store, recognized search engines/social sites. Unknown unreferenced requests are doubtful regardless of counts. A browser-like request is not proof of a person and referrals can be forged. Counts represent requests, not unique visitors; same-session repeats within 60 seconds count once.
 
 Inspect each missing address and its intended content. Restore the content, mark it ignored, or create a manual redirect. No automatic redirect is created. The journal retains path, relevant content route/IDs, store/language, counts, first/last dates and last referral path. It does not retain IP, full User-Agent or permanent visitor ID; unrelated query parameters and referral queries/fragments are discarded.
 
 ## Manual redirects
 
-Enter terminal ASCII SEO slugs only: no domain, full path, surrounding slash or `.html`. The target must be one unambiguous content SEO URL in the same store/language. Verify the target page actually exists and is published before saving.
+New rules store the exact source path (up to 191 encoded bytes) including category and language segments; enter an existing target SEO slug only. Rules execute only after an actual HTML 404. Old slug rules are limited to a single content segment. The target must be one unambiguous content SEO URL in the same store/language. Verify the target page actually exists and is published before saving.
 
-Rules return HTTP 301, preserve native language prefixes and discard query parameters. Existing source SEO URLs, external targets, equal source/target, chains and cycles are rejected. Restoring a source SEO URL takes precedence over its old rule; removal of the target SEO URL stops the rule. Technical/API/AJAX paths do not redirect. Numeric PHP routes can be reported but cannot be redirected under this slug-only rule: restore the content or fix the original link.
+Rules return HTTP 301, preserve native language prefixes and discard query parameters. External targets, equal source/target, chains and cycles are rejected. Live pages are never intercepted before routing. Restoring a source SEO URL takes precedence over its old rule; removal of the target SEO URL stops the rule. Technical/API/AJAX paths do not redirect. Numeric PHP routes can be reported but cannot be redirected under this slug-only rule: restore the content or fix the original link.
 
 Redirect rules are paginated and can be removed manually. Removing a rule returns affected records to review.
 
@@ -32,3 +32,6 @@ OFF stops recording, redirects and cleanup before working database/service acces
 Native CodeCart articles with missing content return HTTP 404. Soft 404 pages returning HTTP 200 and errors handled directly by a web server/CDN are not recorded.
 
 Support: [support@codecartpro.com](mailto:support@codecartpro.com) · [CodeCart PRO community](https://t.me/codecartpro)
+
+## Import and cleanup
+Import one URL per line or CSV/TXT with a URL first column (up to 1000 addresses, 250 KB, matching store and language). Imported entries carry no fabricated visit counts. Explicitly remove technical probes for the selected store; fixed records and redirects survive. Unknown unreferenced requests are not promoted based on repetition. Legacy slug rules no longer match arbitrary nested paths; review and recreate those rules using exact paths where needed.

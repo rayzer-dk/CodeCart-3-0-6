@@ -231,3 +231,8 @@ $_['text_schedule_cron'] = 'Cron expression (5 fields)';
 $_['entry_schedule_expression'] = 'Cron expression';
 $_['text_schedule_cron_help'] = 'Minutes Hours Day Month Weekday. Supports ranges, steps and lists; actual execution is limited to the 5-minute host tick.';
 $_['error_schedule_expression'] = 'Enter a valid five-field Cron expression.';
+
+$_['text_queue_already_done'] = 'Job #%s has already completed.';
+$_['text_queue_already_processing'] = 'Job #%s is already running in another worker.';
+$_['text_queue_already_pending'] = 'Job #%s remains queued.';
+$_['text_queue_already_missing'] = 'Job #%s no longer exists.';

@@ -1471,6 +1471,21 @@ class ControllerSaleOrder extends Controller {
 			$data['column_left'] = $this->load->controller('common/column_left');
 			$data['footer'] = $this->load->controller('common/footer');
 
+            // Read only recorded attribution for this exact order/store, with analytics permission.
+            $data['campaign_attribution'] = [];
+            if ($this->user->hasPermission('access','extension/analytics/marketing_analytics_pro')) {
+                try {
+                    $this->load->model('setting/setting');
+                    if ($this->model_setting_setting->getSettingValue('analytics_marketing_analytics_pro_status',(int)$data['store_id'])) {
+                        $data['campaign_attribution'] = $this->db->query("SELECT first_source,last_source,medium,campaign FROM ".DB_PREFIX."codecart_order_campaign WHERE order_id=".(int)$data['order_id']." AND store_id=".(int)$data['store_id']." AND date_added>=DATE_SUB(NOW(),INTERVAL 90 DAY) LIMIT 1")->row;
+                        if ($data['campaign_attribution']) {
+                            $this->load->language('extension/analytics/marketing_analytics_pro','campaign_language');
+                            $language=$this->language->get('campaign_language');
+                            foreach (['heading_title','column_first','column_source','column_medium','column_campaign'] as $key) { $data['campaign_'.$key]=$language->get($key); }
+                        }
+                    }
+                } catch (\Throwable $e) { $this->log->write('Marketing Analytics PRO: order details unavailable ('.get_class($e).')'); }
+            }
 			$this->blackboxView($data, [['order_id' => $data['order_id'], 'telephone' => $data['telephone']]], false);
 			$html = $this->load->view('sale/order_info', $data);
 			if (class_exists('\\CodeCart\\Core\\OrderReadState')) {

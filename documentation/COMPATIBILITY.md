@@ -12,3 +12,9 @@ Clean installation activates CodeCart Theme only. Upgrade preserves every existi
 - [nginx hosting configuration](NGINX.md)
 
 Support: [support@codecartpro.com](mailto:support@codecartpro.com) · [CodeCart PRO community](https://t.me/codecartpro)
+
+## UniShop2 Compatibility PRO 1.1.0 (CodeCart 2.6.6)
+The optional bonus is built from its versioned XML source. Install it instead of 1.0.9 (same modification code), refresh modifications and clear Twig and full-page HTML caches. The server-side adapter names quantity controls and icon-only home links in rendered UniShop2 views, including Twig includes; existing accessible names, scripts, styles and hidden inputs are left intact. Localized labels: Ukrainian, Russian, English, Danish and German. The supplied 3.6.7.0 HTML fixture passed; live installation and PageSpeed score remain to be verified. No changes to the proprietary theme files are required.
+
+## 1.1.1
+Optional Product Variants block in the UniShop2 product template before content_bottom. Product prices, options and cart behavior are unchanged. Test with actual theme and clear OCMOD/Twig/page caches.

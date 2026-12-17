@@ -60,6 +60,7 @@ $model->db->queries = array();
 $method->invoke($model, array('filter_name' => 'ab%_'));
 $escaped_sql = implode("\n", $model->db->queries);
 $check(strpos($escaped_sql, "pd_n.name LIKE '%ab=%=_%' ESCAPE '='") !== false, 'LIKE metacharacters are literal');
+$check(strpos($escaped_sql, 'pd_n.language_id') === false && strpos($escaped_sql, 'p2s_n.store_id') !== false, 'all translations in current store');
 $check(strpos($escaped_sql, "p_f.model LIKE") === false, 'ordinary text does not trigger code scan');
 
 $model->db->queries = array();

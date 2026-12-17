@@ -41,8 +41,39 @@ final class SearchIndex {
         self::install($db);
         $old = self::state($db, $storeId, $languageId);
         $generation = (int)$old['generation'] + 1;
-        $db->query("INSERT INTO " . DB_PREFIX . "codecart_search_index_state SET store_id = '" . (int)$storeId . "', language_id = '" . (int)$languageId . "', generation = '" . $generation . "', last_product_id = 0, indexed = 0, ready = 0, modified_at = NOW() ON DUPLICATE KEY UPDATE generation = VALUES(generation), last_product_id = 0, indexed = 0, ready = 0, modified_at = NOW()");
+        $db->query("INSERT INTO " . DB_PREFIX . "codecart_search_index_state SET store_id = '" . (int)$storeId . "', language_id = '" . (int)$languageId . "', generation = '" . $generation . "', last_product_id = 0, indexed = 0, ready = 0, modified_at = NOW() ON DUPLICATE KEY UPDATE generation = generation + 1, last_product_id = 0, indexed = 0, ready = 0, modified_at = NOW()");
         return self::state($db, $storeId, $languageId);
+    }
+
+    /** Serialize manual and scheduled writes to the same scope without blocking visitors. */
+    public static function withScopeLock($db,int $storeId,int $languageId,callable $work) {
+        $key='ccsi_'.substr(hash('sha256',(defined('DB_DATABASE')?DB_DATABASE:'').':'.DB_PREFIX.':'.$storeId.':'.$languageId),0,48);
+        $lock=$db->query("SELECT GET_LOCK('".$key."',0) AS acquired");
+        if (empty($lock->row['acquired'])) { return null; }
+        try { return $work(); }
+        finally { $db->query("SELECT RELEASE_LOCK('".$key."')"); }
+    }
+
+    /** At most one language/store batch per scheduler pass; never build a ready generation again. */
+    public static function nextAutomaticScope($db): array {
+        if (!self::isInstalled($db)) { return []; }
+        $sql="SELECT DISTINCT s.store_id,l.language_id,COALESCE(st.modified_at,'2000-01-01 00:00:00') AS modified_at FROM ".DB_PREFIX."setting s JOIN ".DB_PREFIX."setting i ON (i.store_id=s.store_id AND i.code='codecart_search' AND i.`key`='codecart_search_index_status' AND i.`value`='1') JOIN ".DB_PREFIX."language l ON l.status=1 LEFT JOIN ".DB_PREFIX."codecart_search_index_state st ON (st.store_id=s.store_id AND st.language_id=l.language_id) WHERE s.code='codecart_search' AND s.`key`='codecart_search_auto_status' AND s.`value`='1' AND (s.store_id=0 OR EXISTS (SELECT 1 FROM ".DB_PREFIX."store shop WHERE shop.store_id=s.store_id)) AND (st.generation IS NULL OR st.generation=0 OR st.ready=0 OR EXISTS (SELECT 1 FROM ".DB_PREFIX."codecart_search_term t WHERE t.store_id=st.store_id AND t.language_id=st.language_id AND t.generation<st.generation LIMIT 1)) ORDER BY modified_at,s.store_id,l.language_id LIMIT 1";
+        return $db->query($sql)->row ?: [];
+    }
+
+    public static function automaticStep($db): array {
+        $scope=self::nextAutomaticScope($db);
+        if (!$scope) { return ['status'=>'idle']; }
+        $store=(int)$scope['store_id']; $lang=(int)$scope['language_id'];
+        $state=self::withScopeLock($db,$store,$lang,static function() use ($db,$store,$lang) {
+            $state=self::state($db,$store,$lang);
+            if (!(int)$state['generation']) { self::begin($db,$store,$lang); }
+            $state=self::step($db,$store,$lang,100);
+            // Rotate old-generation cleanup fairly as well.
+            $db->query("UPDATE ".DB_PREFIX."codecart_search_index_state SET modified_at=NOW() WHERE store_id=".$store." AND language_id=".$lang." AND generation=".(int)$state['generation']);
+            return $state;
+        });
+        return $state===null ? ['status'=>'busy'] : ['status'=>'ok','store_id'=>$store,'language_id'=>$lang,'indexed'=>(int)$state['indexed'],'ready'=>(bool)$state['ready']];
     }
 
     /** Rebuild one bounded page, or clean up a bounded page of old generations. */
@@ -57,8 +88,8 @@ final class SearchIndex {
         }
 
         if ((int)$state['ready']) {
-            $db->query("DELETE FROM " . DB_PREFIX . "codecart_search_term WHERE store_id = '" . $storeId . "' AND language_id = '" . $languageId . "' AND generation <> '" . $generation . "' LIMIT 2000");
-            $remaining = $db->query("SELECT product_id FROM " . DB_PREFIX . "codecart_search_term WHERE store_id = '" . $storeId . "' AND language_id = '" . $languageId . "' AND generation <> '" . $generation . "' LIMIT 1");
+            $db->query("DELETE FROM " . DB_PREFIX . "codecart_search_term WHERE store_id = '" . $storeId . "' AND language_id = '" . $languageId . "' AND generation < '" . $generation . "' LIMIT 2000");
+            $remaining = $db->query("SELECT product_id FROM " . DB_PREFIX . "codecart_search_term WHERE store_id = '" . $storeId . "' AND language_id = '" . $languageId . "' AND generation < '" . $generation . "' LIMIT 1");
             $state['done'] = !$remaining->num_rows;
             return $state;
         }
@@ -121,20 +152,30 @@ final class SearchIndex {
 
         $ready = count($ids) < $limit ? 1 : 0;
         $db->query("UPDATE " . DB_PREFIX . "codecart_search_index_state SET last_product_id = '" . (int)$state['cursor'] . "', indexed = '" . (int)$state['indexed'] . "', ready = '" . $ready . "', modified_at = NOW() WHERE store_id = '" . $storeId . "' AND language_id = '" . $languageId . "' AND generation = '" . $generation . "'");
-        $state['ready'] = $ready;
+        $state = self::state($db,$storeId,$languageId);
         $state['done'] = false;
         return $state;
     }
 
     /** Only a completed generation is eligible, otherwise native search stays authoritative. */
     public static function matchingSelect($db, $storeId, $languageId, $query, array $synonyms = array()) {
+        return self::matchingTerms($db,$storeId,$languageId,$query,$synonyms);
+    }
+
+    public static function matchingSelectAllLanguages($db,$storeId,$query,array $synonyms=array()) {
+        return self::matchingTerms($db,$storeId,null,$query,$synonyms);
+    }
+
+    private static function matchingTerms($db,$storeId,$languageId,$query,array $synonyms) {
         $terms = SmartSearch::searchTerms($query);
         if (!$terms || count($terms) > 6) {
             return '';
         }
-        $state = self::state($db, $storeId, $languageId);
-        if (!(int)$state['ready']) {
-            return '';
+        if ($languageId !== null) {
+            $state = self::state($db, $storeId, $languageId);
+            if (!(int)$state['ready']) { return ''; }
+        } else {
+            if (!self::isInstalled($db)) { return ''; }
         }
 
         $conditions = array();
@@ -153,6 +194,9 @@ final class SearchIndex {
             }
             $conditions[] = "MAX(st.term IN (" . implode(',', $sqlChoices) . ")) = 1";
         }
+        if ($languageId === null) {
+            return "SELECT st.product_id FROM ".DB_PREFIX."codecart_search_term st INNER JOIN ".DB_PREFIX."codecart_search_index_state si ON (si.store_id=st.store_id AND si.language_id=st.language_id AND si.generation=st.generation AND si.ready=1) WHERE st.store_id = '".(int)$storeId."' AND st.term IN (".implode(',',array_values($all)).") GROUP BY st.product_id, st.language_id HAVING ".implode(' AND ',$conditions);
+        }
         return "SELECT st.product_id FROM " . DB_PREFIX . "codecart_search_term st WHERE st.store_id = '" . (int)$storeId . "' AND st.language_id = '" . (int)$languageId . "' AND st.generation = '" . (int)$state['generation'] . "' AND st.term IN (" . implode(',', array_values($all)) . ") GROUP BY st.product_id HAVING " . implode(' AND ', $conditions);
     }
 
@@ -168,6 +212,6 @@ final class SearchIndex {
 
     /** Pause indexed matching after native product mutations; rebuild restores it. */
     public static function invalidate($db) {
-        $db->query("UPDATE " . DB_PREFIX . "codecart_search_index_state SET ready = 0, modified_at = NOW() WHERE ready = 1");
+        $db->query("UPDATE " . DB_PREFIX . "codecart_search_index_state SET ready = 0, generation = generation + 1, last_product_id = 0, indexed = 0, modified_at = NOW() WHERE generation > 0");
     }
 }

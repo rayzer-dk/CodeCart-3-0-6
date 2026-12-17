@@ -104,6 +104,7 @@ final class Scheduler {
         $exclude = '';
         if ($source === 'visitor') {
             $excludeCodes[] = 'core.blackbox.check';
+            $excludeCodes[] = 'codecart.search.index';
         }
         if ($excludeCodes) {
             $exclude = " AND code NOT IN ('" . implode("','", array_map(array($this->db, 'escape'), $excludeCodes)) . "')";
@@ -189,6 +190,15 @@ final class Scheduler {
             if (!is_array($args)) { $args = array(); }
             if ($route === 'cron/codecart_external_http') {
                 $args['_codecart_external_dispatch'] = hash_hmac('sha256', (string)($args['url'] ?? ''), (string)$this->registry->get('config')->get('codecart_scheduler_key'));
+            }
+            if ($route === 'cron/marketing_analytics') {
+                $secret=(string)$this->registry->get('config')->get('codecart_scheduler_key');
+                if ($secret!=='') { $args['_codecart_marketing_dispatch']=hash_hmac('sha256','cron/marketing_analytics',$secret); }
+            }
+            if ($route === 'cron/search_index') {
+                $secret=(string)$this->registry->get('config')->get('codecart_scheduler_key');
+                $args['_codecart_search_source']=$source;
+                if ($secret!=='') { $args['_codecart_search_dispatch']=hash_hmac('sha256','cron/search_index',$secret); }
             }
             if ($route === 'cron/blackbox') {
                 $secret = (string)$this->registry->get('config')->get('codecart_scheduler_key');

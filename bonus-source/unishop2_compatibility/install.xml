@@ -2,7 +2,7 @@
 <modification>
   <name>UniShop2 Compatibility PRO</name>
   <code>unishop2_compatibility_pro_100</code>
-  <version>1.0.8</version>
+  <version>1.1.1</version>
   <author>CodeCart PRO</author>
   <link>https://codecartpro.com</link>
   <file path="catalog/controller/extension/module/uni_new_data.php">
@@ -185,6 +185,63 @@
       <add position="before"><![CDATA[
 {% if internal_links is defined and internal_links %}
 <div class="codecart-internal-links"><div class="heading">{{ text_internal_links }}</div><ul class="list-inline">{% for link in internal_links %}<li><a href="{{ link.href|e('html_attr') }}">{{ link.title|e('html') }}</a></li>{% endfor %}</ul></div>
+{% endif %}
+      ]]></add>
+    </operation>
+  </file>
+  <!-- Name rendered UniShop2 controls even when Twig includes bypass OCMOD template files. -->
+  <file path="system/engine/loader.php">
+    <operation error="abort">
+      <ignoreif>CCP_UNISHOP2_A11Y_1010</ignoreif>
+      <search><![CDATA[$result = $this->registry->get('event')->trigger('view/' . $trigger . '/after', array(&$route, &$data, &$output));]]></search>
+      <add position="before"><![CDATA[
+        // CCP_UNISHOP2_A11Y_1010: work on rendered HTML, including native Twig includes.
+        if (!defined('DIR_CATALOG') && is_string($output) && (strpos($output, 'qty-switch__input') !== false || strpos($output, 'fa-home') !== false || strpos($output, 'fa-house') !== false)) {
+            $ccpConfig = $this->registry->get('config');
+            $ccpTheme = (string)$ccpConfig->get('config_theme');
+            if ($ccpTheme === 'default') { $ccpTheme = (string)$ccpConfig->get('theme_default_directory'); }
+            if ($ccpTheme === 'unishop2' || strpos((string)$ccpConfig->get('template_directory'), 'unishop2/template/') === 0) {
+                $ccpSession = $this->registry->get('session');
+                $ccpLang = strtolower(substr((string)($ccpSession->data['language'] ?? $ccpConfig->get('config_language')), 0, 2));
+                $ccpNames = array('da'=>array('Antal','Forside'), 'de'=>array('Menge','Startseite'), 'uk'=>array('Кількість','Головна'), 'ru'=>array('Количество','Главная'), 'en'=>array('Quantity','Home'));
+                $ccpNames = $ccpNames[$ccpLang] ?? $ccpNames['en'];
+                $ccpSkip = '~<!--.*?-->(*SKIP)(*F)|<(script|style|textarea|template)\b[^>]*>.*?</\1\s*>(*SKIP)(*F)|';
+                $ccpNamed = static function ($tag) { return preg_match('~\saria-label(?:ledby)?\s*=~i', $tag); };
+                $ccpQuantity = htmlspecialchars($ccpNames[0], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $ccpHome = htmlspecialchars($ccpNames[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                if (strpos($output, 'qty-switch__input') !== false) {
+                    $output = preg_replace_callback($ccpSkip . '<input\b(?:[^>"\x27]|"[^"]*"|\x27[^\x27]*\x27)*>~is', static function ($m) use ($ccpNamed, $ccpQuantity) {
+                        $tag = $m[0];
+                        if ($ccpNamed($tag) || !preg_match('~\sclass\s*=\s*(["\x27])([^"\x27]*)\1~i', $tag, $classes) || !in_array('qty-switch__input', preg_split('/\s+/', trim($classes[2])), true) || preg_match('~\stype\s*=\s*(["\x27])hidden\1~i', $tag)) { return $tag; }
+                        return substr_replace($tag, ' aria-label="' . $ccpQuantity . '"', 6, 0);
+                    }, $output) ?? $output;
+                }
+                if (strpos($output, 'fa-home') !== false || strpos($output, 'fa-house') !== false) {
+                    $output = preg_replace_callback($ccpSkip . '<a\b(?:[^>"\x27]|"[^"]*"|\x27[^\x27]*\x27)*>\s*<i\b[^>]*>\s*</i>\s*</a\s*>~is', static function ($m) use ($ccpNamed, $ccpHome) {
+                        $tag = $m[0];
+                        if (!preg_match('~^<a\b(?:[^>"\x27]|"[^"]*"|\x27[^\x27]*\x27)*>~is', $tag, $anchor) || $ccpNamed($anchor[0]) || !preg_match('~<i\b[^>]*\sclass\s*=\s*(["\x27])([^"\x27]*)\1~i', $tag, $classes) || !array_intersect(array('fa-home','fa-house'), preg_split('/\s+/', trim($classes[2])))) { return $tag; }
+                        return substr_replace($tag, ' aria-label="' . $ccpHome . '"', 2, 0);
+                    }, $output) ?? $output;
+                }
+            }
+        }
+      ]]></add>
+    </operation>
+  </file>
+  <file path="catalog/view/theme/unishop2/template/product/product.twig">
+    <operation error="skip">
+      <ignoreif>ccp-product-variants</ignoreif>
+      <search index="0"><![CDATA[{{ content_bottom }}]]></search>
+      <add position="before"><![CDATA[
+{% if product_variants is defined and product_variants %}
+<section class="ccp-product-variants" aria-label="{{ text_variants|e('html_attr') }}" style="margin:15px 0">
+  <div class="heading">{{ text_variants|e }}</div>
+  <div class="btn-toolbar" style="display:flex;flex-wrap:wrap;gap:6px">
+    {% for variant in product_variants %}
+    <a class="btn {{ variant.active ? 'btn-primary' : 'btn-default' }} btn-sm" href="{{ variant.href|replace({'&amp;':'&'})|e('html_attr') }}"{% if variant.active %} aria-current="page"{% endif %}>{{ variant.label|e }}</a>
+    {% endfor %}
+  </div>
+</section>
 {% endif %}
       ]]></add>
     </operation>

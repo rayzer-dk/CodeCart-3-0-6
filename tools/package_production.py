@@ -87,13 +87,14 @@ def build(root, output):
     # Include exact browser-tested Vite siblings when their report is supplied.
     selected.update(verified_vite_assets(root))
     # Rebuild the optional compatibility OCMOD from auditable source.
-    compat = root / 'bonuses/UniShop2_Compatibility_Pro_v1.0.8.ocmod.zip'
-    compat.parent.mkdir(parents=True, exist_ok=True)
     compat_source = root / 'bonus-source/unishop2_compatibility'
     import xml.etree.ElementTree as ET
     mod = ET.parse(compat_source / 'install.xml').getroot()
-    if mod.findtext('code') != 'unishop2_compatibility_pro_100' or mod.findtext('version') != '1.0.8':
+    compat_version = mod.findtext('version') or ''
+    if mod.findtext('code') != 'unishop2_compatibility_pro_100' or not re.fullmatch(r'[0-9]\.[0-9]\.[0-9]', compat_version):
         raise ValueError('Unexpected UniShop2 modification identity')
+    compat = root / f'bonuses/UniShop2_Compatibility_Pro_v{compat_version}.ocmod.zip'
+    compat.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(compat, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name in ('install.xml', 'README.txt'):
             entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))

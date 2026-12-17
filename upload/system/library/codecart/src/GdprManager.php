@@ -102,6 +102,7 @@ final class GdprManager {
             $ids=array_map(function($row){return (int)$row['order_id'];},$out['orders']);
             $idList=implode(',',array_filter($ids));
             if ($idList!=='') {
+                if ($this->tableExists('codecart_order_campaign')) { $out['order_campaigns']=$this->db->query("SELECT * FROM ".DB_PREFIX."codecart_order_campaign WHERE order_id IN (".$idList.")")->rows; }
                 $out['order_products']=$this->db->query("SELECT * FROM `".DB_PREFIX."order_product` WHERE order_id IN (".$idList.") ORDER BY order_product_id ASC")->rows;
                 if ($this->tableExists('order_option')) $out['order_options']=$this->db->query("SELECT * FROM `".DB_PREFIX."order_option` WHERE order_id IN (".$idList.") ORDER BY order_option_id ASC")->rows;
             }
@@ -132,6 +133,9 @@ final class GdprManager {
         }
         if ($this->tableExists('customer_login') && $this->columnExists('customer_login','email')) {
             $this->db->query("DELETE FROM `".DB_PREFIX."customer_login` WHERE email='".$this->db->escape($originalEmail)."'");
+        }
+        if ($this->tableExists('codecart_order_campaign')) {
+            $this->db->query("DELETE a FROM ".DB_PREFIX."codecart_order_campaign a JOIN `".DB_PREFIX."order` o ON o.order_id=a.order_id WHERE o.customer_id=".$customerId);
         }
         $this->db->query("UPDATE `".DB_PREFIX."codecart_gdpr_request` SET email='".$this->db->escape($anonymous)."', status='processed', date_processed=NOW() WHERE request_id='".(int)$requestId."'");
         $this->audit($requestId,'admin',$adminId,'anonymize_customer','Orders and accounting records retained.');

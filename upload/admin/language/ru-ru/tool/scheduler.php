@@ -232,3 +232,8 @@ $_['text_schedule_cron'] = 'Cron-выражение (5 полей)';
 $_['entry_schedule_expression'] = 'Cron-выражение';
 $_['text_schedule_cron_help'] = 'Минуты Часы День Месяц День недели. Диапазоны, шаги и списки; фактический запуск не чаще одного раза в 5 минут.';
 $_['error_schedule_expression'] = 'Укажите корректное Cron-выражение из пяти полей.';
+
+$_['text_queue_already_done'] = 'Задание #%s уже завершено.';
+$_['text_queue_already_processing'] = 'Задание #%s уже выполняется другим обработчиком.';
+$_['text_queue_already_pending'] = 'Задание #%s остаётся в очереди.';
+$_['text_queue_already_missing'] = 'Задание #%s больше не существует.';

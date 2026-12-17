@@ -34,6 +34,38 @@ class ControllerReportLostUrl extends Controller {
                     $this->model_setting_setting->editSetting('codecart_lost_url', array('codecart_lost_url_status'=>(int)$enabled, 'codecart_lost_url_installed'=>(int)$installed, 'codecart_lost_url_days'=>$days, 'codecart_lost_url_cleanup_mode'=>$mode));
                 } catch (\Throwable $e) { $this->log->write('Lost URL setup: ' . get_class($e)); $error = 'error_setup'; }
             } elseif (!$enabled || !$installed) { $error = 'error_disabled'; }
+            elseif ($action === 'import_addresses' || $action === 'delete_technical') {
+                $store = max(0,(int)($this->request->post['store_id'] ?? 0));
+                $this->load->model('setting/store');
+                $storeInfo = $store ? $this->model_setting_store->getStore($store) : array('url'=>$this->config->get('config_url'));
+                $base = (string)($storeInfo['url'] ?? '');
+                if (!$base || !parse_url($base, PHP_URL_HOST)) { $error = 'error_import'; }
+                else {
+                    try {
+                        if ($action === 'delete_technical') {
+                            $removed = $this->model_report_lost_url->deleteTechnical($store);
+                            $this->session->data['success'] = sprintf($this->language->get('text_deleted_technical'),$removed);
+                        } else {
+                            $language = (int)($this->request->post['language_id'] ?? 0);
+                            $raw = $this->request->post['addresses'] ?? '';
+                            $file = $this->request->files['address_file'] ?? [];
+                            if (!empty($file['name'])) {
+                                if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || (int)($file['size'] ?? 0)>250000 || !is_string($file['tmp_name'] ?? null) || !is_uploaded_file($file['tmp_name'])) { throw new \InvalidArgumentException('Invalid file'); }
+                                $raw = file_get_contents($file['tmp_name'], false, null, 0, 250001);
+                            }
+                            $this->load->model('localisation/language');
+                            $valid = false; $prefix = '';
+                            foreach ($this->model_localisation_language->getLanguages() as $row) {
+                                if ((int)$row['language_id'] === $language && !empty($row['status'])) { $valid = true; $prefix = (string)($row['url_prefix'] ?? ''); break; }
+                            }
+                            if (!$valid || !is_string($raw)) { throw new \InvalidArgumentException('Invalid import'); }
+                            $result = $this->model_report_lost_url->importAddresses($store,$language,$base,$raw,$prefix);
+                            $this->session->data['success'] = sprintf($this->language->get('text_import_result'),$result['added'],$result['skipped']);
+                        }
+                        return $this->response->redirect($this->url->link('report/lost_url','user_token='.$token.'&store_id='.$store,true));
+                    } catch (\Throwable $e) { $this->log->write('Lost URL maintenance: '.get_class($e)); $error = 'error_import'; }
+                }
+            }
             elseif ($action === 'redirect') {
                 $target = $this->request->post['target'] ?? '';
                 $error = is_string($target) ? $this->model_report_lost_url->saveRedirect($this->postedId(), trim($target)) : 'error_slug';
@@ -67,11 +99,16 @@ class ControllerReportLostUrl extends Controller {
         $page=max(1,(int)($this->request->get['page'] ?? 1));
         $this->load->model('setting/store');
         $data['stores']=array_merge(array(array('store_id'=>0,'name'=>$this->config->get('config_name'))),$this->model_setting_store->getStores());
+        $this->load->model('localisation/language');
+        $data['languages'] = array_values(array_filter($this->model_localisation_language->getLanguages(), static function($row) { return !empty($row['status']); }));
+        foreach (array('text_import_addresses','text_import_help','button_import_addresses','button_delete_technical','text_confirm_technical') as $key) { $data[$key] = $this->language->get($key); }
         $data['rows']=array(); $data['redirects']=array(); $total=0; $redirectTotal=0;
         $redirectPage=max(1,(int)($this->request->get['redirect_page'] ?? 1));
         if ($installed) {
             $filter=array('store_id'=>$data['store_id'],'view'=>$data['view'],'search'=>$data['search'],'sort'=>$data['sort'],'order'=>$data['order'],'start'=>($page-1)*25);
             $data['rows']=$this->model_report_lost_url->getEntries($filter);
+            foreach ($data['rows'] as &$row) { $row['redirect_path'] = \CodeCart\Core\LostUrlMonitor::redirectPath($row['url']); }
+            unset($row);
             $total=$this->model_report_lost_url->getTotal($filter);
             $data['redirects']=$this->model_report_lost_url->getRedirects($data['store_id'],($redirectPage-1)*25);
             $redirectTotal=$this->model_report_lost_url->getRedirectTotal($data['store_id']);

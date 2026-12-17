@@ -62,7 +62,7 @@ class ControllerCatalogRelation extends Controller {
 
         $data = array();
         foreach (array(
-            'heading_title','text_edit','text_enabled','text_disabled','text_engine_help','text_storefront_help','text_manual_priority','text_manual_priority_help','text_scoring','text_scoring_help','text_queue','text_queue_help','text_stats','text_sources','text_product_relations','text_article_relations','text_total_relations','text_no_data','entry_status','entry_storefront_status','entry_product_limit','entry_article_limit','entry_in_stock','entry_use_manufacturer','entry_use_attributes','entry_relation_source_native','entry_relation_source_news','entry_contextual_status','help_contextual_status','entry_dedup_status','entry_weights','help_weights','weight_category','weight_manufacturer','weight_attributes','weight_name','weight_code','weight_stock','entry_context_collections','entry_relevance_mode','entry_min_score','entry_sales_days','text_mode_strict','text_mode_balanced','text_mode_extended','text_all_time','text_days','text_accessory_title','text_accessory_help','entry_accessory_source','entry_accessory_target','button_accessory_add','button_accessory_remove','text_mixed_preview','text_mixed_preview_help','text_news','text_blog_category','text_news_category','text_category','entry_preview_id','entry_preview_language','entry_preview_store','button_preview_mixed','text_preview_empty','text_preview_manual','text_preview_topic','text_preview_default_store','button_save','button_cancel','button_queue_all','button_clear','text_confirm_clear','error_permission','text_relations_table','text_filter','text_search','text_all','text_product','text_article','text_active','text_inactive','text_queue_pending','text_queue_processing','text_queue_done','text_queue_failed','text_queue_waiting','column_source','column_target','column_type','column_score','column_reason','column_status','column_modified','button_filter','button_reset','button_enable','button_disable','button_delete','button_scheduler','text_confirm_delete_selected','error_selected_relation'
+            'heading_title','text_edit','text_enabled','text_disabled','text_engine_help','text_storefront_help','text_manual_priority','text_manual_priority_help','text_scoring','text_scoring_help','text_queue','text_queue_help','text_stats','text_sources','text_product_relations','text_article_relations','text_total_relations','text_no_data','entry_status','entry_storefront_status','entry_product_limit','entry_article_limit','entry_batch_size','help_batch_size','entry_in_stock','entry_use_manufacturer','entry_use_attributes','entry_relation_source_native','entry_relation_source_news','entry_contextual_status','help_contextual_status','entry_dedup_status','entry_weights','help_weights','weight_category','weight_manufacturer','weight_attributes','weight_name','weight_code','weight_stock','entry_context_collections','entry_relevance_mode','entry_min_score','entry_sales_days','text_mode_strict','text_mode_balanced','text_mode_extended','text_all_time','text_days','text_accessory_title','text_accessory_help','entry_accessory_source','entry_accessory_target','button_accessory_add','button_accessory_remove','text_mixed_preview','text_mixed_preview_help','text_news','text_blog_category','text_news_category','text_category','entry_preview_id','entry_preview_language','entry_preview_store','button_preview_mixed','text_preview_empty','text_preview_manual','text_preview_topic','text_preview_default_store','button_save','button_cancel','button_queue_all','button_clear','text_confirm_clear','error_permission','text_relations_table','text_filter','text_search','text_all','text_product','text_article','text_active','text_inactive','text_queue_pending','text_queue_processing','text_queue_done','text_queue_failed','text_queue_waiting','column_source','column_target','column_type','column_score','column_reason','column_status','column_modified','button_filter','button_reset','button_enable','button_disable','button_delete','button_scheduler','text_confirm_delete_selected','error_selected_relation'
         ) as $key) {
             $data[$key] = $this->language->get($key);
         }
@@ -84,6 +84,7 @@ class ControllerCatalogRelation extends Controller {
 
         $data['codecart_relation_status'] = (int)$this->config->get('codecart_relation_status');
         $data['codecart_relation_storefront_status'] = (int)$this->config->get('codecart_relation_storefront_status');
+        $data['codecart_relation_batch_size'] = $this->settingInt('codecart_relation_batch_size', 100, 10, 200);
         $data['codecart_relation_product_limit'] = $this->settingInt('codecart_relation_product_limit', 8, 1, 24);
         $data['codecart_relation_article_limit'] = $this->settingInt('codecart_relation_article_limit', 3, 0, 12);
         $data['codecart_relation_in_stock_only'] = $this->settingBool('codecart_relation_in_stock_only', true);
@@ -304,6 +305,7 @@ class ControllerCatalogRelation extends Controller {
         $settings = array(
             'codecart_relation_status' => !empty($this->request->post['codecart_relation_status']) ? 1 : 0,
             'codecart_relation_storefront_status' => !empty($this->request->post['codecart_relation_storefront_status']) ? 1 : 0,
+            'codecart_relation_batch_size' => max(10, min(200, (int)($this->request->post['codecart_relation_batch_size'] ?? 100))),
             'codecart_relation_product_limit' => max(1, min(24, isset($this->request->post['codecart_relation_product_limit']) ? (int)$this->request->post['codecart_relation_product_limit'] : 8)),
             'codecart_relation_article_limit' => max(0, min(12, isset($this->request->post['codecart_relation_article_limit']) ? (int)$this->request->post['codecart_relation_article_limit'] : 3)),
             'codecart_relation_in_stock_only' => !empty($this->request->post['codecart_relation_in_stock_only']) ? 1 : 0,
@@ -344,7 +346,7 @@ class ControllerCatalogRelation extends Controller {
         }
         $existing = $this->db->query("SELECT queue_id FROM `" . DB_PREFIX . "codecart_queue` WHERE code='relation.generate.all' AND status IN ('pending','processing') LIMIT 1");
         if (!$existing->num_rows) {
-            (new \CodeCart\Core\Queue($this->registry))->enqueue('relation.generate.all', 'cron/relation/batch', array('after_id' => 0, 'limit' => 50), 95, null, 3);
+            (new \CodeCart\Core\Queue($this->registry))->enqueue('relation.generate.all', 'cron/relation/batch', array('after_id' => 0, 'limit' => $this->settingInt('codecart_relation_batch_size', 100, 10, 200)), 95, null, 3);
         }
         return true;
     }

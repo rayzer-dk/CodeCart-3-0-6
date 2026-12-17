@@ -32,6 +32,9 @@
                 <td><button data-toggle="tooltip" title="{{ text_payment_method }}" class="btn btn-info btn-xs"><i class="fa fa-credit-card fa-fw"></i></button></td>
                 <td>{{ payment_method }}</td>
               </tr>
+              {% if campaign_attribution %}
+              <tr><td><i class="fa fa-line-chart" aria-hidden="true"></i></td><td><strong>{{ campaign_heading_title|e }}</strong><div>{{ campaign_column_first|e }}: {{ campaign_attribution.first_source|e }}</div><div>{{ campaign_column_source|e }}: {{ campaign_attribution.last_source|e }}</div><div>{{ campaign_column_medium|e }}: {{ campaign_attribution.medium|e }}</div><div>{{ campaign_column_campaign|e }}: {{ campaign_attribution.campaign|e }}</div></td></tr>
+              {% endif %}
               {% if shipping_method %}
                 <tr>
                   <td><button data-toggle="tooltip" title="{{ text_shipping_method }}" class="btn btn-info btn-xs"><i class="fa fa-truck fa-fw"></i></button></td>

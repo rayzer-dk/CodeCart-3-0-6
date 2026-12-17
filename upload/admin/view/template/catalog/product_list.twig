@@ -7,6 +7,7 @@
     <div class="container-fluid">
       <div class="pull-right">
         <button type="button" data-toggle="tooltip" title="{{ button_filter }}" onclick="$('#filter-product').toggleClass('hidden-sm hidden-xs');" class="btn btn-default hidden-md hidden-lg"><i class="fa fa-filter"></i></button>
+        <button type="submit" form="form-product" formaction="{{ variants_url }}" name="variant_action" value="prefill" class="btn btn-default" title="{{ button_variants|e('html_attr') }}"><i class="fa fa-object-group"></i> <span class="hidden-xs">{{ button_variants }}</span></button>
         <a href="{{ add }}" data-toggle="tooltip" title="{{ button_add }}" class="btn btn-primary"><i class="fa fa-plus"></i></a>
         <button type="submit" form="form-product" formaction="{{ copy }}" data-toggle="tooltip" title="{{ button_copy }}" class="btn btn-default"><i class="fa fa-copy"></i></button>
         {% if codecart_relation_status %}<button type="submit" form="form-product" formaction="{{ relation_queue_selected }}" data-toggle="tooltip" title="{{ button_relation_selected }}" class="btn btn-default"><i class="fa fa-random"></i></button>{% endif %}
