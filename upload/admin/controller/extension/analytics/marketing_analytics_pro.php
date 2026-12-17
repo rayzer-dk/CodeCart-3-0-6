@@ -56,7 +56,6 @@ class ControllerExtensionAnalyticsMarketingAnalyticsPro extends Controller {
         }
         $data['enabled']=(bool)$this->model_setting_setting->getSettingValue($status,$store);
         $data['can_modify']=$this->allowed(true);
-        $data['action']=$this->url->link(self::ROUTE,'user_token='.$this->session->data['user_token'].'&store_id='.$store,true);
         $data['cancel']=$this->url->link('marketplace/extension','user_token='.$this->session->data['user_token'].'&type=analytics',true);
         $days = $this->request->get['days'] ?? '90';
         $data['days'] = is_scalar($days) && in_array((string)$days,['7','30','90'],true) ? (int)$days : 90;
