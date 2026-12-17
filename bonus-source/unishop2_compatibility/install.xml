@@ -2,7 +2,7 @@
 <modification>
   <name>UniShop2 Compatibility PRO</name>
   <code>unishop2_compatibility_pro_100</code>
-  <version>1.1.0</version>
+  <version>1.1.1</version>
   <author>CodeCart PRO</author>
   <link>https://codecartpro.com</link>
   <file path="catalog/controller/extension/module/uni_new_data.php">
@@ -225,6 +225,24 @@
                 }
             }
         }
+      ]]></add>
+    </operation>
+  </file>
+  <file path="catalog/view/theme/unishop2/template/product/product.twig">
+    <operation error="skip">
+      <ignoreif>ccp-product-variants</ignoreif>
+      <search index="0"><![CDATA[{{ content_bottom }}]]></search>
+      <add position="before"><![CDATA[
+{% if product_variants is defined and product_variants %}
+<section class="ccp-product-variants" aria-label="{{ text_variants|e('html_attr') }}" style="margin:15px 0">
+  <div class="heading">{{ text_variants|e }}</div>
+  <div class="btn-toolbar" style="display:flex;flex-wrap:wrap;gap:6px">
+    {% for variant in product_variants %}
+    <a class="btn {{ variant.active ? 'btn-primary' : 'btn-default' }} btn-sm" href="{{ variant.href|replace({'&amp;':'&'})|e('html_attr') }}"{% if variant.active %} aria-current="page"{% endif %}>{{ variant.label|e }}</a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
       ]]></add>
     </operation>
   </file>
