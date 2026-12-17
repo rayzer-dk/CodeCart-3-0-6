@@ -2,6 +2,58 @@
 class ModelReportLostUrl extends Model {
     private function table(): string { return '`' . DB_PREFIX . 'codecart_lost_url`'; }
 
+    /** Import reviewed URLs from an external report, without inventing traffic or creating redirects. */
+    public function importAddresses(int $store, int $language, string $base, string $raw): array {
+        if (strlen($raw) > 250000 || $language < 1 || !parse_url($base, PHP_URL_HOST)) {
+            throw new \InvalidArgumentException('Invalid import');
+        }
+        $lines = preg_split('/\r\n|\r|\n/', preg_replace('/^\xEF\xBB\xBF/', '', $raw));
+        if (count($lines) > 1001) { throw new \InvalidArgumentException('Too many addresses'); }
+        $host = strtolower((string)parse_url($base, PHP_URL_HOST));
+        $basePath = rtrim((string)parse_url($base, PHP_URL_PATH), '/');
+        $added = $skipped = 0;
+        $lock = 'cc_lost_url_' . $store;
+        $q = $this->db->query("SELECT GET_LOCK('" . $this->db->escape($lock) . "',0) AS acquired");
+        if (empty($q->row['acquired'])) { throw new \RuntimeException('Import busy'); }
+        try {
+            $count = (int)$this->db->query('SELECT COUNT(*) AS total FROM ' . $this->table() . ' WHERE store_id=' . $store)->row['total'];
+            foreach ($lines as $line) {
+                $line = trim($line);
+                if ($line === '' || in_array(strtolower($line), ['url','address','адрес','адреса'], true)) { continue; }
+                // Plain text or a CSV column copied from an external report; no network requests.
+                if (isset($line[0]) && $line[0] === '"' && substr($line,-1) === '"') { $line = substr($line,1,-1); }
+                $parts = parse_url($line);
+                if (!$parts || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) { $skipped++; continue; }
+                if (isset($parts['host']) && (strtolower($parts['host']) !== $host || !in_array(strtolower($parts['scheme'] ?? ''), ['http','https'], true))) { $skipped++; continue; }
+                if (!isset($parts['host']) && isset($parts['scheme'])) { $skipped++; continue; }
+                $path = $parts['path'] ?? '';
+                if ($path === '' || $path[0] !== '/' || strpos($path,'//') === 0 || ($basePath !== '' && strpos($path,$basePath.'/') !== 0)) { $skipped++; continue; }
+                $uri = $path . (isset($parts['query']) ? '?' . $parts['query'] : '');
+                $item = \CodeCart\Core\LostUrlMonitor::candidate(['REQUEST_METHOD'=>'GET','REQUEST_URI'=>$uri,'HTTP_USER_AGENT'=>'Mozilla/5.0'], [], $base);
+                if (!$item || $count >= 5000) { $skipped++; continue; }
+                $hash = hash('sha256', $language . '|' . $item['url']);
+                $this->db->query("INSERT INTO " . $this->table() . " SET store_id=" . $store . ", language_id=" . $language . ", url_key='" . $this->db->escape($hash) . "', url='" . $this->db->escape($item['url']) . "', slug='" . $this->db->escape($item['slug']) . "', kind='imported', browser_hits=0, bot_hits=0, referred_hits=0, referer='', status='new', first_seen=NOW(), last_seen=NOW() ON DUPLICATE KEY UPDATE lost_url_id=lost_url_id");
+                if ($this->db->countAffected() === 1) { $added++; $count++; } else { $skipped++; }
+            }
+        } finally { $this->db->query("SELECT RELEASE_LOCK('" . $this->db->escape($lock) . "')"); }
+        return ['added'=>$added,'skipped'=>$skipped];
+    }
+
+    /** Explicit admin cleanup, scoped to one store; fixed records and all redirect rules survive. */
+    public function deleteTechnical(int $store): int {
+        $rows = $this->db->query('SELECT lost_url_id,url FROM ' . $this->table() . " WHERE store_id=" . $store . " AND status IN ('new','ignored') ORDER BY lost_url_id LIMIT 5000")->rows;
+        $ids = [];
+        foreach ($rows as $row) {
+            if (\CodeCart\Core\LostUrlMonitor::technicalPath((string)parse_url($row['url'], PHP_URL_PATH))) { $ids[] = (int)$row['lost_url_id']; }
+        }
+        $removed = 0;
+        foreach (array_chunk($ids,200) as $chunk) {
+            $this->db->query('DELETE FROM ' . $this->table() . ' WHERE store_id=' . $store . " AND status IN ('new','ignored') AND lost_url_id IN (" . implode(',', $chunk) . ")");
+            $removed += (int)$this->db->countAffected();
+        }
+        return $removed;
+    }
+
     public function getEntry(int $id): array {
         return $this->db->query('SELECT * FROM ' . $this->table() . ' WHERE lost_url_id=' . $id)->row;
     }
@@ -9,7 +61,7 @@ class ModelReportLostUrl extends Model {
     private function where(array $filter): string {
         $where = ' WHERE store_id=' . (int)$filter['store_id'];
         $view = $filter['view'] ?? 'attention';
-        if ($view === 'attention') { $where .= " AND status='new' AND (kind IN ('product','article','content') OR referred_hits>0)"; }
+        if ($view === 'attention') { $where .= " AND status='new' AND (kind IN ('product','article','content','imported') OR referred_hits>0)"; }
         elseif ($view === 'doubtful') { $where .= " AND status='new' AND kind='unknown' AND referred_hits=0"; }
         elseif ($view === 'ignored' || $view === 'fixed') { $where .= " AND status='" . $view . "'"; }
         if (!empty($filter['search'])) {
