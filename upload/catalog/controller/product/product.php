@@ -451,6 +451,19 @@ class ControllerProductProduct extends Controller {
 				);
 			}
 
+			$data['product_variants']=array();
+			if ($this->config->get('codecart_variants_status')) {
+				try {
+					$variantLabels=(new \CodeCart\Core\ProductVariants($this->registry))->visible((int)$product_id);
+					foreach ($variantLabels as $variantId=>$label) {
+						$data['product_variants'][]=['label'=>$label,'active'=>$variantId===(int)$product_id,'href'=>$this->url->link('product/product','product_id='.$variantId)];
+					}
+					if ($data['product_variants']) {
+						$this->load->language('product/variants','variant_language');
+						$data['text_variants']=$this->language->get('variant_language')->get('heading_title');
+					}
+				} catch (\Throwable $e) { $this->log->write('Product variants: '.get_class($e)); }
+			}
 			$data['options'] = array();
 			$has_unavailable_option = false;
 			$has_datetime_option = false;

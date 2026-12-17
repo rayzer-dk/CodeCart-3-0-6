@@ -743,6 +743,9 @@ class ControllerCatalogProduct extends Controller {
 			'href' => $this->url->link('catalog/product', 'user_token=' . $this->session->data['user_token'] . $url, true)
 		);
 
+		$data['variants_url'] = $this->url->link('catalog/product/variants','user_token='.$this->session->data['user_token'],true);
+		$this->load->language('catalog/product_variants','variant_language');
+		$data['button_variants'] = $this->language->get('variant_language')->get('heading_title');
 		$data['add'] = $this->url->link('catalog/product/add', 'user_token=' . $this->session->data['user_token'] . $url, true);
 		$data['copy'] = $this->url->link('catalog/product/copy', 'user_token=' . $this->session->data['user_token'] . $url, true);
 		$data['copy_and_edit'] = $this->user->hasPermission('modify', 'catalog/product')
@@ -2474,6 +2477,65 @@ class ControllerCatalogProduct extends Controller {
     }
 
 	/** Read-only, bounded completeness details for currently visible catalog rows. */
+
+    public function variants() {
+        $token=$this->session->data['user_token'] ?? '';
+        $given=$this->request->get['user_token'] ?? '';
+        if (!is_string($token) || $token==='' || !is_string($given) || !hash_equals($token,$given) || !$this->user->hasPermission('access','catalog/product')) { $this->response->setStatusCode(403); return; }
+        $this->load->language('catalog/product_variants');
+        $data=[];
+        foreach (['heading_title','text_help','text_enabled','text_disabled','text_group','text_groups','text_products','text_axes','text_id','text_members','text_empty','text_success','error_permission','error_invalid','button_save','button_delete','button_cancel','button_new','button_edit','text_confirm'] as $key) { $data[$key]=$this->language->get($key); }
+        $this->document->setTitle($data['heading_title']);
+        $service=new \CodeCart\Core\ProductVariants($this->registry);
+        $data['can_modify']=$this->user->hasPermission('modify','catalog/product');
+        $data['enabled']=(bool)$this->config->get('codecart_variants_status');
+        $data['error']=''; $data['success']='';
+        $id=max(0,(int)($this->request->get['family_id'] ?? 0));
+        $selected='';
+        if (($this->request->server['REQUEST_METHOD'] ?? '')==='POST') {
+            $action=$this->request->post['variant_action'] ?? '';
+            if ($action==='prefill') {
+                $input=$this->request->post['selected'] ?? [];
+                if (is_array($input)) { $selected=implode(',',array_slice(array_unique(array_filter(array_map('intval',array_filter($input,'is_scalar')))),0,50)); }
+            } elseif (!$data['can_modify']) { $data['error']=$data['error_permission']; }
+            else {
+                try {
+                    if ($action==='settings') {
+                        $enabled=($this->request->post['enabled'] ?? '')==='1';
+                        if ($enabled) { $service->install(); }
+                        $this->load->model('setting/setting');
+                        $this->model_setting_setting->editSetting('codecart_variants',['codecart_variants_status'=>(int)$enabled],0);
+                        $data['enabled']=$enabled;
+                    } elseif ($data['enabled'] && $action==='save') {
+                        $name=$this->request->post['name'] ?? '';
+                        $products=$this->request->post['products'] ?? '';
+                        $axes=$this->request->post['axes'] ?? '';
+                        if (!is_string($name)||!is_string($products)||!is_string($axes)) { throw new \InvalidArgumentException('Invalid form'); }
+                        $id=$service->save($id,$name,$products,$axes,(int)$this->config->get('config_language_id'));
+                    } elseif ($data['enabled'] && $action==='delete') { $service->delete($id); $id=0; }
+                    else { throw new \InvalidArgumentException('Invalid action'); }
+                    $data['success']=$data['text_success'];
+                } catch (\Throwable $e) { $data['error']=$data['error_invalid']; $this->log->write('Product variants: '.get_class($e)); }
+            }
+        }
+        $args='user_token='.$token;
+        $data['base_url']=$this->url->link('catalog/product/variants',$args,true);
+        $data['action']=$this->url->link('catalog/product/variants',$args.'&family_id='.$id,true);
+        $data['cancel']=$this->url->link('catalog/product',$args,true);
+        $data['family_id']=$id;
+        $data['group']=[]; $data['groups']=[];
+        if ($data['enabled']) {
+            try {
+                $data['group']=$service->getFamily($id);
+                $data['groups']=$service->listFamilies();
+                foreach ($data['groups'] as &$row) { $row['edit']=$this->url->link('catalog/product/variants',$args.'&family_id='.(int)$row['family_id'],true); } unset($row);
+            } catch (\Throwable $e) { $data['error']=$data['error_invalid']; }
+        }
+        $data['products']=$data['group'] ? implode(',',$data['group']['products']) : $selected;
+        foreach (['header'=>'common/header','column_left'=>'common/column_left','footer'=>'common/footer'] as $key=>$route) { $data[$key]=$this->load->controller($route); }
+        $this->response->setOutput($this->load->view('catalog/product_variants',$data));
+    }
+
 	public function quality() {
 		require_once(DIR_SYSTEM . 'library/codecart/src/CatalogQuality.php');
 		\CodeCart\Core\CatalogQuality::respond($this->registry, 'product');

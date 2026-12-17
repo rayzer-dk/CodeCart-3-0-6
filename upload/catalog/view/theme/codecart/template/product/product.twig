@@ -78,6 +78,16 @@
             {% endif %}
           </ul>
           {% endif %}
+          {% if product_variants %}
+          <section class="ccp-product-variants" aria-label="{{ text_variants|e('html_attr') }}">
+            <h3 class="h4">{{ text_variants|e }}</h3>
+            <div class="btn-toolbar" style="margin-bottom:12px">
+              {% for variant in product_variants %}
+              <a href="{{ variant.href }}" class="btn {{ variant.active ? 'btn-primary' : 'btn-default' }} btn-sm" style="margin:3px" {% if variant.active %}aria-current="page"{% endif %}>{{ variant.label|e }}</a>
+              {% endfor %}
+            </div>
+          </section>
+          {% endif %}
           <div id="product" class="ccp-product-order"> {% if options %}
             <hr>
             <h3>{{ text_option }}</h3>
