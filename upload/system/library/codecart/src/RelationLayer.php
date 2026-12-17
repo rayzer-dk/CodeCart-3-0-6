@@ -434,14 +434,14 @@ final class RelationLayer {
         $stockSql .= " AND EXISTS (SELECT 1 FROM `" . DB_PREFIX . "product_to_store` ps WHERE ps.product_id=p.product_id AND ps.store_id=" . (int)$this->config->get('config_store_id') . ")";
         if ($this->config->get('config_noindex_status')) { $stockSql .= " AND p.noindex>0"; }
 
-        $sql = "SELECT p.product_id, p.manufacturer_id, p.quantity, p.sort_order, pd.name, " .
+        $sql = "SELECT p.product_id, p.manufacturer_id, p.quantity, p.sort_order, pd.name, p.model, " .
             "MAX(CASE WHEN p2c.category_id IN (" . $directSql . ") THEN 1 ELSE 0 END) AS direct_category, " .
             "MAX(CASE WHEN p2c.category_id IN (" . $branchSql . ") THEN 1 ELSE 0 END) AS branch_category " .
             "FROM `" . DB_PREFIX . "product` p " .
             "INNER JOIN `" . DB_PREFIX . "product_description` pd ON (pd.product_id=p.product_id AND pd.language_id='" . $languageId . "') " .
             "LEFT JOIN `" . DB_PREFIX . "product_to_category` p2c ON (p2c.product_id=p.product_id) " .
             "WHERE p.product_id <> '" . (int)$source['product_id'] . "' AND p.status='1' AND p.date_available <= NOW()" . $stockSql . " AND (" . implode(' OR ', $conditions) . ") " .
-            "GROUP BY p.product_id, p.manufacturer_id, p.quantity, p.sort_order, pd.name " .
+            "GROUP BY p.product_id, p.manufacturer_id, p.quantity, p.sort_order, pd.name, p.model " .
             "ORDER BY direct_category DESC, branch_category DESC, (p.manufacturer_id='" . $manufacturerId . "') DESC, p.quantity DESC, p.sort_order ASC, p.product_id ASC LIMIT 120";
 
         $query = $this->db->query($sql);
@@ -475,7 +475,12 @@ final class RelationLayer {
                 $score += min(18, $shared * 3);
                 $reasons[] = 'attributes:' . $shared;
             }
-            $overlap = $this->tokenOverlap($source['tokens'], $this->tokens((string)$row['name']));
+            $candidateTokens = $this->topicTokens((string)$row['name'].' '.(string)$row['model']);
+            $sourceTokens = $this->topicTokens((string)$source['name'].' '.(string)$source['model']);
+            $overlap = $this->tokenOverlap($sourceTokens, $candidateTokens);
+            // Category and brand alone do not prove that two products are substitutes.
+            $distinctive = count($sourceTokens)===1 && $overlap===1 && mb_strlen($sourceTokens[0],'UTF-8')>=8;
+            if ($overlap<2 && $shared<2 && !($overlap===1 && $shared>=1) && !$distinctive) { continue; }
             if ($overlap > 0) {
                 $score += min(15, $overlap * 5);
                 $reasons[] = 'name:' . $overlap;
@@ -483,7 +488,7 @@ final class RelationLayer {
             if ((int)$row['quantity'] > 0) {
                 $score += 4;
             }
-            if ($score < 35) {
+            if ($score < 45) {
                 continue;
             }
             $score = min(100, $score);
@@ -701,7 +706,7 @@ final class RelationLayer {
             }
             $this->mixedRevision=$revision;
             // Keep stable result keys across revisions, avoiding abandoned files.
-            return 'relation_mixed.v3.'.hash('sha256',json_encode(array($kind,$type,$id,$limit,$sourceTitle,(int)$this->config->get('config_language_id'),(int)$this->config->get('config_store_id'),$this->boolSetting('config_noindex_status',false),$this->boolSetting('codecart_relation_in_stock_only',true),$this->boolSetting('codecart_relation_source_native',true),$this->boolSetting('codecart_relation_source_news',true))));
+            return 'relation_mixed.v4.'.hash('sha256',json_encode(array($kind,$type,$id,$limit,$sourceTitle,(int)$this->config->get('config_language_id'),(int)$this->config->get('config_store_id'),$this->boolSetting('config_noindex_status',false),$this->boolSetting('codecart_relation_in_stock_only',true),$this->boolSetting('codecart_relation_source_native',true),$this->boolSetting('codecart_relation_source_news',true),$this->boolSetting('codecart_relation_use_manufacturer',true),$this->boolSetting('codecart_relation_use_attributes',true))));
         } catch (\Throwable $e) { return ''; }
     }
 
@@ -811,17 +816,21 @@ final class RelationLayer {
             $manualSql = $manual ? '('.implode(' OR ',$manual).')' : '0=1';
             $text = array();
             foreach (array_slice($tokens,0,12) as $token) {
-                $text[] = "d.name LIKE '%".$this->db->escape($token)."%'";
+                $escaped=$this->db->escape($token);
+                $text[] = "d.name LIKE '%".$escaped."%'";
             }
             if ($type !== 'latest' && !$manual && !$text) { continue; }
             $where = "b.status=1 AND d.language_id=".$language." AND st.store_id=".$store." AND TRIM(d.name)<>''";
             $where .= $this->articleVisibilitySql($target,'b');
             if ($type === $target) { $where .= " AND b.$key<>".$id; }
             if ($type !== 'latest') { $where .= " AND (".$manualSql.($text?' OR ('.implode(' OR ',$text).')':'').")"; }
+            // Rank lexical matches before applying the candidate cap; recent
+            // low-relevance posts must not crowd out stronger older candidates.
+            $lexicalOrder=$text?', ('.implode(' + ',array_map(static function($x){return '('.$x.')';},$text)).') DESC':'';
             // Bound the candidate pool; do not load full article bodies for scoring.
-            $q = $this->db->query("SELECT b.$key AS article_id,b.image,b.date_added,b.viewed,d.name,d.meta_description AS description,CASE WHEN ".$manualSql." THEN 1 ELSE 0 END AS manual_match FROM ".DB_PREFIX.$base." b JOIN ".DB_PREFIX.$base."_description d ON d.$key=b.$key JOIN ".DB_PREFIX.$base."_to_store st ON st.$key=b.$key WHERE ".$where." ORDER BY manual_match DESC,b.date_added DESC,b.$key DESC LIMIT ".($type==='latest'?min(120,$limit*3):120));
+            $q = $this->db->query("SELECT b.$key AS article_id,b.image,b.date_added,b.viewed,d.name,d.meta_description AS description,CASE WHEN ".$manualSql." THEN 1 ELSE 0 END AS manual_match FROM ".DB_PREFIX.$base." b JOIN ".DB_PREFIX.$base."_description d ON d.$key=b.$key JOIN ".DB_PREFIX.$base."_to_store st ON st.$key=b.$key WHERE ".$where." ORDER BY manual_match DESC".$lexicalOrder.",b.date_added DESC,b.$key DESC LIMIT ".($type==='latest'?min(120,$limit*3):120));
             foreach ($q->rows as $row) {
-                $score = $type==='latest' ? 0 : $this->articleRecommendationScore($tokens,$this->topicTokens((string)$row['name']),!empty($row['manual_match']));
+                $score = $type==='latest' ? 0 : $this->articleRecommendationScore($tokens,$this->topicTokens((string)$row['name']),!empty($row['manual_match']),$this->topicTokens((string)($row['description']??'')));
                 if ($type !== 'latest' && !$score) { continue; }
                 $row['_source'] = $target;
                 $row['_score'] = $score;
@@ -890,7 +899,8 @@ final class RelationLayer {
         $where="p.status=1 AND p.date_available<=NOW() AND d.language_id=".$language." AND st.store_id=".$store;
         if ($this->config->get('config_noindex_status')) { $where.=" AND p.noindex>0"; }
         $where.=" AND (".$manualSql.($text?" OR ((".implode(' OR ',$text).")".$stock.")":"").")";
-        $q=$this->db->query("SELECT p.product_id,d.name,CASE WHEN ".$manualSql." THEN 1 ELSE 0 END AS manual_match FROM ".DB_PREFIX."product p JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id WHERE ".$where." ORDER BY manual_match DESC,p.product_id ASC LIMIT 120");
+        $lexicalOrder=$text?', ('.implode(' + ',array_map(static function($x){return '('.$x.')';},$text)).') DESC':'';
+        $q=$this->db->query("SELECT p.product_id,d.name,CASE WHEN ".$manualSql." THEN 1 ELSE 0 END AS manual_match FROM ".DB_PREFIX."product p JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id WHERE ".$where." ORDER BY manual_match DESC".$lexicalOrder.",p.product_id ASC LIMIT 120");
         $rows=array();
         foreach($q->rows as $row){
             $score=$this->articleRecommendationScore($tokens,$this->topicTokens((string)$row['name']),!empty($row['manual_match']));
@@ -911,12 +921,12 @@ final class RelationLayer {
 
 
     /** Read-only storefront-equivalent preview, with typed IDs. Never writes manual or rule relations. */
-    public function previewMixedRecommendations(string $type,int $id,int $articleLimit=6,int $productLimit=8): array {
-        if (!$this->enabled()) { return array('articles'=>array(),'products'=>array()); }
-        $articles=$this->recommendedArticleCards($type,$id,$articleLimit,true);
+    public function previewMixedRecommendations(string $type,int $id,int $articleLimit=6,int $productLimit=8,bool $preview=true): array {
+        if (!($preview?$this->enabled():$this->storefrontEnabled())) { return array('articles'=>array(),'products'=>array()); }
+        $articles=$this->recommendedArticleCards($type,$id,$articleLimit,$preview);
         $products=array();
         if (in_array($type,array('article','news','blog_category','news_category'),true)) {
-            $ids=$this->recommendedArticleProductIds($type,$id,$productLimit,true);
+            $ids=$this->recommendedArticleProductIds($type,$id,$productLimit,$preview);
             if ($ids) {
                 $language=(int)$this->config->get('config_language_id');
                 $store=(int)$this->config->get('config_store_id');
@@ -949,10 +959,12 @@ final class RelationLayer {
         return array_keys($out);
     }
 
-    private function articleRecommendationScore(array $source, array $target, bool $manual): int {
+    private function articleRecommendationScore(array $source, array $target, bool $manual, array $summary=array()): int {
         if ($manual) { return 100; }
         $shared = array_intersect($source,$target);
-        if (count($shared)>=2) { return min(90,45+count($shared)*10); }
+        if (count($shared)>=2) { return min(90,45+count($shared)*10+min(5,count(array_intersect($source,$summary))*2)); }
+        // A summary may corroborate a title match, but never replace it.
+        if (count($shared)===1 && count(array_intersect($source,$summary))>=2) { return 58; }
         // A single distinctive long term can match a short category name.
         if (count($source)===1 && count($shared)===1 && mb_strlen((string)reset($shared),'UTF-8')>=10) { return 55; }
         return 0;

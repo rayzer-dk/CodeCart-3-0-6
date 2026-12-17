@@ -38,7 +38,10 @@ class ControllerExtensionModuleLatest extends Controller {
 		$data['loop'] = !isset($setting['loop']) || !empty($setting['loop']) ? 1 : 0;
 		$data['carousel_step'] = (isset($setting['carousel_step']) && $setting['carousel_step'] === 'page') ? 'page' : 'item';
 
-		$results = $this->model_catalog_product->getLatestProductCards($limit);
+		$candidateLimit = \CodeCart\Core\InternalLinking::candidateLimit($this->registry,$limit);
+		$results = $this->model_catalog_product->getLatestProductCards($candidateLimit);
+
+		$results = \CodeCart\Core\InternalLinking::selectAutomaticCards($this->registry,$results,$limit,'product');
 
 		if ($results) {
 			$card_attributes = array();
@@ -103,7 +106,9 @@ class ControllerExtensionModuleLatest extends Controller {
 
 			$this->document->addStyle('catalog/view/javascript/codecart/modules/native-modules.css?v=3.0.6.0-9');
 		$this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.0-8', 'footer');
-		return $this->load->view('extension/module/latest', $data);
+		$html = $this->load->view('extension/module/latest', $data);
+        if (trim((string)$html)!=='') { \CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['products']); }
+        return $html;
 		}
 	}
 }

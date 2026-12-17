@@ -421,6 +421,7 @@ class ControllerBlogArticle extends Controller {
 
 			$data['column_left'] = $this->load->controller('common/column_left');
 			$data['column_right'] = $this->load->controller('common/column_right');
+			\CodeCart\Core\InternalLinking::rememberCards($this->registry,array_merge($data['products'],$data['articles']));
 			$data['content_top'] = $this->load->controller('common/content_top');
 			$data['content_bottom'] = $this->load->controller('common/content_bottom');
 			$data['internal_links'] = \CodeCart\Core\InternalLinking::excludeRendered($this->registry,$data['internal_links'],array_merge($data['products'],$data['articles']));

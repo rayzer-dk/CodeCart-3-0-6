@@ -69,6 +69,7 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
 
             // The product template already renders manual and Auto Relation products.
             // Do not create a second carousel for the same recommendation set.
+            if ($relationLayer->storefrontEnabled()) { return ''; }
             $explicit = $this->model_catalog_product->getProductRelated($productId);
             $hasAuto = false;
             if ((bool)$this->config->get('codecart_relation_status') && (bool)$this->config->get('codecart_relation_storefront_status')) {

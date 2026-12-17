@@ -38,14 +38,17 @@ class ControllerExtensionModuleSpecial extends Controller {
 		$data['loop'] = !isset($setting['loop']) || !empty($setting['loop']) ? 1 : 0;
 		$data['carousel_step'] = (isset($setting['carousel_step']) && $setting['carousel_step'] === 'page') ? 'page' : 'item';
 
+		$candidateLimit = \CodeCart\Core\InternalLinking::candidateLimit($this->registry,$limit);
 		$filter_data = array(
 			'sort'  => 'pd.name',
 			'order' => 'ASC',
 			'start' => 0,
-			'limit' => $limit
+			'limit' => $candidateLimit
 		);
 
 		$results = $this->model_catalog_product->getProductSpecials($filter_data);
+
+		$results = \CodeCart\Core\InternalLinking::selectAutomaticCards($this->registry,$results,$limit,'product');
 
 		if ($results) {
 			$card_attributes = array();
@@ -110,7 +113,9 @@ class ControllerExtensionModuleSpecial extends Controller {
 
 			$this->document->addStyle('catalog/view/javascript/codecart/modules/native-modules.css?v=3.0.6.0-9');
 		$this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.0-8', 'footer');
-		return $this->load->view('extension/module/special', $data);
+		$html = $this->load->view('extension/module/special', $data);
+        if (trim((string)$html)!=='') { \CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['products']); }
+        return $html;
 		}
 	}
 }

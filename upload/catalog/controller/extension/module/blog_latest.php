@@ -43,8 +43,11 @@ class ControllerExtensionModuleBlogLatest extends Controller {
 		$data['articles'] = array();
 
 		$limit = max(1, min(30, (int)($setting['limit'] ?? 4)));
+		$candidateLimit = \CodeCart\Core\InternalLinking::candidateLimit($this->registry,$limit);
 		$relation = new \CodeCart\Core\RelationLayer($this->registry);
-		$results = $relation->storefrontEnabled() ? $this->model_blog_article->hydrateRelationArticleCards($relation->recommendedArticleCards('latest',0,$limit)) : $this->model_blog_article->getLatestArticleCards($limit);
+		$results = $relation->storefrontEnabled() ? $this->model_blog_article->hydrateRelationArticleCards($relation->recommendedArticleCards('latest',0,$candidateLimit)) : $this->model_blog_article->getLatestArticleCards($candidateLimit);
+
+		$results = \CodeCart\Core\InternalLinking::selectAutomaticCards($this->registry,$results,$limit,'article');
 
 		if ($results) {
 			foreach ($results as $result) {
@@ -74,7 +77,9 @@ class ControllerExtensionModuleBlogLatest extends Controller {
 
 			$this->document->addStyle('catalog/view/javascript/codecart/modules/native-modules.css?v=3.0.6.0-9');
 		$this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.0-8', 'footer');
-		return $this->load->view('extension/module/blog_latest', $data);
+		$html = $this->load->view('extension/module/blog_latest', $data);
+        if (trim((string)$html)!=='') { \CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['articles']); }
+        return $html;
 		}
 	}
 }

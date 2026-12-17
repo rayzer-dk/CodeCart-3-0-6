@@ -48,15 +48,16 @@ class ControllerExtensionModuleFeatured extends Controller {
 			$source = 'manual';
 		}
 
+		$candidateLimit = \CodeCart\Core\InternalLinking::candidateLimit($this->registry,$limit);
 		$results = array();
 		if ($source === 'latest') {
-			$results = $this->model_catalog_product->getLatestProductCards($limit);
+			$results = $this->model_catalog_product->getLatestProductCards($candidateLimit);
 		} elseif ($source === 'popular') {
-			$results = $this->model_catalog_product->getPopularProductCards($limit);
+			$results = $this->model_catalog_product->getPopularProductCards($candidateLimit);
 		} elseif ($source === 'bestseller') {
-			$results = $this->model_catalog_product->getBestSellerProductCards($limit);
+			$results = $this->model_catalog_product->getBestSellerProductCards($candidateLimit);
 		} elseif ($source === 'special') {
-			$results = $this->model_catalog_product->getSpecialProductCards($limit);
+			$results = $this->model_catalog_product->getSpecialProductCards($candidateLimit);
 		} else {
 			if ($source === 'category' && !empty($setting['category_id'])) {
 				$product_ids = $this->model_catalog_product->getProductIdsByCategory((int)$setting['category_id'], !empty($setting['include_subcategories']), $limit);
@@ -70,6 +71,8 @@ class ControllerExtensionModuleFeatured extends Controller {
 				$results = $this->model_catalog_product->getProductCardsByIds($product_ids);
 			}
 		}
+
+		if (in_array($source,array('latest','popular','bestseller','special'),true)) { $results = \CodeCart\Core\InternalLinking::selectAutomaticCards($this->registry,$results,$limit,'product'); }
 
 		if ($results) {
 			$product_ids = array();
@@ -116,7 +119,9 @@ class ControllerExtensionModuleFeatured extends Controller {
 		if ($data['products']) {
 			$this->document->addStyle('catalog/view/javascript/codecart/modules/native-modules.css?v=3.0.6.0-9');
 		$this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.0-8', 'footer');
-		return $this->load->view('extension/module/featured', $data);
+		$html = $this->load->view('extension/module/featured', $data);
+        if (trim((string)$html)!=='') { \CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['products']); }
+        return $html;
 		}
 	}
 }
