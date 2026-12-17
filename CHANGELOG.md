@@ -1,3 +1,12 @@
+# CodeCart 3.0.6.1 — Build 2.6.6 (candidate)
+
+- Lost URLs: technical probe filtering, distinction between unresolved leaf and category prefix, exact-path redirects after actual HTML 404, scoped CSV/TXT import, explicit technical cleanup.
+- Product variants: opt-in native grouping by existing product attributes, independent product URLs, store/language filtering.
+- Marketing Analytics PRO: opt-in local first/last UTM attribution and completed order report, explicit consent, bounded retention.
+- Customer account: section cards and latest five orders in native CodeCart and Default templates.
+- Protected upgrade overlay retains merchant root .htaccess, robots.txt, config and data.
+- Product Fitment is excluded. External campaign APIs, advanced variants UI and UniShop2 integration require further work and validation. No release certification until CI and integration tests complete.
+
 # CodeCart 3.0.6.1 — Build 2.6.5
 
 - Add shared SEO pagination validation (404 by default, optional last-page 301 or legacy behavior), first-page canonical normalization and invalid child sitemap handling.

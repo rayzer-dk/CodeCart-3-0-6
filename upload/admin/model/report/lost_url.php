@@ -105,12 +105,25 @@ class ModelReportLostUrl extends Model {
         if ($path === null || !\CodeCart\Core\LostUrlMonitor::validSlug($target)) { return 'error_slug'; }
         $scope = 'store_id=' . (int)$row['store_id'] . ' AND language_id=' . (int)$row['language_id'];
         $old = $this->db->escape($path); $new = $this->db->escape($target);
-        // Do not create a self-loop, including a flat language-prefixed URL.
-        if (basename($path) === $target) { return 'error_slug'; }
+        $store=(int)$row['store_id']; $language=(int)$row['language_id'];
+        $base=$store ? (string)($this->db->query("SELECT url FROM ".DB_PREFIX."store WHERE store_id=".$store)->row['url'] ?? '') : (defined('HTTP_CATALOG') ? (string)HTTP_CATALOG : (string)$this->config->get('config_url'));
+        $basePath=rtrim((string)parse_url($base,PHP_URL_PATH),'/');
+        $lang=$this->db->query("SELECT url_prefix FROM ".DB_PREFIX."language WHERE language_id=".$language)->row;
+        $prefix=trim((string)($lang['url_prefix'] ?? ''),'/');
+        $root=$basePath.'/';
+        if ($prefix!=='' && preg_match('/^[a-z][a-z0-9-]{0,15}$/D',$prefix) && strpos($path,$root.$prefix.'/')===0) { $root.=$prefix.'/'; }
+        $targetPath=$root.$target;
+        // A missing nested URL may legitimately point to a flat URL with the same leaf.
+        if ($path===$targetPath) { return 'error_slug'; }
         $destination = $this->db->query("SELECT query FROM " . DB_PREFIX . "seo_url WHERE " . $scope . " AND keyword='" . $new . "' LIMIT 2");
         if ($destination->num_rows !== 1 || !preg_match('/^(?:product_id|category_id|manufacturer_id|information_id|article_id|news_id|uni_news_id)=\d+$/D', $destination->row['query'])) { return 'error_target'; }
-        // Conservative chain guard: protect both old flat slug rules and exact paths.
-        if ($this->db->query("SELECT redirect_id FROM " . DB_PREFIX . "codecart_lost_url_redirect WHERE " . $scope . " AND (old_slug='" . $new . "' OR SUBSTRING_INDEX(old_slug,'/',-1)='" . $new . "' OR new_slug='" . $this->db->escape(basename($path)) . "') LIMIT 1")->num_rows) { return 'error_chain'; }
+        // Chain checks use the exact destination path, not another category's leaf.
+        $chain="(old_slug='".$new."' OR BINARY old_slug='".$this->db->escape($targetPath)."')";
+        $sourceLeaf=substr($path,strlen($root));
+        if (strpos($path,$root)===0 && \CodeCart\Core\LostUrlMonitor::validSlug($sourceLeaf)) { $chain.=" OR new_slug='".$this->db->escape($sourceLeaf)."'"; }
+        if ($this->db->query("SELECT redirect_id FROM ".DB_PREFIX."codecart_lost_url_redirect WHERE ".$scope." AND (".$chain.") LIMIT 1")->num_rows) { return 'error_chain'; }
+        // The historical index is case-insensitive; never silently replace a differently-cased exact path.
+        if ($this->db->query("SELECT redirect_id FROM ".DB_PREFIX."codecart_lost_url_redirect WHERE ".$scope." AND old_slug='".$old."' AND BINARY old_slug<>'".$old."' LIMIT 1")->num_rows) { return 'error_source'; }
         $this->db->beginTransaction();
         try {
             $this->db->query("INSERT INTO " . DB_PREFIX . "codecart_lost_url_redirect SET " . str_replace(' AND ', ', ', $scope) . ", old_slug='" . $old . "', new_slug='" . $new . "', date_modified=NOW() ON DUPLICATE KEY UPDATE new_slug=VALUES(new_slug), date_modified=NOW()");

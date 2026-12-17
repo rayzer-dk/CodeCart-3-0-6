@@ -32,3 +32,6 @@ OFF stops recording, redirects and cleanup before working database/service acces
 Native CodeCart articles with missing content return HTTP 404. Soft 404 pages returning HTTP 200 and errors handled directly by a web server/CDN are not recorded.
 
 Support: [support@codecartpro.com](mailto:support@codecartpro.com) · [CodeCart PRO community](https://t.me/codecartpro)
+
+## Import and cleanup
+Import one URL per line or CSV/TXT with a URL first column (up to 1000 addresses, 250 KB, matching store and language). Imported entries carry no fabricated visit counts. Explicitly remove technical probes for the selected store; fixed records and redirects survive. Unknown unreferenced requests are not promoted based on repetition. Legacy slug rules no longer match arbitrary nested paths; review and recreate those rules using exact paths where needed.
