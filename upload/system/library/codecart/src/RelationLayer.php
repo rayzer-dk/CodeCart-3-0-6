@@ -8,6 +8,7 @@ final class RelationLayer {
     private $registry;
     private $mixedRevision = '';
     private $topicSynonyms = null;
+    private $topicSynonymConfig = null;
     private const MIXED_CACHE_SECONDS = 86400;
 
     public function __construct($registry) {
@@ -1033,9 +1034,18 @@ final class RelationLayer {
     }
 
     private function synonymGroups(): array {
-        if ($this->topicSynonyms===null) {
-            $raw=(string)$this->config->get('codecart_search_synonyms_'.(int)$this->config->get('config_language_id'));
-            $this->topicSynonyms=$raw!=='' && class_exists(SmartSearch::class)?SmartSearch::parseSynonyms($raw):array();
+        $raw=(string)$this->config->get('codecart_search_synonyms_'.(int)$this->config->get('config_language_id'));
+        if ($this->topicSynonyms===null || $this->topicSynonymConfig!==$raw) {
+            $this->topicSynonymConfig=$raw;
+            $this->topicSynonyms=array();
+            $groups=$raw!=='' && class_exists(SmartSearch::class)?SmartSearch::parseSynonyms($raw):array();
+            foreach ($groups as $word=>$equivalents) {
+                $choices=array();
+                foreach ($equivalents as $equivalent) { $choices=array_merge($choices,$this->topicTokens($equivalent)); }
+                foreach ($this->topicTokens($word) as $term) {
+                    $this->topicSynonyms[$term]=array_values(array_unique(array_merge($this->topicSynonyms[$term]??array(),$choices)));
+                }
+            }
         }
         return $this->topicSynonyms;
     }
@@ -1058,25 +1068,25 @@ final class RelationLayer {
     /** Count one semantic match per source term; synonyms never double the score. */
     private function topicMatches(array $source,array $target): array {
         $matches=array();
+        $used=array();
         $groups=$this->synonymGroups();
         foreach ($source as $term) {
-            $choices=array($term);
-            foreach ($groups as $word=>$equivalents) {
-                if (!in_array($term,$this->topicTokens($word),true)) { continue; }
-                foreach ($equivalents as $equivalent) { $choices=array_merge($choices,$this->topicTokens($equivalent)); }
+            $choices=array_values(array_unique(array_merge(array($term),$groups[$term]??array())));
+            // A group of equivalent words represents one signal, not several.
+            if (array_intersect($choices,$used)) { continue; }
+            if (array_intersect($choices,$target)) {
+                $matches[]=$term;
+                $used=array_merge($used,$choices);
             }
-            if (array_intersect($choices,$target)) { $matches[$term]=$term; }
         }
-        return array_values($matches);
+        return $matches;
     }
 
     private function topicSearchTerms(array $tokens): array {
         $terms=array_fill_keys($tokens,true);
-        foreach ($this->synonymGroups() as $word=>$equivalents) {
-            if (!array_intersect($tokens,$this->topicTokens($word))) { continue; }
-            foreach ($equivalents as $equivalent) {
-                foreach ($this->topicTokens($equivalent) as $term) { $terms[$term]=true; }
-            }
+        $groups=$this->synonymGroups();
+        foreach ($tokens as $token) {
+            foreach ($groups[$token]??array() as $term) { $terms[$term]=true; }
         }
         return array_slice(array_keys($terms),0,24);
     }
@@ -1093,7 +1103,7 @@ final class RelationLayer {
         $mode=$this->relevanceMode();
         $supportCount=count($this->topicMatches($source,$summary));
         if (count($shared)>=2 && ($mode!=='strict' || count($shared)>=3 || $supportCount>=2)) {
-            $score=min(90,45+count($shared)*10+min(5,count($this->topicMatches($source,$summary))*2));
+            $score=min(90,45+count($shared)*10+min(5,$supportCount*2));
         } elseif ($mode!=='strict' && count($shared)===1 && $supportCount>=2) {
             $score=58;
         } elseif ($mode==='extended' && count($shared)===0 && $supportCount>=3) {
