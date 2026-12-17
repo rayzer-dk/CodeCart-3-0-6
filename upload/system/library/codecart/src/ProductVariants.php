@@ -63,6 +63,21 @@ final class ProductVariants {
         return $this->db->query("SELECT pa.product_id,pa.attribute_id,pa.text,ad.name FROM ".DB_PREFIX."product_attribute pa JOIN ".DB_PREFIX."attribute_description ad ON ad.attribute_id=pa.attribute_id AND ad.language_id=pa.language_id WHERE pa.product_id IN (".implode(',',array_map('intval',$ids)).") AND pa.attribute_id IN (".implode(',',array_map('intval',$axes)).") AND pa.language_id=".$lang)->rows;
     }
 
+    /** Conservative preview only. Never assign a product to a family automatically. */
+    public function suggest(int $seed,string $prefix,string $rawAxes,int $lang): array {
+        $prefix=trim($prefix);
+        if ($seed<1 || $lang<1 || !preg_match('/^[\p{L}\p{N}][\p{L}\p{N} ._-]{2,63}$/uD',$prefix)) { throw new \InvalidArgumentException('Invalid model or SKU prefix'); }
+        $axes=self::parseIds($rawAxes,5);
+        $pattern=$this->db->escape(str_replace(['!','%','_'],['!!','!%','!_'],$prefix));
+        $sql="SELECT DISTINCT p.product_id,p.model,p.sku,pd.name FROM ".DB_PREFIX."product seed JOIN ".DB_PREFIX."product_to_category sc ON sc.product_id=seed.product_id JOIN ".DB_PREFIX."product_to_category pc ON pc.category_id=sc.category_id JOIN ".DB_PREFIX."product p ON p.product_id=pc.product_id AND p.manufacturer_id=seed.manufacturer_id JOIN ".DB_PREFIX."product_description pd ON pd.product_id=p.product_id AND pd.language_id=".$lang." LEFT JOIN ".DB_PREFIX."codecart_variant_member m ON m.product_id=p.product_id WHERE seed.product_id=".$seed." AND m.product_id IS NULL AND (p.model LIKE '".$pattern."%' ESCAPE '!' OR p.sku LIKE '".$pattern."%' ESCAPE '!') ORDER BY p.product_id LIMIT 51";
+        $rows=$this->db->query($sql)->rows;
+        $ids=array_map('intval',array_column($rows,'product_id'));
+        if (count($ids)<2 || count($ids)>50 || !in_array($seed,$ids,true)) { throw new \InvalidArgumentException('Preview needs 2 to 50 ungrouped products including seed'); }
+        $labels=self::labels($ids,$axes,$this->values($ids,$axes,$lang));
+        foreach ($rows as &$row) { $row['label']=$labels[(int)$row['product_id']]; } unset($row);
+        return $rows;
+    }
+
     public function save(int $family,string $name,string $rawIds,string $rawAxes,int $lang): int {
         $name=trim($name);
         if ($name==='' || !mb_check_encoding($name,'UTF-8') || mb_strlen($name,'UTF-8')>191 || preg_match('/[\x00-\x1f]/',$name)) { throw new \InvalidArgumentException('Invalid group name'); }

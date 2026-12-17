@@ -19,3 +19,10 @@ $_['button_cancel'] = 'Back';
 $_['button_new'] = 'New group';
 $_['button_edit'] = 'Edit';
 $_['text_confirm'] = 'Remove group? Products are preserved.';
+
+$_['text_suggest'] = 'Suggest candidates';
+$_['text_suggest_help'] = 'Enter the attribute IDs above, a seed product ID and shared model/SKU prefix. Candidates share a manufacturer and category. Review before saving.';
+$_['text_seed'] = 'Seed product ID';
+$_['text_prefix'] = 'Shared model/SKU prefix';
+$_['text_preview'] = 'Candidates suggested. The group is not saved.';
+$_['button_suggest'] = 'Suggest';

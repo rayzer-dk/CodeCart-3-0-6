@@ -2484,14 +2484,14 @@ class ControllerCatalogProduct extends Controller {
         if (!is_string($token) || $token==='' || !is_string($given) || !hash_equals($token,$given) || !$this->user->hasPermission('access','catalog/product')) { $this->response->setStatusCode(403); return; }
         $this->load->language('catalog/product_variants');
         $data=[];
-        foreach (['heading_title','text_help','text_enabled','text_disabled','text_group','text_groups','text_products','text_axes','text_id','text_members','text_empty','text_success','error_permission','error_invalid','button_save','button_delete','button_cancel','button_new','button_edit','text_confirm'] as $key) { $data[$key]=$this->language->get($key); }
+        foreach (['heading_title','text_help','text_enabled','text_disabled','text_group','text_groups','text_products','text_axes','text_id','text_members','text_empty','text_success','error_permission','error_invalid','button_save','button_delete','button_cancel','button_new','button_edit','text_confirm','text_suggest','text_suggest_help','text_seed','text_prefix','text_preview','button_suggest'] as $key) { $data[$key]=$this->language->get($key); }
         $this->document->setTitle($data['heading_title']);
         $service=new \CodeCart\Core\ProductVariants($this->registry);
         $data['can_modify']=$this->user->hasPermission('modify','catalog/product');
         $data['enabled']=(bool)$this->config->get('codecart_variants_status');
         $data['error']=''; $data['success']='';
         $id=max(0,(int)($this->request->get['family_id'] ?? 0));
-        $selected='';
+        $selected=''; $preview=[]; $draftName=''; $draftAxes=''; $seed=0; $prefix='';
         if (($this->request->server['REQUEST_METHOD'] ?? '')==='POST') {
             $action=$this->request->post['variant_action'] ?? '';
             if ($action==='prefill') {
@@ -2506,6 +2506,14 @@ class ControllerCatalogProduct extends Controller {
                         $this->load->model('setting/setting');
                         $this->model_setting_setting->editSetting('codecart_variants',['codecart_variants_status'=>(int)$enabled],0);
                         $data['enabled']=$enabled;
+                    } elseif ($data['enabled'] && $action==='suggest' && !$id) {
+                        $draftName=$this->request->post['name'] ?? '';
+                        $draftAxes=$this->request->post['axes'] ?? '';
+                        $prefix=$this->request->post['prefix'] ?? '';
+                        $seed=(int)($this->request->post['seed'] ?? 0);
+                        if (!is_string($draftName)||!is_string($draftAxes)||!is_string($prefix)) { $draftName=$draftAxes=$prefix=''; throw new \InvalidArgumentException('Invalid preview'); }
+                        $preview=$service->suggest($seed,$prefix,$draftAxes,(int)$this->config->get('config_language_id'));
+                        $selected=implode(',',array_column($preview,'product_id'));
                     } elseif ($data['enabled'] && $action==='save') {
                         $name=$this->request->post['name'] ?? '';
                         $products=$this->request->post['products'] ?? '';
@@ -2514,7 +2522,7 @@ class ControllerCatalogProduct extends Controller {
                         $id=$service->save($id,$name,$products,$axes,(int)$this->config->get('config_language_id'));
                     } elseif ($data['enabled'] && $action==='delete') { $service->delete($id); $id=0; }
                     else { throw new \InvalidArgumentException('Invalid action'); }
-                    $data['success']=$data['text_success'];
+                    $data['success']=$action==='suggest'?$data['text_preview']:$data['text_success'];
                 } catch (\Throwable $e) { $data['error']=$data['error_invalid']; $this->log->write('Product variants: '.get_class($e)); }
             }
         }
@@ -2532,6 +2540,7 @@ class ControllerCatalogProduct extends Controller {
             } catch (\Throwable $e) { $data['error']=$data['error_invalid']; }
         }
         $data['products']=$data['group'] ? implode(',',$data['group']['products']) : $selected;
+        $data['draft_name']=$draftName; $data['draft_axes']=$draftAxes; $data['seed']=$seed; $data['prefix']=$prefix; $data['preview']=$preview;
         foreach (['header'=>'common/header','column_left'=>'common/column_left','footer'=>'common/footer'] as $key=>$route) { $data[$key]=$this->load->controller($route); }
         $this->response->setOutput($this->load->view('catalog/product_variants',$data));
     }

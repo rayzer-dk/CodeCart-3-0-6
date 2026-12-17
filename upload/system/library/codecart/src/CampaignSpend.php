@@ -59,7 +59,7 @@ final class CampaignSpend {
         $start="DATE_SUB(CURDATE(), INTERVAL ".$days." DAY)";
         $end="DATE_ADD(CURDATE(), INTERVAL 1 DAY)";
         $spend="SELECT source,medium,campaign,currency,0 AS orders,0 AS revenue,spend AS cost,1 AS imported FROM ".DB_PREFIX."codecart_campaign_spend WHERE store_id=".$store." AND spend_date>=".$start." AND spend_date<".$end;
-        $orders="SELECT a.last_source AS source,a.medium,a.campaign,o.currency_code AS currency,1 AS orders,o.total*o.currency_value AS revenue,0 AS cost,0 AS imported FROM ".DB_PREFIX."codecart_order_campaign a JOIN `".DB_PREFIX."order` o ON o.order_id=a.order_id AND o.store_id=a.store_id WHERE a.store_id=".$store." AND a.date_added>=".$start." AND a.date_added<".$end." AND o.order_status_id IN (".($status!==''?$status:'0').")";
+        $orders="SELECT a.last_source AS source,a.medium,a.campaign,CONVERT(o.currency_code USING utf8mb4) COLLATE utf8mb4_unicode_ci AS currency,1 AS orders,o.total*o.currency_value AS revenue,0 AS cost,0 AS imported FROM ".DB_PREFIX."codecart_order_campaign a JOIN `".DB_PREFIX."order` o ON o.order_id=a.order_id AND o.store_id=a.store_id WHERE a.store_id=".$store." AND a.date_added>=".$start." AND a.date_added<".$end." AND o.order_status_id IN (".($status!==''?$status:'0').")";
         $where='';
         if ($search!=='') {
             $term=$db->escape(str_replace(['!','%','_'],['!!','!%','!_'],$search));
