@@ -7,9 +7,13 @@ $expected = \CodeCart\Migration::VERSION;
 if (($schema['version'] ?? '') !== $expected) {
     throw new RuntimeException('Schema registry and migration marker differ');
 }
+$publicEntry=file_get_contents($root.'index.php');
+if (!preg_match("~define\\('CODECART_PACKAGE_BUILD', '([0-9.]+)'\\);~",$publicEntry,$package)) {
+    throw new RuntimeException('Missing package build in storefront');
+}
 foreach (['index.php','admin/index.php','install/index.php','cli.php','cron.php'] as $entry) {
     $source = file_get_contents($root.$entry);
-    foreach (['VERSION' => $expected, 'CODECART_BUILD' => $expected, 'CODECART_BASE' => 'CodeCart PRO '.$expected] as $constant => $value) {
+    foreach (['VERSION' => $expected, 'CODECART_BUILD' => $expected, 'CODECART_BASE' => 'CodeCart PRO '.$expected, 'CODECART_PACKAGE_BUILD'=>$package[1]] as $constant => $value) {
         if (!str_contains($source, "define('".$constant."', '".$value."');")) {
             throw new RuntimeException($entry.' has inconsistent '.$constant);
         }

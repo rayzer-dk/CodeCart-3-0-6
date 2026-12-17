@@ -11,8 +11,8 @@
     "test:unit": "vitest run --config vitest.config.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
-    "vite": "8.4.0",
+    "@playwright/test": "1.66.0",
+    "vite": "8.4.2",
     "vitest": "5.1.2"
   }
 }
