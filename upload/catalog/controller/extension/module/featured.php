@@ -51,14 +51,17 @@ class ControllerExtensionModuleFeatured extends Controller {
 		$candidateLimit = \CodeCart\Core\InternalLinking::candidateLimit($this->registry,$limit);
 		$results = array();
 		if ($source === 'latest') {
-			$results = $this->model_catalog_product->getLatestProductCards($candidateLimit);
+			$ids=(new \CodeCart\Core\RelationLayer($this->registry))->contextualCollectionIds('latest',(array)($this->request->get??array()),$candidateLimit);
+            $results=$ids===null ? $this->model_catalog_product->getLatestProductCards($candidateLimit) : $this->model_catalog_product->getProductCardsByIds($ids);
 		} elseif ($source === 'popular') {
-			$results = $this->model_catalog_product->getPopularProductCards($candidateLimit);
+			$ids=(new \CodeCart\Core\RelationLayer($this->registry))->contextualCollectionIds('popular',(array)($this->request->get??array()),$candidateLimit);
+            $results=$ids===null ? $this->model_catalog_product->getPopularProductCards($candidateLimit) : $this->model_catalog_product->getProductCardsByIds($ids);
 		} elseif ($source === 'bestseller') {
-			$ids = (new \CodeCart\Core\RelationLayer($this->registry))->contextualBestsellerIds(array('route'=>'common/home'),$candidateLimit,true);
+			$ids = (new \CodeCart\Core\RelationLayer($this->registry))->contextualBestsellerIds($this->config->get('codecart_relation_context_collections')?(array)($this->request->get??array()):array('route'=>'common/home'),$candidateLimit,true);
             $results = $ids===null ? $this->model_catalog_product->getBestSellerProductCards($candidateLimit) : $this->model_catalog_product->getProductCardsByIds($ids);
 		} elseif ($source === 'special') {
-			$results = $this->model_catalog_product->getSpecialProductCards($candidateLimit);
+			$ids=(new \CodeCart\Core\RelationLayer($this->registry))->contextualCollectionIds('special',(array)($this->request->get??array()),$candidateLimit);
+            $results=$ids===null ? $this->model_catalog_product->getSpecialProductCards($candidateLimit) : $this->model_catalog_product->getProductCardsByIds($ids);
 		} else {
 			if ($source === 'category' && !empty($setting['category_id'])) {
 				$product_ids = $this->model_catalog_product->getProductIdsByCategory((int)$setting['category_id'], !empty($setting['include_subcategories']), $limit);

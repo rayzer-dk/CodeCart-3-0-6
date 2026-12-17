@@ -434,6 +434,13 @@ final class RelationLayer {
         $stockSql .= " AND EXISTS (SELECT 1 FROM `" . DB_PREFIX . "product_to_store` ps WHERE ps.product_id=p.product_id AND ps.store_id=" . (int)$this->config->get('config_store_id') . ")";
         if ($this->config->get('config_noindex_status')) { $stockSql .= " AND p.noindex>0"; }
 
+        $nameMatches=array();
+        foreach (array_slice($this->topicTokens((string)$source['name'].' '.(string)$source['model']),0,8) as $term) {
+            $escaped=$this->db->escape($term);
+            $nameMatches[]="(pd.name LIKE '%".$escaped."%' OR p.model LIKE '%".$escaped."%')";
+        }
+        $candidateOrder=$nameMatches?'('.implode(' + ',$nameMatches).') DESC, ':'';
+        $manufacturerOrder=$this->boolSetting('codecart_relation_use_manufacturer',true) && $manufacturerId>0 ? "(p.manufacturer_id='".$manufacturerId."') DESC, " : '';
         $sql = "SELECT p.product_id, p.manufacturer_id, p.quantity, p.sort_order, pd.name, p.model, " .
             "MAX(CASE WHEN p2c.category_id IN (" . $directSql . ") THEN 1 ELSE 0 END) AS direct_category, " .
             "MAX(CASE WHEN p2c.category_id IN (" . $branchSql . ") THEN 1 ELSE 0 END) AS branch_category " .
@@ -442,7 +449,7 @@ final class RelationLayer {
             "LEFT JOIN `" . DB_PREFIX . "product_to_category` p2c ON (p2c.product_id=p.product_id) " .
             "WHERE p.product_id <> '" . (int)$source['product_id'] . "' AND p.status='1' AND p.date_available <= NOW()" . $stockSql . " AND (" . implode(' OR ', $conditions) . ") " .
             "GROUP BY p.product_id, p.manufacturer_id, p.quantity, p.sort_order, pd.name, p.model " .
-            "ORDER BY direct_category DESC, branch_category DESC, (p.manufacturer_id='" . $manufacturerId . "') DESC, p.quantity DESC, p.sort_order ASC, p.product_id ASC LIMIT 120";
+            "ORDER BY ".$candidateOrder."direct_category DESC, branch_category DESC, ".$manufacturerOrder."p.quantity DESC, p.sort_order ASC, p.product_id ASC LIMIT 120";
 
         $query = $this->db->query($sql);
         if (!$query->num_rows) {
@@ -526,7 +533,9 @@ final class RelationLayer {
         foreach ($query->rows as $row) {
             $overlap = $this->tokenOverlap($tokens, $this->tokens((string)$row['name']));
             if ($overlap < 2) { continue; }
-            $rows[] = array('id'=>(int)$row['product_id'], 'name'=>(string)$row['name'], 'score'=>min(45, 20 + $overlap * 8), 'reason'=>'name:' . $overlap);
+            $score=min(65,35+$overlap*8);
+            if (($this->relevanceMode()==='strict' && $overlap<3) || $score<$this->intSetting('codecart_relation_min_score',45,35,90)) { continue; }
+            $rows[] = array('id'=>(int)$row['product_id'], 'name'=>(string)$row['name'], 'score'=>$score, 'reason'=>'name:' . $overlap);
         }
         usort($rows, static function($a,$b){ return (int)$b['score'] <=> (int)$a['score']; });
         return array_slice($rows, 0, $limit);
@@ -1120,6 +1129,49 @@ final class RelationLayer {
         foreach ($q->rows as $row) { $rows[]=array('id'=>(int)$row['product_id'],'name'=>$row['name'],'manual'=>false); }
         $this->writeMixedCache($cacheKey,$rows);
         return array_column($rows,'id');
+    }
+
+    /** Optional scoped collections. Preserve each collection's meaning.
+     * Specials are intentionally evaluated live (offer dates/customer group).
+     * Null means the caller should use its original global collection.
+     */
+    public function contextualCollectionIds(string $kind,array $request,int $limit): ?array {
+        if (!$this->storefrontEnabled() || !$this->boolSetting('codecart_relation_context_collections',false) || !in_array($kind,array('latest','popular','special'),true)) { return null; }
+        $route=(string)($request['route']??'');
+        $scope='';
+        if ($route==='product/category') {
+            $parts=explode('_',(string)($request['path']??''));
+            $id=(int)end($parts);
+            if ($id<1) { return array(); }
+            $scope=" AND EXISTS (SELECT 1 FROM ".DB_PREFIX."product_to_category pc JOIN ".DB_PREFIX."category_path cp ON cp.category_id=pc.category_id WHERE pc.product_id=p.product_id AND cp.path_id=".$id.")";
+        } elseif ($route==='product/product') {
+            $id=(int)($request['product_id']??0);
+            if ($id<1) { return array(); }
+            $scope=" AND p.product_id<>".$id." AND EXISTS (SELECT 1 FROM ".DB_PREFIX."product_to_category pc JOIN ".DB_PREFIX."product_to_category src ON src.category_id=pc.category_id AND src.product_id=".$id." WHERE pc.product_id=p.product_id)";
+        } elseif ($route==='product/manufacturer/info') {
+            $id=(int)($request['manufacturer_id']??0);
+            if ($id<1) { return array(); }
+            $scope=" AND p.manufacturer_id=".$id;
+        } else { return null; }
+        $limit=max(1,min(30,$limit));
+        $store=(int)$this->config->get('config_store_id');
+        $language=(int)$this->config->get('config_language_id');
+        $cacheKey=$kind==='special'?'':$this->mixedCacheKey('collection_'.$kind,$route,$id,$limit,'');
+        $cached=$this->readMixedCache($cacheKey);
+        if ($cached!==null && $this->visibleCachedProducts($cached,$language,$store)) { return array_column($cached,'id'); }
+        $where="p.status=1 AND p.date_available<=NOW()".$scope;
+        if ($this->boolSetting('codecart_relation_in_stock_only',true)) { $where.=" AND p.quantity>0"; }
+        if ($this->config->get('config_noindex_status')) { $where.=" AND p.noindex>0"; }
+        $order=$kind==='popular'?'p.viewed DESC,p.date_added DESC,p.product_id DESC':'p.date_added DESC,p.product_id DESC';
+        if ($kind==='special') {
+            if (!$this->tableExists('product_special')) { return array(); }
+            $group=(int)$this->config->get('config_customer_group_id');
+            $where.=" AND EXISTS (SELECT 1 FROM ".DB_PREFIX."product_special sp WHERE sp.product_id=p.product_id AND sp.customer_group_id=".$group." AND sp.date_start<NOW() AND (sp.date_end<'1000-01-01' OR sp.date_end>NOW()))";
+            $order='p.sort_order ASC,p.product_id ASC';
+        }
+        $q=$this->db->query("SELECT p.product_id AS id,d.name FROM ".DB_PREFIX."product p JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id AND d.language_id=".$language." JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id AND st.store_id=".$store." WHERE ".$where." ORDER BY ".$order." LIMIT ".$limit);
+        $this->writeMixedCache($cacheKey,$q->rows);
+        return array_map('intval',array_column($q->rows,'id'));
     }
 
     /** Explicitly verified, directional accessory links only. Similarity and

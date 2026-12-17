@@ -39,7 +39,8 @@ class ControllerExtensionModulePopular extends Controller {
 		$data['carousel_step'] = (isset($setting['carousel_step']) && $setting['carousel_step'] === 'page') ? 'page' : 'item';
 
 		$candidateLimit = \CodeCart\Core\InternalLinking::candidateLimit($this->registry,$limit);
-		$results = $this->model_catalog_product->getPopularProductCards($candidateLimit);
+		$ids = (new \CodeCart\Core\RelationLayer($this->registry))->contextualCollectionIds('popular',(array)($this->request->get??array()),$candidateLimit);
+        $results = $ids===null ? $this->model_catalog_product->getPopularProductCards($candidateLimit) : $this->model_catalog_product->getProductCardsByIds($ids);
 
 		$results = \CodeCart\Core\InternalLinking::selectAutomaticCards($this->registry,$results,$limit,'product');
 

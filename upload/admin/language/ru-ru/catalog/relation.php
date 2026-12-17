@@ -126,3 +126,5 @@ $_['text_mode_balanced'] = 'Сбалансированный';
 $_['text_mode_extended'] = 'Расширенный';
 $_['text_all_time'] = 'За всё время';
 $_['text_days'] = 'дн.';
+
+$_['entry_context_collections'] = 'Новинки, популярные и акции по контексту страницы';

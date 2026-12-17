@@ -127,3 +127,5 @@ $_['text_mode_balanced'] = 'Balanced';
 $_['text_mode_extended'] = 'Extended';
 $_['text_all_time'] = 'All time';
 $_['text_days'] = 'days';
+
+$_['entry_context_collections'] = 'Contextual latest, popular and special collections';

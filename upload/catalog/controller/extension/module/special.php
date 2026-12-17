@@ -46,7 +46,8 @@ class ControllerExtensionModuleSpecial extends Controller {
 			'limit' => $candidateLimit
 		);
 
-		$results = $this->model_catalog_product->getProductSpecials($filter_data);
+		$ids = (new \CodeCart\Core\RelationLayer($this->registry))->contextualCollectionIds('special',(array)($this->request->get??array()),$candidateLimit);
+        $results = $ids===null ? $this->model_catalog_product->getProductSpecials($filter_data) : $this->model_catalog_product->getProductCardsByIds($ids);
 
 		$results = \CodeCart\Core\InternalLinking::selectAutomaticCards($this->registry,$results,$limit,'product');
 
