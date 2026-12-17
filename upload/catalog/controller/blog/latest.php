@@ -36,8 +36,10 @@ class ControllerBlogLatest extends Controller {
 			$order = 'DESC';
 		}
 		
-		if (isset($this->request->get['page'])) {
-			$page = max(1, (int)$this->request->get['page']);
+		$rawPage=$this->request->get['page']??null;
+        if ($rawPage!==null) { $this->request->get['page']=\CodeCart\Core\SeoPolicy::pageNumber($rawPage); }
+        if (isset($this->request->get['page'])) {
+			$page = \CodeCart\Core\SeoPolicy::pageNumber($this->request->get['page']);
 		} else { 
 			$page = 1;
 		}	
@@ -128,14 +130,16 @@ class ControllerBlogLatest extends Controller {
 
 		$data['articles'] = array();
 			
-			$article_data = array(
+			$limit=max(1,min(10000,(int)$limit));
+        $article_data = array(
 				'sort'               => $sort,
 				'order'              => $order,
 				'start'              => ($page - 1) * $limit,
 				'limit'              => $limit
 			);
 					
-			$article_total = $this->model_blog_article->getTotalArticles($article_data); 
+			$article_total = $this->model_blog_article->getTotalArticles($article_data);
+        if ((new \CodeCart\Core\SeoPolicy($this->registry))->handlePagination('blog/latest',$rawPage,(int)$article_total,(int)$limit)) { return; } 
 			
 			$results = $this->model_blog_article->getArticles($article_data);
 			

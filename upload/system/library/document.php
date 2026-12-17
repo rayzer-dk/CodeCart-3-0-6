@@ -106,6 +106,12 @@ class Document {
 	 * 
 	 * @return	array
      */
+    public function removeLinksByRel($rel) {
+        foreach ($this->links as $href=>$link) {
+            if (strcasecmp((string)($link['rel']??''),(string)$rel)===0) { unset($this->links[$href]); }
+        }
+    }
+
 	public function getLinks() {
 		return $this->links;
 	}

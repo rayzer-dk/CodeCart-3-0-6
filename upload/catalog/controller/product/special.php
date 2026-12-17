@@ -33,8 +33,10 @@ class ControllerProductSpecial extends Controller {
 			$order = 'ASC';
 		}
 
-		if (isset($this->request->get['page'])) {
-			$page = (int)$this->request->get['page'];
+		$rawPage=$this->request->get['page']??null;
+        if ($rawPage!==null) { $this->request->get['page']=\CodeCart\Core\SeoPolicy::pageNumber($rawPage); }
+        if (isset($this->request->get['page'])) {
+			$page = \CodeCart\Core\SeoPolicy::pageNumber($this->request->get['page']);
             if (!in_array('page', $disallow_params, true) && $this->config->get('config_noindex_status')) {
                 $this->document->setRobots('noindex,follow');
             }
@@ -89,7 +91,8 @@ class ControllerProductSpecial extends Controller {
 
 		$data['products'] = array();
 
-		$filter_data = array(
+		$limit=max(1,min(10000,(int)$limit));
+        $filter_data = array(
 			'sort'  => $sort,
 			'order' => $order,
 			'start' => ($page - 1) * $limit,
@@ -97,6 +100,7 @@ class ControllerProductSpecial extends Controller {
 		);
 
 		$product_total = $this->model_catalog_product->getTotalProductSpecials();
+        if ((new \CodeCart\Core\SeoPolicy($this->registry))->handlePagination('product/special',$rawPage,(int)$product_total,(int)$limit)) { return; }
 
 		$results = $this->model_catalog_product->getProductSpecials($filter_data);
 
