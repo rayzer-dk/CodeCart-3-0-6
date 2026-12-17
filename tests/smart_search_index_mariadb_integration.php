@@ -136,10 +136,15 @@ try {
     if (SearchIndex::automaticStep($db)['status']!=='idle') throw new RuntimeException('Automatic index repeatedly rebuilt ready data');
     // Real spend/revenue grouping: same currency, exact store, completed orders only.
     CampaignSpend::install($db);
-    $db->query("CREATE TABLE si_codecart_order_campaign (order_id INT PRIMARY KEY,store_id INT,last_source VARCHAR(160),medium VARCHAR(160),campaign VARCHAR(160),date_added DATETIME) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->query("CREATE TABLE si_codecart_order_campaign (order_id INT PRIMARY KEY,store_id INT,last_source VARCHAR(160),medium VARCHAR(160),campaign VARCHAR(160),date_added DATETIME,attribution TEXT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $db->query("CREATE TABLE si_order (order_id INT PRIMARY KEY,store_id INT,currency_code VARCHAR(3),total DECIMAL(15,4),currency_value DECIMAL(15,6),order_status_id INT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
     $db->query("INSERT INTO si_order VALUES (1,1,'DKK',200,1,5),(2,1,'DKK',900,1,1),(3,2,'DKK',1000,1,5),(4,1,'EUR',20,1,5)");
-    $db->query("INSERT INTO si_codecart_order_campaign VALUES (1,1,'google','cpc','winter',NOW()),(2,1,'google','cpc','winter',NOW()),(3,2,'google','cpc','winter',NOW()),(4,1,'google','cpc','winter',NOW())");
+    $db->query("INSERT INTO si_codecart_order_campaign VALUES (1,1,'google','cpc','winter',NOW(),'{\"webmcp_cart\":true}'),(2,1,'google','cpc','winter',NOW(),'{}'),(3,2,'google','cpc','winter',NOW(),'{}'),(4,1,'google','cpc','winter',NOW(),'{}')");
+    $db->query("INSERT INTO si_order VALUES (5,1,'DKK',25,1,5)");
+    $db->query("INSERT INTO si_codecart_order_campaign VALUES (5,1,'','','',NOW(),'{\"webmcp_cart\":true}')");
+    $db->query("INSERT INTO si_codecart_order_campaign VALUES (6,1,'','','',NOW(),'invalid historical JSON')");
+    $webmcp=$db->query("SELECT COUNT(*) AS total FROM si_codecart_order_campaign a JOIN si_order o ON o.order_id=a.order_id AND o.store_id=a.store_id WHERE a.store_id=1 AND o.order_status_id=5 AND CASE WHEN JSON_VALID(a.attribution) THEN JSON_EXTRACT(a.attribution,'$.webmcp_cart') ELSE NULL END='true'")->row;
+    if ((int)$webmcp['total']!==2) throw new RuntimeException('WebMCP report predicate');
     $csv="date,source,medium,campaign,currency,spend\n".date('Y-m-d').",google,cpc,winter,DKK,50";
     CampaignSpend::import($db,1,$csv);
     CampaignSpend::import($db,1,$csv);
