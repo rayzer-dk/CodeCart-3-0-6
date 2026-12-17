@@ -1014,7 +1014,7 @@ class ModelCatalogProduct extends Model {
 			if ($compact !== '') {
 				$compact_clauses = array();
 				foreach (array('model', 'sku', 'mpn') as $code_field) {
-					$compact_clauses[] = "REPLACE(REPLACE(REPLACE(REPLACE(LCASE(p_k." . $code_field . "), '-', ''), ' ', ''), '.', ''), '/', '') = '" . $this->db->escape($compact) . "'";
+					$compact_clauses[] = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LCASE(p_k." . $code_field . "), '-', ''), ' ', ''), '.', ''), '/', ''), '+', '') = '" . $this->db->escape($compact) . "'";
 				}
 				$selects[] = "SELECT p_k.product_id FROM " . DB_PREFIX . "product p_k WHERE " . implode(' OR ', $compact_clauses);
 			}

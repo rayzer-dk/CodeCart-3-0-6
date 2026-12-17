@@ -57,8 +57,8 @@ final class SearchIndex {
         }
 
         if ((int)$state['ready']) {
-            $db->query("DELETE FROM " . DB_PREFIX . "codecart_search_term WHERE store_id = '" . $storeId . "' AND language_id = '" . $languageId . "' AND generation <> '" . $generation . "' LIMIT 2000");
-            $remaining = $db->query("SELECT product_id FROM " . DB_PREFIX . "codecart_search_term WHERE store_id = '" . $storeId . "' AND language_id = '" . $languageId . "' AND generation <> '" . $generation . "' LIMIT 1");
+            $db->query("DELETE FROM " . DB_PREFIX . "codecart_search_term WHERE store_id = '" . $storeId . "' AND language_id = '" . $languageId . "' AND generation < '" . $generation . "' LIMIT 2000");
+            $remaining = $db->query("SELECT product_id FROM " . DB_PREFIX . "codecart_search_term WHERE store_id = '" . $storeId . "' AND language_id = '" . $languageId . "' AND generation < '" . $generation . "' LIMIT 1");
             $state['done'] = !$remaining->num_rows;
             return $state;
         }

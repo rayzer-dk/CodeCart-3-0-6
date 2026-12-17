@@ -6,6 +6,8 @@ require_once dirname(__DIR__) . '/upload/system/library/codecart/src/SearchIndex
 
 use CodeCart\Core\SmartSearch;
 use CodeCart\Core\SearchIndex;
+class Model { public $db; public $config; }
+require_once dirname(__DIR__).'/upload/catalog/model/catalog/product.php';
 
 class SearchIndexMariaDb {
     private $link;
@@ -35,19 +37,19 @@ try {
     $db->query('CREATE TABLE si_product (
         product_id INT PRIMARY KEY, model VARCHAR(64), sku VARCHAR(64), upc VARCHAR(64),
         ean VARCHAR(64), jan VARCHAR(64), isbn VARCHAR(64), mpn VARCHAR(64)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     $db->query('CREATE TABLE si_product_to_store (product_id INT, store_id INT, PRIMARY KEY(product_id, store_id)) ENGINE=InnoDB');
     $db->query('CREATE TABLE si_product_description (
         product_id INT, language_id INT, name VARCHAR(255), tag VARCHAR(255),
         PRIMARY KEY(product_id,language_id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     $db->query('CREATE TABLE si_product_attribute (
         product_id INT, attribute_id INT, language_id INT, text TEXT
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     $db->query('CREATE TABLE si_attribute_description (
         attribute_id INT, language_id INT, name VARCHAR(255),
         PRIMARY KEY(attribute_id,language_id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     $db->query("INSERT INTO si_product VALUES
         (7,'PM-7','P-007','','','','',''),(9,'VM-9','V-009','','','','','')");
     $db->query("INSERT INTO si_product_to_store VALUES (7,1),(9,1)");
@@ -97,7 +99,26 @@ try {
     if ((int)$old['total'] !== 0) {
         throw new RuntimeException('Old index generation not cleaned.');
     }
-    echo "PASS MariaDB search index, synonyms and invalidation\n";
+    // Native search must find a foreign-language title even with the index disabled.
+    $db->query("ALTER TABLE si_product ADD status TINYINT NOT NULL DEFAULT 1, ADD date_available DATE NOT NULL DEFAULT '2000-01-01'");
+    $db->query("UPDATE si_product_description SET name='KS Danish box' WHERE product_id=7 AND language_id=3");
+    $db->query("UPDATE si_product_description SET name='KS hidden product' WHERE product_id=9 AND language_id=3");
+    $db->query("UPDATE si_product SET status=0 WHERE product_id=9");
+    $db->query("INSERT INTO si_product VALUES (11,'OTHER','OTHER','','','','','',1,'2000-01-01')");
+    $db->query("INSERT INTO si_product_to_store VALUES (11,2)");
+    $db->query("INSERT INTO si_product_description VALUES (11,2,'Інший магазин',''),(11,3,'KS other store','')");
+    $db->query("INSERT INTO si_product VALUES (13,'NOLOCAL','NOLOCAL','','','','','',1,'2000-01-01')");
+    $db->query("INSERT INTO si_product_to_store VALUES (13,1)");
+    $db->query("INSERT INTO si_product_description VALUES (13,3,'KS missing local translation','')");
+    if (!function_exists('utf8_strlen')) { function utf8_strlen($v) { return mb_strlen($v,'UTF-8'); } }
+    if (!function_exists('utf8_strtolower')) { function utf8_strtolower($v) { return mb_strtolower($v,'UTF-8'); } }
+    $model = new \ModelCatalogProduct();
+    $model->db = $db;
+    $model->config = new class {
+        public function get($key) { return ['config_store_id'=>1,'config_language_id'=>2][$key] ?? 0; }
+    };
+    if ((int)$model->getTotalProducts(['filter_name'=>'ks']) !== 1) { throw new RuntimeException('Native multilingual title, visibility, store or locale scope failed'); }
+    echo "PASS MariaDB search index, multilingual native search, synonyms and invalidation\n";
 } finally {
     foreach ($tables as $table) { $db->query('DROP TABLE IF EXISTS ' . $table); }
     $link->close();
