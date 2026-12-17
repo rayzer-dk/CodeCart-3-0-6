@@ -65,6 +65,6 @@ final class CampaignSpend {
             $term=$db->escape(str_replace(['!','%','_'],['!!','!%','!_'],$search));
             $where=" WHERE (source LIKE '%".$term."%' ESCAPE '!' OR medium LIKE '%".$term."%' ESCAPE '!' OR campaign LIKE '%".$term."%' ESCAPE '!')";
         }
-        return $db->query("SELECT source,medium,campaign,currency,SUM(orders) AS orders,ROUND(SUM(revenue),2) AS revenue,ROUND(SUM(cost),4) AS cost,SUM(imported) AS imported,CASE WHEN SUM(cost)>0 THEN ROUND(SUM(revenue)/SUM(cost),2) ELSE NULL END AS roas FROM (".$spend." UNION ALL ".$orders.") spend_report".$where." GROUP BY source,medium,campaign,currency ORDER BY SUM(cost) DESC,SUM(revenue) DESC,source,medium,campaign,currency LIMIT 200")->rows;
+        return $db->query("SELECT source,medium,campaign,currency,SUM(orders) AS orders,ROUND(SUM(revenue),2) AS revenue,ROUND(SUM(cost),4) AS cost,SUM(imported) AS imported,CASE WHEN SUM(cost)>0 AND ".($status!==''?'1':'0')."=1 THEN ROUND(SUM(revenue)/SUM(cost),2) ELSE NULL END AS roas FROM (".$spend." UNION ALL ".$orders.") spend_report".$where." GROUP BY source,medium,campaign,currency ORDER BY SUM(cost) DESC,SUM(revenue) DESC,source,medium,campaign,currency LIMIT 200")->rows;
     }
 }

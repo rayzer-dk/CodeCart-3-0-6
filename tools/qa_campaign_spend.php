@@ -1,4 +1,5 @@
 <?php
+define('DB_PREFIX','oc_');
 require dirname(__DIR__).'/upload/system/library/codecart/src/CampaignSpend.php';
 use CodeCart\Core\CampaignSpend;
 $csv="date,source,medium,campaign,currency,spend\n2025-01-01,google,cpc,winter,DKK,123.45";

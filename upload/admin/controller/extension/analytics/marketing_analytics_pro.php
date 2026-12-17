@@ -62,6 +62,7 @@ class ControllerExtensionAnalyticsMarketingAnalyticsPro extends Controller {
         $data['days'] = is_scalar($days) && in_array((string)$days,['7','30','90'],true) ? (int)$days : 90;
         $data['search'] = is_string($this->request->get['search'] ?? null) ? mb_substr(trim($this->request->get['search']),0,100,'UTF-8') : '';
         $data['filter_token'] = $this->session->data['user_token'];
+        $data['action']=$this->url->link(self::ROUTE,'user_token='.$data['filter_token'].'&store_id='.$store.'&days='.$data['days'].'&search='.rawurlencode($data['search']),true);
         $data['store_id'] = $store;
         $data['stores']=array_merge([['store_id'=>0,'name'=>(string)$this->config->get('config_name')]],$this->model_setting_store->getStores());
         $data['rows']=[];
@@ -70,7 +71,7 @@ class ControllerExtensionAnalyticsMarketingAnalyticsPro extends Controller {
         $statuses=$settings['config_complete_status'] ?? $this->config->get('config_complete_status');
         $statuses=is_array($statuses)?array_values(array_filter(array_map('intval',$statuses))):[];
         if ($statuses) {
-            $where = " FROM ".DB_PREFIX."codecart_order_campaign a JOIN `".DB_PREFIX."order` o ON o.order_id=a.order_id AND o.store_id=a.store_id WHERE a.store_id=".$store." AND a.date_added>=DATE_SUB(NOW(),INTERVAL ".$data['days']." DAY) AND o.order_status_id IN (".implode(',',$statuses).")";
+            $where = " FROM ".DB_PREFIX."codecart_order_campaign a JOIN `".DB_PREFIX."order` o ON o.order_id=a.order_id AND o.store_id=a.store_id WHERE a.store_id=".$store." AND a.date_added>=DATE_SUB(CURDATE(),INTERVAL ".($data['days']-1)." DAY) AND a.date_added<DATE_ADD(CURDATE(),INTERVAL 1 DAY) AND o.order_status_id IN (".implode(',',$statuses).")";
             if ($data['search'] !== '') {
                 $term = $this->db->escape(str_replace(['!','%','_'],['!!','!%','!_'],$data['search']));
                 $conditions = [];

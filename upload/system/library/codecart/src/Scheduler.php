@@ -191,6 +191,10 @@ final class Scheduler {
             if ($route === 'cron/codecart_external_http') {
                 $args['_codecart_external_dispatch'] = hash_hmac('sha256', (string)($args['url'] ?? ''), (string)$this->registry->get('config')->get('codecart_scheduler_key'));
             }
+            if ($route === 'cron/marketing_analytics') {
+                $secret=(string)$this->registry->get('config')->get('codecart_scheduler_key');
+                if ($secret!=='') { $args['_codecart_marketing_dispatch']=hash_hmac('sha256','cron/marketing_analytics',$secret); }
+            }
             if ($route === 'cron/search_index') {
                 $secret=(string)$this->registry->get('config')->get('codecart_scheduler_key');
                 $args['_codecart_search_source']=$source;
