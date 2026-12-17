@@ -37,9 +37,7 @@ class ControllerProductSpecial extends Controller {
         if ($rawPage!==null) { $this->request->get['page']=\CodeCart\Core\SeoPolicy::pageNumber($rawPage); }
         if (isset($this->request->get['page'])) {
 			$page = \CodeCart\Core\SeoPolicy::pageNumber($this->request->get['page']);
-            if (!in_array('page', $disallow_params, true) && $this->config->get('config_noindex_status')) {
-                $this->document->setRobots('noindex,follow');
-            }
+            // Valid pagination has its own canonical; only presentation variants are noindexed.
 		} else {
 			$page = 1;
 		}
