@@ -109,6 +109,8 @@ class ControllerToolScheduler extends Controller {
             unset($this->session->data['error_warning']);
         }
         $data['success'] = '';
+        $data['queue_notice'] = (string)($this->session->data['scheduler_queue_notice'] ?? '');
+        unset($this->session->data['scheduler_queue_notice']);
         if (!empty($this->session->data['success'])) {
             $data['success'] = $this->session->data['success'];
             unset($this->session->data['success']);
@@ -400,8 +402,12 @@ class ControllerToolScheduler extends Controller {
             $queueState = (string)$result['status'];
             $queueStateKey = 'text_queue_' . $queueState;
             $queueStateLabel = in_array($queueState, array('pending', 'processing', 'failed', 'done'), true) ? $this->language->get($queueStateKey) : $queueState;
-            if (!empty($result['success'])) {
-                $this->session->data['success'] = sprintf($this->language->get('text_queue_one_result'), $queueId, $queueStateLabel);
+            if ($queueState === 'skipped' && in_array($result['job_state'] ?? '', array('done','processing','pending','missing'), true)) {
+                $state = $result['job_state'];
+                $key = 'text_queue_already_' . $state;
+                $this->session->data[$state === 'done' ? 'success' : 'scheduler_queue_notice'] = sprintf($this->language->get($key), $queueId);
+            } elseif (!empty($result['success'])) {
+                $this->session->data['success'] = sprintf($this->language->get('text_queue_one_result'), $queueId, $queueState === 'ok' ? $this->language->get('text_queue_done') : $queueStateLabel);
             } else {
                 $this->session->data['error_warning'] = $this->resultMessage($result);
             }
@@ -651,6 +657,7 @@ class ControllerToolScheduler extends Controller {
         return array(
             'success' => isset($row['status']) && (string)$row['status'] === 'ok' && (int)($row['failed'] ?? 0) === 0,
             'status' => isset($row['status']) ? (string)$row['status'] : 'error',
+            'job_state' => isset($row['job_state']) ? (string)$row['job_state'] : '',
             'message' => isset($row['message']) ? (string)$row['message'] : ''
         );
     }

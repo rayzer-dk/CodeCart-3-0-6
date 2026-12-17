@@ -231,3 +231,8 @@ $_['text_schedule_cron'] = 'Cron-вираз (5 полів)';
 $_['entry_schedule_expression'] = 'Вираз Cron';
 $_['text_schedule_cron_help'] = 'Хвилини Години День Місяць День тижня. Діапазони, кроки та списки; реальний запуск не частіше кожних 5 хвилин.';
 $_['error_schedule_expression'] = 'Вкажіть коректний Cron-вираз з п\'яти полів.';
+
+$_['text_queue_already_done'] = 'Завдання #%s вже завершено.';
+$_['text_queue_already_processing'] = 'Завдання #%s вже виконується іншим обробником.';
+$_['text_queue_already_pending'] = 'Завдання #%s залишається в черзі.';
+$_['text_queue_already_missing'] = 'Завдання #%s більше не існує.';
