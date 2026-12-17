@@ -13,6 +13,8 @@ require $root . '/upload/system/helper/utf8.php';
 require $root . '/upload/system/library/image.php';
 require $root . '/upload/system/library/codecart/src/TaxDisplay.php';
 require $root . '/upload/system/library/codecart/src/CardText.php';
+require $root . '/upload/system/library/codecart/src/RelationLayer.php';
+require $root . '/upload/system/library/codecart/src/InternalLinking.php';
 require DIR_APPLICATION . 'controller/extension/module/bestseller.php';
 
 function imageEventAction(Closure $callback): Action {

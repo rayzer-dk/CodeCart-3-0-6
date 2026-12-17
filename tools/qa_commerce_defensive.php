@@ -27,6 +27,7 @@ require $root . '/upload/system/engine/registry.php';
 require $root . '/upload/system/engine/controller.php';
 require $root . '/upload/system/engine/model.php';
 require $root . '/upload/system/library/config.php';
+require_once $root . '/upload/system/library/codecart/src/RelationLayer.php';
 set_error_handler(static function ($severity, $message, $file, $line) {
     if (error_reporting() & $severity) { throw new ErrorException($message, 0, $severity, $file, $line); }
     return false;
