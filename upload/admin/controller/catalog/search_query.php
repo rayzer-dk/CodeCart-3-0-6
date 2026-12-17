@@ -61,12 +61,13 @@ class ControllerCatalogSearchQuery extends Controller {
 		$limit = 25;
 		$token = 'user_token=' . $this->session->data['user_token'];
 
-		$sorts = array('query','searches','zero','found','corrected','last');
+		$sorts = array('query','language','searches','zero','found','corrected','last');
 		$sort = $this->request->get['sort'] ?? '';
 		if (!is_string($sort) || !in_array($sort,$sorts,true)) { $sort = $zero_only ? 'zero' : 'searches'; }
 		$order = ($this->request->get['order'] ?? '') === 'ASC' ? 'ASC' : 'DESC';
 		$language_id = max(0,(int)($this->request->get['language_id'] ?? 0));
-		$language_ids = array_column($data['search_languages'],'language_id');
+		$language_ids = array_map('intval',array_column($data['search_languages'],'language_id'));
+		$language_names = array_column($data['search_languages'],'name','language_id');
 		if (!in_array($language_id,$language_ids,true)) { $language_id = 0; }
 		$scope = '&store_id='.$store_id.'&period='.$days.($zero_only?'&filter=zero':'').'&language_id='.$language_id;
 		$sort_query = '&sort='.$sort.'&order='.$order;
@@ -82,12 +83,16 @@ class ControllerCatalogSearchQuery extends Controller {
 			$data['report_languages'][]=array('name'=>$language['name'],'active'=>$id===$language_id,'href'=>$this->url->link('catalog/search_query',$token.'&store_id='.$store_id.'&period='.$days.($zero_only?'&filter=zero':'').'&language_id='.$id.$sort_query,true));
 		}
 		$data['column_found']=$this->language->get('column_found');
+		$data['column_language']=$this->language->get('column_language');
+		$data['button_rebuild_all']=$this->language->get('button_rebuild_all');
+		$data['text_rebuild_all_help']=$this->language->get('text_rebuild_all_help');
 		$data['text_all_languages']=$this->language->get('text_all_languages');
 		$data['text_report_language']=$this->language->get('text_report_language');
 		$data['queries'] = array();
 		foreach ($this->model_catalog_search_query->getQueries($days, $zero_only, ($page - 1) * $limit, $limit, $store_id, $sort, $order, $language_id) as $row) {
 			$data['queries'][] = array(
 				'text'         => $row['query_text'],
+				'language' => $language_names[(int)$row['language_id']] ?? ('#'.(int)$row['language_id']),
 				'searches'     => (int)$row['searches'],
 				'zero_results' => (int)$row['zero_results'],
 				'found' => max(0,(int)$row['searches']-(int)$row['zero_results']),

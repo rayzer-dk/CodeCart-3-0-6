@@ -847,12 +847,12 @@ class ModelCatalogProduct extends Model {
 	public function getSearchVocabulary() {
 		$language_id = (int)$this->config->get('config_language_id');
 		$store_id = (int)$this->config->get('config_store_id');
-		$key = 'product.search_vocabulary.' . $language_id . '.' . $store_id;
+		$key = 'product.search_vocabulary.' . $language_id . '.' . $store_id . '.multilingual';
 		$vocabulary = $this->cache->get($key);
 
 		if (!is_array($vocabulary)) {
 			$texts = array();
-			$query = $this->db->query("SELECT pd.name AS term FROM " . DB_PREFIX . "product p INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id AND pd.language_id = '" . $language_id . "') INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p2s.product_id = p.product_id AND p2s.store_id = '" . $store_id . "') WHERE p.status = '1' AND p.date_available <= NOW() LIMIT 30000");
+			$query = $this->db->query("SELECT pd.name AS term FROM " . DB_PREFIX . "product p INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id) INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p2s.product_id = p.product_id AND p2s.store_id = '" . $store_id . "') WHERE p.status = '1' AND p.date_available <= NOW() LIMIT 30000");
 			foreach ($query->rows as $row) { $texts[] = (string)$row['term']; }
 			$query = $this->db->query("SELECT m.name AS term FROM " . DB_PREFIX . "manufacturer m INNER JOIN " . DB_PREFIX . "manufacturer_to_store m2s ON (m2s.manufacturer_id = m.manufacturer_id AND m2s.store_id = '" . $store_id . "') LIMIT 2000");
 			foreach ($query->rows as $row) { $texts[] = (string)$row['term']; }
@@ -952,7 +952,7 @@ class ModelCatalogProduct extends Model {
 		$language_id = (int)$this->config->get('config_language_id');
 		$store_id = (int)$this->config->get('config_store_id');
 		$selects = array();
-		$name = isset($data['filter_name']) ? trim(preg_replace('/\s+/u', ' ', (string)$data['filter_name'])) : '';
+		$name = isset($data['filter_name']) ? trim(preg_replace('/\s+/u', ' ', html_entity_decode((string)$data['filter_name'], ENT_QUOTES, 'UTF-8'))) : '';
 		$tag = isset($data['filter_tag']) ? trim(preg_replace('/\s+/u', ' ', (string)$data['filter_tag'])) : '';
 
 		if ($name !== '') {
@@ -972,13 +972,13 @@ class ModelCatalogProduct extends Model {
 				$name_clauses[] = '(' . implode(' AND ', $name_parts) . ')';
 			}
 			if ($name_clauses) {
-				$selects[] = "SELECT pd_n.product_id FROM " . DB_PREFIX . "product_description pd_n WHERE pd_n.language_id = '" . $language_id . "' AND (" . implode(' OR ', $name_clauses) . ")";
+				$selects[] = "SELECT pd_n.product_id FROM " . DB_PREFIX . "product_description pd_n INNER JOIN " . DB_PREFIX . "product_to_store p2s_n ON (p2s_n.product_id=pd_n.product_id AND p2s_n.store_id='" . $store_id . "') WHERE (" . implode(' OR ', $name_clauses) . ")";
 			}
 
 			// A completed, explicitly enabled index can match words across titles,
 			// attributes, tags and codes without scanning every attribute value.
 			if ($this->config->get('codecart_search_index_status') && $this->config->get('codecart_search_attributes_status')) {
-				$indexed = \CodeCart\Core\SearchIndex::matchingSelect($this->db, $store_id, $language_id, $name, $synonyms);
+				$indexed = \CodeCart\Core\SearchIndex::matchingSelectAllLanguages($this->db, $store_id, $name, $synonyms);
 				if ($indexed !== '') {
 					$selects[] = $indexed;
 				}

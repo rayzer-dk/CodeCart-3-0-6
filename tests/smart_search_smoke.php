@@ -49,6 +49,7 @@ $check($groups[0] === array('samsung', 'prime') && in_array(array('самсун�
 $check(SmartSearch::wordGroups('') === array(), 'empty query has no word groups');
 $check(SmartSearch::wordGroups('FTH-062 12') === array(array('FTH-062', '12')), 'a technical query has a single reading');
 
+$check(in_array(['laser','cutting','engraving'],SmartSearch::wordGroups('laser-cutting-and-engraving'),true) || in_array(['laser','cutting','and','engraving'],SmartSearch::wordGroups('laser-cutting-and-engraving'),true),'hyphenated phrase reading');
 if ($failures) {
     fwrite(STDERR, 'FAIL: ' . implode('; ', $failures) . "\n");
     exit(1);

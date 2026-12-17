@@ -38,3 +38,7 @@ $_['text_search_too_long'] = 'Synonym dictionary exceeds 6000 bytes.';
 $_['column_found'] = 'With results';
 $_['text_all_languages'] = 'All languages';
 $_['text_report_language'] = 'Search language';
+
+$_['column_language'] = 'Storefront language';
+$_['button_rebuild_all'] = 'Rebuild all indexes';
+$_['text_rebuild_all_help'] = 'Save settings, then rebuild all language indexes. Keep this page open until ready. Translated titles are searchable without an index; a ready index with attribute search enabled expands results. Catalog changes may require rebuilding.';

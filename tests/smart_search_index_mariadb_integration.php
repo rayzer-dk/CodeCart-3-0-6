@@ -52,7 +52,7 @@ try {
         (7,'PM-7','P-007','','','','',''),(9,'VM-9','V-009','','','','','')");
     $db->query("INSERT INTO si_product_to_store VALUES (7,1),(9,1)");
     $db->query("INSERT INTO si_product_description VALUES
-        (7,2,'Насос для дому',''),(9,2,'Вентилятор','')");
+        (7,2,'Насос для дому',''),(9,2,'Вентилятор',''),(7,3,'Water pump',''),(9,3,'Fan','')");
     $db->query("INSERT INTO si_product_attribute VALUES
         (7,15,2,'220В'),(7,16,2,'1,5 кВт'),(9,15,2,'24В')");
     $db->query("INSERT INTO si_attribute_description VALUES
@@ -79,17 +79,21 @@ try {
         throw new RuntimeException('Non-indexed store must use fallback.');
     }
 
+    SearchIndex::begin($db,1,3);
+    SearchIndex::step($db,1,3,100);
+    $rows=$db->query(SearchIndex::matchingSelectAllLanguages($db,1,'water pump'))->rows;
+    if (count($rows)!==1 || (int)$rows[0]['product_id']!==7) { throw new RuntimeException('Other language index not searched'); }
     SearchIndex::invalidateIfInstalled($db);
     if (SearchIndex::matchingSelect($db, 1, 2, 'насос') !== '') {
         throw new RuntimeException('Invalidated index still active.');
     }
     SearchIndex::begin($db, 1, 2);
     $state = SearchIndex::step($db, 1, 2, 100);
-    if ((int)$state['generation'] !== 2 || !(int)$state['ready']) {
+    if ((int)$state['generation'] !== 3 || !(int)$state['ready']) {
         throw new RuntimeException('Second index generation did not complete.');
     }
     SearchIndex::step($db, 1, 2, 100);
-    $old = $db->query('SELECT COUNT(*) AS total FROM si_codecart_search_term WHERE generation = 1')->row;
+    $old = $db->query('SELECT COUNT(*) AS total FROM si_codecart_search_term WHERE generation = 1 AND language_id = 2')->row;
     if ((int)$old['total'] !== 0) {
         throw new RuntimeException('Old index generation not cleaned.');
     }

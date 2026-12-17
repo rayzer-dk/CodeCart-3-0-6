@@ -121,20 +121,30 @@ final class SearchIndex {
 
         $ready = count($ids) < $limit ? 1 : 0;
         $db->query("UPDATE " . DB_PREFIX . "codecart_search_index_state SET last_product_id = '" . (int)$state['cursor'] . "', indexed = '" . (int)$state['indexed'] . "', ready = '" . $ready . "', modified_at = NOW() WHERE store_id = '" . $storeId . "' AND language_id = '" . $languageId . "' AND generation = '" . $generation . "'");
-        $state['ready'] = $ready;
+        $state = self::state($db,$storeId,$languageId);
         $state['done'] = false;
         return $state;
     }
 
     /** Only a completed generation is eligible, otherwise native search stays authoritative. */
     public static function matchingSelect($db, $storeId, $languageId, $query, array $synonyms = array()) {
+        return self::matchingTerms($db,$storeId,$languageId,$query,$synonyms);
+    }
+
+    public static function matchingSelectAllLanguages($db,$storeId,$query,array $synonyms=array()) {
+        return self::matchingTerms($db,$storeId,null,$query,$synonyms);
+    }
+
+    private static function matchingTerms($db,$storeId,$languageId,$query,array $synonyms) {
         $terms = SmartSearch::searchTerms($query);
         if (!$terms || count($terms) > 6) {
             return '';
         }
-        $state = self::state($db, $storeId, $languageId);
-        if (!(int)$state['ready']) {
-            return '';
+        if ($languageId !== null) {
+            $state = self::state($db, $storeId, $languageId);
+            if (!(int)$state['ready']) { return ''; }
+        } else {
+            if (!self::isInstalled($db)) { return ''; }
         }
 
         $conditions = array();
@@ -153,6 +163,9 @@ final class SearchIndex {
             }
             $conditions[] = "MAX(st.term IN (" . implode(',', $sqlChoices) . ")) = 1";
         }
+        if ($languageId === null) {
+            return "SELECT st.product_id FROM ".DB_PREFIX."codecart_search_term st INNER JOIN ".DB_PREFIX."codecart_search_index_state si ON (si.store_id=st.store_id AND si.language_id=st.language_id AND si.generation=st.generation AND si.ready=1) WHERE st.store_id = '".(int)$storeId."' AND st.term IN (".implode(',',array_values($all)).") GROUP BY st.product_id, st.language_id HAVING ".implode(' AND ',$conditions);
+        }
         return "SELECT st.product_id FROM " . DB_PREFIX . "codecart_search_term st WHERE st.store_id = '" . (int)$storeId . "' AND st.language_id = '" . (int)$languageId . "' AND st.generation = '" . (int)$state['generation'] . "' AND st.term IN (" . implode(',', array_values($all)) . ") GROUP BY st.product_id HAVING " . implode(' AND ', $conditions);
     }
 
@@ -168,6 +181,6 @@ final class SearchIndex {
 
     /** Pause indexed matching after native product mutations; rebuild restores it. */
     public static function invalidate($db) {
-        $db->query("UPDATE " . DB_PREFIX . "codecart_search_index_state SET ready = 0, modified_at = NOW() WHERE ready = 1");
+        $db->query("UPDATE " . DB_PREFIX . "codecart_search_index_state SET ready = 0, generation = generation + 1, last_product_id = 0, indexed = 0, modified_at = NOW() WHERE generation > 0");
     }
 }

@@ -65,3 +65,7 @@ Regression:
 
 CI runs PHP syntax, source integrity and search regression. Runtime and
 multi-store tests remain part of the release gate.
+
+## Multilingual search in build 2.6.6
+Native title candidates are matched against all stored translations in the selected store, independent of the current UI language and optional index. The final product query still requires a current-language description, store assignment, active status and availability date. The result uses the current storefront's text and URL. Ordinary hyphen/slash-separated text gets an extra word reading; model codes and numeric specifications retain existing safeguards. Typo vocabulary includes translated titles (bounded sample of 30,000 rows). This does not translate arbitrary words absent from the catalog.
+When both index and attribute matching are enabled, all ready language generations are searched, separately per product/language. The index remains optional, with native title fallback. Use Save settings and Rebuild all indexes on Catalog > Search queries; this runs sequential AJAX batches while the page remains open, not background Cron. Rebuild after product/attribute changes. Statistics now group by query AND storefront language, preserving historical counters; the language column denotes the storefront, not automatic detection of the typed text. Third-party autocomplete/Smart Search and cached storefront output require separate verification.

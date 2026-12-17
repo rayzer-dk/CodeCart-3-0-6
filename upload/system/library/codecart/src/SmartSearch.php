@@ -83,6 +83,12 @@ final class SmartSearch {
                 $groups[] = $words;
             }
         }
+        $original = self::lower(html_entity_decode((string)$query, ENT_QUOTES, 'UTF-8'));
+        if (!preg_match('/\d/u', $original) && preg_match('/[\p{Pd}\/.,;:()]+/u', $original)) {
+            $separated = preg_replace('/[\p{Pd}\/.,;:()]+/u', ' ', $original);
+            $words = array_values(array_filter(preg_split('/\s+/u', trim($separated), -1, PREG_SPLIT_NO_EMPTY), static fn($word) => mb_strlen($word,'UTF-8') >= 2 && preg_match('/\p{L}/u',$word)));
+            if ($words && count($words) <= 12 && !in_array($words,$groups,true)) { $groups[]=$words; }
+        }
         return $groups;
     }
 

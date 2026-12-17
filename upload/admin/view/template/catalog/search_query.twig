@@ -41,6 +41,7 @@
               <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_attributes_help|e('html_attr') }}" aria-label="{{ text_search_attributes_help|e('html_attr') }}"><i class="fa fa-question-circle"></i></button>
             </div>
           </div>
+          <div class="form-group"><p class="help-block">{{ text_rebuild_all_help|e }}</p>{% if can_modify %}<button type="button" class="btn btn-default" id="search-rebuild-all"><i class="fa fa-refresh"></i> {{ button_rebuild_all|e }}</button>{% endif %}</div>
           <h4 class="form-group">{{ text_search_synonyms }} <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_synonyms_help|e('html_attr') }}" aria-label="{{ text_search_synonyms_help|e('html_attr') }}"><i class="fa fa-question-circle"></i></button></h4>
           {% for lang in search_languages %}
           <div class="form-group">
@@ -90,7 +91,7 @@
           <table class="table table-bordered table-hover">
             <thead>
               <tr>
-                {% for key,label in {'query':column_query,'searches':column_searches,'zero':column_zero,'found':column_found,'corrected':column_corrected,'last':column_last} %}
+                {% for key,label in {'query':column_query,'language':column_language,'searches':column_searches,'zero':column_zero,'found':column_found,'corrected':column_corrected,'last':column_last} %}
                 <th scope="col" class="{{ key in ['searches','zero','found','corrected'] ? 'text-right' : 'text-left' }}" {% if sort == key %}aria-sort="{{ order == 'ASC' ? 'ascending' : 'descending' }}"{% endif %}><a href="{{ sort_links[key] }}">{{ label|e }} <i class="fa {{ sort == key ? (order == 'ASC' ? 'fa-sort-asc' : 'fa-sort-desc') : 'fa-sort' }}" aria-hidden="true"></i></a></th>
                 {% endfor %}
               </tr>
@@ -100,6 +101,7 @@
               {% for query in queries %}
               <tr>
                 <td class="text-left">{{ query.text|e }}</td>
+                <td class="text-left">{{ query.language|e }}</td>
                 <td class="text-right">{{ query.searches }}</td>
                 <td class="text-right">{% if query.zero_results %}<span class="label label-danger">{{ query.zero_results }}</span>{% else %}0{% endif %}</td>
                 <td class="text-right">{{ query.found }}</td>
@@ -108,7 +110,7 @@
               </tr>
               {% endfor %}
               {% else %}
-              <tr><td class="text-center" colspan="6">{{ text_no_results }}</td></tr>
+              <tr><td class="text-center" colspan="7">{{ text_no_results }}</td></tr>
               {% endif %}
             </tbody>
           </table>
@@ -128,40 +130,33 @@
   var reportLanguage = document.getElementById('report-language');
   if (reportLanguage) { reportLanguage.addEventListener('change', function () { window.location.href = reportLanguage.value; }); }
   var active = false;
-  $('.search-rebuild').on('click', function () {
-    if (active) { return; }
-    var button = $(this), languageId = button.attr('data-language-id');
-    var state = $('#search-index-state-' + languageId);
+  function rebuild(ids) {
+    if (active || !ids.length) return;
     active = true;
-    $('.search-rebuild').prop('disabled', true);
-    function step(mode) {
-      $.ajax({
-        url: '{{ search_rebuild_action|escape('js') }}',
-        type: 'POST',
-        dataType: 'json',
-        data: {store_id: {{ search_store_id }}, language_id: languageId, mode: mode}
-      }).done(function (response) {
-        if (response.error) {
-          state.text(response.error);
-          active = false;
-          $('.search-rebuild').prop('disabled', false);
-          return;
-        }
-        state.text('{{ text_search_index_count|escape('js') }}: ' + response.indexed + (response.ready ? ' · {{ text_search_index_ready|escape('js') }}' : ''));
-        if (response.done) {
-          active = false;
-          $('.search-rebuild').prop('disabled', false);
-        } else {
-          window.setTimeout(function () { step('step'); }, 250);
-        }
-      }).fail(function () {
-        state.text('Index request failed.');
-        active = false;
-        $('.search-rebuild').prop('disabled', false);
-      });
+    $('.search-rebuild, #search-rebuild-all').prop('disabled', true);
+    function finish() { active = false; $('.search-rebuild, #search-rebuild-all').prop('disabled', false); }
+    function next() {
+      if (!ids.length) { finish(); return; }
+      var languageId = ids.shift();
+      var state = $('#search-index-state-' + languageId);
+      function step(mode) {
+        $.ajax({
+          url: '{{ search_rebuild_action|escape('js') }}',
+          type: 'POST', dataType: 'json',
+          data: {store_id: {{ search_store_id }}, language_id: languageId, mode: mode}
+        }).done(function(response) {
+          if (response.error) { state.text(response.error); finish(); return; }
+          state.text('{{ text_search_index_count|escape('js') }}: ' + response.indexed + (response.ready ? ' · {{ text_search_index_ready|escape('js') }}' : ''));
+          if (response.done) { window.setTimeout(next, 250); }
+          else { window.setTimeout(function(){step('step');},250); }
+        }).fail(function(){ state.text('Index request failed.'); finish(); });
+      }
+      step('start');
     }
-    step('start');
-  });
+    next();
+  }
+  $('.search-rebuild').on('click',function(){rebuild([$(this).attr('data-language-id')]);});
+  $('#search-rebuild-all').on('click',function(){rebuild($('.search-rebuild').map(function(){return $(this).attr('data-language-id');}).get());});
 }());
 </script>
 {{ footer }}
