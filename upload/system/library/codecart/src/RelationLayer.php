@@ -7,6 +7,7 @@ final class RelationLayer {
     private $tableExistsCache = array();
     private $registry;
     private $mixedRevision = '';
+    private $articleFulltextAvailable = null;
     private $topicSynonyms = null;
     private $topicSynonymConfig = null;
     private const MIXED_CACHE_SECONDS = 86400;
@@ -745,7 +746,7 @@ final class RelationLayer {
             }
             $this->mixedRevision=$revision;
             // Keep stable result keys across revisions, avoiding abandoned files.
-            return 'relation_mixed.v6.'.hash('sha256',json_encode(array($kind,$type,$id,$limit,$sourceTitle,(int)$this->config->get('config_language_id'),(int)$this->config->get('config_store_id'),$this->boolSetting('config_noindex_status',false),$this->boolSetting('codecart_relation_in_stock_only',true),$this->boolSetting('codecart_relation_source_native',true),$this->boolSetting('codecart_relation_source_news',true),$this->boolSetting('codecart_relation_use_manufacturer',true),$this->boolSetting('codecart_relation_use_attributes',true),$this->relevanceMode(),$this->productWeights(),$this->intSetting('codecart_relation_min_score',45,35,90),hash('sha256',(string)$this->config->get('codecart_search_synonyms_'.(int)$this->config->get('config_language_id'))))));
+            return 'relation_mixed.v7.'.hash('sha256',json_encode(array($kind,$type,$id,$limit,$sourceTitle,(int)$this->config->get('config_language_id'),(int)$this->config->get('config_store_id'),$this->boolSetting('config_noindex_status',false),$this->boolSetting('codecart_relation_in_stock_only',true),$this->boolSetting('codecart_relation_source_native',true),$this->boolSetting('codecart_relation_source_news',true),$this->boolSetting('codecart_relation_use_manufacturer',true),$this->boolSetting('codecart_relation_use_attributes',true),$this->relevanceMode(),$this->productWeights(),$this->intSetting('codecart_relation_min_score',45,35,90),hash('sha256',(string)$this->config->get('codecart_search_synonyms_'.(int)$this->config->get('config_language_id'))))));
         } catch (\Throwable $e) { return ''; }
     }
 
@@ -863,7 +864,11 @@ final class RelationLayer {
             $where = "b.status=1 AND d.language_id=".$language." AND st.store_id=".$store." AND TRIM(d.name)<>''";
             $where .= $this->articleVisibilitySql($target,'b');
             if ($type === $target) { $where .= " AND b.$key<>".$id; }
-            if ($type !== 'latest') { $where .= " AND (".$manualSql.($text?' OR ('.implode(' OR ',$text).')':'').")"; }
+            if ($type !== 'latest') {
+                $indexed=$target==='article'?$this->indexedArticleCandidates($tokens,$language,$store,$type==='article'?$id:0):null;
+                $automatic=$indexed===null?($text?'('.implode(' OR ',$text).')':'0=1'):($indexed?'b.'.$key.' IN ('.implode(',',$indexed).')':'0=1');
+                $where .= " AND (".$manualSql." OR ".$automatic.")";
+            }
             // Rank lexical matches before applying the candidate cap; recent
             // low-relevance posts must not crowd out stronger older candidates.
             $lexicalOrder=$text?', ('.implode(' + ',array_map(static function($x){return '('.$x.')';},$text)).') DESC':'';
@@ -1014,6 +1019,35 @@ final class RelationLayer {
             $out=array_merge($out,$this->topicTokens((string)($row[$field]??'')));
         }
         return array_slice(array_values(array_unique($out)),0,36);
+    }
+
+    /** Native article full-text lookup. The index is created by the installer
+     * or upgrade, never by a storefront request. UniShop2 keeps its compatible
+     * selection path; its proprietary schema is not changed.
+     */
+    private function indexedArticleCandidates(array $tokens,int $language,int $store,int $exclude): ?array {
+        if (!$tokens) { return null; }
+        try {
+            if ($this->articleFulltextAvailable===null) {
+                $q=$this->db->query("SHOW INDEX FROM `".DB_PREFIX."article_description` WHERE Key_name='cc_relation_topic' AND Index_type='FULLTEXT'");
+                $columns=array();
+                foreach ($q->rows as $row) { $columns[(int)$row['Seq_in_index']]=(string)$row['Column_name']; }
+                ksort($columns);
+                $this->articleFulltextAvailable=array_values($columns)===array('name','tag','meta_keyword','meta_description','description');
+            }
+            if (!$this->articleFulltextAvailable) { return null; }
+            $terms=array();
+            foreach ($this->topicSearchTerms($tokens) as $term) {
+                if (mb_strlen($term,'UTF-8')>=3 && preg_match('/^[\p{L}\p{N}]+$/u',$term)) { $terms[]=$term.'*'; }
+            }
+            if (!$terms) { return null; }
+            $match="MATCH(d.name,d.tag,d.meta_keyword,d.meta_description,d.description) AGAINST ('".$this->db->escape(implode(' ',$terms))."' IN BOOLEAN MODE)";
+            $where="d.language_id=".$language." AND st.store_id=".$store." AND b.status=1".$this->articleVisibilitySql('article','b').($exclude>0?" AND d.article_id<>".$exclude:"");
+            $q=$this->db->query("SELECT d.article_id,".$match." AS relevance FROM `".DB_PREFIX."article_description` d JOIN `".DB_PREFIX."article` b ON b.article_id=d.article_id JOIN `".DB_PREFIX."article_to_store` st ON st.article_id=d.article_id WHERE ".$match." AND ".$where." ORDER BY relevance DESC,d.article_id ASC LIMIT 240");
+            // Stopwords/engine-specific token length can yield no results;
+            // preserve the compatibility search in that case.
+            return $q->num_rows?array_map('intval',array_column($q->rows,'article_id')):null;
+        } catch (\Throwable $e) { return null; }
     }
 
     /** Use the installed native inverted index only when its generation is complete.

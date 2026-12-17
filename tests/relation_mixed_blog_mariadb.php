@@ -321,4 +321,15 @@ $globalRev=$domainCache->entries['relation_mixed_revision'];
 $editorialRev=$domainCache->entries['relation_editorial_revision'];
 \CodeCart\Core\RelationLayer::invalidateMixedCache($domainRegistry,'editorial');
 check($globalRev===$domainCache->entries['relation_mixed_revision']&&$editorialRev!==$domainCache->entries['relation_editorial_revision'],'Editorial changes do not invalidate sales and analog caches');
+// Index is installed once by the package, not by recommendations.
+$db->exec("ALTER TABLE qa_article_description ADD FULLTEXT KEY cc_relation_topic (name,tag,meta_keyword,meta_description,description)");
+$cfg->values['codecart_relation_relevance_mode']='extended';
+addEntity($db,'article',96,'Гідравлічний насос трактор');
+addEntity($db,'article',97,'Інструкція з ремонту');
+$db->exec("UPDATE qa_article_description SET description='Гідравлічний насос трактор. Гідравлічний насос трактор.' WHERE article_id=97");
+addEntity($db,'article',98,'Гідравлічний насос трактор чужий',5);
+$ft=new \CodeCart\Core\RelationLayer(new FixtureRegistry($db,$cfg));
+$ftKeys=$keys($ft->recommendedArticleCards('article',96,8,true));
+check(in_array('article:97',$ftKeys,true)&&!in_array('article:98',$ftKeys,true),'Native FULLTEXT finds body-supported article and enforces store scope');
+unset($cfg->values['codecart_relation_relevance_mode']);
 echo "Mixed-blog MariaDB tests passed\n";

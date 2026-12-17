@@ -9529,7 +9529,8 @@ CREATE TABLE `oc_article_description` (
 `meta_h1` varchar(255) NOT NULL,
 `tag` text NOT NULL,
 PRIMARY KEY (`article_id`,`language_id`),
-KEY `name` (`name`(191))
+KEY `name` (`name`(191)),
+FULLTEXT KEY `cc_relation_topic` (`name`,`tag`,`meta_keyword`,`meta_description`,`description`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
