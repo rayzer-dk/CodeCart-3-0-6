@@ -2,7 +2,7 @@
 
 - Improve product and article relevance using configurable strict/balanced/extended modes, catalog identifiers, attribute values, multilingual synonyms, editorial metadata and article content; preserve manual relationships and confirmed accessory compatibility.
 - Coordinate native recommendation modules, suppress duplicate automatic cards, support contextual sales, popular, recent and special collections without changing manual selections.
-- Add an optional native article FULLTEXT accelerator during install/upgrade. Existing ready product search index is reused. UniShop2 keeps its compatible selection path without third-party schema changes.
+- Add an optional native article FULLTEXT accelerator during install/upgrade. Existing ready product search index is reused. Supported third-party news sources keep their compatible selection path without third-party schema changes.
 - Invalidate selected source/target recommendation cache entries on local edits. New candidates are discovered at daily expiry; structural, manual relationship and visibility-enabling changes retain broader invalidation. Price/stock edits do not invalidate the search term index.
 - Add editable ranking weights, real preview scores and reasons; run 500,000 product / 4,000 publication MariaDB regressions as mandatory publication gate.
 - Include all audited 2.6.4 runtime dependency, installer and compressor updates.
@@ -12,9 +12,9 @@
 - Refresh compatible Symfony Filesystem 7.4.27, Mbstring Polyfill 1.44.1, League URI and URI Interfaces 7.10.1, Vite 8.4.2 and Playwright 1.66.0; synchronize installer build display and enforce actual compressor versions.
 Security fix for Build 2.6.4: Guzzle 8.8.1 / PSR-7 3.6.2 (GHSA-jxpx-53gf-mvvw).
 
-- Unified native and UniShop2 article recommendations, reciprocal editorial relations, daily cache independent of price edits, contextual links, scoped bestsellers, confirmed accessories and diagnostic link audit.
+- Unified native and compatible third-party article recommendations, reciprocal editorial relations, daily cache independent of price edits, contextual links, scoped bestsellers, confirmed accessories and diagnostic link audit.
 - Storefront analogues are generated on demand with daily caching and store/language visibility checks; no prior full catalog generation is required. Existing manual relations are retained.
-- Bundle UniShop2 Compatibility PRO 1.0.7 from source. Full release and live proprietary theme compatibility remain subject to validation.
+- Bundle optional compatibility adapter 1.0.7 from source. Full release and live proprietary theme compatibility remain subject to validation.
 
 # CodeCart 3.0.6.1 — Build 2.6.3 (candidate)
 
