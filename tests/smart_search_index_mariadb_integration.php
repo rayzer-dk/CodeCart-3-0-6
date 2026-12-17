@@ -6,12 +6,17 @@ require_once dirname(__DIR__) . '/upload/system/library/codecart/src/SearchIndex
 
 use CodeCart\Core\SmartSearch;
 use CodeCart\Core\SearchIndex;
+require_once dirname(__DIR__).'/upload/system/library/codecart/src/CampaignSpend.php';
+use CodeCart\Core\CampaignSpend;
 class Model { public $db; public $config; }
 require_once dirname(__DIR__).'/upload/catalog/model/catalog/product.php';
 
 class SearchIndexMariaDb {
     private $link;
     public function __construct($link) { $this->link = $link; }
+    public function beginTransaction(){ $this->link->begin_transaction(); }
+    public function commit(){ $this->link->commit(); }
+    public function rollback(){ $this->link->rollback(); }
     public function escape($value) { return $this->link->real_escape_string((string)$value); }
     public function query($sql) {
         $result = $this->link->query($sql);
@@ -31,7 +36,7 @@ $link->set_charset('utf8mb4');
 $db = new SearchIndexMariaDb($link);
 
 $tables = array('si_codecart_search_term', 'si_codecart_search_index_state',
-    'si_product', 'si_product_description', 'si_product_to_store', 'si_product_attribute', 'si_attribute_description');
+    'si_product', 'si_product_description', 'si_product_to_store', 'si_product_attribute', 'si_attribute_description', 'si_setting','si_language','si_store','si_codecart_campaign_spend','si_codecart_order_campaign','si_order');
 try {
     foreach ($tables as $table) { $db->query('DROP TABLE IF EXISTS ' . $table); }
     $db->query('CREATE TABLE si_product (
@@ -118,7 +123,31 @@ try {
         public function get($key) { return ['config_store_id'=>1,'config_language_id'=>2][$key] ?? 0; }
     };
     if ((int)$model->getTotalProducts(['filter_name'=>'ks']) !== 1) { throw new RuntimeException('Native multilingual title, visibility, store or locale scope failed'); }
-    echo "PASS MariaDB search index, multilingual native search, synonyms and invalidation\n";
+    // Real SQL for automatic scheduling: one stale scope, disabled stores excluded, then idle.
+    $db->query("CREATE TABLE si_setting (store_id INT,code VARCHAR(64),`key` VARCHAR(100),`value` TEXT) ENGINE=InnoDB");
+    $db->query("CREATE TABLE si_language (language_id INT PRIMARY KEY,status TINYINT) ENGINE=InnoDB");
+    $db->query("CREATE TABLE si_store (store_id INT PRIMARY KEY) ENGINE=InnoDB");
+    $db->query("INSERT INTO si_store VALUES (1),(2)");
+    $db->query("INSERT INTO si_language VALUES (2,1),(3,1),(4,0)");
+    $db->query("INSERT INTO si_setting VALUES (1,'codecart_search','codecart_search_auto_status','1'),(1,'codecart_search','codecart_search_index_status','1'),(2,'codecart_search','codecart_search_auto_status','1'),(2,'codecart_search','codecart_search_index_status','0')");
+    $auto=SearchIndex::automaticStep($db);
+    if ($auto['status']!=='ok' || $auto['store_id']!==1 || $auto['language_id']!==3 || !$auto['ready']) throw new RuntimeException('Automatic stale index not built');
+    for ($i=0;$i<5;$i++) { if (SearchIndex::automaticStep($db)['status']==='idle') break; }
+    if (SearchIndex::automaticStep($db)['status']!=='idle') throw new RuntimeException('Automatic index repeatedly rebuilt ready data');
+    // Real spend/revenue grouping: same currency, exact store, completed orders only.
+    CampaignSpend::install($db);
+    $db->query("CREATE TABLE si_codecart_order_campaign (order_id INT PRIMARY KEY,store_id INT,last_source VARCHAR(160),medium VARCHAR(160),campaign VARCHAR(160),date_added DATETIME) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->query("CREATE TABLE si_order (order_id INT PRIMARY KEY,store_id INT,currency_code VARCHAR(3),total DECIMAL(15,4),currency_value DECIMAL(15,6),order_status_id INT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+    $db->query("INSERT INTO si_order VALUES (1,1,'DKK',200,1,5),(2,1,'DKK',900,1,1),(3,2,'DKK',1000,1,5),(4,1,'EUR',20,1,5)");
+    $db->query("INSERT INTO si_codecart_order_campaign VALUES (1,1,'google','cpc','winter',NOW()),(2,1,'google','cpc','winter',NOW()),(3,2,'google','cpc','winter',NOW()),(4,1,'google','cpc','winter',NOW())");
+    $csv="date,source,medium,campaign,currency,spend\n".date('Y-m-d').",google,cpc,winter,DKK,50";
+    CampaignSpend::import($db,1,$csv);
+    CampaignSpend::import($db,1,$csv);
+    CampaignSpend::import($db,2,$csv);
+    $result=CampaignSpend::report($db,1,7,[5],'winter');
+    $byCurrency=array_column($result,null,'currency');
+    if (count($result)!==2 || (float)$byCurrency['DKK']['cost']!==50.0 || (float)$byCurrency['DKK']['revenue']!==200.0 || (float)$byCurrency['DKK']['roas']!==4.0 || $byCurrency['EUR']['roas']!==null) throw new RuntimeException('ROAS, idempotent costs or currency/store scope failed');
+    echo "PASS MariaDB automatic indexing, multilingual native search and campaign spend/ROAS\n";
 } finally {
     foreach ($tables as $table) { $db->query('DROP TABLE IF EXISTS ' . $table); }
     $link->close();
