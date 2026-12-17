@@ -35,6 +35,8 @@ jobs:
           composer audit --locked
           composer check-platform-reqs --no-dev
           php tests/vendor_runtime_lock_smoke.php
+          php tests/schema_version_contract_smoke.php
+          php tests/core_about_component_versions_smoke.php
       - name: Check installer syntax
         run: |
           php -l upload/install/index.php

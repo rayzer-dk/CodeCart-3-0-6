@@ -1,5 +1,8 @@
 # CodeCart 3.0.6.1 — Build 2.6.4 (candidate)
 
+- Refresh compatible Symfony Filesystem 7.4.27, Mbstring Polyfill 1.44.1, League URI and URI Interfaces 7.10.1, Vite 8.4.2 and Playwright 1.66.0; synchronize installer build display and enforce actual compressor versions.
+Security fix for Build 2.6.4: Guzzle 8.8.1 / PSR-7 3.6.2 (GHSA-jxpx-53gf-mvvw).
+
 - Unified native and UniShop2 article recommendations, reciprocal editorial relations, daily cache independent of price edits, contextual links, scoped bestsellers, confirmed accessories and diagnostic link audit.
 - Storefront analogues are generated on demand with daily caching and store/language visibility checks; no prior full catalog generation is required. Existing manual relations are retained.
 - Bundle UniShop2 Compatibility PRO 1.0.7 from source. Full release and live proprietary theme compatibility remain subject to validation.

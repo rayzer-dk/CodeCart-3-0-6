@@ -9,7 +9,7 @@ $workflow = (string)file_get_contents($root . '/.github/workflows/codecart-full-
 $errors = array();
 foreach (array(
     'Lightning CSS CLI 1.33.0' => 'npx --yes lightningcss-cli@1.33.0 --minify',
-    'Terser 5.51.4' => 'npx --yes terser@5.51.4 '
+    'Terser 5.51.4' => 'npx --yes terser@5.51.4 "$dir/common.js"'
 ) as $label => $command) {
     if (substr_count($script, $command) !== 1) {
         $errors[] = $label . ' must be pinned exactly once in build_theme_css.sh';
@@ -28,6 +28,9 @@ foreach (array('admin', 'catalog') as $side) {
     if (!is_file($source) || !is_file($target) || filesize($target) === 0) {
         $errors[] = 'Missing JavaScript asset for ' . $side;
     }
+}
+if (!str_contains($script, 'lightningcss-cli@1.33.0 --version') || !str_contains($script, 'terser@5.51.4 --version')) {
+    $errors[] = 'Compressor version preflight is required';
 }
 if (!str_contains($workflow, 'node --check upload/admin/view/javascript/common.min.js')
     || !str_contains($workflow, 'node --check upload/catalog/view/javascript/common.min.js')) {

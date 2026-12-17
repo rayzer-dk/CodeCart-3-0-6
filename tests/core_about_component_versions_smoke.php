@@ -11,10 +11,10 @@ foreach (($lock['packages'] ?? []) as $package) {
 }
 $issues = [];
 $locked = [
-    'Guzzle' => ['guzzlehttp/guzzle', '8.6.4'],
+    'Guzzle' => ['guzzlehttp/guzzle', '8.8.1'],
     'Guzzle Promises' => ['guzzlehttp/promises', '3.2.0'],
-    'Guzzle PSR-7' => ['guzzlehttp/psr7', '3.6.1'],
-    'Symfony Filesystem' => ['symfony/filesystem', '7.4.25'],
+    'Guzzle PSR-7' => ['guzzlehttp/psr7', '3.6.2'],
+    'Symfony Filesystem' => ['symfony/filesystem', '7.4.27'],
     'Symfony Polyfill PHP 8.2' => ['symfony/polyfill-php82', '1.43.0'],
 ];
 $rows = [
@@ -96,7 +96,7 @@ foreach (['admin','catalog'] as $side) {
 }
 foreach (['uk-ua','ru-ru','en-gb'] as $locale) {
     $text = (string)file_get_contents($root . '/upload/admin/language/' . $locale . '/tool/codecart_core.php');
-    foreach (['Guzzle 8.6.4','jQuery 3.8.0','Migrate 3.6.0','DateTimePicker 1.9.1','Flot 4.2.6','jQVMap 1.5.1'] as $value) {
+    foreach (['Guzzle 8.8.1','jQuery 3.8.0','Migrate 3.6.0','DateTimePicker 1.9.1','Flot 4.2.6','jQVMap 1.5.1'] as $value) {
         if (!str_contains($text, $value)) {
             $issues[] = $locale . ' missing updated ' . $value;
         }
