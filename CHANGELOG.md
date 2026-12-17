@@ -1,3 +1,12 @@
+# CodeCart 3.0.6.1 — Build 2.6.5
+
+- Improve product and article relevance using configurable strict/balanced/extended modes, catalog identifiers, attribute values, multilingual synonyms, editorial metadata and article content; preserve manual relationships and confirmed accessory compatibility.
+- Coordinate native recommendation modules, suppress duplicate automatic cards, support contextual sales, popular, recent and special collections without changing manual selections.
+- Add an optional native article FULLTEXT accelerator during install/upgrade. Existing ready product search index is reused. UniShop2 keeps its compatible selection path without third-party schema changes.
+- Invalidate selected source/target recommendation cache entries on local edits. New candidates are discovered at daily expiry; structural, manual relationship and visibility-enabling changes retain broader invalidation. Price/stock edits do not invalidate the search term index.
+- Add editable ranking weights, real preview scores and reasons; run 500,000 product / 4,000 publication MariaDB regressions as mandatory publication gate.
+- Include all audited 2.6.4 runtime dependency, installer and compressor updates.
+
 # CodeCart 3.0.6.1 — Build 2.6.4 (candidate)
 
 - Refresh compatible Symfony Filesystem 7.4.27, Mbstring Polyfill 1.44.1, League URI and URI Interfaces 7.10.1, Vite 8.4.2 and Playwright 1.66.0; synchronize installer build display and enforce actual compressor versions.
