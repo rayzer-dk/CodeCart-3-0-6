@@ -11,6 +11,7 @@ class ModelLocalisationLanguage extends Model {
 		$this->cache->delete('admin.language');
 
 		$language_id = $this->db->getLastId();
+        $this->saveHreflang((int)$language_id,$data);
 
 		// Attribute
 		$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "attribute_description WHERE language_id = '" . (int)$this->config->get('config_language_id') . "'");
@@ -243,6 +244,7 @@ class ModelLocalisationLanguage extends Model {
 
 		$this->db->query("UPDATE " . DB_PREFIX . "language SET name = '" . $this->db->escape($data['name']) . "', code = '" . $this->db->escape($data['code']) . "', locale = '" . $this->db->escape($data['locale']) . "', image = '" . $this->db->escape($image) . "', directory = '" . $this->db->escape($directory) . "', url_prefix = '" . $this->db->escape($url_prefix) . "', sort_order = '" . (int)$data['sort_order'] . "', status = '" . (int)$data['status'] . "' WHERE language_id = '" . (int)$language_id . "'");
 
+        $this->saveHreflang((int)$language_id,$data);
 		if ($language_query->row['code'] != $data['code']) {
 			$this->db->query("UPDATE " . DB_PREFIX . "setting SET value = '" . $this->db->escape($data['code']) . "' WHERE `key` = 'config_language' AND value = '" . $this->db->escape($language_query->row['code']) . "'");
 			$this->db->query("UPDATE " . DB_PREFIX . "setting SET value = '" . $this->db->escape($data['code']) . "' WHERE `key` = 'config_admin_language' AND value = '" . $this->db->escape($language_query->row['code']) . "'");
@@ -252,7 +254,21 @@ class ModelLocalisationLanguage extends Model {
 		$this->cache->delete('admin.language');
 	}
 	
-	public function deleteLanguage($language_id) {
+	/** Stored independently of system language code and general config saves. */
+    private function saveHreflang(int $id,array $data): void {
+        if (!array_key_exists('hreflang',$data) || !is_string($data['hreflang'])) { return; }
+        $codes=\CodeCart\Core\SeoPolicy::normalizeHreflangs($data['hreflang']);
+        if ($codes===null) { return; }
+        $key='codecart_hreflang_'.$id;
+        $this->db->query("DELETE FROM ".DB_PREFIX."setting WHERE store_id=0 AND code='codecart_hreflang' AND `key`='".$key."'");
+        if ($codes) {
+            $this->db->query("INSERT INTO ".DB_PREFIX."setting SET store_id=0,code='codecart_hreflang',`key`='".$key."',value='".$this->db->escape(implode(', ',$codes))."',serialized=0");
+        }
+        $this->cache->delete('setting');
+    }
+
+    public function deleteLanguage($language_id) {
+        $this->saveHreflang((int)$language_id,array('hreflang'=>''));
 		$this->db->query("DELETE FROM " . DB_PREFIX . "language WHERE language_id = '" . (int)$language_id . "'");
  		$this->db->query("DELETE FROM " . DB_PREFIX . "seo_url WHERE language_id = '" . (int)$language_id . "'"); 
 		
