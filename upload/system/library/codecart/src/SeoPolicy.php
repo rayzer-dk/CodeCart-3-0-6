@@ -55,7 +55,8 @@ final class SeoPolicy {
                 if (is_scalar($value) && (in_array($key,$allowed,true)||in_array($key,$this->trackingParams(),true)||preg_match('/^utm_[a-z0-9_]+$/i',(string)$key))) { $params[$key]=html_entity_decode((string)$value,ENT_QUOTES,'UTF-8'); }
             }
             if ($decision['page']>1) { $params['page']=$decision['page']; }
-            $response->redirect($this->registry->get('url')->link($route,http_build_query($params,'','&')),301);
+            $secure=!empty($request->server['HTTPS'])&&strtolower((string)$request->server['HTTPS'])!=='off';
+            $response->redirect($this->registry->get('url')->link($route,http_build_query($params,'','&'),$secure),301);
             return true;
         }
         $document->setRobots('noindex,follow');
@@ -96,6 +97,93 @@ final class SeoPolicy {
         if ($raw!=='' && $codes===null) { return array(); }
         if ($codes) { return $codes; }
         return self::normalizeHreflangs(str_replace('_','-',$code))??array();
+    }
+
+    /** Validate translations in one indexed lookup. Only paginated alternate
+     * listings need one additional grouped count, rather than a query per language.
+     */
+    public function availableAlternateLanguages(string $route,array $params,array $languageIds): array {
+        $ids=array_values(array_unique(array_filter(array_map('intval',$languageIds))));
+        if (count($ids)<2) { return $ids; }
+        $db=$this->registry->get('db');
+        $store=(int)$this->config->get('config_store_id');
+        $entityMap=array(
+            'product/product'=>array('product','product_id','product_id',true,true),
+            'product/category'=>array('category','category_id','path',true,false),
+            'product/manufacturer/info'=>array('manufacturer','manufacturer_id','manufacturer_id',false,false),
+            'information/information'=>array('information','information_id','information_id',true,false),
+            'blog/article'=>array('article','article_id','article_id',true,true),
+            'blog/category'=>array('blog_category','blog_category_id','blog_category_id',true,false)
+        );
+        try {
+            if (isset($entityMap[$route])) {
+                list($table,$key,$param,$status,$dated)=$entityMap[$route];
+                $parts=explode('_',(string)($params[$param]??''));
+                $id=(int)end($parts);
+                if ($id<1) { return array(); }
+                $where="b.".$key."=".$id." AND st.store_id=".$store." AND d.language_id IN (".implode(',',$ids).")";
+                if ($status) { $where.=" AND b.status=1"; }
+                if ($dated) { $where.=" AND b.date_available<=NOW()"; }
+                $q=$db->query("SELECT DISTINCT d.language_id FROM `".DB_PREFIX.$table."` b JOIN `".DB_PREFIX.$table."_description` d ON d.".$key."=b.".$key." JOIN `".DB_PREFIX.$table."_to_store` st ON st.".$key."=b.".$key." WHERE ".$where);
+                $ids=array_values(array_intersect($ids,array_map('intval',array_column($q->rows,'language_id'))));
+            }
+            $page=self::pageNumber($params['page']??null);
+            if ($page<=1||count($ids)<2) { return $ids; }
+            $blog=in_array($route,array('blog/category','blog/latest'),true);
+            if (!$blog&&!in_array($route,array('product/category','product/manufacturer/info','product/special'),true)) { return array(); }
+            $table=$blog?'article':'product'; $key=$table.'_id';
+            $limit=$blog?(int)$this->config->get('configblog_article_limit'):(int)$this->config->get('theme_'.$this->config->get('config_theme').'_product_limit');
+            $offset=($page-1)*max(1,min(10000,$limit));
+            $where="b.status=1 AND b.date_available<=NOW() AND st.store_id=".$store." AND d.language_id IN (".implode(',',$ids).")";
+            if ($route==='product/category') {
+                $parts=explode('_',(string)($params['path']??''));$id=(int)end($parts);
+                $where.=" AND EXISTS (SELECT 1 FROM `".DB_PREFIX."category_path` cp JOIN `".DB_PREFIX."product_to_category` p2c ON p2c.category_id=cp.category_id WHERE cp.path_id=".$id." AND p2c.product_id=b.product_id)";
+                $filter=$this->normalizeFilter((string)($params['filter']??''));
+                if ($filter!=='') {
+                    $where.=" AND (SELECT COUNT(DISTINCT f.filter_group_id) FROM `".DB_PREFIX."product_filter` pf JOIN `".DB_PREFIX."filter` f ON f.filter_id=pf.filter_id WHERE pf.product_id=b.product_id AND pf.filter_id IN (".$filter."))=(SELECT COUNT(DISTINCT f.filter_group_id) FROM `".DB_PREFIX."filter` f WHERE f.filter_id IN (".$filter.")) AND EXISTS (SELECT 1 FROM `".DB_PREFIX."product_filter` pf WHERE pf.product_id=b.product_id AND pf.filter_id IN (".$filter."))";
+                }
+            } elseif ($route==='product/manufacturer/info') {
+                $where.=" AND b.manufacturer_id=".(int)($params['manufacturer_id']??0);
+            } elseif ($route==='blog/category') {
+                $parts=explode('_',(string)($params['blog_category_id']??''));$id=(int)end($parts);
+                $where.=" AND EXISTS (SELECT 1 FROM `".DB_PREFIX."article_to_blog_category` a2c WHERE a2c.article_id=b.article_id AND a2c.blog_category_id=".$id.")";
+            } elseif ($route==='product/special') {
+                $where.=" AND EXISTS (SELECT 1 FROM `".DB_PREFIX."product_special` ps WHERE ps.product_id=b.product_id AND ps.customer_group_id=".(int)$this->config->get('config_customer_group_id')." AND ps.date_start<NOW() AND (ps.date_end<'1000-01-01' OR ps.date_end>NOW()))";
+            }
+            $q=$db->query("SELECT d.language_id FROM `".DB_PREFIX.$table."` b JOIN `".DB_PREFIX.$table."_description` d ON d.".$key."=b.".$key." JOIN `".DB_PREFIX.$table."_to_store` st ON st.".$key."=b.".$key." WHERE ".$where." GROUP BY d.language_id HAVING COUNT(DISTINCT b.".$key.")>".$offset);
+            return array_values(array_intersect($ids,array_map('intval',array_column($q->rows,'language_id'))));
+        } catch (\Throwable $e) {
+            // Missing legacy/extension tables must not break storefront rendering.
+            // Suppress unverified alternatives instead of linking a possible 404.
+            return array();
+        }
+    }
+
+    /** Multiple regional codes for the same language URL are intentional.
+     * The same code on different language records, or one URL shared by
+     * different language records, is ambiguous and must not be emitted.
+     */
+    public static function buildHreflangSet(array $candidates,string $current,string $default): array {
+        $owners=array();$urls=array();$ambiguous=array();
+        foreach ($candidates as $key=>$candidate) {
+            $href=(string)$candidate['href'];
+            if (isset($urls[$href])&&$urls[$href]!==$key) { $ambiguous[$key]=true;$ambiguous[$urls[$href]]=true; }
+            $urls[$href]=$key;
+            foreach ($candidate['codes'] as $code) { $owners[strtolower($code)][]=$key; }
+        }
+        $out=array();$valid=array();
+        foreach ($candidates as $key=>$candidate) {
+            if (isset($ambiguous[$key])) { continue; }
+            foreach ($candidate['codes'] as $code) {
+                if (count($owners[strtolower($code)])!==1) { continue; }
+                $out[]=array('hreflang'=>$code,'href'=>$candidate['href']);
+                $valid[$key]=$candidate['href'];
+            }
+        }
+        if (!isset($valid[$current])||count($out)<2) { return array(); }
+        ksort($valid,SORT_STRING);
+        $out[]=array('hreflang'=>'x-default','href'=>$valid[$default]??reset($valid));
+        return $out;
     }
 
     public function category(int $categoryId, array $query): array {
