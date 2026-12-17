@@ -18,7 +18,12 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
         }
 
         $type = isset($this->request->get['type']) ? (string)$this->request->get['type'] : '';
-        $page = isset($this->request->get['page']) ? max(1, (int)$this->request->get['page']) : 1;
+        $rawPage=$this->request->get['page']??'1';
+        if ((!is_string($rawPage)&&!is_int($rawPage))||!preg_match('/^[1-9][0-9]{0,9}$/D',(string)$rawPage)||(float)$rawPage>2147483647) {
+            $this->response->setStatusCode(404);
+            return;
+        }
+        $page=(int)$rawPage;
         $lang = isset($this->request->get['lang']) ? (string)$this->request->get['lang'] : '';
 
         if ($type !== '' && !in_array($type, $this->types, true)) {
@@ -42,7 +47,9 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
             return;
         }
 
-        $this->response->setOutput($this->renderUrlset($type, $page));
+        $xml=$this->renderUrlset($type,$page);
+        if ($xml===null) { $this->response->setStatusCode(404); return; }
+        $this->response->setOutput($xml);
     }
 
     private function renderIndex() {
@@ -221,6 +228,8 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
                 break;
         }
 
+        // A missing child chunk must not be a successful empty sitemap.
+        if (strpos($output,'<url>')===false) { return null; }
         $output .= '</urlset>';
         return $output;
     }

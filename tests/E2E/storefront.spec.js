@@ -139,3 +139,19 @@ test('a fresh installation emits Product structured data in the initial HTML', a
   expect(Number(product.offers.price)).toBeGreaterThan(0);
   expect(product.offers.availability).toMatch(/^https:\/\/schema\.org\//);
 });
+
+test('SEO rejects nonexistent listing pages and canonicalizes explicit first page', async ({ request }) => {
+  for (const route of ['product/special', 'blog/latest']) {
+    const first = await request.get('/index.php?route=' + route);
+    expect(first.status(), route + ' first page').toBe(200);
+    const normalized = await request.get('/index.php?route=' + route + '&page=1');
+    expect(normalized.status()).toBe(200);
+    expect(new URL(normalized.url()).searchParams.has('page')).toBe(false);
+    const missing = await request.get('/index.php?route=' + route + '&page=99999');
+    expect(missing.status(), route + ' missing page').toBe(404);
+    const html = await missing.text();
+    const head = html.slice(0, html.toLowerCase().indexOf('</head>'));
+    expect(head).not.toMatch(/rel=["']canonical["']/i);
+    expect(head).not.toMatch(/hreflang=/i);
+  }
+});

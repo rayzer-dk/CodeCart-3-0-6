@@ -1,5 +1,9 @@
 # CodeCart 3.0.6.1 — Build 2.6.5
 
+- Add shared SEO pagination validation (404 by default, optional last-page 301 or legacy behavior), first-page canonical normalization and invalid child sitemap handling.
+- Configure multiple validated regional hreflang values per language without changing language URLs; verify translation and paginated alternate availability, deduplicate codes and restore language context.
+- Update optional third-party compatibility adapter to 1.0.8; preserve older modification refresh and avoid unverified third-party pagination alternates.
+
 - Improve product and article relevance using configurable strict/balanced/extended modes, catalog identifiers, attribute values, multilingual synonyms, editorial metadata and article content; preserve manual relationships and confirmed accessory compatibility.
 - Coordinate native recommendation modules, suppress duplicate automatic cards, support contextual sales, popular, recent and special collections without changing manual selections.
 - Add an optional native article FULLTEXT accelerator during install/upgrade. Existing ready product search index is reused. Supported third-party news sources keep their compatible selection path without third-party schema changes.

@@ -456,7 +456,10 @@ class ModelBlogArticle extends Model {
 			$customer_group_id = $this->config->get('config_customer_group_id');
 		}	
 				
-		$cache = md5(http_build_query($data));
+		$countData=$data;
+        unset($countData['sort'],$countData['order'],$countData['start'],$countData['limit']);
+        ksort($countData);
+        $cache = md5(http_build_query($countData));
 		
 		$article_data = $this->cache->get('article.total.' . (int)$this->config->get('config_language_id') . '.' . (int)$this->config->get('config_store_id') . '.' . (int)$customer_group_id . '.' . $cache);
 		
