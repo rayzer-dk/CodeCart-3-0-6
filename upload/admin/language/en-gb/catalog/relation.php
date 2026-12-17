@@ -117,3 +117,24 @@ $_['error_accessory_invalid'] = 'Check product IDs and engine status.';
 $_['reason_confirmed_accessory'] = 'Confirmed compatibility';
 $_['entry_contextual_status'] = 'Contextual links';
 $_['help_contextual_status'] = 'Up to three exact topical links in ordinary paragraphs. Stored descriptions remain unchanged. Complex markup and existing links are preserved.';
+
+$_['entry_dedup_status'] = 'Deduplicate automatic blocks';
+$_['entry_relevance_mode'] = 'Recommendation precision';
+$_['entry_min_score'] = 'Minimum score';
+$_['entry_sales_days'] = 'Sales period';
+$_['text_mode_strict'] = 'Strict';
+$_['text_mode_balanced'] = 'Balanced';
+$_['text_mode_extended'] = 'Extended';
+$_['text_all_time'] = 'All time';
+$_['text_days'] = 'days';
+
+$_['entry_context_collections'] = 'Contextual latest, popular and special collections';
+
+$_['entry_weights'] = 'Analogue ranking weights';
+$_['help_weights'] = 'Scores affect analogue ranking but cannot replace minimum similarity evidence. Manual relations are unchanged.';
+$_['weight_category'] = 'Category';
+$_['weight_manufacturer'] = 'Manufacturer';
+$_['weight_attributes'] = 'Attributes';
+$_['weight_name'] = 'Name';
+$_['weight_code'] = 'Catalog code';
+$_['weight_stock'] = 'Stock';

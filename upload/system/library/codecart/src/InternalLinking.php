@@ -67,6 +67,45 @@ final class InternalLinking {
     }
 
 
+    /** Preserve editorial selections; only automatic collections opt into this filter. */
+    public static function automaticDedupEnabled($registry): bool {
+        $config=$registry->get('config');
+        return $config && (bool)$config->get('codecart_relation_status') && (bool)$config->get('codecart_relation_storefront_status') && ($config->get('codecart_relation_dedup_status')===null || (bool)$config->get('codecart_relation_dedup_status'));
+    }
+
+    public static function candidateLimit($registry,int $limit): int {
+        if (!self::automaticDedupEnabled($registry)) { return $limit; }
+        return max($limit,min(30,$limit+count((array)$registry->get('codecart_relation_rendered_urls'))+1));
+    }
+
+    public static function selectAutomaticCards($registry,array $rows,int $limit,string $kind): array {
+        if (!self::automaticDedupEnabled($registry)) { return array_slice($rows,0,$limit); }
+        $request=$registry->get('request');
+        $get=(array)($request->get??array());
+        $url=$registry->get('url');
+        if (!$url) { return array_slice($rows,0,$limit); }
+        $seen=(array)$registry->get('codecart_relation_rendered_urls');
+        $out=array();
+        foreach ($rows as $row) {
+            if ($kind==='product') {
+                $id=(int)($row['product_id']??0);
+                if ($id<1 || $id===(int)($get['product_id']??0)) { continue; }
+                $href=$url->link('product/product','product_id='.$id);
+            } else {
+                $id=(int)($row['article_id']??0);
+                $news=($row['_source']??'article')==='news';
+                if ($id<1 || ($news && $id===(int)($get['news_id']??0)) || (!$news && $id===(int)($get['article_id']??0))) { continue; }
+                $href=$url->link($news?'information/uni_news_story':'blog/article',($news?'news_id=':'article_id=').$id);
+            }
+            $key=self::normalizeHref((string)$href);
+            if ($key==='' || isset($seen[$key])) { continue; }
+            $seen[$key]=true;
+            $out[]=$row;
+            if (count($out)>=$limit) { break; }
+        }
+        return $out;
+    }
+
     public static function rememberCards($registry, array $cards): void {
         $seen=(array)$registry->get('codecart_relation_rendered_urls');
         foreach($cards as $card) {

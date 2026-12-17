@@ -66,6 +66,8 @@ class Migration {
                 // CREATE IF NOT EXISTS preserves all existing merchant tab content.
                 $this->currentStep = 'catalog.product_extra_tab';
                 $this->ensureProductExtraTabTable();
+                $this->currentStep = 'relation_article_topic';
+                $this->ensureArticleTopicIndex();
                 $this->currentStep = 'database_modernization_flag';
                 $this->updateDatabaseModernizationFlag();
                 if ($schemaMarkerOnly) {
@@ -87,6 +89,8 @@ class Migration {
             $this->ensureSettingSerializedDefault();
             $this->currentStep = 'relation_layer';
             $this->ensureRelationInfrastructure();
+            $this->currentStep = 'relation_article_topic';
+            $this->ensureArticleTopicIndex();
             $this->currentStep = 'layout_integrity';
             $this->cleanupLegacyLayoutNoops();
 
@@ -1981,6 +1985,22 @@ class Migration {
         // Historical OpenCart demo data could leave no-op entries with code=0.
         // Such rows cannot resolve to a module/controller and are safe to remove.
         $this->db->query("DELETE FROM `" . DB_PREFIX . "layout_module` WHERE code='0'");
+    }
+
+    /** Optional native full-text accelerator; never alter third-party news tables. */
+    private function ensureArticleTopicIndex(): void {
+        if (!$this->tableExists('article_description')) { return; }
+        try {
+            $table=DB_PREFIX.'article_description';
+            $columns=array_column($this->db->query("SHOW COLUMNS FROM `".$table."`")->rows,'Field');
+            if (array_diff(array('name','tag','meta_keyword','meta_description','description'),$columns)) { return; }
+            $existing=$this->db->query("SHOW INDEX FROM `".$table."` WHERE Key_name='cc_relation_topic'");
+            if (!$existing->num_rows) {
+                $this->db->query("ALTER TABLE `".$table."` ADD FULLTEXT KEY `cc_relation_topic` (`name`,`tag`,`meta_keyword`,`meta_description`,`description`)");
+            }
+        } catch (\Throwable $e) {
+            if ($this->log) { $this->log->write('CodeCart RelationLayer: optional full-text index unavailable; using compatible search. '.$e->getMessage()); }
+        }
     }
 
     private function ensureRelationInfrastructure() {

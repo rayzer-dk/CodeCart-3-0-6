@@ -419,6 +419,7 @@ class ControllerBlogArticle extends Controller {
 
 			$this->model_blog_article->updateViewed($article_id);
 
+			\CodeCart\Core\InternalLinking::rememberCards($this->registry,array_merge($data['products'],$data['articles']));
 			$data['column_left'] = $this->load->controller('common/column_left');
 			$data['column_right'] = $this->load->controller('common/column_right');
 			$data['content_top'] = $this->load->controller('common/content_top');

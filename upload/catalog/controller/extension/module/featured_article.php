@@ -82,6 +82,7 @@ class ControllerExtensionModuleFeaturedArticle extends Controller {
             }
         }
 
+        if ($unified !== null) { $results = \CodeCart\Core\InternalLinking::selectAutomaticCards($this->registry,$results,$limit,'article'); }
         if (!$results) { return ''; }
         $descriptionLength = (int)$this->config->get('configblog_article_description_length');
         if ($descriptionLength < 1) { $descriptionLength = 100; }

@@ -19,7 +19,7 @@ final class ContextualLinking {
             $links[]=array('name'=>$card['name'],'href'=>$url->link($news?'information/uni_news_story':'blog/article',($news?'news_id=':'article_id=').(int)$card['article_id']));
         }
         if ($type==='article' || $type==='news') {
-            $preview=$layer->previewMixedRecommendations($type,$id,0,8);
+            $preview=$layer->previewMixedRecommendations($type,$id,0,max(1,min(24,(int)($config->get('codecart_relation_product_limit')?:8))),false);
             foreach ($preview['products'] as $card) {
                 $links[]=array('name'=>$card['name'],'href'=>$url->link('product/product','product_id='.(int)$card['id']));
             }

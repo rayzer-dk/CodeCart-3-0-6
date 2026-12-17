@@ -38,8 +38,11 @@ class ControllerExtensionModuleBestSeller extends Controller {
 		$data['loop'] = !isset($setting['loop']) || !empty($setting['loop']) ? 1 : 0;
 		$data['carousel_step'] = (isset($setting['carousel_step']) && $setting['carousel_step'] === 'page') ? 'page' : 'item';
 
-		$contextIds = (new \CodeCart\Core\RelationLayer($this->registry))->contextualBestsellerIds((array)($this->request->get ?? array()),$limit);
-		$results = $contextIds === null ? $this->model_catalog_product->getBestSellerProductCards($limit) : $this->model_catalog_product->getProductCardsByIds($contextIds);
+		$candidateLimit = \CodeCart\Core\InternalLinking::candidateLimit($this->registry,$limit);
+		$contextIds = (new \CodeCart\Core\RelationLayer($this->registry))->contextualBestsellerIds((array)($this->request->get ?? array()),$candidateLimit,true);
+		$results = $contextIds === null ? $this->model_catalog_product->getBestSellerProductCards($candidateLimit) : $this->model_catalog_product->getProductCardsByIds($contextIds);
+
+		$results = \CodeCart\Core\InternalLinking::selectAutomaticCards($this->registry,$results,$limit,'product');
 
 		if ($results) {
 			$card_attributes = array();
@@ -104,7 +107,9 @@ class ControllerExtensionModuleBestSeller extends Controller {
 
 			$this->document->addStyle('catalog/view/javascript/codecart/modules/native-modules.css?v=3.0.6.0-9');
 		$this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.0-8', 'footer');
-		return $this->load->view('extension/module/bestseller', $data);
+		$html = $this->load->view('extension/module/bestseller', $data);
+        if (trim((string)$html)!=='') { \CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['products']); }
+        return $html;
 		}
 	}
 }

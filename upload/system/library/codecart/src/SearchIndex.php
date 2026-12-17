@@ -157,15 +157,13 @@ final class SearchIndex {
     }
 
     /** Native installs without the optional table must keep product writes working. */
+    public static function isInstalled($db): bool {
+        $query = $db->query("SELECT 1 AS found FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $db->escape(DB_PREFIX . "codecart_search_index_state") . "' LIMIT 1");
+        return (bool)$query->num_rows;
+    }
+
     public static function invalidateIfInstalled($db) {
-        static $available = null;
-        if ($available === null) {
-            $query = $db->query("SELECT 1 AS found FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $db->escape(DB_PREFIX . "codecart_search_index_state") . "' LIMIT 1");
-            $available = (bool)$query->num_rows;
-        }
-        if ($available) {
-            self::invalidate($db);
-        }
+        if (self::isInstalled($db)) { self::invalidate($db); }
     }
 
     /** Pause indexed matching after native product mutations; rebuild restores it. */

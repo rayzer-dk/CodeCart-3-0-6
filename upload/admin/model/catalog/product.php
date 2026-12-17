@@ -48,17 +48,25 @@ class ModelCatalogProduct extends Model {
 
 	public function editProduct($product_id, $data) {
         $relationEnabled=(bool)$this->config->get('codecart_relation_status');
-        $before=$relationEnabled?$this->relationProductFingerprint((int)$product_id):null;
+        $searchInstalled=\CodeCart\Core\SearchIndex::isInstalled($this->db);
+        $before=($relationEnabled||$searchInstalled)?$this->relationProductFingerprint((int)$product_id):null;
 		\CodeCart\Core\Transaction::run($this->db, function () use ($product_id, $data) {
 			$this->updateProduct($product_id, $data);
 		});
 
 		$this->cache->delete('product');
-		if ($relationEnabled && ($before===null || $before!==$this->relationProductFingerprint((int)$product_id))) {
-            \CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
+		$after=($relationEnabled||$searchInstalled)?$this->relationProductFingerprint((int)$product_id):null;
+        if ($relationEnabled && ($before===null || $after===null || $before['relation']!==$after['relation'])) {
+            if ($before===null || $after===null || $before['scope']!==$after['scope']) {
+                \CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry);
+            } else {
+                \CodeCart\Core\RelationLayer::invalidateEntityCache($this->registry,'product',(int)$product_id);
+            }
         }
-		\CodeCart\Core\SearchIndex::invalidateIfInstalled($this->db);
-		$this->cache->delete('admin.product_sidebar_stats');
+        if ($searchInstalled && ($before===null || $after===null || $before['search']!==$after['search'])) {
+            \CodeCart\Core\SearchIndex::invalidate($this->db);
+        }
+        $this->cache->delete('admin.product_sidebar_stats');
 	}
 
     /**
@@ -66,12 +74,12 @@ class ModelCatalogProduct extends Model {
      * Read narrow, ordered snapshots only in admin and only with the engine ON.
      * Failure is conservative: invalidate rather than risk stale relationships.
      */
-    private function relationProductFingerprint(int $productId): ?string {
+    private function relationProductFingerprint(int $productId): ?array {
         try {
             $parts=array();
             $tables=array(
-                'product'=>'status,noindex,manufacturer_id,date_available,sort_order',
-                'product_description'=>'language_id,name',
+                'product'=>'status,noindex,manufacturer_id,date_available,sort_order,model,sku,mpn,upc,ean,jan,isbn',
+                'product_description'=>'language_id,name,tag,meta_keyword,meta_description',
                 'product_to_store'=>'store_id',
                 'product_to_category'=>'category_id',
                 'product_attribute'=>'attribute_id,language_id,text',
@@ -81,7 +89,12 @@ class ModelCatalogProduct extends Model {
             foreach ($tables as $table=>$columns) {
                 $parts[$table]=$this->db->query("SELECT ".$columns." FROM ".DB_PREFIX.$table." WHERE product_id=".$productId." ORDER BY ".$columns)->rows;
             }
-            return hash('sha256',serialize($parts));
+            $scope=array_intersect_key($parts,array_flip(array('product_to_store','product_to_category','product_related','product_related_article')));
+            $scope['product']=array_intersect_key($parts['product'][0]??array(),array_flip(array('status','noindex','manufacturer_id','date_available')));
+            $search=array_intersect_key($parts,array_flip(array('product_to_store','product_attribute')));
+            $search['product']=array_intersect_key($parts['product'][0]??array(),array_flip(array('model','sku','mpn','upc','ean','jan','isbn')));
+            $search['description']=array_map(static function($row){return array_intersect_key($row,array_flip(array('language_id','name','tag')));},$parts['product_description']);
+            return array('relation'=>hash('sha256',serialize($parts)),'scope'=>hash('sha256',serialize($scope)),'search'=>hash('sha256',serialize($search)));
         } catch (\Throwable $e) { return null; }
     }
 
@@ -668,8 +681,10 @@ class ModelCatalogProduct extends Model {
 		$updated = (int)$this->db->countAffected();
 		if ($updated) {
 			$this->cache->delete('product');
-			if ($field==='status' || $field==='noindex') { \CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry); }
-			\CodeCart\Core\SearchIndex::invalidateIfInstalled($this->db);
+			if ($field==='status' || $field==='noindex') {
+                if ((int)$value===0) { \CodeCart\Core\RelationLayer::invalidateEntityCache($this->registry,'product',$product_id); }
+                else { \CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry); }
+            }
 			$this->cache->delete('admin.product_sidebar_stats');
 		}
 		return $updated > 0;
@@ -822,7 +837,6 @@ class ModelCatalogProduct extends Model {
 	private function clearBulkCaches(bool $relationChanged) {
 		$this->cache->delete('product');
 		if ($relationChanged) { \CodeCart\Core\RelationLayer::invalidateMixedCache($this->registry); }
-		\CodeCart\Core\SearchIndex::invalidateIfInstalled($this->db);
 		$this->cache->delete('admin.product_sidebar_stats');
 		$this->cache->deleteTag('catalog.category_counts', 'category_product_counts');
 
