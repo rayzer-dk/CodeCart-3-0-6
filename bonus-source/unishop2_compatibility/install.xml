@@ -195,7 +195,7 @@
       <ignoreif>$data['ccp_qty_label']</ignoreif>
       <search><![CDATA[$data['discounts'] = $this->getDiscounts(]]></search>
       <add position="before"><![CDATA[
-        $ccp_qty_lang = strtolower(substr((string)$this->config->get('config_language'), 0, 2));
+        $ccp_qty_lang = strtolower(substr((string)($this->session->data['language'] ?? $this->config->get('config_language')), 0, 2));
         $ccp_qty_labels = array('uk'=>'Кількість','ru'=>'Количество','en'=>'Quantity','da'=>'Antal','de'=>'Menge');
         $data['ccp_qty_label'] = $ccp_qty_labels[$ccp_qty_lang] ?? 'Quantity';
       ]]></add>
