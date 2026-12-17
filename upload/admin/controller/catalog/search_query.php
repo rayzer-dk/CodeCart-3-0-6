@@ -34,6 +34,9 @@ class ControllerCatalogSearchQuery extends Controller {
 		}
 		$data['search_index_status'] = !empty($settings['codecart_search_index_status']);
 		$data['search_attributes_status'] = !empty($settings['codecart_search_attributes_status']);
+		$data['search_auto_status'] = !empty($settings['codecart_search_auto_status']);
+		$data['text_search_auto']=$this->language->get('text_search_auto');
+		$data['text_search_auto_help']=$this->language->get('text_search_auto_help');
 		$data['search_languages'] = array();
 		foreach ($this->model_localisation_language->getLanguages() as $language) {
 			$id = (int)$language['language_id'];
@@ -187,7 +190,8 @@ class ControllerCatalogSearchQuery extends Controller {
 		}
 		$settings = array(
 			'codecart_search_index_status' => !empty($this->request->post['index_status']) ? 1 : 0,
-			'codecart_search_attributes_status' => !empty($this->request->post['attributes_status']) ? 1 : 0
+			'codecart_search_attributes_status' => !empty($this->request->post['attributes_status']) ? 1 : 0,
+			'codecart_search_auto_status' => !empty($this->request->post['index_status']) && !empty($this->request->post['auto_status']) ? 1 : 0
 		);
 		$input = isset($this->request->post['synonyms']) && is_array($this->request->post['synonyms'])
 			? $this->request->post['synonyms'] : array();
@@ -202,6 +206,11 @@ class ControllerCatalogSearchQuery extends Controller {
 			$settings['codecart_search_synonyms_' . $id] = trim($value);
 		}
 		$this->model_setting_setting->editSetting('codecart_search', $settings, $store_id);
+        if ($settings['codecart_search_auto_status']) {
+            \CodeCart\Core\SearchIndex::install($this->db);
+            $task=$this->db->query("SELECT scheduler_id FROM ".DB_PREFIX."codecart_scheduler WHERE code='codecart.search.index' LIMIT 1");
+            if (!$task->num_rows) { (new \CodeCart\Core\Scheduler($this->registry))->register('codecart.search.index','cron/search_index',300,true); }
+        }
 		$this->session->data['success'] = $this->language->get('text_search_saved');
 		$this->response->redirect($this->url->link('catalog/search_query', $token . '&store_id=' . $store_id, true));
 	}
@@ -230,10 +239,11 @@ class ControllerCatalogSearchQuery extends Controller {
 				$json['error'] = 'Invalid search index scope.';
 			} else {
 				try {
-					if (($this->request->post['mode'] ?? '') === 'start') {
-						\CodeCart\Core\SearchIndex::begin($this->db, $store_id, $language_id);
-					}
-					$state = \CodeCart\Core\SearchIndex::step($this->db, $store_id, $language_id, 100);
+                    $state=\CodeCart\Core\SearchIndex::withScopeLock($this->db,$store_id,$language_id,function() use ($store_id,$language_id) {
+                        if (($this->request->post['mode'] ?? '')==='start') { \CodeCart\Core\SearchIndex::begin($this->db,$store_id,$language_id); }
+                        return \CodeCart\Core\SearchIndex::step($this->db,$store_id,$language_id,100);
+                    });
+                    if ($state===null) { throw new \RuntimeException('Search index scope busy'); }
 					$json['indexed'] = (int)$state['indexed'];
 					$json['ready'] = (bool)$state['ready'];
 					$json['done'] = !empty($state['done']);

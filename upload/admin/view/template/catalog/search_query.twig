@@ -41,6 +41,7 @@
               <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_attributes_help|e('html_attr') }}" aria-label="{{ text_search_attributes_help|e('html_attr') }}"><i class="fa fa-question-circle"></i></button>
             </div>
           </div>
+          <div class="form-group"><label class="checkbox-inline"><input type="checkbox" name="auto_status" value="1"{% if search_auto_status %} checked="checked"{% endif %}> <strong>{{ text_search_auto|e }}</strong></label><p class="help-block">{{ text_search_auto_help|e }}</p></div>
           <div class="well well-sm"><div class="row"><div class="col-sm-8"><p class="help-block" style="margin:5px 0">{{ text_rebuild_all_help|e }}</p></div><div class="col-sm-4 text-right">{% if can_modify %}<button type="button" class="btn btn-primary" id="search-rebuild-all"><i class="fa fa-refresh" aria-hidden="true"></i> {{ button_rebuild_all|e }}</button>{% endif %}</div></div></div>
           <h4 class="form-group">{{ text_search_synonyms }} <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_synonyms_help|e('html_attr') }}" aria-label="{{ text_search_synonyms_help|e('html_attr') }}"><i class="fa fa-question-circle"></i></button></h4>
           {% for lang in search_languages %}

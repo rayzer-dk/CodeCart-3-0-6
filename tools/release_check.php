@@ -272,6 +272,7 @@ $gates = [
     ['tests/admin_audit_smoke.php'],
     ['tests/newsletter_brand_smoke.php'],
     ['tests/smart_search_smoke.php'],
+    ['tests/search_index_automatic_smoke.php'],
     ['tests/unishop_accessible_names_smoke.php'],
     ['tests/search_query_sort_smoke.php'],
     ['tests/search_stats_repair_smoke.php'],

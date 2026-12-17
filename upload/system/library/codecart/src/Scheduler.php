@@ -190,6 +190,11 @@ final class Scheduler {
             if ($route === 'cron/codecart_external_http') {
                 $args['_codecart_external_dispatch'] = hash_hmac('sha256', (string)($args['url'] ?? ''), (string)$this->registry->get('config')->get('codecart_scheduler_key'));
             }
+            if ($route === 'cron/search_index') {
+                $secret=(string)$this->registry->get('config')->get('codecart_scheduler_key');
+                $args['_codecart_search_source']=$source;
+                if ($secret!=='') { $args['_codecart_search_dispatch']=hash_hmac('sha256','cron/search_index',$secret); }
+            }
             if ($route === 'cron/blackbox') {
                 $secret = (string)$this->registry->get('config')->get('codecart_scheduler_key');
                 if (strlen($secret) < 32 || $source === 'visitor') {

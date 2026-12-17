@@ -41,8 +41,39 @@ final class SearchIndex {
         self::install($db);
         $old = self::state($db, $storeId, $languageId);
         $generation = (int)$old['generation'] + 1;
-        $db->query("INSERT INTO " . DB_PREFIX . "codecart_search_index_state SET store_id = '" . (int)$storeId . "', language_id = '" . (int)$languageId . "', generation = '" . $generation . "', last_product_id = 0, indexed = 0, ready = 0, modified_at = NOW() ON DUPLICATE KEY UPDATE generation = VALUES(generation), last_product_id = 0, indexed = 0, ready = 0, modified_at = NOW()");
+        $db->query("INSERT INTO " . DB_PREFIX . "codecart_search_index_state SET store_id = '" . (int)$storeId . "', language_id = '" . (int)$languageId . "', generation = '" . $generation . "', last_product_id = 0, indexed = 0, ready = 0, modified_at = NOW() ON DUPLICATE KEY UPDATE generation = generation + 1, last_product_id = 0, indexed = 0, ready = 0, modified_at = NOW()");
         return self::state($db, $storeId, $languageId);
+    }
+
+    /** Serialize manual and scheduled writes to the same scope without blocking visitors. */
+    public static function withScopeLock($db,int $storeId,int $languageId,callable $work) {
+        $key='ccsi_'.substr(hash('sha256',(defined('DB_DATABASE')?DB_DATABASE:'').':'.DB_PREFIX.':'.$storeId.':'.$languageId),0,48);
+        $lock=$db->query("SELECT GET_LOCK('".$key."',0) AS acquired");
+        if (empty($lock->row['acquired'])) { return null; }
+        try { return $work(); }
+        finally { $db->query("SELECT RELEASE_LOCK('".$key."')"); }
+    }
+
+    /** At most one language/store batch per scheduler pass; never build a ready generation again. */
+    public static function nextAutomaticScope($db): array {
+        if (!self::isInstalled($db)) { return []; }
+        $sql="SELECT DISTINCT s.store_id,l.language_id,COALESCE(st.modified_at,'2000-01-01 00:00:00') AS modified_at FROM ".DB_PREFIX."setting s JOIN ".DB_PREFIX."setting i ON (i.store_id=s.store_id AND i.code='codecart_search' AND i.`key`='codecart_search_index_status' AND i.`value`='1') JOIN ".DB_PREFIX."language l ON l.status=1 LEFT JOIN ".DB_PREFIX."codecart_search_index_state st ON (st.store_id=s.store_id AND st.language_id=l.language_id) WHERE s.code='codecart_search' AND s.`key`='codecart_search_auto_status' AND s.`value`='1' AND (s.store_id=0 OR EXISTS (SELECT 1 FROM ".DB_PREFIX."store shop WHERE shop.store_id=s.store_id)) AND (st.generation IS NULL OR st.generation=0 OR st.ready=0 OR EXISTS (SELECT 1 FROM ".DB_PREFIX."codecart_search_term t WHERE t.store_id=st.store_id AND t.language_id=st.language_id AND t.generation<st.generation LIMIT 1)) ORDER BY modified_at,s.store_id,l.language_id LIMIT 1";
+        return $db->query($sql)->row ?: [];
+    }
+
+    public static function automaticStep($db): array {
+        $scope=self::nextAutomaticScope($db);
+        if (!$scope) { return ['status'=>'idle']; }
+        $store=(int)$scope['store_id']; $lang=(int)$scope['language_id'];
+        $state=self::withScopeLock($db,$store,$lang,static function() use ($db,$store,$lang) {
+            $state=self::state($db,$store,$lang);
+            if (!(int)$state['generation']) { self::begin($db,$store,$lang); }
+            $state=self::step($db,$store,$lang,100);
+            // Rotate old-generation cleanup fairly as well.
+            $db->query("UPDATE ".DB_PREFIX."codecart_search_index_state SET modified_at=NOW() WHERE store_id=".$store." AND language_id=".$lang." AND generation=".(int)$state['generation']);
+            return $state;
+        });
+        return $state===null ? ['status'=>'busy'] : ['status'=>'ok','store_id'=>$store,'language_id'=>$lang,'indexed'=>(int)$state['indexed'],'ready'=>(bool)$state['ready']];
     }
 
     /** Rebuild one bounded page, or clean up a bounded page of old generations. */

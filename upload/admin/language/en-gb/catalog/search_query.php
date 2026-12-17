@@ -44,3 +44,6 @@ $_['button_rebuild_all'] = 'Rebuild all indexes';
 $_['text_rebuild_all_help'] = 'Save settings, then rebuild all language indexes. Keep this page open until ready. Translated titles are searchable without an index; a ready index with attribute search enabled expands results. Catalog changes may require rebuilding.';
 
 $_['text_report_counts'] = 'All counts are searches, not products. After correction counts successful searches after automatic query correction; these are already included in searches with products. Rebuilding the index does not change history.';
+
+$_['text_search_auto'] = 'Automatic index updates via Cron';
+$_['text_search_auto_help'] = 'After saving, server Cron processes one batch of up to 100 products per run, only for unfinished or stale indexes. Server Cron is required; you may close this page.';
