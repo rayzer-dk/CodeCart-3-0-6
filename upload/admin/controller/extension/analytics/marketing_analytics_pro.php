@@ -12,6 +12,7 @@ class ControllerExtensionAnalyticsMarketingAnalyticsPro extends Controller {
     public function install(): void {
         if (!$this->allowed(true)) { return; }
         $this->db->query("CREATE TABLE IF NOT EXISTS ".DB_PREFIX."codecart_order_campaign (order_id INT UNSIGNED NOT NULL,store_id INT UNSIGNED NOT NULL,first_source VARCHAR(160) NOT NULL DEFAULT '',last_source VARCHAR(160) NOT NULL DEFAULT '',medium VARCHAR(160) NOT NULL DEFAULT '',campaign VARCHAR(160) NOT NULL DEFAULT '',attribution TEXT NOT NULL,date_added DATETIME NOT NULL,PRIMARY KEY(order_id),KEY store_date(store_id,date_added),KEY expiry(date_added)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        \CodeCart\Core\CampaignSpend::install($this->db);
         $this->load->model('setting/setting');
         $this->model_setting_setting->editSetting(self::CODE,[self::CODE.'_status'=>0],0);
         (new \CodeCart\Core\Scheduler($this->registry))->register('codecart.marketing.cleanup','cron/marketing_analytics',86400,true);
@@ -33,12 +34,21 @@ class ControllerExtensionAnalyticsMarketingAnalyticsPro extends Controller {
         $store=max(0,(int)($this->request->get['store_id'] ?? 0));
         if ($store && !$this->model_setting_store->getStore($store)) { $this->response->setStatusCode(404); return; }
         $data=[];
-        foreach (['heading_title','text_help','text_enabled','text_disabled','text_report','column_first','column_source','column_medium','column_campaign','column_orders','column_revenue','column_currency','button_save','button_cancel','text_empty','error_permission','text_success','text_period','text_days','text_search','button_filter','column_average','text_limit'] as $key) { $data[$key]=$this->language->get($key); }
+        foreach (['heading_title','text_help','text_enabled','text_disabled','text_report','column_first','column_source','column_medium','column_campaign','column_orders','column_revenue','column_currency','button_save','button_cancel','text_empty','error_permission','text_success','text_period','text_days','text_search','button_filter','column_average','text_limit','text_store','text_spend','text_spend_help','button_import','column_cost','column_roas','text_spend_error','text_spend_imported','text_no_cost'] as $key) { $data[$key]=$this->language->get($key); }
         $this->document->setTitle($data['heading_title']);
         $data['error']=''; $data['success']='';
+        \CodeCart\Core\CampaignSpend::install($this->db);
         $status=self::CODE.'_status';
         if (($this->request->server['REQUEST_METHOD'] ?? '')==='POST') {
             if (!$this->allowed(true)) { $data['error']=$data['error_permission']; }
+            elseif (($this->request->post['operation'] ?? '')==='import_spend') {
+                try {
+                    $csv=$this->request->post['spend_csv'] ?? null;
+                    if (!is_string($csv)) { throw new \InvalidArgumentException('CSV required'); }
+                    $count=\CodeCart\Core\CampaignSpend::import($this->db,$store,$csv);
+                    $data['success']=sprintf($data['text_spend_imported'],$count);
+                } catch (\Throwable $e) { $data['error']=$data['text_spend_error']; $this->log->write('Campaign spend import: '.get_class($e)); }
+            }
             else {
                 $this->model_setting_setting->editSetting(self::CODE,[$status=>($this->request->post['enabled'] ?? '')==='1'?1:0],$store);
                 $data['success']=$data['text_success'];
@@ -53,6 +63,7 @@ class ControllerExtensionAnalyticsMarketingAnalyticsPro extends Controller {
         $data['search'] = is_string($this->request->get['search'] ?? null) ? mb_substr(trim($this->request->get['search']),0,100,'UTF-8') : '';
         $data['filter_token'] = $this->session->data['user_token'];
         $data['store_id'] = $store;
+        $data['stores']=array_merge([['store_id'=>0,'name'=>(string)$this->config->get('config_name')]],$this->model_setting_store->getStores());
         $data['rows']=[];
         $data['totals']=[];
         $settings=$this->model_setting_setting->getSetting('config',$store);
@@ -69,6 +80,7 @@ class ControllerExtensionAnalyticsMarketingAnalyticsPro extends Controller {
             $data['totals']=$this->db->query("SELECT o.currency_code,COUNT(*) AS orders,ROUND(SUM(o.total*o.currency_value),2) AS revenue,ROUND(AVG(o.total*o.currency_value),2) AS average".$where." GROUP BY o.currency_code ORDER BY o.currency_code")->rows;
             $data['rows']=$this->db->query("SELECT a.first_source,a.last_source,a.medium,a.campaign,o.currency_code,COUNT(*) AS orders,ROUND(SUM(o.total*o.currency_value),2) AS revenue,ROUND(AVG(o.total*o.currency_value),2) AS average".$where." GROUP BY a.first_source,a.last_source,a.medium,a.campaign,o.currency_code ORDER BY orders DESC,a.last_source,a.campaign LIMIT 100")->rows;
         }
+        $data['spend_rows']=\CodeCart\Core\CampaignSpend::report($this->db,$store,$data['days'],$statuses,$data['search']);
         foreach (['header'=>'common/header','column_left'=>'common/column_left','footer'=>'common/footer'] as $key=>$route) { $data[$key]=$this->load->controller($route); }
         $this->response->setOutput($this->load->view(self::ROUTE,$data));
     }

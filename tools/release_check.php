@@ -209,6 +209,7 @@ $gates = [
     ['tests/relation_batch_queue_smoke.php'],
     ['qa_webmcp_ownership.php'],
     ['qa_marketing_attribution.php'],
+    ['qa_campaign_spend.php'],
     ['qa_product_variants.php'],
     ['qa_error_pages.php'],
     ['qa_session_rotation.php'],

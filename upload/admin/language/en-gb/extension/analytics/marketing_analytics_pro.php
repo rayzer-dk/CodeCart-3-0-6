@@ -23,3 +23,13 @@ $_['text_search'] = 'Search source or campaign';
 $_['button_filter'] = 'Filter';
 $_['column_average'] = 'Average order value';
 $_['text_limit'] = 'Up to 100 groups. Totals include all groups matching the filter. Currencies are not combined.';
+
+$_['text_store'] = 'Store';
+$_['text_spend'] = 'Advertising spend and ROAS';
+$_['text_spend_help'] = 'Paste CSV with header date,source,medium,campaign,currency,spend (up to 500 rows). Date YYYY-MM-DD, ISO currency, decimal point. Reimport replaces daily totals. ROAS = completed order totals / imported spend by last UTM source, medium, campaign and currency for selected calendar days; not profit. Incomplete imports give incomplete metrics. No automatic ad account connection.';
+$_['button_import'] = 'Import spend';
+$_['column_cost'] = 'Spend';
+$_['column_roas'] = 'ROAS';
+$_['text_spend_error'] = 'Check CSV, dates, UTM and amounts. Import failed.';
+$_['text_spend_imported'] = 'Imported daily totals: %d.';
+$_['text_no_cost'] = 'No data';

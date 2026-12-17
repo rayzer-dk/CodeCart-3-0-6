@@ -104,6 +104,7 @@ final class Scheduler {
         $exclude = '';
         if ($source === 'visitor') {
             $excludeCodes[] = 'core.blackbox.check';
+            $excludeCodes[] = 'codecart.search.index';
         }
         if ($excludeCodes) {
             $exclude = " AND code NOT IN ('" . implode("','", array_map(array($this->db, 'escape'), $excludeCodes)) . "')";
