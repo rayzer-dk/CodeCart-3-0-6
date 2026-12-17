@@ -116,3 +116,13 @@ $_['error_accessory_invalid'] = 'Проверьте ID товаров и ста�
 $_['reason_confirmed_accessory'] = 'Подтверждённая совместимость';
 $_['entry_contextual_status'] = 'Контекстные ссылки';
 $_['help_contextual_status'] = 'До трёх точных тематических ссылок внутри обычных абзацев. Исходные описания не изменяются. Сложная разметка и существующие ссылки сохраняются.';
+
+$_['entry_dedup_status'] = 'Исключать повторы автоматических блоков';
+$_['entry_relevance_mode'] = 'Точность подбора';
+$_['entry_min_score'] = 'Минимальный балл';
+$_['entry_sales_days'] = 'Период продаж';
+$_['text_mode_strict'] = 'Строгий';
+$_['text_mode_balanced'] = 'Сбалансированный';
+$_['text_mode_extended'] = 'Расширенный';
+$_['text_all_time'] = 'За всё время';
+$_['text_days'] = 'дн.';

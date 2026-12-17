@@ -71,11 +71,7 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
             // Do not create a second carousel for the same recommendation set.
             if ($relationLayer->storefrontEnabled()) { return ''; }
             $explicit = $this->model_catalog_product->getProductRelated($productId);
-            $hasAuto = false;
-            if ((bool)$this->config->get('codecart_relation_status') && (bool)$this->config->get('codecart_relation_storefront_status')) {
-                $hasAuto = (bool)(new \CodeCart\Core\RelationLayer($this->registry))->recommendedAnalogIds($productId, max(1,min(24,(int)($this->config->get('codecart_relation_product_limit') ?: 8))));
-            }
-            if ($explicit || $hasAuto || $relationLayer->storefrontEnabled()) {
+            if ($explicit) {
                 return '';
             }
 

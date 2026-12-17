@@ -480,7 +480,15 @@ final class RelationLayer {
             $overlap = $this->tokenOverlap($sourceTokens, $candidateTokens);
             // Category and brand alone do not prove that two products are substitutes.
             $distinctive = count($sourceTokens)===1 && $overlap===1 && mb_strlen($sourceTokens[0],'UTF-8')>=8;
-            if ($overlap<2 && $shared<2 && !($overlap===1 && $shared>=1) && !$distinctive) { continue; }
+            $mode=$this->relevanceMode();
+            $evidence=($overlap>=2 || $shared>=2 || ($overlap===1 && $shared>=1) || $distinctive);
+            if ($mode==='strict') { $evidence=($overlap>=2 && $shared>=1) || $overlap>=3 || $shared>=3 || ($distinctive && $shared>=1); }
+            if ($mode==='extended' && !empty($row['direct_category'])) {
+                foreach (array_intersect($sourceTokens,$candidateTokens) as $term) {
+                    if (mb_strlen($term,'UTF-8')>=10 && preg_match('/\p{L}/u',$term)) { $evidence=true; break; }
+                }
+            }
+            if (!$evidence) { continue; }
             if ($overlap > 0) {
                 $score += min(15, $overlap * 5);
                 $reasons[] = 'name:' . $overlap;
@@ -488,7 +496,7 @@ final class RelationLayer {
             if ((int)$row['quantity'] > 0) {
                 $score += 4;
             }
-            if ($score < 45) {
+            if ($score < $this->intSetting('codecart_relation_min_score',45,35,90)) {
                 continue;
             }
             $score = min(100, $score);
@@ -706,7 +714,7 @@ final class RelationLayer {
             }
             $this->mixedRevision=$revision;
             // Keep stable result keys across revisions, avoiding abandoned files.
-            return 'relation_mixed.v4.'.hash('sha256',json_encode(array($kind,$type,$id,$limit,$sourceTitle,(int)$this->config->get('config_language_id'),(int)$this->config->get('config_store_id'),$this->boolSetting('config_noindex_status',false),$this->boolSetting('codecart_relation_in_stock_only',true),$this->boolSetting('codecart_relation_source_native',true),$this->boolSetting('codecart_relation_source_news',true),$this->boolSetting('codecart_relation_use_manufacturer',true),$this->boolSetting('codecart_relation_use_attributes',true))));
+            return 'relation_mixed.v4.'.hash('sha256',json_encode(array($kind,$type,$id,$limit,$sourceTitle,(int)$this->config->get('config_language_id'),(int)$this->config->get('config_store_id'),$this->boolSetting('config_noindex_status',false),$this->boolSetting('codecart_relation_in_stock_only',true),$this->boolSetting('codecart_relation_source_native',true),$this->boolSetting('codecart_relation_source_news',true),$this->boolSetting('codecart_relation_use_manufacturer',true),$this->boolSetting('codecart_relation_use_attributes',true),$this->relevanceMode(),$this->intSetting('codecart_relation_min_score',45,35,90))));
         } catch (\Throwable $e) { return ''; }
     }
 
@@ -959,15 +967,24 @@ final class RelationLayer {
         return array_keys($out);
     }
 
+    private function relevanceMode(): string {
+        $mode=(string)$this->config->get('codecart_relation_relevance_mode');
+        return in_array($mode,array('strict','balanced','extended'),true)?$mode:'balanced';
+    }
+
     private function articleRecommendationScore(array $source, array $target, bool $manual, array $summary=array()): int {
         if ($manual) { return 100; }
         $shared = array_intersect($source,$target);
-        if (count($shared)>=2) { return min(90,45+count($shared)*10+min(5,count(array_intersect($source,$summary))*2)); }
-        // A summary may corroborate a title match, but never replace it.
-        if (count($shared)===1 && count(array_intersect($source,$summary))>=2) { return 58; }
-        // A single distinctive long term can match a short category name.
-        if (count($source)===1 && count($shared)===1 && mb_strlen((string)reset($shared),'UTF-8')>=10) { return 55; }
-        return 0;
+        $score=0;
+        $mode=$this->relevanceMode();
+        if (count($shared)>=2 && ($mode!=='strict' || count($shared)>=3 || count(array_intersect($source,$summary))>=2)) {
+            $score=min(90,45+count($shared)*10+min(5,count(array_intersect($source,$summary))*2));
+        } elseif ($mode!=='strict' && count($shared)===1 && count(array_intersect($source,$summary))>=2) {
+            $score=58;
+        } elseif ($mode!=='strict' && count($shared)===1 && mb_strlen((string)reset($shared),'UTF-8')>=10 && (count($source)===1 || $mode==='extended')) {
+            $score=55;
+        }
+        return $score >= $this->intSetting('codecart_relation_min_score',45,35,90)?$score:0;
     }
 
     private function articleManualPredicates(string $type,int $id,string $target,int $store): array {
@@ -1059,10 +1076,12 @@ final class RelationLayer {
      * Contextual bestseller IDs. Null preserves the existing homepage/global
      * collection; an empty array deliberately suppresses unrelated fallbacks.
      */
-    public function contextualBestsellerIds(array $request,int $limit=8): ?array {
+    public function contextualBestsellerIds(array $request,int $limit=8,bool $allowGlobal=false): ?array {
         if (!$this->storefrontEnabled()) { return null; }
         $route=(string)($request['route']??'');
-        if (!in_array($route,array('product/category','product/product','product/manufacturer/info'),true)) { return null; }
+        $global=!in_array($route,array('product/category','product/product','product/manufacturer/info'),true);
+        if ($global && !$allowGlobal) { return null; }
+        if ($global) { $route='global'; }
         $limit=max(1,min(30,$limit));
         $store=(int)$this->config->get('config_store_id');
         $language=(int)$this->config->get('config_language_id');
@@ -1079,7 +1098,7 @@ final class RelationLayer {
             if ($current<1) { return array(); }
             $id=$current;
             $scope=" AND p.product_id<>".$current." AND EXISTS (SELECT 1 FROM ".DB_PREFIX."product_to_category pc JOIN ".DB_PREFIX."product_to_category src ON src.category_id=pc.category_id AND src.product_id=".$current." WHERE pc.product_id=p.product_id)";
-        } else {
+        } elseif (!$global) {
             $id=(int)($request['manufacturer_id']??0);
             if ($id<1) { return array(); }
             $scope=" AND p.manufacturer_id=".$id;
@@ -1088,12 +1107,15 @@ final class RelationLayer {
         $statuses=array_values(array_unique(array_filter(array_map('intval',array_merge((array)$this->config->get('config_processing_status'),(array)$this->config->get('config_complete_status'))),static function($id){return $id>0;})));
         if (!$statuses) { return array(); }
         sort($statuses,SORT_NUMERIC);
-        $cacheKey=$this->mixedCacheKey('bestsellers',$route,$id,$limit,implode(',',$statuses));
+        $days=(int)$this->config->get('codecart_relation_sales_days');
+        if (!in_array($days,array(0,30,90,365),true)) { $days=0; }
+        $dateScope=$days>0?" AND o.date_added>=DATE_SUB(NOW(),INTERVAL ".$days." DAY)":"";
+        $cacheKey=$this->mixedCacheKey('bestsellers',$route,$id,$limit,implode(',',$statuses).':'.$days);
         $cached=$this->readMixedCache($cacheKey);
         if ($cached!==null && $this->visibleCachedProducts($cached,$language,$store)) { return array_column($cached,'id'); }
         $visibility=$this->boolSetting('codecart_relation_in_stock_only',true)?" AND p.quantity>0":"";
         if ($this->config->get('config_noindex_status')) { $visibility.=" AND p.noindex>0"; }
-        $q=$this->db->query("SELECT p.product_id,d.name,SUM(op.quantity) AS total FROM ".DB_PREFIX."order_product op JOIN `".DB_PREFIX."order` o ON o.order_id=op.order_id JOIN ".DB_PREFIX."product p ON p.product_id=op.product_id JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id AND d.language_id=".$language." JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id AND st.store_id=".$store." WHERE o.store_id=".$store." AND o.order_status_id IN (".implode(',',$statuses).") AND op.quantity>0 AND p.status=1 AND p.date_available<=NOW()".$visibility.$scope." GROUP BY p.product_id,d.name ORDER BY total DESC,p.product_id ASC LIMIT ".$limit);
+        $q=$this->db->query("SELECT p.product_id,d.name,SUM(op.quantity) AS total FROM ".DB_PREFIX."order_product op JOIN `".DB_PREFIX."order` o ON o.order_id=op.order_id JOIN ".DB_PREFIX."product p ON p.product_id=op.product_id JOIN ".DB_PREFIX."product_description d ON d.product_id=p.product_id AND d.language_id=".$language." JOIN ".DB_PREFIX."product_to_store st ON st.product_id=p.product_id AND st.store_id=".$store." WHERE o.store_id=".$store." AND o.order_status_id IN (".implode(',',$statuses).") AND op.quantity>0 AND p.status=1 AND p.date_available<=NOW()".$visibility.$scope.$dateScope." GROUP BY p.product_id,d.name ORDER BY total DESC,p.product_id ASC LIMIT ".$limit);
         $rows=array();
         foreach ($q->rows as $row) { $rows[]=array('id'=>(int)$row['product_id'],'name'=>$row['name'],'manual'=>false); }
         $this->writeMixedCache($cacheKey,$rows);

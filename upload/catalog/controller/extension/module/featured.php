@@ -55,7 +55,8 @@ class ControllerExtensionModuleFeatured extends Controller {
 		} elseif ($source === 'popular') {
 			$results = $this->model_catalog_product->getPopularProductCards($candidateLimit);
 		} elseif ($source === 'bestseller') {
-			$results = $this->model_catalog_product->getBestSellerProductCards($candidateLimit);
+			$ids = (new \CodeCart\Core\RelationLayer($this->registry))->contextualBestsellerIds(array('route'=>'common/home'),$candidateLimit,true);
+            $results = $ids===null ? $this->model_catalog_product->getBestSellerProductCards($candidateLimit) : $this->model_catalog_product->getProductCardsByIds($ids);
 		} elseif ($source === 'special') {
 			$results = $this->model_catalog_product->getSpecialProductCards($candidateLimit);
 		} else {

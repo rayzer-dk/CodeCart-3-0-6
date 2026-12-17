@@ -39,7 +39,7 @@ class ControllerExtensionModuleBestSeller extends Controller {
 		$data['carousel_step'] = (isset($setting['carousel_step']) && $setting['carousel_step'] === 'page') ? 'page' : 'item';
 
 		$candidateLimit = \CodeCart\Core\InternalLinking::candidateLimit($this->registry,$limit);
-		$contextIds = (new \CodeCart\Core\RelationLayer($this->registry))->contextualBestsellerIds((array)($this->request->get ?? array()),$candidateLimit);
+		$contextIds = (new \CodeCart\Core\RelationLayer($this->registry))->contextualBestsellerIds((array)($this->request->get ?? array()),$candidateLimit,true);
 		$results = $contextIds === null ? $this->model_catalog_product->getBestSellerProductCards($candidateLimit) : $this->model_catalog_product->getProductCardsByIds($contextIds);
 
 		$results = \CodeCart\Core\InternalLinking::selectAutomaticCards($this->registry,$results,$limit,'product');
