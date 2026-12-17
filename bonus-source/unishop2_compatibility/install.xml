@@ -2,7 +2,7 @@
 <modification>
   <name>UniShop2 Compatibility PRO</name>
   <code>unishop2_compatibility_pro_100</code>
-  <version>1.0.9</version>
+  <version>1.0.10</version>
   <author>CodeCart PRO</author>
   <link>https://codecartpro.com</link>
   <file path="catalog/controller/extension/module/uni_new_data.php">
@@ -189,28 +189,43 @@
       ]]></add>
     </operation>
   </file>
-  <!-- Accessible names for the shared quantity widget and cart fields. Keep native events and styling. -->
-  <file path="catalog/model/extension/module/uni_new_data.php">
-    <operation error="skip">
-      <ignoreif>$data['ccp_qty_label']</ignoreif>
-      <search><![CDATA[$data['discounts'] = $this->getDiscounts(]]></search>
+  <!-- Name rendered UniShop2 controls even when Twig includes bypass OCMOD template files. -->
+  <file path="system/engine/loader.php">
+    <operation error="abort">
+      <ignoreif>CCP_UNISHOP2_A11Y_1010</ignoreif>
+      <search><![CDATA[$result = $this->registry->get('event')->trigger('view/' . $trigger . '/after', array(&$route, &$data, &$output));]]></search>
       <add position="before"><![CDATA[
-        $ccp_qty_lang = strtolower(substr((string)($this->session->data['language'] ?? $this->config->get('config_language')), 0, 2));
-        $ccp_qty_labels = array('uk'=>'Кількість','ru'=>'Количество','en'=>'Quantity','da'=>'Antal','de'=>'Menge');
-        $data['ccp_qty_label'] = $ccp_qty_labels[$ccp_qty_lang] ?? 'Quantity';
+        // CCP_UNISHOP2_A11Y_1010: work on rendered HTML, including native Twig includes.
+        if (!defined('DIR_CATALOG') && is_string($output) && (strpos($output, 'qty-switch__input') !== false || strpos($output, 'fa-home') !== false || strpos($output, 'fa-house') !== false)) {
+            $ccpConfig = $this->registry->get('config');
+            $ccpTheme = (string)$ccpConfig->get('config_theme');
+            if ($ccpTheme === 'default') { $ccpTheme = (string)$ccpConfig->get('theme_default_directory'); }
+            if ($ccpTheme === 'unishop2' || strpos((string)$ccpConfig->get('template_directory'), 'unishop2/template/') === 0) {
+                $ccpSession = $this->registry->get('session');
+                $ccpLang = strtolower(substr((string)($ccpSession->data['language'] ?? $ccpConfig->get('config_language')), 0, 2));
+                $ccpNames = array('da'=>array('Antal','Forside'), 'de'=>array('Menge','Startseite'), 'uk'=>array('Кількість','Головна'), 'ru'=>array('Количество','Главная'), 'en'=>array('Quantity','Home'));
+                $ccpNames = $ccpNames[$ccpLang] ?? $ccpNames['en'];
+                $ccpSkip = '~<!--.*?-->(*SKIP)(*F)|<(script|style|textarea|template)\b[^>]*>.*?</\1\s*>(*SKIP)(*F)|';
+                $ccpNamed = static function ($tag) { return preg_match('~\saria-label(?:ledby)?\s*=~i', $tag); };
+                $ccpQuantity = htmlspecialchars($ccpNames[0], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $ccpHome = htmlspecialchars($ccpNames[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                if (strpos($output, 'qty-switch__input') !== false) {
+                    $output = preg_replace_callback($ccpSkip . '<input\b(?:[^>"\x27]|"[^"]*"|\x27[^\x27]*\x27)*>~is', static function ($m) use ($ccpNamed, $ccpQuantity) {
+                        $tag = $m[0];
+                        if ($ccpNamed($tag) || !preg_match('~\sclass\s*=\s*(["\x27])([^"\x27]*)\1~i', $tag, $classes) || !in_array('qty-switch__input', preg_split('/\s+/', trim($classes[2])), true) || preg_match('~\stype\s*=\s*(["\x27])hidden\1~i', $tag)) { return $tag; }
+                        return substr_replace($tag, ' aria-label="' . $ccpQuantity . '"', 6, 0);
+                    }, $output) ?? $output;
+                }
+                if (strpos($output, 'fa-home') !== false || strpos($output, 'fa-house') !== false) {
+                    $output = preg_replace_callback($ccpSkip . '<a\b(?:[^>"\x27]|"[^"]*"|\x27[^\x27]*\x27)*>\s*<i\b[^>]*>\s*</i>\s*</a\s*>~is', static function ($m) use ($ccpNamed, $ccpHome) {
+                        $tag = $m[0];
+                        if (!preg_match('~^<a\b(?:[^>"\x27]|"[^"]*"|\x27[^\x27]*\x27)*>~is', $tag, $anchor) || $ccpNamed($anchor[0]) || !preg_match('~<i\b[^>]*\sclass\s*=\s*(["\x27])([^"\x27]*)\1~i', $tag, $classes) || !array_intersect(array('fa-home','fa-house'), preg_split('/\s+/', trim($classes[2])))) { return $tag; }
+                        return substr_replace($tag, ' aria-label="' . $ccpHome . '"', 2, 0);
+                    }, $output) ?? $output;
+                }
+            }
+        }
       ]]></add>
-    </operation>
-  </file>
-  <file path="catalog/view/theme/unishop2/template/extension/module/uni_quantity_switch.twig">
-    <operation error="skip">
-      <search regex="true"><![CDATA[~<input\s+(?![^>]*\baria-label(?:ledby)?\s*=)(type=["'](?:tel|text|number)["']\s+name=["']quantity["'])(?=\s)~i]]></search>
-      <add position="replace"><![CDATA[<input aria-label="{{ (product.ccp_qty_label|default(entry_qty|default(column_quantity|default('Quantity'))) ~ (product.name|default(heading_title|default('')) ? ': ' ~ product.name|default(heading_title|default(''))|striptags|trim : ''))|e('html_attr') }}" $1]]></add>
-    </operation>
-  </file>
-  <file path="catalog/view/theme/unishop2/template/common/cart.twig|catalog/view/theme/unishop2/template/checkout/uni_cart.twig">
-    <operation error="skip">
-      <search regex="true"><![CDATA[~<input\s+(?![^>]*\baria-label(?:ledby)?\s*=)(type=["'](?:tel|text|number)["']\s+name=["']quantity\[\{\{\s*product\.cart_id\s*\}\}\]["'])(?=\s)~i]]></search>
-      <add position="replace"><![CDATA[<input aria-label="{{ (column_quantity|default(entry_qty|default('Quantity')) ~ (product.name|default('') ? ': ' ~ product.name|striptags|trim : ''))|e('html_attr') }}" $1]]></add>
     </operation>
   </file>
 </modification>

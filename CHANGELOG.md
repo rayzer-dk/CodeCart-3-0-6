@@ -1,5 +1,7 @@
 # CodeCart 3.0.6.1 — Build 2.6.6 (candidate)
 
+- UniShop2 Compatibility PRO 1.0.10: localized accessible quantity and home link names on rendered output; package version follows source XML. Updated compatibility documentation.
+
 - Lost URLs: technical probe filtering, distinction between unresolved leaf and category prefix, exact-path redirects after actual HTML 404, scoped CSV/TXT import, explicit technical cleanup.
 - Product variants: opt-in native grouping by existing product attributes, independent product URLs, store/language filtering.
 - Marketing Analytics PRO: opt-in local first/last UTM attribution and completed order report, explicit consent, bounded retention.

@@ -24,5 +24,5 @@ expectBridge(UniShopRelationBridge::replaceLegacyNewsBlock($broken,$replacement)
 $cross=str_replace("</div>\n<script>","</div><div class=\"content-bottom\">Other section</div>\n<script>",$html);
 expectBridge(UniShopRelationBridge::replaceLegacyNewsBlock($cross,$replacement)===$cross,'do not cross content section');
 $xml=simplexml_load_file(__DIR__.'/../bonus-source/unishop2_compatibility/install.xml');
-expectBridge($xml!==false&&(string)$xml->version==='1.0.9','compatibility XML version');
+expectBridge($xml!==false&&(string)$xml->version==='1.0.10','compatibility XML version');
 echo "UniShop2 bridge tests passed\n";
