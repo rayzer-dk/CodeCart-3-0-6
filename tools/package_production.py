@@ -91,7 +91,7 @@ def build(root, output):
     import xml.etree.ElementTree as ET
     mod = ET.parse(compat_source / 'install.xml').getroot()
     compat_version = mod.findtext('version') or ''
-    if mod.findtext('code') != 'unishop2_compatibility_pro_100' or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', compat_version):
+    if mod.findtext('code') != 'unishop2_compatibility_pro_100' or not re.fullmatch(r'[0-9]\.[0-9]\.[0-9]', compat_version):
         raise ValueError('Unexpected UniShop2 modification identity')
     compat = root / f'bonuses/UniShop2_Compatibility_Pro_v{compat_version}.ocmod.zip'
     compat.parent.mkdir(parents=True, exist_ok=True)

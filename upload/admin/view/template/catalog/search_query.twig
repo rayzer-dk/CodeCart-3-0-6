@@ -41,7 +41,7 @@
               <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_attributes_help|e('html_attr') }}" aria-label="{{ text_search_attributes_help|e('html_attr') }}"><i class="fa fa-question-circle"></i></button>
             </div>
           </div>
-          <div class="form-group"><p class="help-block">{{ text_rebuild_all_help|e }}</p>{% if can_modify %}<button type="button" class="btn btn-default" id="search-rebuild-all"><i class="fa fa-refresh"></i> {{ button_rebuild_all|e }}</button>{% endif %}</div>
+          <div class="well well-sm"><div class="row"><div class="col-sm-8"><p class="help-block" style="margin:5px 0">{{ text_rebuild_all_help|e }}</p></div><div class="col-sm-4 text-right">{% if can_modify %}<button type="button" class="btn btn-primary" id="search-rebuild-all"><i class="fa fa-refresh" aria-hidden="true"></i> {{ button_rebuild_all|e }}</button>{% endif %}</div></div></div>
           <h4 class="form-group">{{ text_search_synonyms }} <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_search_synonyms_help|e('html_attr') }}" aria-label="{{ text_search_synonyms_help|e('html_attr') }}"><i class="fa fa-question-circle"></i></button></h4>
           {% for lang in search_languages %}
           <div class="form-group">
@@ -55,7 +55,7 @@
               </div>
               <div class="col-sm-4 text-right">
                 {% if can_modify %}
-                <button type="button" class="btn btn-default btn-sm search-rebuild" data-language-id="{{ lang.language_id }}" data-toggle="tooltip" title="{{ text_search_rebuild_warning|e('html_attr') }}">
+                <button type="button" class="btn btn-primary btn-sm search-rebuild" data-language-id="{{ lang.language_id }}" data-toggle="tooltip" title="{{ text_search_rebuild_warning|e('html_attr') }}">
                   <i class="fa fa-refresh"></i> {{ button_search_rebuild }}
                 </button>
                 {% endif %}
@@ -77,6 +77,7 @@
         {% endif %}</div><h3 class="panel-title"><i class="fa fa-search"></i> {{ heading_title }} <button type="button" class="ccp-admin-help-icon btn btn-link btn-xs" data-toggle="tooltip" title="{{ text_help|e('html_attr') }}" aria-label="{{ text_help|e('html_attr') }}"><i class="fa fa-question-circle"></i></button></h3></div>
       <div class="panel-body">
         
+        <p class="help-block">{{ text_report_counts|e }}</p>
         <div class="btn-toolbar" style="margin-bottom:14px">
           <div class="btn-group">
             <a href="{{ filter_all }}" class="btn btn-default{% if not zero_only %} active{% endif %}">{{ text_filter_all }}</a>
@@ -104,7 +105,7 @@
                 <td class="text-left">{{ query.language|e }}</td>
                 <td class="text-right">{{ query.searches }}</td>
                 <td class="text-right">{% if query.zero_results %}<span class="label label-danger">{{ query.zero_results }}</span>{% else %}0{% endif %}</td>
-                <td class="text-right">{{ query.found }}</td>
+                <td class="text-right">{% if query.found %}<span class="label label-success">{{ query.found }}</span>{% else %}0{% endif %}</td>
                 <td class="text-left">{% if query.corrected %}{{ query.corrected_to|e }} <span class="text-muted">({{ query.corrected }})</span>{% endif %}</td>
                 <td class="text-left">{{ query.last_day }}</td>
               </tr>

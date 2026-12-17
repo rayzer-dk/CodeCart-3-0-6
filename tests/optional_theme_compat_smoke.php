@@ -2,7 +2,7 @@
 declare(strict_types=1);
 $root = dirname(__DIR__);
 $xml = simplexml_load_file($root . '/bonus-source/unishop2_compatibility/install.xml');
-if (!$xml || (string)$xml->code !== 'unishop2_compatibility_pro_100' || (string)$xml->version !== '1.0.10') {
+if (!$xml || (string)$xml->code !== 'unishop2_compatibility_pro_100' || (string)$xml->version !== '1.1.0') {
     throw new RuntimeException('Compatibility modification identity changed');
 }
 $fixtures = [
@@ -72,4 +72,4 @@ if (is_file($root . '/bonuses/Settings_Cleaner_Pro_v1.0.0.ocmod.zip') ||
     !is_file($root . '/bonuses/Settings_Cleaner_Pro_v1.1.0.ocmod.zip')) {
     throw new RuntimeException('Duplicate or missing cleaner archive');
 }
-echo "PASS: optional theme guards, 1.0.10 identity, target structure, native header syntax and unique settings cleaner bonus.\n";
+echo "PASS: optional theme guards, 1.1.0 identity, target structure, native header syntax and unique settings cleaner bonus.\n";

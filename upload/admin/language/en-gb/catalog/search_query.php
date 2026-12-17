@@ -12,9 +12,9 @@ $_['text_pagination']    = 'Showing %d to %d of %d (%d Pages)';
 $_['date_format_short']  = 'd/m/Y';
 $_['button_clear']       = 'Clear selected store statistics';
 $_['column_query']       = 'Query';
-$_['column_searches']    = 'Searches';
-$_['column_zero']        = 'No results';
-$_['column_corrected']   = 'Found after correction';
+$_['column_searches'] = 'Total searches';
+$_['column_zero'] = 'Searches without products';
+$_['column_corrected'] = 'After query correction';
 $_['column_last']        = 'Last seen';
 
 $_['heading_search_settings'] = 'Smart search settings';
@@ -35,10 +35,12 @@ $_['text_search_saved'] = 'Search settings saved.';
 $_['text_search_permission'] = 'You do not have permission to change search settings.';
 $_['text_search_too_long'] = 'Synonym dictionary exceeds 6000 bytes.';
 
-$_['column_found'] = 'With results';
+$_['column_found'] = 'Searches with products';
 $_['text_all_languages'] = 'All languages';
 $_['text_report_language'] = 'Search language';
 
 $_['column_language'] = 'Storefront language';
 $_['button_rebuild_all'] = 'Rebuild all indexes';
 $_['text_rebuild_all_help'] = 'Save settings, then rebuild all language indexes. Keep this page open until ready. Translated titles are searchable without an index; a ready index with attribute search enabled expands results. Catalog changes may require rebuilding.';
+
+$_['text_report_counts'] = 'All counts are searches, not products. After correction counts successful searches after automatic query correction; these are already included in searches with products. Rebuilding the index does not change history.';

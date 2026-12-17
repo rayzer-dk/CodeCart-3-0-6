@@ -83,6 +83,7 @@ class ControllerCatalogSearchQuery extends Controller {
 			$data['report_languages'][]=array('name'=>$language['name'],'active'=>$id===$language_id,'href'=>$this->url->link('catalog/search_query',$token.'&store_id='.$store_id.'&period='.$days.($zero_only?'&filter=zero':'').'&language_id='.$id.$sort_query,true));
 		}
 		$data['column_found']=$this->language->get('column_found');
+		$data['text_report_counts']=$this->language->get('text_report_counts');
 		$data['column_language']=$this->language->get('column_language');
 		$data['button_rebuild_all']=$this->language->get('button_rebuild_all');
 		$data['text_rebuild_all_help']=$this->language->get('text_rebuild_all_help');
