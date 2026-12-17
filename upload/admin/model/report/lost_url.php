@@ -3,11 +3,16 @@ class ModelReportLostUrl extends Model {
     private function table(): string { return '`' . DB_PREFIX . 'codecart_lost_url`'; }
 
     /** Import reviewed URLs from an external report, without inventing traffic or creating redirects. */
-    public function importAddresses(int $store, int $language, string $base, string $raw): array {
+    public function importAddresses(int $store, int $language, string $base, string $raw, string $prefix = ''): array {
         if (strlen($raw) > 250000 || $language < 1 || !parse_url($base, PHP_URL_HOST)) {
             throw new \InvalidArgumentException('Invalid import');
         }
         $lines = preg_split('/\r\n|\r|\n/', preg_replace('/^\xEF\xBB\xBF/', '', $raw));
+        $delimiter = null;
+        foreach ([',',';',"\t"] as $sep) {
+            $columns = str_getcsv((string)($lines[0] ?? ''),$sep,'"','');
+            if (count($columns)>1 && in_array(mb_strtolower(trim($columns[0]),'UTF-8'),['url','address','адрес','адреса','адрес url'],true)) { $delimiter=$sep; array_shift($lines); break; }
+        }
         if (count($lines) > 1001) { throw new \InvalidArgumentException('Too many addresses'); }
         $host = strtolower((string)parse_url($base, PHP_URL_HOST));
         $basePath = rtrim((string)parse_url($base, PHP_URL_PATH), '/');
@@ -18,7 +23,7 @@ class ModelReportLostUrl extends Model {
         try {
             $count = (int)$this->db->query('SELECT COUNT(*) AS total FROM ' . $this->table() . ' WHERE store_id=' . $store)->row['total'];
             foreach ($lines as $line) {
-                $line = trim($line);
+                $line = trim($delimiter === null ? $line : (string)(str_getcsv($line,$delimiter,'"','')[0] ?? ''));
                 if ($line === '' || in_array(strtolower($line), ['url','address','адрес','адреса'], true)) { continue; }
                 // Plain text or a CSV column copied from an external report; no network requests.
                 if (isset($line[0]) && $line[0] === '"' && substr($line,-1) === '"') { $line = substr($line,1,-1); }
@@ -29,9 +34,17 @@ class ModelReportLostUrl extends Model {
                 $path = $parts['path'] ?? '';
                 if ($path === '' || $path[0] !== '/' || strpos($path,'//') === 0 || ($basePath !== '' && strpos($path,$basePath.'/') !== 0)) { $skipped++; continue; }
                 $uri = $path . (isset($parts['query']) ? '?' . $parts['query'] : '');
-                $item = \CodeCart\Core\LostUrlMonitor::candidate(['REQUEST_METHOD'=>'GET','REQUEST_URI'=>$uri,'HTTP_USER_AGENT'=>'Mozilla/5.0'], [], $base);
-                if (!$item || $count >= 5000) { $skipped++; continue; }
+                $item = \CodeCart\Core\LostUrlMonitor::candidate(['REQUEST_METHOD'=>'GET','REQUEST_URI'=>$uri,'HTTP_USER_AGENT'=>'Mozilla/5.0'], [], $base, $prefix);
+                if (!$item) { $skipped++; continue; }
                 $hash = hash('sha256', $language . '|' . $item['url']);
+                $existing = $this->db->query("SELECT lost_url_id,kind FROM " . $this->table() . " WHERE store_id=" . $store . " AND url_key='" . $this->db->escape($hash) . "' LIMIT 1");
+                if ($existing->num_rows) {
+                    if ($existing->row['kind'] === 'unknown') {
+                        $this->db->query("UPDATE " . $this->table() . " SET kind='imported' WHERE lost_url_id=" . (int)$existing->row['lost_url_id']);
+                    }
+                    $skipped++; continue;
+                }
+                if ($count >= 5000) { $skipped++; continue; }
                 $this->db->query("INSERT INTO " . $this->table() . " SET store_id=" . $store . ", language_id=" . $language . ", url_key='" . $this->db->escape($hash) . "', url='" . $this->db->escape($item['url']) . "', slug='" . $this->db->escape($item['slug']) . "', kind='imported', browser_hits=0, bot_hits=0, referred_hits=0, referer='', status='new', first_seen=NOW(), last_seen=NOW() ON DUPLICATE KEY UPDATE lost_url_id=lost_url_id");
                 if ($this->db->countAffected() === 1) { $added++; $count++; } else { $skipped++; }
             }
@@ -89,7 +102,7 @@ class ModelReportLostUrl extends Model {
     public function saveRedirect(int $id, string $target): string {
         $row = $this->getEntry($id);
         $path = $row ? \CodeCart\Core\LostUrlMonitor::redirectPath($row['url']) : null;
-        if ($path === null || !\CodeCart\Core\LostUrlMonitor::validSlug($target) || empty($row['slug'])) { return 'error_slug'; }
+        if ($path === null || !\CodeCart\Core\LostUrlMonitor::validSlug($target)) { return 'error_slug'; }
         $scope = 'store_id=' . (int)$row['store_id'] . ' AND language_id=' . (int)$row['language_id'];
         $old = $this->db->escape($path); $new = $this->db->escape($target);
         // Do not create a self-loop, including a flat language-prefixed URL.

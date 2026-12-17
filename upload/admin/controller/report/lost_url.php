@@ -48,13 +48,18 @@ class ControllerReportLostUrl extends Controller {
                         } else {
                             $language = (int)($this->request->post['language_id'] ?? 0);
                             $raw = $this->request->post['addresses'] ?? '';
+                            $file = $this->request->files['address_file'] ?? [];
+                            if (!empty($file['name'])) {
+                                if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || (int)($file['size'] ?? 0)>250000 || !is_string($file['tmp_name'] ?? null) || !is_uploaded_file($file['tmp_name'])) { throw new \InvalidArgumentException('Invalid file'); }
+                                $raw = file_get_contents($file['tmp_name'], false, null, 0, 250001);
+                            }
                             $this->load->model('localisation/language');
-                            $valid = false;
+                            $valid = false; $prefix = '';
                             foreach ($this->model_localisation_language->getLanguages() as $row) {
-                                if ((int)$row['language_id'] === $language && !empty($row['status'])) { $valid = true; break; }
+                                if ((int)$row['language_id'] === $language && !empty($row['status'])) { $valid = true; $prefix = (string)($row['url_prefix'] ?? ''); break; }
                             }
                             if (!$valid || !is_string($raw)) { throw new \InvalidArgumentException('Invalid import'); }
-                            $result = $this->model_report_lost_url->importAddresses($store,$language,$base,$raw);
+                            $result = $this->model_report_lost_url->importAddresses($store,$language,$base,$raw,$prefix);
                             $this->session->data['success'] = sprintf($this->language->get('text_import_result'),$result['added'],$result['skipped']);
                         }
                         return $this->response->redirect($this->url->link('report/lost_url','user_token='.$token.'&store_id='.$store,true));

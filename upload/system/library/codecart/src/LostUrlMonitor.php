@@ -30,21 +30,37 @@ final class LostUrlMonitor {
         $query = array();
         if (!empty($parts['query'])) { parse_str($parts['query'], $query); }
         $route = isset($query['route']) && is_string($query['route']) ? $query['route'] : '';
-        $ids = array('product_id' => 'product', 'article_id' => 'article', 'news_id' => 'article', 'uni_news_id' => 'article', 'information_id' => 'content', 'manufacturer_id' => 'content', 'path' => 'content', 'news_path' => 'content');
         $kind = 'unknown'; $safe = array();
         if (trim($decoded, '/') === 'index.php' || $decoded === '/') {
             if (!preg_match('~^(?:product/(?:product|category|manufacturer/info)|information/(?:information|uni_news(?:_story|/info)?)|blog/(?:article|category)|extension/module/uni_news(?:/info)?)$~D', $route)) { return null; }
-            $safe['route'] = $route;
-            foreach ($ids as $key => $type) {
-                if (isset($query[$key]) && is_scalar($query[$key]) && preg_match('/^[0-9]+(?:_[0-9]+)*$/D', (string)$query[$key]) && strlen((string)$query[$key]) <= 100) {
-                    $safe[$key] = (string)$query[$key]; if ($kind === 'unknown' || $type === 'product' || $type === 'article') { $kind = $type; }
-                }
-            }
-            if (count($safe) < 2) { return null; }
+            $routeKeys = [
+                'product/product'=>['product_id','product'],
+                'product/category'=>['path','content'],
+                'product/manufacturer/info'=>['manufacturer_id','content'],
+                'information/information'=>['information_id','content'],
+                'blog/article'=>['article_id','article'],
+                'blog/category'=>['blog_category_id','content'],
+                'information/uni_news'=>['news_id','article'],
+                'information/uni_news_story'=>['news_id','article'],
+                'information/uni_news/info'=>['news_id','article'],
+                'extension/module/uni_news'=>['news_id','article'],
+                'extension/module/uni_news/info'=>['news_id','article']
+            ];
+            if (!isset($routeKeys[$route])) { return null; }
+            [$key,$kind] = $routeKeys[$route];
+            if ($key === 'news_id' && !isset($query[$key])) { $key = 'uni_news_id'; }
+            if (!isset($query[$key]) || !is_scalar($query[$key]) || !preg_match(in_array($key,['path','blog_category_id'],true) ? '/^[1-9][0-9]*(?:_[1-9][0-9]*)*$/D' : '/^[1-9][0-9]*$/D',(string)$query[$key]) || strlen((string)$query[$key])>100) { return null; }
+            $safe = ['route'=>$route,$key=>(string)$query[$key]];
         } else {
             $last = basename(rtrim($decoded, '/'));
             if (strlen($last) < 3 || !preg_match('/^[\p{L}\p{N}][\p{L}\p{N}_.-]*$/uD', $last)) { return null; }
-            foreach ($ids as $key => $type) { if (!empty($get[$key]) && is_scalar($get[$key])) { if ($kind === 'unknown' || $type === 'product' || $type === 'article') { $kind = $type; } if ($kind === 'product') { break; } } }
+            // SEO decoding may retain only the parent category when the final segment is missing.
+            // A partial category path is not a classification of the missing leaf.
+            $resolvedRoute = is_string($get['route'] ?? null) ? $get['route'] : '';
+            foreach (['product_id'=>'product','article_id'=>'article','news_id'=>'article','uni_news_id'=>'article','information_id'=>'content','manufacturer_id'=>'content'] as $key=>$type) {
+                if (!empty($get[$key]) && is_scalar($get[$key])) { $kind=$type; break; }
+            }
+            if ($kind === 'unknown' && in_array($resolvedRoute,['product/category','blog/category'],true) && !empty($get[$resolvedRoute==='product/category'?'path':'blog_category_id'])) { $kind='content'; }
             if ($kind === 'unknown' && preg_match('~(?:^|/)(?:news|blog|articles?)(?:/|$)~i', $decoded)) { $kind = 'article'; }
         }
         $agent = (string)($server['HTTP_USER_AGENT'] ?? '');
@@ -69,7 +85,7 @@ final class LostUrlMonitor {
     /** Ignore unmistakable technical probes, not ordinary nested SEO content. */
     public static function technicalPath(string $path): bool {
         $path = rawurldecode($path);
-        if (preg_match('~(?:^|/)(?:ipfs|ipns|\.git|\.svn|\.well-known|cgi-bin|phpmyadmin|wp-admin|wp-content|wp-includes|vendor|storage)(?:/|$)~i', $path)) { return true; }
+        if (preg_match('~(?:^|/)(?:\.[^/]*|ipfs|ipns|\.git|\.svn|\.well-known|cgi-bin|phpmyadmin|wp-admin|wp-content|wp-includes|wordpress|administrator|admin|system|vendor|storage|image|images|assets|cache|api|cron|account|checkout|payment|shipping)(?:/|$)~i', $path)) { return true; }
         if (preg_match('~(?:^|/)(?:https?:|ftp:)(?:/|$)~i', $path)) { return true; }
         if (preg_match('~(?:^|/)[^/]+\.(?:ya?ml|toml|tfvars|tf|config|conf|properties|pem|key|crt|p12|pfx|sqlite3?|db|dump|sql|tar|gz|tgz|bz2|xz|7z|rar|zip|bak|backup|old|orig|swp|env|ini|log)(?:/|$)~i', $path)) { return true; }
         return (bool)preg_match('~(?:^|/)(?:dockerfile|docker-compose|composer\.lock|package-lock\.json|web\.config)(?:/|$)~i', $path);

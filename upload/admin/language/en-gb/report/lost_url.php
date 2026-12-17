@@ -51,7 +51,7 @@ $_['text_cleanup_all'] = 'All old journal entries';
 $_['help_retention'] = 'Age is measured from the last request. Default: 60 days, doubtful/closed only. All mode also removes unresolved old records. Redirects are always retained.';
 
 $_['text_import_addresses'] = 'Import missing addresses';
-$_['text_import_help'] = 'Paste up to 1000 addresses in the selected language, one per line (for example from Search Console). Import does not verify HTTP status or create redirects.';
+$_['text_import_help'] = 'Paste up to 1000 addresses in the selected language or upload CSV/TXT up to 250 KB (URL in the first column). Import does not verify HTTP status or create redirects.';
 $_['button_import_addresses'] = 'Import';
 $_['button_delete_technical'] = 'Remove technical addresses';
 $_['text_confirm_technical'] = 'Remove only clearly technical records for the selected store? Redirects and fixed records remain.';
