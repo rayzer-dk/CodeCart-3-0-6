@@ -106,9 +106,36 @@ jobs:
           node --check tests/feedback_ui_smoke.cjs
           node tests/feedback_ui_smoke.cjs
 
+  compressor-runtime:
+    name: Actual pinned CSS and JavaScript compressor build
+    needs: source-ready
+    if: needs.source-ready.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Rebuild with isolated pinned npm packages
+        run: bash tools/build_theme_css.sh
+      - name: Verify generated JavaScript and source hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check upload/admin/view/javascript/common.min.js
+          node --check upload/catalog/view/javascript/common.min.js
+          for directory in catalog/view/theme/codecart/stylesheet catalog/view/theme/default/stylesheet admin/view/stylesheet; do
+            hash="$(sha256sum "upload/$directory/stylesheet.css" | awk '{print $1}')"
+            grep -Fq "source stylesheet.css sha256:$hash" "upload/$directory/stylesheet.min.css"
+          done
+          for side in admin catalog; do
+            hash="$(sha256sum "upload/$side/view/javascript/common.js" | awk '{print $1}')"
+            grep -Fq "source common.js sha256:$hash" "upload/$side/view/javascript/common.min.js"
+          done
+
   package:
     name: Build one-upload package
-    needs: [source-ready, php-matrix, bootstrap-security]
+    needs: [source-ready, php-matrix, bootstrap-security, compressor-runtime]
     if: needs.source-ready.outputs.ready == 'true'
     runs-on: ubuntu-latest
     permissions:
