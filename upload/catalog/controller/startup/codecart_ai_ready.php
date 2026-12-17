@@ -1,7 +1,8 @@
 <?php
 class ControllerStartupCodeCartAiReady extends Controller {
     public function index(): void {
-        if (!$this->config->get('codecart_webmcp_status') || (int)$this->config->get('config_store_id') !== 0) {
+        if (!$this->config->get('codecart_webmcp_status') || (int)$this->config->get('config_store_id') !== 0
+            || ($this->config->get('module_codecart_ai_ready_pro_status') && $this->config->get('module_codecart_ai_ready_pro_webmcp_frontend_status'))) {
             return;
         }
 

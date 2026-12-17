@@ -193,7 +193,7 @@ final class LostUrlMonitor {
         // Historical slug rules are limited to a single content segment, never another category's leaf.
         if (self::validSlug($leaf)) { $match .= " OR (r.old_slug='" . $db->escape($leaf) . "' AND NOT EXISTS (SELECT 1 FROM " . DB_PREFIX . "seo_url s WHERE s.store_id=r.store_id AND s.language_id=r.language_id AND s.keyword=r.old_slug))"; }
         $q = $db->query("SELECT r.new_slug FROM " . DB_PREFIX . "codecart_lost_url_redirect r WHERE " . $scope . " AND (" . $match . ") AND EXISTS (SELECT 1 FROM " . DB_PREFIX . "seo_url t WHERE t.store_id=r.store_id AND t.language_id=r.language_id AND t.keyword=r.new_slug) ORDER BY (r.old_slug='" . $db->escape($key) . "') DESC LIMIT 1");
-        if (!$q->num_rows || !self::validSlug($q->row['new_slug']) || $leaf === $q->row['new_slug']) { return null; }
+        if (!$q->num_rows || !self::validSlug($q->row['new_slug']) || $key === $basePath . '/' . $prefix . $q->row['new_slug']) { return null; }
         return rtrim($base,'/') . '/' . $prefix . $q->row['new_slug'];
     }
 

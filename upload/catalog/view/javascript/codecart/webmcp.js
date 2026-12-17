@@ -8,6 +8,7 @@
         return;
     }
 
+    if (window.__CodeCartCoreWebMCPRegistration) return;
     const address = new URL(script.src).searchParams.get('endpoint');
     if (!address) {
         return;
@@ -62,5 +63,13 @@
     };
 
     // A browser or page policy may reject optional tool registration.
-    Promise.resolve().then(() => context.registerTool(tool)).catch(() => {});
+    const registration = Promise.resolve().then(() => context.registerTool(tool));
+    window.__CodeCartCoreWebMCPRegistration = registration;
+    registration.catch(() => {});
+    // Optional on newer Chromium versions; older origin-trial builds still work.
+    if (typeof context.waitForToolsUntil === 'function') {
+        try {
+            Promise.resolve(context.waitForToolsUntil(registration.catch(() => {}))).catch(() => {});
+        } catch (error) {}
+    }
 })();
