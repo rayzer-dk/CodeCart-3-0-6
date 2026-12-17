@@ -88,17 +88,22 @@ class ModelReportLostUrl extends Model {
 
     public function saveRedirect(int $id, string $target): string {
         $row = $this->getEntry($id);
-        if (!$row || \CodeCart\Core\LostUrlMonitor::technicalPath((string)parse_url($row['url'], PHP_URL_PATH)) || !\CodeCart\Core\LostUrlMonitor::validSlug($row['slug']) || !\CodeCart\Core\LostUrlMonitor::validSlug($target) || $row['slug'] === $target) { return 'error_slug'; }
+        $path = $row ? \CodeCart\Core\LostUrlMonitor::redirectPath($row['url']) : null;
+        if ($path === null || !\CodeCart\Core\LostUrlMonitor::validSlug($target) || empty($row['slug'])) { return 'error_slug'; }
         $scope = 'store_id=' . (int)$row['store_id'] . ' AND language_id=' . (int)$row['language_id'];
-        $old = $this->db->escape($row['slug']); $new = $this->db->escape($target);
-        // Existing SEO URLs always win. Never replace a live source or build redirect chains.
-        if ($this->db->query("SELECT seo_url_id FROM `" . DB_PREFIX . "seo_url` WHERE " . $scope . " AND keyword='" . $old . "' LIMIT 1")->num_rows) { return 'error_source'; }
-        $destination = $this->db->query("SELECT query FROM `" . DB_PREFIX . "seo_url` WHERE " . $scope . " AND keyword='" . $new . "' LIMIT 2");
-        if ($destination->num_rows !== 1) { return 'error_target'; }
-        if (!preg_match('/^(?:product_id|category_id|manufacturer_id|information_id|article_id|news_id|uni_news_id)=\d+$/D', $destination->row['query'])) { return 'error_target'; }
-        if ($this->db->query("SELECT redirect_id FROM `" . DB_PREFIX . "codecart_lost_url_redirect` WHERE " . $scope . " AND (old_slug='" . $new . "' OR new_slug='" . $old . "') LIMIT 1")->num_rows) { return 'error_chain'; }
-        $this->db->query("INSERT INTO `" . DB_PREFIX . "codecart_lost_url_redirect` SET " . str_replace(' AND ', ', ', $scope) . ", old_slug='" . $old . "', new_slug='" . $new . "', date_modified=NOW() ON DUPLICATE KEY UPDATE new_slug=VALUES(new_slug), date_modified=NOW()");
-        $this->db->query('UPDATE ' . $this->table() . " SET status='fixed' WHERE store_id=" . (int)$row['store_id'] . ' AND language_id=' . (int)$row['language_id'] . " AND slug='" . $old . "'");
+        $old = $this->db->escape($path); $new = $this->db->escape($target);
+        // Do not create a self-loop, including a flat language-prefixed URL.
+        if (basename($path) === $target) { return 'error_slug'; }
+        $destination = $this->db->query("SELECT query FROM " . DB_PREFIX . "seo_url WHERE " . $scope . " AND keyword='" . $new . "' LIMIT 2");
+        if ($destination->num_rows !== 1 || !preg_match('/^(?:product_id|category_id|manufacturer_id|information_id|article_id|news_id|uni_news_id)=\d+$/D', $destination->row['query'])) { return 'error_target'; }
+        // Conservative chain guard: protect both old flat slug rules and exact paths.
+        if ($this->db->query("SELECT redirect_id FROM " . DB_PREFIX . "codecart_lost_url_redirect WHERE " . $scope . " AND (old_slug='" . $new . "' OR SUBSTRING_INDEX(old_slug,'/',-1)='" . $new . "' OR new_slug='" . $this->db->escape(basename($path)) . "') LIMIT 1")->num_rows) { return 'error_chain'; }
+        $this->db->beginTransaction();
+        try {
+            $this->db->query("INSERT INTO " . DB_PREFIX . "codecart_lost_url_redirect SET " . str_replace(' AND ', ', ', $scope) . ", old_slug='" . $old . "', new_slug='" . $new . "', date_modified=NOW() ON DUPLICATE KEY UPDATE new_slug=VALUES(new_slug), date_modified=NOW()");
+            $this->db->query('UPDATE ' . $this->table() . " SET status='fixed' WHERE lost_url_id=" . $id);
+            $this->db->commit();
+        } catch (\Throwable $e) { $this->db->rollback(); throw $e; }
         return '';
     }
 
@@ -115,6 +120,13 @@ class ModelReportLostUrl extends Model {
         $row = $this->db->query('SELECT * FROM ' . $table . ' WHERE redirect_id=' . $id)->row;
         if (!$row) { return; }
         $this->db->query('DELETE FROM ' . $table . ' WHERE redirect_id=' . $id);
+        if (strpos($row['old_slug'],'/') === 0) {
+            $records = $this->db->query('SELECT lost_url_id,url FROM ' . $this->table() . " WHERE status='fixed' AND store_id=" . (int)$row['store_id'] . ' AND language_id=' . (int)$row['language_id'] . ' LIMIT 5000')->rows;
+            foreach ($records as $record) {
+                if (\CodeCart\Core\LostUrlMonitor::redirectPath($record['url']) === $row['old_slug']) { $this->db->query('UPDATE ' . $this->table() . " SET status='new' WHERE lost_url_id=" . (int)$record['lost_url_id']); }
+            }
+            return;
+        }
         $this->db->query('UPDATE ' . $this->table() . " SET status='new' WHERE status='fixed' AND store_id=" . (int)$row['store_id'] . ' AND language_id=' . (int)$row['language_id'] . " AND slug='" . $this->db->escape($row['old_slug']) . "'");
     }
 }

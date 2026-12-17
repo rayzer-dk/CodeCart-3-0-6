@@ -40,3 +40,11 @@ $response=new Response();lostAssert($response->getStatusCode()===200,'default re
 $response->addHeader('HTTP/1.1 404 Not Found');lostAssert($response->getStatusCode()===404,'legacy UniShop/OpenCart status header');
 $response->addHeader('HTTP/1.1 200 OK');lostAssert($response->getStatusCode()===200,'latest effective status header');
 echo "PASS: lost URL noise filters, UniShop contract, privacy and zero-work OFF\n";
+
+foreach (['/en/parts/belt-100'=>'/en/parts/belt-100','/en/parts/belt-100/'=>'/en/parts/belt-100','/en/other/belt-100'=>'/en/other/belt-100','/old.html'=>'/old.html'] as $input=>$expected) {
+    lostAssert(\CodeCart\Core\LostUrlMonitor::redirectPath($input)===$expected,'exact redirect path '.$input);
+}
+foreach (['//other.test/x','/x//y','/x/%2f','/x/../y','/backup.rar','/index.php?route=product/product','/'.str_repeat('x',192)] as $input) {
+    lostAssert(\CodeCart\Core\LostUrlMonitor::redirectPath($input)===null,'unsafe or oversized redirect path '.$input);
+}
+

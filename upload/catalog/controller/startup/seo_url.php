@@ -20,12 +20,6 @@ class ControllerStartupSeoUrl extends Controller {
 		// would put the secret key into a Location header.
 		$machine_route = $this->isMachineRoute();
 
-		if (!$machine_route && $this->config->get('codecart_lost_url_status')) {
-			try {
-				$target = (new \CodeCart\Core\LostUrlMonitor($this->registry))->redirect((array)$_SERVER);
-				if ($target !== null) { $this->response->redirect($target, 301); return; }
-			} catch (\Throwable $e) { $this->log->write('CodeCart lost URL redirect: ' . get_class($e)); }
-		}
 
 		// SEO aliases and language prefixes are independent features. The master
 		// SEO URL switch must disable alias decoding/rewriting even when language

@@ -84,6 +84,25 @@ final class LostUrlMonitor {
 
     public static function validSlug(string $slug): bool { return (bool)preg_match('/^[a-z0-9][a-z0-9_-]{0,190}$/D', $slug); }
 
+    /** Exact path key for new redirect rules; existing ASCII slug rules remain readable. */
+    public static function redirectPath(string $uri): ?string {
+        if ($uri === '' || strlen($uri) > 2048 || preg_match('/[\x00-\x20<>\"\x27\\\\]/', $uri)) { return null; }
+        $parts = parse_url($uri);
+        if (!$parts || isset($parts['host']) || isset($parts['scheme']) || isset($parts['query']) || isset($parts['fragment'])) { return null; }
+        $path = $parts['path'] ?? '';
+        if ($path === '' || $path[0] !== '/' || strpos($path,'//') !== false || preg_match('/%2f|%5c/i',$path) || self::technicalPath($path)) { return null; }
+        $segments = explode('/', trim($path,'/'));
+        foreach ($segments as &$segment) {
+            $segment = rawurldecode($segment);
+            if (!preg_match('/^[\p{L}\p{N}][\p{L}\p{N}_.-]*$/uD',$segment)) { return null; }
+            $segment = rawurlencode($segment);
+        }
+        unset($segment);
+        $key = '/' . implode('/',$segments);
+        // Existing schema is varchar(191); never truncate a path.
+        return strlen($key) <= 191 ? $key : null;
+    }
+
     public function record(array $server, array $get): void {
         if (!$this->config->get('codecart_lost_url_status')) { return; }
         $base = (string)$this->config->get('config_url');
@@ -131,22 +150,35 @@ final class LostUrlMonitor {
     public function redirect(array $server): ?string {
         if (!$this->config->get('codecart_lost_url_status') || ($server['REQUEST_METHOD'] ?? '') !== 'GET' || strtolower((string)($server['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest' || stripos((string)($server['HTTP_ACCEPT'] ?? ''), 'application/json') !== false) { return null; }
         $uri = $server['REQUEST_URI'] ?? '';
-        if (!is_string($uri) || strlen($uri) > 2048 || preg_match('/[\x00-\x20<>"\x27\\\\]/', $uri)) { return null; }
-        $path = parse_url($uri, PHP_URL_PATH);
-        if (!is_string($path) || strpos($path, '..') !== false || preg_match('/%2f|%5c/i', $path)) { return null; }
-        if (preg_match('~(?:^|/)(?:\.[^/]*|wp-[^/]*|wordpress|administrator|admin|system|vendor|storage|image|images|assets|catalog|cache|api|cron|account|checkout|payment|shipping|cgi-bin|phpmyadmin)(?:/|$)~i', rawurldecode($path))) { return null; }
-        if (self::technicalPath($path)) { return null; }
-        $slug = rawurldecode(basename(rtrim($path, '/')));
-        if (!self::validSlug($slug)) { return null; }
-        $db = $this->registry->get('db'); $store = (int)$this->config->get('config_store_id');
-        $q = $db->query("SELECT r.new_slug FROM `" . DB_PREFIX . "codecart_lost_url_redirect` r WHERE r.store_id=" . $store . " AND language_id=" . (int)$this->config->get('config_language_id') . " AND r.old_slug='" . $db->escape($slug) . "' AND NOT EXISTS (SELECT 1 FROM `" . DB_PREFIX . "seo_url` s WHERE s.store_id=r.store_id AND s.language_id=r.language_id AND s.keyword=r.old_slug) AND EXISTS (SELECT 1 FROM `" . DB_PREFIX . "seo_url` t WHERE t.store_id=r.store_id AND t.language_id=r.language_id AND t.keyword=r.new_slug) LIMIT 1");
-        if (!$q->num_rows || !self::validSlug($q->row['new_slug']) || $q->row['new_slug'] === $slug) { return null; }
+        if (!is_string($uri) || strlen($uri)>2048) { return null; }
+        $parts = parse_url($uri);
+        if (!$parts || isset($parts['host']) || isset($parts['scheme']) || isset($parts['fragment'])) { return null; }
+        // Query-based application routes are not eligible for path redirects.
+        if (!empty($parts['query'])) {
+            parse_str($parts['query'],$query);
+            foreach (array_keys($query) as $key) {
+                if (!preg_match('/^(?:utm_[a-z0-9_]+|gclid|fbclid|msclkid)$/D',(string)$key)) { return null; }
+            }
+        }
+        $path = $parts['path'] ?? '';
+        $key = self::redirectPath($path);
+        if ($key === null || !self::candidate(array_merge($server,['REQUEST_URI'=>$path,'HTTP_USER_AGENT'=>'Mozilla/5.0']),[],(string)$this->config->get('config_url'),(string)$this->config->get('codecart_language_prefix_current'))) { return null; }
         $base = (string)$this->config->get('config_url');
         if (!empty($server['HTTPS']) && strtolower((string)$server['HTTPS']) !== 'off') { $base = (string)$this->config->get('config_ssl') ?: $base; }
-        $relative = substr($path, strlen((string)(parse_url($base, PHP_URL_PATH) ?: '/')));
+        $basePath = rtrim((string)parse_url($base,PHP_URL_PATH),'/');
+        if ($basePath !== '' && strpos($key,$basePath.'/') !== 0) { return null; }
+        $relative = substr($key,strlen($basePath)+1);
         $configuredPrefix = (string)$this->config->get('codecart_language_prefix_current');
-        $prefix = preg_match('/^[a-z][a-z0-9-]{0,15}$/D', $configuredPrefix) && strpos($relative, $configuredPrefix . '/') === 0 ? $configuredPrefix . '/' : '';
-        return rtrim($base, '/') . '/' . $prefix . $q->row['new_slug'];
+        $prefix = preg_match('/^[a-z][a-z0-9-]{0,15}$/D',$configuredPrefix) && strpos($relative,$configuredPrefix.'/') === 0 ? $configuredPrefix.'/' : '';
+        $leaf = substr($relative,strlen($prefix));
+        $db = $this->registry->get('db');
+        $scope = "r.store_id=" . (int)$this->config->get('config_store_id') . " AND r.language_id=" . (int)$this->config->get('config_language_id');
+        $match = "BINARY r.old_slug='" . $db->escape($key) . "'";
+        // Historical slug rules are limited to a single content segment, never another category's leaf.
+        if (self::validSlug($leaf)) { $match .= " OR (r.old_slug='" . $db->escape($leaf) . "' AND NOT EXISTS (SELECT 1 FROM " . DB_PREFIX . "seo_url s WHERE s.store_id=r.store_id AND s.language_id=r.language_id AND s.keyword=r.old_slug))"; }
+        $q = $db->query("SELECT r.new_slug FROM " . DB_PREFIX . "codecart_lost_url_redirect r WHERE " . $scope . " AND (" . $match . ") AND EXISTS (SELECT 1 FROM " . DB_PREFIX . "seo_url t WHERE t.store_id=r.store_id AND t.language_id=r.language_id AND t.keyword=r.new_slug) ORDER BY (r.old_slug='" . $db->escape($key) . "') DESC LIMIT 1");
+        if (!$q->num_rows || !self::validSlug($q->row['new_slug']) || $leaf === $q->row['new_slug']) { return null; }
+        return rtrim($base,'/') . '/' . $prefix . $q->row['new_slug'];
     }
 
     public function prune(): array {

@@ -102,6 +102,8 @@ class ControllerReportLostUrl extends Controller {
         if ($installed) {
             $filter=array('store_id'=>$data['store_id'],'view'=>$data['view'],'search'=>$data['search'],'sort'=>$data['sort'],'order'=>$data['order'],'start'=>($page-1)*25);
             $data['rows']=$this->model_report_lost_url->getEntries($filter);
+            foreach ($data['rows'] as &$row) { $row['redirect_path'] = \CodeCart\Core\LostUrlMonitor::redirectPath($row['url']); }
+            unset($row);
             $total=$this->model_report_lost_url->getTotal($filter);
             $data['redirects']=$this->model_report_lost_url->getRedirects($data['store_id'],($redirectPage-1)*25);
             $redirectTotal=$this->model_report_lost_url->getRedirectTotal($data['store_id']);
