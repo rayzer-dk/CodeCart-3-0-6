@@ -9,7 +9,7 @@ $workflow = (string)file_get_contents($root . '/.github/workflows/codecart-full-
 $errors = array();
 foreach (array(
     'Lightning CSS CLI 1.33.0' => 'npx --yes lightningcss-cli@1.33.0 --minify',
-    'Terser 5.51.4' => 'npx --yes terser@5.51.4 '
+    'Terser 5.51.4' => 'npx --yes terser@5.51.4 "$dir/common.js"'
 ) as $label => $command) {
     if (substr_count($script, $command) !== 1) {
         $errors[] = $label . ' must be pinned exactly once in build_theme_css.sh';
