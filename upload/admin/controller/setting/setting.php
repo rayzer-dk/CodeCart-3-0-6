@@ -168,7 +168,9 @@ class ControllerSettingSetting extends Controller {
 					$bbScheduler->unregister('core.blackbox.check');
 				}
 			}
-			$this->model_setting_setting->editSetting('config', $this->request->post);
+			$paginationMode=$this->request->post['config_seo_pagination_mode']??$this->config->get('config_seo_pagination_mode');
+            $this->request->post['config_seo_pagination_mode']=in_array($paginationMode,array('404','301','legacy'),true)?$paginationMode:'404';
+            $this->model_setting_setting->editSetting('config', $this->request->post);
 
 			// codecart_* values intentionally use a shared code namespace. Persist them one-by-one: editSetting()
 			// is destructive and only keeps keys beginning with the code itself.
@@ -1330,6 +1332,8 @@ class ControllerSettingSetting extends Controller {
         }
 
 
+        $paginationMode=$this->request->post['config_seo_pagination_mode']??$this->config->get('config_seo_pagination_mode');
+        $data['config_seo_pagination_mode']=in_array($paginationMode,array('404','301','legacy'),true)?$paginationMode:'404';
         if (isset($this->request->post['config_seo_filter_index_mode'])) {
             $data['config_seo_filter_index_mode'] = in_array($this->request->post['config_seo_filter_index_mode'], array('noindex','allowlist','legacy'), true) ? $this->request->post['config_seo_filter_index_mode'] : 'noindex';
         } elseif ($this->config->has('config_seo_filter_index_mode')) {

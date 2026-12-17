@@ -345,4 +345,30 @@ $entityLayer->recommendedAnalogIds(10,8);
 $entityLayer->setConfirmedAccessory(10,18,true);
 check(!in_array(18,$entityLayer->recommendedAnalogIds(10,8),true),'Accessory change invalidates source analogue cache');
 $entityLayer->setConfirmedAccessory(10,18,false);
+require_once __DIR__.'/../upload/system/library/codecart/src/SeoPolicy.php';
+$cfg->values['config_theme']='codecart';
+$cfg->values['theme_codecart_product_limit']=2;
+$cfg->values['configblog_article_limit']=1;
+$seo=new \CodeCart\Core\SeoPolicy(new FixtureRegistry($db,$cfg));
+addEntity($db,'category',9900,'SEO QA category');
+$db->exec("INSERT INTO qa_category_description (category_id,language_id,name) VALUES(9900,2,'SEO QA category translated')");
+$db->exec("INSERT INTO qa_category_path VALUES(9900,9900)");
+foreach (array(900001,900002,900003) as $p) {
+    addEntity($db,'product',$p,'SEO QA product '.$p);
+    $db->exec("INSERT INTO qa_product_to_category VALUES($p,9900)");
+}
+$db->exec("INSERT INTO qa_product_description (product_id,language_id,name) VALUES(900001,2,'Translated product')");
+check($seo->availableAlternateLanguages('product/category',array('path'=>'9900','page'=>1),array(1,2))===array(1,2),'Existing translated category first page is valid in both languages');
+check($seo->availableAlternateLanguages('product/category',array('path'=>'9900','page'=>2),array(1,2))===array(1),'Non-existent translated product page is excluded');
+check($seo->availableAlternateLanguages('product/product',array('product_id'=>900002),array(1,2))===array(1),'Missing product translation is excluded');
+check($seo->availableAlternateLanguages('product/product',array('product_id'=>900001),array(1,2))===array(1,2),'Existing product translations are retained');
+addEntity($db,'blog_category',9901,'SEO QA blog');
+$db->exec("INSERT INTO qa_blog_category_description (blog_category_id,language_id,name) VALUES(9901,2,'Translated blog')");
+foreach (array(9901,9902) as $post) {
+    addEntity($db,'article',$post,'SEO QA article '.$post);
+    $db->exec("INSERT INTO qa_article_to_blog_category VALUES($post,9901)");
+}
+$db->exec("INSERT INTO qa_article_description (article_id,language_id,name) VALUES(9901,2,'Translated article')");
+check($seo->availableAlternateLanguages('blog/category',array('blog_category_id'=>9901,'page'=>2),array(1,2))===array(1),'Non-existent translated blog page is excluded');
+check($seo->availableAlternateLanguages('blog/article',array('article_id'=>9902),array(1,2))===array(1),'Missing article translation is excluded');
 echo "Mixed-blog MariaDB tests passed\n";

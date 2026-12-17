@@ -313,6 +313,10 @@ class ControllerLocalisationLanguage extends Controller {
 		}
 
 		$data['cancel'] = $this->url->link('localisation/language', 'user_token=' . $this->session->data['user_token'] . $url, true);
+        $id=(int)($this->request->get['language_id']??0);
+        $raw=$this->request->post['hreflang']??$this->config->get('codecart_hreflang_'.$id);
+        $data['hreflang']=is_string($raw)?$raw:'';
+        $data['error_hreflang']=$this->error['hreflang']??'';
 
 		if (isset($this->request->get['language_id']) && ($this->request->server['REQUEST_METHOD'] != 'POST')) {
 			$language_info = $this->model_localisation_language->getLanguage($this->request->get['language_id']);
@@ -397,6 +401,27 @@ class ControllerLocalisationLanguage extends Controller {
 		if (!$this->request->post['locale']) {
 			$this->error['locale'] = $this->language->get('error_locale');
 		}
+
+        $id=(int)($this->request->get['language_id']??0);
+        $raw=$this->request->post['hreflang']??(string)$this->config->get('codecart_hreflang_'.$id);
+        $hreflangs=is_string($raw)?\CodeCart\Core\SeoPolicy::normalizeHreflangs($raw):null;
+        $code=str_replace('_','-',(string)($this->request->post['code']??''));
+        if ($hreflangs===null) {
+            $this->error['hreflang']=$this->language->get('error_hreflang');
+        } else {
+            $effective=$hreflangs?: (\CodeCart\Core\SeoPolicy::normalizeHreflangs($code)??array());
+            if (!empty($this->request->post['status'])) {
+                $policy=new \CodeCart\Core\SeoPolicy($this->registry);
+                foreach ($this->model_localisation_language->getLanguages() as $other) {
+                    if ((int)$other['language_id']===$id || empty($other['status'])) { continue; }
+                    if (array_intersect(array_map('strtolower',$effective),array_map('strtolower',$policy->languageHreflangs((int)$other['language_id'],(string)$other['code'])))) {
+                        $this->error['hreflang']=$this->language->get('error_hreflang_duplicate');
+                        break;
+                    }
+                }
+            }
+            $this->request->post['hreflang']=implode(', ',$hreflangs);
+        }
 
 		$url_prefix = isset($this->request->post['url_prefix']) ? strtolower(trim($this->request->post['url_prefix'])) : '';
 		$language_code = strtolower(trim((string)$this->request->post['code']));

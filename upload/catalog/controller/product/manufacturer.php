@@ -108,8 +108,10 @@ class ControllerProductManufacturer extends Controller {
 			$order = 'ASC';
 		}
 
-		if (isset($this->request->get['page'])) {
-			$page = max(1, (int)$this->request->get['page']);
+		$rawPage=$this->request->get['page']??null;
+        if ($rawPage!==null) { $this->request->get['page']=\CodeCart\Core\SeoPolicy::pageNumber($rawPage); }
+        if (isset($this->request->get['page'])) {
+			$page = \CodeCart\Core\SeoPolicy::pageNumber($this->request->get['page']);
 		} else {
 			$page = 1;
 		}
@@ -203,7 +205,8 @@ class ControllerProductManufacturer extends Controller {
 
 			$data['products'] = array();
 
-			$filter_data = array(
+			$limit=max(1,min(10000,(int)$limit));
+        $filter_data = array(
 				'filter_manufacturer_id' => $manufacturer_id,
 				'sort'                   => $sort,
 				'order'                  => $order,
@@ -212,6 +215,7 @@ class ControllerProductManufacturer extends Controller {
 			);
 
 			$product_total = $this->model_catalog_product->getTotalProducts($filter_data);
+        if ((new \CodeCart\Core\SeoPolicy($this->registry))->handlePagination('product/manufacturer/info',$rawPage,(int)$product_total,(int)$limit)) { return; }
 
 			$results = $this->model_catalog_product->getProducts($filter_data);
 

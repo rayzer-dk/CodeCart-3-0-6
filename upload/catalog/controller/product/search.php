@@ -59,8 +59,10 @@ class ControllerProductSearch extends Controller {
 			$order = 'ASC';
 		}
 
-		if (isset($this->request->get['page'])) {
-			$page = (int)$this->request->get['page'];
+		$rawPage=$this->request->get['page']??null;
+        if ($rawPage!==null) { $this->request->get['page']=\CodeCart\Core\SeoPolicy::pageNumber($rawPage); }
+        if (isset($this->request->get['page'])) {
+			$page = \CodeCart\Core\SeoPolicy::pageNumber($this->request->get['page']);
 		} else {
 			$page = 1;
 		}
@@ -182,7 +184,8 @@ class ControllerProductSearch extends Controller {
 		$data['text_search_min_length'] = $this->language->get('text_search_min_length');
 
 		if ((isset($this->request->get['search']) || isset($this->request->get['tag'])) && !$search_too_short) {
-			$filter_data = array(
+			$limit=max(1,min(10000,(int)$limit));
+        $filter_data = array(
 				'filter_name'         => $search,
 				'filter_tag'          => $tag,
 				'filter_description'  => $description,
@@ -234,6 +237,7 @@ class ControllerProductSearch extends Controller {
 				}
 			}
 
+			if ((new \CodeCart\Core\SeoPolicy($this->registry))->handlePagination('product/search',$rawPage,(int)$product_total,(int)$limit)) { return; }
 			$results = $this->model_catalog_product->getProducts($filter_data);
 
 			$card_attributes = array();

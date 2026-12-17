@@ -623,3 +623,9 @@ $_['entry_codecart_editor'] = 'Text editor';
 $_['text_codecart_editor_default'] = 'default';
 $_['help_codecart_editor'] = 'CKEditor 5 is optional. It can normalize existing HTML when edited. Unchanged descriptions retain their original source. External extensions that initialize Summernote directly may continue to use it.';
 $_['text_codecart_editor_missing'] = 'CKEditor local assets are not installed; Summernote will be used until they are available.';
+
+$_['entry_seo_pagination_mode'] = 'Non-existent pagination pages';
+$_['text_seo_pagination_404'] = '404 Not Found (recommended)';
+$_['text_seo_pagination_301'] = '301 to last existing page';
+$_['text_seo_pagination_legacy'] = 'Keep legacy response';
+$_['help_seo_pagination_mode'] = 'A valid empty first page remains available. Invalid page numbers are handled before fetching listing cards. Explicit page=1 is normalized to the first URL.';

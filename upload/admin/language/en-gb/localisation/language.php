@@ -49,3 +49,8 @@ $_['help_image'] = 'Example: en-gb.png';
 $_['help_directory'] = 'This field is only to enable older themes to be compatible with the new theme system. You can set the theme directory to use on the image size settings defined here.';
 $_['error_image'] = 'Image required!';
 $_['error_directory'] = 'Warning: Invalid directory!';
+
+$_['entry_hreflang'] = 'Hreflang codes';
+$_['help_hreflang'] = 'Optional comma-separated language/region codes for this URL, e.g. en, en-GB. Leave blank for the installed code. x-default is generated automatically.';
+$_['error_hreflang'] = 'Enter valid language, script and region codes (up to 16).';
+$_['error_hreflang_duplicate'] = 'A hreflang code is already assigned to another enabled language.';

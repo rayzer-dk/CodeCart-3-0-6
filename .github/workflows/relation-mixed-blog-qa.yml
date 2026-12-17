@@ -4,6 +4,7 @@ on:
     branches: [main, 'release-*-seo-relations', 'release-*-relation-quality']
     paths:
       - 'upload/system/library/codecart/src/RelationLayer.php'
+      - 'upload/system/library/codecart/src/SeoPolicy.php'
       - 'upload/system/library/cache.php'
       - 'upload/admin/model/catalog/product.php'
       - 'upload/catalog/controller/product/product.php'

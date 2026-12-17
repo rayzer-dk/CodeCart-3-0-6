@@ -351,7 +351,7 @@ class ControllerCommonHeader extends Controller {
 	}
 
 	private function buildAlternateLinks($canonical_url, $secure) {
-		if ($canonical_url === '' || stripos((string)$this->document->getRobots(), 'noindex') !== false) {
+		if ($canonical_url === '' || $this->response->getStatusCode()>=400 || stripos((string)$this->document->getRobots(), 'noindex') !== false) {
 			return array();
 		}
 
@@ -362,12 +362,16 @@ class ControllerCommonHeader extends Controller {
 			'product/category',
 			'product/manufacturer',
 			'product/manufacturer/info',
+            'product/special',
 			'information/information',
 			'information/contact',
 			'information/sitemap',
 			'blog/article',
 			'blog/category',
-			'blog/latest'
+			'blog/latest',
+            'information/uni_news_story',
+            'information/uni_news',
+            'information/uni_gallery'
 		);
 
 		if (!in_array($route, $supported, true)) {
@@ -381,7 +385,10 @@ class ControllerCommonHeader extends Controller {
 			'product/manufacturer/info' => array('manufacturer_id'),
 			'information/information' => array('information_id'),
 			'blog/article' => array('article_id'),
-			'blog/category' => array('blog_category_id')
+			'blog/category' => array('blog_category_id'),
+            'information/uni_news_story' => array('news_id'),
+            'information/uni_news' => array('news_path'),
+            'information/uni_gallery' => array('gallery_id')
 		);
 
 		if (isset($route_keys[$route])) {
@@ -417,56 +424,52 @@ class ControllerCommonHeader extends Controller {
 			}
 		}
 
-		if (count($active) < 2) {
-			return array();
-		}
+        if ($route==='information/uni_news' && isset($params['news_path'])) {
+            if (!is_scalar($params['news_path']) || !preg_match('/^[0-9]+(?:_[0-9]+)*$/D',(string)$params['news_path'])) { return array(); }
+            $parts=explode('_',(string)$params['news_path']);
+            $params['news_path']=(int)end($parts);
+        }
+        // Third-party pagination totals are not assumed. Only announce verified
+        // first-page news/gallery URLs until the adapter supplies their totals.
+        if (in_array($route,array('information/uni_news','information/uni_gallery'),true) && max((int)($params['page']??1),\CodeCart\Core\SeoPolicy::pageNumber($this->request->get['page']??null))>1) { return array(); }
+        $policy=new \CodeCart\Core\SeoPolicy($this->registry);
+        $saved_language_id=(int)$this->config->get('config_language_id');
+        $saved_prefix=(string)$this->config->get('codecart_language_prefix_current');
+        $current='';
+        foreach ($active as $code=>$language) {
+            if ((int)$language['language_id']===$saved_language_id) { $current=(string)$code; }
+        }
+        if ($current==='') { return array(); }
+        if (count($active)===1 && count($policy->languageHreflangs($saved_language_id,$current))<2) { return array(); }
 
-		// Without SEO aliases or a language-directory router, language is stored
-		// only in session/cookie and there are no distinct crawlable URLs. Emitting
-		// identical hreflang URLs for every language would be incorrect.
-		if (!$this->config->get('config_seo_url') && !$this->config->get('codecart_language_prefix_enabled') && !$this->config->get('langdir_status')) {
-			return array();
-		}
-
-		$saved_language_id = (int)$this->config->get('config_language_id');
-		$saved_prefix = (string)$this->config->get('codecart_language_prefix_current');
-		$query = $params ? http_build_query($params, '', '&') : '';
-		$alternates = array();
-
-		foreach ($active as $code => $language) {
-			$this->config->set('config_language_id', (int)$language['language_id']);
-			$this->config->set('codecart_language_prefix_current', isset($language['url_prefix']) ? strtolower(trim((string)$language['url_prefix'])) : '');
-			$href = html_entity_decode((string)$this->url->link($route, $query, $secure), ENT_QUOTES, 'UTF-8');
-			// A language homepage is a directory root (/en/, /uk/). Its final
-			// slash is significant for canonical and hreflang even when SeoPro's
-			// optional slash setting is disabled for content URLs.
-
-			$alternates[$code] = array(
-				'hreflang' => str_replace('_', '-', strtolower((string)$code)),
-				'href' => $href
-			);
-		}
-
-		$this->config->set('config_language_id', $saved_language_id);
-		$this->config->set('codecart_language_prefix_current', $saved_prefix);
-
-		$default_code = (string)$this->config->get('config_language');
-		if (isset($alternates[$default_code])) {
-			$alternates['x-default'] = array('hreflang' => 'x-default', 'href' => $alternates[$default_code]['href']);
-		} else {
-			foreach ($active as $code => $language) {
-				if (isset($alternates[$code]) && trim((string)$language['url_prefix']) === '') {
-					$alternates['x-default'] = array('hreflang' => 'x-default', 'href' => $alternates[$code]['href']);
-					break;
-				}
-			}
-		}
-
-		if (!isset($alternates['x-default'])) {
-			$first = reset($alternates);
-			$alternates['x-default'] = array('hreflang' => 'x-default', 'href' => $first['href']);
-		}
-
-		return array_values($alternates);
+        // Without distinct language URLs, do not announce cookie-only variants.
+        if (count($active)>1&&!$this->config->get('config_seo_url')&&!$this->config->get('codecart_language_prefix_enabled')&&!$this->config->get('langdir_status')) { return array(); }
+        if (isset($this->request->get['limit'])&&(int)($params['page']??1)>1) { return array(); }
+        $available=$policy->availableAlternateLanguages($route,$params,array_column($active,'language_id'));
+        if (!in_array($saved_language_id,$available,true)) { return array(); }
+        $query=$params?http_build_query($params,'','&'):'';
+        $candidates=array();
+        try {
+            foreach ($active as $code=>$language) {
+                $id=(int)$language['language_id'];
+                if (!in_array($id,$available,true)) { continue; }
+                $codes=$policy->languageHreflangs($id,(string)$code);
+                if (!$codes) { continue; }
+                $this->config->set('config_language_id',$id);
+                $this->config->set('codecart_language_prefix_current',strtolower(trim((string)($language['url_prefix']??''))));
+                if ($route==='information/uni_gallery' && $id!==$saved_language_id) {
+                    $this->load->model('extension/module/uni_gallery');
+                    $gallery=$this->registry->get('model_extension_module_uni_gallery');
+                    if (empty($params['gallery_id']) || !$gallery || !$gallery->getGallery((int)$params['gallery_id'])) { continue; }
+                }
+                $href=$id===$saved_language_id?html_entity_decode((string)$canonical_url,ENT_QUOTES,'UTF-8'):html_entity_decode((string)$this->url->link($route,$query,$secure),ENT_QUOTES,'UTF-8');
+                if ($href!=='') { $candidates[$code]=array('codes'=>$codes,'href'=>$href); }
+            }
+        } catch (\Throwable $e) { return array(); }
+        finally {
+            $this->config->set('config_language_id',$saved_language_id);
+            $this->config->set('codecart_language_prefix_current',$saved_prefix);
+        }
+        return \CodeCart\Core\SeoPolicy::buildHreflangSet($candidates,$current,(string)$this->config->get('config_language'));
 	}
 }

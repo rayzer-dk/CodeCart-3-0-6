@@ -567,6 +567,14 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 
 								foreach ($operations as $operation) {
 									$operation_index++;
+                                    // Legacy compatibility releases patched the old hreflang method.
+                                    // The new core supplies equivalent news/gallery handling natively.
+                                    if ($current_code==='unishop2_compatibility_pro_100' && preg_match('/^1\.0\.[0-7]$/D',$current_version)
+                                        && $key==='catalog/controller/common/header.php' && strpos($modification[$key],'SeoPolicy::buildHreflangSet(')!==false) {
+                                        $ignored_operations++;
+                                        $log[]='COMPATIBILITY SATISFIED [OP '.$operation_index.']: native regional hreflang';
+                                        continue;
+                                    }
 									$error = $operation->getAttribute('error');
 									$ignoreif = $operation->getElementsByTagName('ignoreif')->item(0);
 									if ($ignoreif) {
