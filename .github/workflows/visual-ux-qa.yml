@@ -107,6 +107,7 @@ jobs:
         env:
           VISUAL_QA_OUTPUT: visual-capture
           VISUAL_QA_PHASE: shop
+          VISUAL_QA_VARIANT: ${{ matrix.variant }}
           VISUAL_QA_APPEND: '1'
         run: |
           export VISUAL_QA_SOURCE="$(git -C ../shop rev-parse HEAD)"

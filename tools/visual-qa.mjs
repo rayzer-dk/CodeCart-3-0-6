@@ -249,6 +249,43 @@ async function completeInstaller() {
     if (!ok) throw new Error('Real web installation did not complete');
   } finally { await context.close(); await browser.close(); }
 }
+async function checkCatalogImport(page, url) {
+  await loaded(page, url, '#button-catalog-file');
+  const endpoint = url => /^tool\/catalog_transfer\/(preview|import)$/.test(url.searchParams.get('route'));
+  let previews = 0, imports = 0;
+  await page.route(endpoint, async route => {
+    const action = new URL(route.request().url()).searchParams.get('route');
+    if (action.endsWith('/import')) {
+      imports++;
+      return route.fulfill({json:{}});
+    }
+    if (++previews === 2) return route.abort();
+    return route.fulfill({json:{preview:{ok:true, token:'verified-' + previews, sheets:[]}}});
+  });
+  async function selectFile(name) {
+    const chooser = page.waitForEvent('filechooser');
+    await page.locator('#button-catalog-file').click();
+    await (await chooser).setFiles({name, mimeType:'application/octet-stream', buffer:Buffer.from('fixture')});
+  }
+  try {
+    await selectFile('A.xlsx');
+    await assertVisible(page,'#button-catalog-import');
+    await selectFile('B.xlsx');
+    await assertVisible(page,'.ccp-data-center .alert-danger');
+    if (await page.locator('#button-catalog-import').isVisible()) throw new Error('Rejected file retained import controls');
+    await selectFile('C.xlsx');
+    await assertVisible(page,'#button-catalog-import');
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#button-catalog-import').click();
+    await assertVisible(page,'.ccp-data-center .alert-danger');
+    if (imports !== 1 || await page.locator('#button-catalog-import,.ccp-data-center .alert-success').first().isVisible()) {
+      throw new Error('Unconfirmed catalog import must require a new preview');
+    }
+  } finally {
+    await page.unroute(endpoint);
+  }
+}
+
 async function runProfile([profile, engine, width, height, touch]) {
   const browser = await engine.launch({headless: true});
   const context = await browser.newContext({ viewport: {width,height}, deviceScaleFactor: 1, hasTouch: touch, locale: 'en-GB', timezoneId: 'UTC', reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block' });
@@ -315,6 +352,7 @@ async function runProfile([profile, engine, width, height, touch]) {
       await page.locator('a[href="#tab-restore"]').click();
       await assertVisible(page,'#button-import');
     },audit);
+    if (languages && process.env.VISUAL_QA_VARIANT === 'candidate') await checkCatalogImport(page, admin('tool/backup'));
     await capture(page,profile,'admin-product-edit',()=>loaded(page,admin('catalog/product/edit',{product_id:productId}),'#form-product'),audit);
     await capture(page,profile,'admin-product-image-manager',async()=>{
       await loaded(page,admin('catalog/product/edit',{product_id:productId}),'#form-product');

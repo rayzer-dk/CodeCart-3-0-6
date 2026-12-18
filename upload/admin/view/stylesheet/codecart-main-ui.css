@@ -628,3 +628,44 @@ html.ccp-admin-dark #content.ccp-dashboard .panel-heading .pull-right a.dropdown
   outline:2px solid var(--ccp-metric-link);
   outline-offset:-2px;
 }
+
+html:not(.ccp-admin-dark) #content:is(.ccp-data-center,.ccp-notifications) .text-muted,
+html:not(.ccp-admin-dark) #tab-security .text-muted {color:#526477}
+#content.ccp-data-center .alert-warning {
+  color:var(--ccp-row-amber);
+  background:var(--ccp-row-amber-bg);
+  border-color:var(--ccp-row-amber-hover);
+}
+#content.ccp-data-center .label-success,
+#content.ccp-data-center #button-import,
+#content #tab-security .btn-warning {
+  color:var(--ccp-row-fg);
+  background:var(--ccp-row-bg);
+  border-color:var(--ccp-row-fg);
+  text-shadow:none;
+}
+#content.ccp-data-center #button-import:is(:hover,:focus,:active),
+#content #tab-security .btn-warning:is(:hover,:focus,:active) {
+  background:var(--ccp-row-hover);
+}
+#content #tab-security .label-default {
+  color:var(--ccp-row-blue);
+  background:var(--ccp-row-blue-bg);
+}
+@media (max-width:767px) {
+  #content .ccp-notification-statuses {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px;
+    overflow:visible;
+  }
+  #content .ccp-notification-statuses::before,
+  #content .ccp-notification-statuses::after {display:none}
+  #content .ccp-notification-statuses > .btn {
+    white-space:normal;
+    overflow-wrap:anywhere;
+    margin:0;
+    border-radius:5px;
+  }
+  #content .ccp-notification-statuses > .btn:last-child:nth-child(odd) {grid-column:1/-1}
+}

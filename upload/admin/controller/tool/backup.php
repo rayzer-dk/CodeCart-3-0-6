@@ -27,6 +27,8 @@ class ControllerToolBackup extends Controller {
 
 		$data['user_token'] = $this->session->data['user_token'];
 
+		$data['error_catalog_preview'] = $this->language->get('error_catalog_preview');
+		$data['error_catalog_unconfirmed'] = $this->language->get('error_catalog_unconfirmed');
 		$data['error_restore_unconfirmed'] = $this->language->get('error_restore_unconfirmed');
 		$data['export'] = $this->url->link('tool/backup/export', 'user_token=' . $this->session->data['user_token'], true);
 		
