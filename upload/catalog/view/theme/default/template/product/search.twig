@@ -1,4 +1,17 @@
 {{ header }}
+<style>
+/* Search form only: equal mobile gutters without affecting catalog/toolbars. */
+@media(max-width:767px){
+  #product-search .ccp-search-form{display:grid;gap:12px;margin:0 0 12px}
+  #product-search .ccp-search-form>.row{display:grid;gap:12px;margin:0}
+  #product-search .ccp-search-form>.row:before,#product-search .ccp-search-form>.row:after{display:none}
+  #product-search .ccp-search-form>.row>[class*="col-"]{float:none;width:100%;min-width:0;padding:0}
+  #product-search .ccp-search-form>label,#product-search .ccp-search-form>p{margin:0}
+  #product-search .ccp-search-form .checkbox-inline{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:8px 0}
+  #product-search .ccp-search-form .checkbox-inline input[type=checkbox]{position:static;flex:0 0 auto;margin:0}
+  #product-search .ccp-search-form #button-search{min-height:44px;width:100%;margin:0}
+}
+</style>
 <div id="product-search" class="container">
   <ul class="breadcrumb">
     {% for breadcrumb in breadcrumbs %}
@@ -16,6 +29,7 @@
     <div id="content" class="{{ class }}">{{ content_top }}
       <h1>{{ heading_title }}</h1>
       {% if search_correction and search_suggestion_href %}<div class="alert alert-info ccp-search-suggestion"><i class="fa fa-lightbulb-o"></i> <a href="{{ search_suggestion_href }}">{{ search_correction }}</a></div>{% endif %}
+      <div class="ccp-search-form">
       <label class="control-label" for="input-search">{{ entry_search }}</label>
       <div class="row">
         <div class="col-sm-4">
@@ -49,6 +63,7 @@
           {{ entry_description }}</label>
       </p>
       <input type="button" value="{{ button_search }}" id="button-search" class="btn btn-primary" />
+      </div>
       {% if search_too_short %}<div class="alert alert-info ccp-search-hint"><i class="fa fa-info-circle"></i> {{ text_search_min_length }}</div>{% endif %}
       <h2>{{ text_search }}</h2>
       {% if products %}

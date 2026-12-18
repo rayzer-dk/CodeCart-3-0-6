@@ -33,14 +33,17 @@ class ControllerCommonColumnLeft extends Controller {
 		}
 
 		if (!isset($this->request->get['route'])) {
-			$data['redirect'] = $this->url->link('install/step_1');
+			$data['redirect'] = $this->url->link('install/step_1', '', true);
 		} else {
 			$url_data = $this->request->get;
 			$route = (string)$url_data['route'];
 			unset($url_data['route']);
 			$url = $url_data ? '&' . urldecode(http_build_query($url_data, '', '&')) : '';
-			$data['redirect'] = $this->url->link($route, $url, $this->request->server['HTTPS']);
+			$data['redirect'] = $this->url->link($route, $url, true);
 		}
+		// Use the configured absolute installer base (site_ssl is HTTP_SERVER
+		// even for HTTP). The non-secure URL builder intentionally returns
+		// relative paths, including the upgrade API next link.
 		// Keep the same-origin return URL in the installer session.  The
 		// language endpoint can then redirect without trusting a URL supplied by
 		// a form field and without losing query parameters through HTML escaping.

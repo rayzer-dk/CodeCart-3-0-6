@@ -2,7 +2,7 @@
     'use strict';
     if (window.CodeCartEditorLoader) return;
     var scripts = Object.create(null), styles = Object.create(null);
-    var VERSION = '3.0.6.1-editor11';
+    var VERSION = '3.0.6.1-editor12';
     var selector = '[data-toggle="summernote"]';
     var ckUnavailable = false, scheduled = false, running = false, again = false;
     var tail = Promise.resolve();
@@ -79,7 +79,7 @@
         if(!candidates(document).length)return Promise.resolve();
         return Promise.all([loadStyle('view/stylesheet/codecart-editor.css?v=2.3.23'),loadStyle('view/javascript/summernote/summernote.min.css'),loadScript('view/javascript/summernote/summernote.min.js',function(){return !!(window.jQuery && window.jQuery.fn.summernote && !window.jQuery.fn.summernote.codecartCKShim);})])
             .then(function(){return loadScript('view/javascript/summernote/summernote-image-attributes.js?v=2.3.24',function(){return !!(window.jQuery && window.jQuery.summernote && window.jQuery.summernote.plugins && window.jQuery.summernote.plugins.imageAttributes);});})
-            .then(function(){return loadScript('view/javascript/summernote/opencart.js?v=2.3.24',function(){return typeof window.CodeCartSummernoteInit==='function';});})
+            .then(function(){return loadScript('view/javascript/summernote/opencart.js?v=2.3.25',function(){return typeof window.CodeCartSummernoteInit==='function';});})
             .then(function(){return window.CodeCartSummernoteInit(document);});
     }
     function initialize(){

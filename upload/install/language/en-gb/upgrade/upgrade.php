@@ -70,3 +70,5 @@ $_['button_hide_password'] = 'Hide password';
 $_['text_warnings_nonblocking'] = 'Warnings do not block UPDATE. Confirm your verified backup below to continue.';
 $_['text_backup_unlock'] = 'Confirming the backup enables the Continue button.';
 $_['error_upgrade_stage'] = 'Migration %s could not complete.';
+$_['text_php_patch_notice'] = 'Check with your host that the October 2026 PHP security fixes are installed. Backported fixes may keep the old version number.';
+$_['preflight_divido'] = 'Check legacy Divido files even if disabled. Back up the store and remove unused files. Confirm compatibility before upgrading an active integration.';

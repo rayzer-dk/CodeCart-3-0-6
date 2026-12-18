@@ -8,11 +8,17 @@
     "test:e2e:list": "playwright test --config=playwright.config.js --list",
     "test:e2e:chromium": "playwright test --config=playwright.config.js --project=chromium-desktop --project=chromium-mobile",
     "build:assets": "node tools/build_frontend.mjs",
-    "test:unit": "vitest run --config vitest.config.mjs"
+    "test:unit": "vitest run --config vitest.config.mjs",
+    "test:visual": "node tools/visual-qa.mjs",
+    "test:visual:report": "node --test tests/visual-qa-report.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
     "vite": "8.4.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "axe-core": "4.10.3",
+    "pixelmatch": "6.0.0",
+    "pngjs": "7.0.0",
+    "lighthouse": "12.8.2"
   }
 }

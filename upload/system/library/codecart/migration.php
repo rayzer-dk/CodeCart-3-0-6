@@ -3619,14 +3619,6 @@ class Migration {
             if (is_dir($publicBraintree) && str_replace('\\','/', $publicBraintree) !== str_replace('\\','/', $legacyBraintree)) { $this->removeDirectory($publicBraintree); }
         }
 
-        // Divido was a legacy bundled dependency and is intentionally not part of CodeCart.
-        // Remove only the old bundled SDK directory; no merchant media/settings are touched.
-        foreach (array(
-            rtrim(DIR_STORAGE, '/\\') . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'divido' . DIRECTORY_SEPARATOR . 'divido-php',
-            rtrim(DIR_SYSTEM, '/\\') . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'divido' . DIRECTORY_SEPARATOR . 'divido-php'
-        ) as $legacyDivido) {
-            if (is_dir($legacyDivido)) { $this->removeDirectory($legacyDivido); }
-        }
     }
 
     private function removeObsoleteCookiePresetPngs() {

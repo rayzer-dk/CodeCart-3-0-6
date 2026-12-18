@@ -2,7 +2,7 @@
   <div class="panel-heading">
     <h3 class="panel-title"><i class="fa fa-shopping-cart"></i> {{ heading_title }}</h3>
   </div>
-  <div class="table-responsive">
+  <div class="table-responsive" tabindex="0" role="region" aria-label="{{ heading_title|e('html_attr') }}">
     <table class="table">
       <thead>
         <tr>

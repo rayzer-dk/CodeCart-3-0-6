@@ -1,4 +1,10 @@
-# CodeCart 3.0.6.1 — Build 2.6.6 (candidate)
+# CodeCart 3.0.6.1 — Build 2.6.7
+
+- Adjust admin dashboard, dark charts, actions, image manager and responsive controls. Add installer and browser visual regression checks.
+- Warn about legacy Divido files and PHP patch levels during setup. Stop deleting Divido SDK directories during maintenance.
+- Optional theme adapter 1.1.2 uses the patched Core Bootstrap in the supported script list. Refresh modifications and theme caches.
+
+# CodeCart 3.0.6.1 — Build 2.6.6
 
 - Optional third-party theme compatibility adapter 1.1.1: localized accessible quantity and home link names on rendered output; package version follows source XML. Updated compatibility documentation.
 

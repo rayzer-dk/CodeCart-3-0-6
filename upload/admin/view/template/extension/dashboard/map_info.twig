@@ -5,7 +5,7 @@
   <div class="panel-body ccp-country-orders">
     <div id="ccp-world-map" class="ccp-world-map" aria-label="{{ heading_title }}"></div>
     {% if countries %}
-    <div class="table-responsive ccp-world-map-table">
+    <div class="table-responsive ccp-world-map-table" tabindex="0" role="region" aria-label="{{ heading_title|e('html_attr') }}">
       <table class="table table-condensed table-hover">
         <thead><tr><th>{{ text_country }}</th><th class="text-right">{{ text_order }}</th><th class="text-right">{{ text_sale }}</th></tr></thead>
         <tbody>{% for country in countries|slice(0, 8) %}<tr data-country="{{ country.iso_code_2|lower }}"><td><strong>{{ country.iso_code_2 }}</strong> {{ country.name }}</td><td class="text-right">{{ country.total }}</td><td class="text-right">{{ country.amount }}</td></tr>{% endfor %}</tbody>

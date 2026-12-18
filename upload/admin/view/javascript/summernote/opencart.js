@@ -391,6 +391,18 @@
             // The core Buttons module registers its built-in source button
             // after custom button factories. Wrap the actual module instead.
             var context = $element.data('summernote');
+            // Summernote replaces the labelled textarea with an editable textbox.
+            // Transfer its accessible name without changing the saved HTML.
+            if (context && context.layoutInfo) {
+                var fieldLabel = element.getAttribute('aria-label') ||
+                    Array.from(element.labels || []).map(function(label){return label.textContent.trim();}).filter(Boolean).join(' ') ||
+                    element.getAttribute('placeholder') || '';
+                var labelledBy = element.getAttribute('aria-labelledby');
+                if (labelledBy) context.layoutInfo.editable.attr('aria-labelledby', labelledBy);
+                else if (fieldLabel) context.layoutInfo.editable.attr('aria-label', fieldLabel);
+                // The non-focusable mouse drag handle is not an ARIA input.
+                context.layoutInfo.editor.find('.note-resizebar').removeAttr('aria-label');
+            }
             var sourceMode = context && context.modules.codeview;
             $element.on('summernote.codeview.toggled.codecartGeometry',function(){
                 var cm=context.layoutInfo.codable.data('cmEditor');

@@ -229,12 +229,14 @@
     #filemanager .ccp-modal-head:before,#filemanager .ccp-modal-head:after{display:none}
     #filemanager .ccp-modal-head .modal-title{margin:0;min-width:0;line-height:1.4}
     #filemanager .ccp-modal-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-left:auto}
-    #filemanager .ccp-modal-actions>.btn,#filemanager .ccp-modal-actions>.close{display:inline-flex;align-items:center;justify-content:center;float:none;margin:0;padding:0;width:34px;height:34px;min-width:34px;line-height:1}
+    #filemanager .ccp-modal-actions>.btn,#filemanager .ccp-modal-actions>.close{display:inline-flex;align-items:center;justify-content:center;float:none;margin:0;padding:0;width:36px;height:36px;min-width:36px;line-height:1}
     #filemanager .ccp-modal-actions>.close{font-size:23px;opacity:.8}
     /* Settings are a compact form, not a min-content toolbar grid. */
     #filemanager #ccp-manager-settings-panel{width:min(500px,calc(100% - 32px));box-sizing:border-box;overflow-x:hidden;overflow-y:auto;max-height:calc(100% - 20px);padding:14px}
     #filemanager #ccp-manager-settings-panel>strong{margin-bottom:6px}
     #filemanager .ccp-settings-note{font-size:12px;margin:0 0 8px;line-height:1.35}
+    #filemanager .ccp-settings-note,#filemanager #ccp-selection-count{color:#475569}
+    html.ccp-admin-dark #filemanager .ccp-settings-note,html.ccp-admin-dark #filemanager #ccp-selection-count{color:#b8c5d3}
     #filemanager .ccp-settings-group{display:grid;gap:12px;padding:14px 0;border-top:1px solid rgba(127,127,127,.23)}
     #filemanager .ccp-settings-group label{display:block;min-width:0;max-width:100%;margin:0;font-size:12px;font-weight:500;overflow-wrap:anywhere;white-space:normal}
     #filemanager .ccp-settings-group .form-control{width:100%;min-width:0;max-width:100%;height:34px;margin-top:6px;padding:6px 9px;font-size:12px;box-sizing:border-box}
@@ -242,11 +244,11 @@
     #filemanager .ccp-settings-dimensions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
     #filemanager .ccp-settings-position{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
     #filemanager .ccp-settings-watermark{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-    #filemanager #ccp-watermark-selected{justify-self:start;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.3;text-align:left;font-size:12px}
+    #filemanager #ccp-watermark-selected{justify-self:stretch;width:100%;min-height:36px;max-width:100%;padding:7px 10px;white-space:normal;overflow-wrap:anywhere;line-height:1.4;text-align:center;font-size:12px}
     #filemanager .ccp-settings-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:12px;padding-top:14px;border-top:1px solid rgba(127,127,127,.23)}
-    #filemanager .ccp-settings-actions>.btn{min-height:34px;min-width:90px;padding:6px 14px;margin:0}
+    #filemanager .ccp-settings-actions>.btn{flex:0 1 112px;min-height:36px;min-width:90px;padding:7px 14px;margin:0;white-space:normal;overflow-wrap:anywhere}
     @media(max-width:420px){ #filemanager .ccp-settings-dimensions{grid-template-columns:repeat(2,minmax(0,1fr))}#filemanager .ccp-settings-dimensions>label:last-child{grid-column:1/-1}}
-    @media(max-width:767px){ #filemanager #ccp-manager-settings-panel{right:8px;width:calc(100% - 16px);padding:10px} }
+    @media(max-width:767px){ #filemanager .ccp-modal-actions>.btn,#filemanager .ccp-modal-actions>.close{width:40px;height:40px;min-width:40px} #filemanager #ccp-manager-settings-panel{right:8px;width:calc(100% - 16px);padding:12px} #filemanager .ccp-settings-actions{justify-content:stretch;gap:12px} #filemanager .ccp-settings-actions>.btn{flex:1 1 0;min-width:0;min-height:44px} #filemanager #ccp-watermark-selected{min-height:44px} }
     /* Scan reports have one scrolling region; actions and pagination stay visible. */
     #filemanager #ccp-unused-results:not([hidden]),#filemanager #ccp-duplicate-results:not([hidden]),#filemanager #ccp-trash-results:not([hidden]){display:flex;flex-direction:column;box-sizing:border-box;min-height:0;max-height:calc(100% - 20px);overflow:hidden}
     #filemanager #ccp-unused-results>*,#filemanager #ccp-duplicate-results>*,#filemanager #ccp-trash-results>*{flex-shrink:0;min-width:0}
@@ -284,7 +286,7 @@
       <div class="ccp-files-toolbar">
         <div class="ccp-files-actions"><a href="{{ parent }}" data-toggle="tooltip" title="{{ button_parent }}" id="button-parent" class="btn btn-default"><i class="fa fa-level-up"></i></a> <a href="{{ refresh }}" data-toggle="tooltip" title="{{ button_refresh }}" id="button-refresh" class="btn btn-default"><i class="fa fa-refresh"></i></a>
           <button type="button" data-toggle="tooltip" title="{{ button_upload }}" id="button-upload" class="btn btn-primary"><i class="fa fa-upload"></i> <span>{{ button_upload }}</span></button>
-          <button type="button" data-toggle="tooltip" title="{{ text_create_folder }}" id="button-folder" class="btn btn-default"><i class="fa fa-folder-plus"></i> <span>{{ text_create_folder }}</span></button>
+          <button type="button" data-toggle="tooltip" title="{{ text_create_folder }}" aria-label="{{ text_create_folder|e('html_attr') }}" id="button-folder" class="btn btn-default"><i class="fa fa-folder-plus"></i> <span>{{ text_create_folder }}</span></button>
           <button type="button" id="ccp-paste-images" class="btn btn-default" data-toggle="tooltip" title="{{ button_paste_images|e('html_attr') }}" aria-label="{{ button_paste_images|e('html_attr') }}" disabled><i class="fa fa-paste"></i></button>
           <button type="button" id="ccp-toggle-list" class="btn btn-default" data-toggle="tooltip" title="{{ button_toggle_list|e('html_attr') }}" aria-label="{{ button_toggle_list|e('html_attr') }}" aria-pressed="false"><i class="fa fa-list"></i></button>
           <details class="ccp-more-actions"><summary class="btn btn-default" title="{{ text_file_actions|e('html_attr') }}" aria-label="{{ text_file_actions|e('html_attr') }}"><i class="fa fa-ellipsis-h" aria-hidden="true"></i> <span>{{ text_file_actions }}</span> <i class="fa fa-chevron-down" aria-hidden="true"></i></summary><div class="ccp-more-menu">
@@ -354,7 +356,7 @@
         <div class="ccp-settings-group">
           <label><input type="checkbox" data-option="auto_watermark"> {{ text_auto_watermark }}</label>
           <div class="ccp-settings-watermark">
-            <label>{{ text_watermark_path }} <input type="text" class="form-control" data-option="watermark" placeholder="catalog/watermark.png" maxlength="255"></label><button type="button" class="btn btn-default btn-xs" id="ccp-watermark-selected">{{ text_watermark_selected }}</button>
+            <label>{{ text_watermark_path }} <input type="text" class="form-control" data-option="watermark" placeholder="catalog/watermark.png" maxlength="255"></label><button type="button" class="btn btn-default" id="ccp-watermark-selected">{{ text_watermark_selected }}</button>
           </div>
           <div class="ccp-settings-position">
             <label>{{ text_watermark_position }} <select class="form-control" data-option="position">{% for pos in ['lt','ct','rt','lc','cc','rc','lb','cb','rb'] %}<option value="{{ pos }}">{{ pos|upper }}</option>{% endfor %}</select></label>

@@ -8,6 +8,7 @@
         <form action="{{ action }}" method="post">
           <div class="cc-card-body">
             <h2 class="cc-section-title">{{ text_install_php }}</h2>
+            {% if php_patch_notice %}<div class="alert alert-warning">{{ php_patch_notice }}</div>{% endif %}
             <div class="table-responsive">
               <table class="table cc-status-table">
                 <thead><tr><th>{{ text_setting }}</th><th>{{ text_current }}</th><th>{{ text_required }}</th><th class="text-center">{{ text_status }}</th></tr></thead>

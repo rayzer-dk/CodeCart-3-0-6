@@ -15,3 +15,4 @@ $_['text_extension_write']='Web Extension Installer'; $_['text_extension_write_h
 
 $_['error_simplexml']='SimpleXML is required.';
 $_['error_tls12']='TLS 1.2 or newer support is required in OpenSSL and cURL.';
+$_['text_php_patch_notice'] = 'Check with your host that the October 2026 PHP security fixes are installed. Backported fixes may keep the old version number.';
