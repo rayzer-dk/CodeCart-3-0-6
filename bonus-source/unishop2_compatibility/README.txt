@@ -1,4 +1,4 @@
-UniShop2 Compatibility PRO 1.1.2
+UniShop2 Compatibility PRO 1.1.3
 Optional OCMOD for existing licensed UniShop2 installations. Replaces earlier versions using the same modification code; do not activate two versions at once. No original vendor files or database contents are included. Install only on a compatible UniShop2 store, then refresh OCMOD and theme cache. Quick Edit is a separate optional extension and is not required.
 Preserves the fourteen compatibility operations from 1.0.3 and adds news and gallery hreflang, language links, and news sitemap corrections. The current CodeCart core header anchors and representative PHP fixture behavior were checked; live vendor controllers, templates, installed modifications and SEO routing have not been verified. Test product, category, news, gallery and sitemap URLs on a staging store before production activation. Disable the modification and refresh OCMOD to revert.
 
@@ -15,3 +15,5 @@ Version 1.1.0 follows 1.0.9. One digit per version component; the OCMOD code is 
 1.1.1: optional Product Variants links in the product view before content_bottom. No cart or product identity changes. Requires the 2.6.6 core, manual family activation and an actual UniShop2 compatibility test after OCMOD refresh.
 
 1.1.2: Uses patched CodeCart Bootstrap on 2.6.7+ for the UniShop2 3.7.0.0 script list. Refresh modifications and clear merged JavaScript and page caches. Verify dropdowns, cart and checkout.
+
+1.1.3: On supported product templates, skip the theme Product and BreadcrumbList separately when Core has already emitted the corresponding node. Refresh modifications and Twig cache. If Core does not provide the flags the theme markup remains unchanged.

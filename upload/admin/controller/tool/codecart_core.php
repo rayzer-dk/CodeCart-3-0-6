@@ -107,6 +107,8 @@ class ControllerToolCodeCartCore extends Controller {
         $this->load->model('user/user_group');
         $data['user_groups'] = $this->model_user_user_group->getUserGroups(array('sort' => 'name'));
         $data['two_factor_link'] = $this->url->link('common/two_factor', 'user_token=' . $this->session->data['user_token'], true);
+        $data['legacy_payment_files'] = $this->legacyPaymentFiles();
+        $data['text_legacy_payment_warning'] = $this->language->get('text_legacy_payment_warning');
         try { $data['security_audit'] = (new \CodeCart\Core\SecurityAudit($this->registry))->recent(50); } catch (\Throwable $e) { $data['security_audit'] = array(); $data['security_audit_error'] = $e->getMessage(); }
 
         try { $data['runtime'] = $this->localizeDiagnosticRows((new \CodeCart\Core\Preflight($this->registry))->rows()); } catch (\Throwable $e) { $data['runtime'] = array(array('component'=>'CodeCart Core','value'=>'partial','state'=>'warning','message'=>$e->getMessage())); }
@@ -649,6 +651,23 @@ class ControllerToolCodeCartCore extends Controller {
             $this->log->write('CodeCart server requirements: database version check failed.');
         }
         return $required;
+    }
+
+    private function legacyPaymentFiles(): array {
+        // Only check known locations. Disabled extensions can leave executable files behind.
+        $roots = array('catalog/' => DIR_CATALOG);
+        if (defined('DIR_MODIFICATION')) {
+            $roots['modification/catalog/'] = DIR_MODIFICATION . 'catalog/';
+        }
+        $found = array();
+        foreach ($roots as $label => $root) {
+            foreach (array('controller/extension/payment/divido.php', 'model/extension/payment/divido.php',
+                'controller/extension/module/divido_calculator.php', 'controller/payment/divido.php',
+                'model/payment/divido.php', 'controller/module/divido_calculator.php') as $path) {
+                if (is_file($root . $path)) { $found[] = $label . $path; }
+            }
+        }
+        return $found;
     }
 
     private function localizeDiagnosticRows(array $rows) {

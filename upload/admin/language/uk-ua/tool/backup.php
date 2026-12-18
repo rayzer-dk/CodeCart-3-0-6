@@ -122,3 +122,4 @@ $_['import_field_isbn'] = 'ISBN';
 $_['import_field_location'] = 'Розташування';
 $_['import_field_quantity'] = 'Залишок';
 $_['import_field_price'] = 'Ціна';
+$_['error_restore_unconfirmed'] = 'Не вдалося підтвердити результат відновлення. Перевірте журнал. Частину даних уже могло бути відновлено.';

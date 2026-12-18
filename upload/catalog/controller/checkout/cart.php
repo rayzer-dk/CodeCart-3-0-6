@@ -391,8 +391,7 @@ class ControllerCheckoutCart extends Controller {
 			}
 		}
 
-		$this->response->addHeader('Content-Type: application/json');
-		$this->response->setOutput(json_encode($json));
+		$this->response->setJsonOutput($json);
 	}
 
 	public function edit() {
@@ -412,8 +411,7 @@ class ControllerCheckoutCart extends Controller {
 				$json['total'] = $this->getCartTotalText();
 			}
 
-			$this->response->addHeader('Content-Type: application/json; charset=utf-8');
-			$this->response->setOutput(json_encode($json));
+			$this->response->setJsonOutput($json);
 			return;
 		}
 
@@ -428,8 +426,7 @@ class ControllerCheckoutCart extends Controller {
 			return;
 		}
 
-		$this->response->addHeader('Content-Type: application/json; charset=utf-8');
-		$this->response->setOutput(json_encode($json));
+		$this->response->setJsonOutput($json);
 	}
 
 	public function remove() {
@@ -499,8 +496,7 @@ class ControllerCheckoutCart extends Controller {
 			$json['total'] = sprintf($this->language->get('text_items'), $this->cart->countProducts() + (isset($this->session->data['vouchers']) ? count($this->session->data['vouchers']) : 0), $this->currency->format($total, $this->session->data['currency']));
 		}
 
-		$this->response->addHeader('Content-Type: application/json');
-		$this->response->setOutput(json_encode($json));
+		$this->response->setJsonOutput($json);
 	}
 
 	private function clearCartSelections() {

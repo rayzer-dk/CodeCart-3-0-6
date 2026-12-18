@@ -173,16 +173,13 @@ try {
             if ($route === 'tool/backup') { $this->controller->model_tool_backup = new ModelToolBackup($this->db); }
         }
     };
-    $controller->response = new class {
-        public $output = '';
-        public function addHeader($header) {}
-        public function setOutput($output) { $this->output = $output; }
-    };
+    require_once dirname(__DIR__) . '/upload/system/library/response.php';
+    $controller->response = new Response();
     $controller->cache = new class { public function delete($key) {} };
     $controller->log = new class { public function write($message) { throw new RuntimeException($message); } };
     $controller->url = new class { public function link($route, $args, $ssl=true) { return 'index.php?route='.$route.'&'.$args; } };
     $controller->import();
-    $restore = json_decode($controller->response->output, true);
+    $restore = json_decode($controller->response->getOutput(), true, 512, JSON_THROW_ON_ERROR);
     assertion(is_array($restore) && !isset($restore['error']) && isset($restore['success']), 'Native SQL restore controller did not complete: '.json_encode($restore));
     assertion((int)$db->query('SELECT COUNT(*) AS n FROM oc_product_to_download')->row['n'] === 1, 'SQL restore lost digital relation');
     assertion((int)$db->query('SELECT COUNT(*) AS n FROM oc_product')->row['n'] === 1, 'SQL restore lost product');

@@ -112,6 +112,12 @@
           </form>
         </div>
         <div class="tab-pane{% if active_tab == 'security' %} active{% endif %}" id="tab-security">
+          {% if legacy_payment_files %}
+          <div class="alert alert-warning" role="alert">
+            <strong>Divido</strong> — {{ text_legacy_payment_warning|e }}
+            <ul>{% for file in legacy_payment_files %}<li style="overflow-wrap:anywhere">{{ file|e }}</li>{% endfor %}</ul>
+          </div>
+          {% endif %}
           <form id="form-core" action="{{ action }}" method="post" class="form-horizontal"><input type="hidden" name="core_action" value="save_security"><input type="hidden" name="return_tab" value="security">
             <fieldset><legend><i class="fa fa-lock"></i> {{ entry_login_protection }}</legend>
               <div class="form-group"><label class="col-sm-3 control-label"><span data-toggle="tooltip" title="{{ text_login_protection_help }}">{{ entry_login_protection }}</span></label><div class="col-sm-9"><label class="radio-inline"><input type="radio" name="codecart_admin_login_protection_status" value="1" {% if codecart_admin_login_protection_status %}checked{% endif %}> {{ text_enabled }}</label><label class="radio-inline"><input type="radio" name="codecart_admin_login_protection_status" value="0" {% if not codecart_admin_login_protection_status %}checked{% endif %}> {{ text_disabled }}</label><p class="help-block">{{ text_login_protection_help }}</p></div></div>
