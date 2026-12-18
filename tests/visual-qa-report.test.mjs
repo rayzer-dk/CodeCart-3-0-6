@@ -64,8 +64,11 @@ test('repaired audited surfaces cannot silently retain serious accessibility fin
   const issue={id:'color-contrast',impact:'serious',nodes:['.cc-state.ok']};
   const old=state({accessibility:[issue]});
   for (const name of ['installer-requirements','admin-language-en','admin-orders','admin-product-edit']) {
-    assert.match(assess({...old,name},{...old,name}).failures[0],/Retained serious accessibility finding/);
-    assert.deepEqual(assess({...old,name},{...state(),name}).failures,[]);
+    const geometry=name==='admin-language-en'?[{id:'search-reduced-motion',pass:true},{id:'palette-dashboard',pass:true}]:[];
+    const reference={...old,name,metrics:{...old.metrics,geometry}};
+    const fixed={...state({geometry}),name};
+    assert.match(assess(reference,reference).failures[0],/Retained serious accessibility finding/);
+    assert.deepEqual(assess(reference,fixed).failures,[]);
   }
   assert.equal(assess({...old,name:'store-home'},{...old,name:'store-home'}).failures.length,0);
 });
@@ -74,6 +77,14 @@ test('dashboard must preserve a readable static search hint in reduced-motion ca
   const metrics={viewport:1366,geometry:[{id:'search-reduced-motion',pass:false}]};
   const page={...state(metrics),name:'admin-dashboard'};
   assert.match(assess(page,page).failures[0],/Geometry: search-reduced-motion/);
-  const fixed={...page,metrics:{...page.metrics,geometry:[{id:'search-reduced-motion',pass:true}]}};
+  const fixed={...page,metrics:{...page.metrics,geometry:[{id:'search-reduced-motion',pass:true},{id:'palette-dashboard',pass:true}]}};
   assert.deepEqual(assess(page,fixed).failures,[]);
+});
+
+
+test('palette contracts reject saturated or unreadable candidate surfaces even when both builds match',()=>{
+  const page={...state({viewport:1366,geometry:[{id:'search-reduced-motion',pass:true},{id:'palette-dashboard',pass:false}]}),name:'admin-dark-dashboard'};
+  assert.match(assess(page,page).failures[0],/Geometry: palette-dashboard/);
+  const list={...state({viewport:1366,geometry:[{id:'palette-row-actions',pass:false}]}),name:'admin-products'};
+  assert.match(assess(list,list).failures[0],/Geometry: palette-row-actions/);
 });

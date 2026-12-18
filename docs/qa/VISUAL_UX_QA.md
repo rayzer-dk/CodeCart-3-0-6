@@ -23,3 +23,8 @@ The browser report now measures native image-manager header symmetry, equal fiel
 Audited installer states, dashboard language states, order list and product editing must now have no serious or critical axe findings, including defects already present in the reference. The gate preserves reference evidence and never treats intentional visual contrast changes as failures. Keyboard-accessible license scrolling, readable requirement statuses and form hints, accessible dashboard controls and editor labels are targeted improvements. This remains a sampled automated check, not an assistive-technology certification.
 
 The admin header's animated example must remain static when reduced motion is requested in screenshot sessions. The browser verifies the actual placeholder and accessible name on dashboard and language-switch states.
+
+
+## Calm color palette contracts
+
+Dashboard metric surfaces use neutral light/dark surfaces, readable numbers and muted accents. Repeated row actions in native product, category, article and scheduler tables use low-chroma semantic tints. Primary toolbar actions, destructive confirmations, status switches and merchant-configured storefront colors are unchanged. Browser checks measure actual computed background chroma and foreground contrast as objective guardrails; they do not substitute for visual review. Dashboard capture now includes light and dark states on all shop profiles, plus automated accessibility sampling on desktop and phone.

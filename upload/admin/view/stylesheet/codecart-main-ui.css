@@ -444,3 +444,160 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 /* Dashboard indicators remain legible without requiring hover. */
 #content.ccp-dashboard .tile .tile-heading .pull-right { opacity:1; }
 html:not(.ccp-admin-dark) #content.ccp-dashboard .btn-warning { color:#352400; }
+
+/* Quiet dashboard palette: use color for accents and meanings, not as the
+   background of every metric. Keep the configured accent and primary actions. */
+#content.ccp-dashboard {
+  --ccp-metric-surface:#fff;
+  --ccp-metric-border:#dce4ec;
+  --ccp-metric-text:#283b4e;
+  --ccp-metric-muted:#526477;
+  --ccp-metric-link:#315f85;
+  --ccp-metric-icon:#50728e;
+  --ccp-metric-icon-bg:#edf3f7;
+}
+html.ccp-admin-dark #content.ccp-dashboard {
+  --ccp-metric-surface:#202b37;
+  --ccp-metric-border:#354252;
+  --ccp-metric-text:#e0e9f2;
+  --ccp-metric-muted:#b4c3d2;
+  --ccp-metric-link:#a7c7e4;
+  --ccp-metric-icon:#a2bed5;
+  --ccp-metric-icon-bg:#2c3c4b;
+}
+#content.ccp-dashboard .tile.tile-primary {
+  background:var(--ccp-metric-surface)!important;
+  border:1px solid var(--ccp-metric-border);
+  border-radius:8px;
+  color:var(--ccp-metric-text);
+  box-shadow:0 1px 3px rgba(27,43,65,.04);
+  transition:none;
+  opacity:1;
+  filter:none;
+}
+#content.ccp-dashboard .tile-primary .tile-heading {
+  background:transparent;
+  color:var(--ccp-metric-muted);
+  font-size:12px;
+  font-weight:600;
+  padding:10px 12px 0;
+  text-shadow:none;
+  text-transform:none;
+}
+#content.ccp-dashboard .tile-primary .tile-heading .pull-right {opacity:1;transition:none;margin-left:6px}
+#content.ccp-dashboard .tile-primary .tile-body {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:12px;
+  color:var(--ccp-metric-text);
+  line-height:1.2;
+  text-shadow:none;
+}
+#content.ccp-dashboard .tile-primary .tile-body > i {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:44px;
+  height:44px;
+  flex:0 0 44px;
+  border-radius:9px;
+  background:var(--ccp-metric-icon-bg);
+  color:var(--ccp-metric-icon);
+  font-size:24px;
+  opacity:1;
+  transition:none;
+}
+#content.ccp-dashboard .tile-primary .tile-body > h2 {
+  margin:0 0 0 auto;
+  font-size:clamp(28px,2.1vw,34px);
+  font-weight:600;
+  line-height:1.2;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+  min-width:0;
+  max-width:100%;
+}
+#content.ccp-dashboard .tile-primary .tile-footer {
+  background:transparent;
+  border-top:1px solid var(--ccp-metric-border);
+  padding:8px 12px;
+}
+#content.ccp-dashboard .tile-primary .tile-footer a {color:var(--ccp-metric-link)}
+#content.ccp-dashboard .tile-primary .tile-footer a:hover,
+#content.ccp-dashboard .tile-primary .tile-footer a:focus-visible {text-decoration:underline}
+html:not(.ccp-admin-dark) #content.ccp-dashboard .alert-danger {
+  background:#fcf1ef;
+  border-color:#ebcbc5;
+  color:#8c3029;
+}
+
+/* Repeated row controls are secondary to the toolbar's primary action. Keep
+   semantic colors, icons and hover/focus affordances in both themes. */
+#content {
+  --ccp-row-blue:#355d7d;
+  --ccp-row-blue-bg:#edf3f8;
+  --ccp-row-blue-hover:#dce9f3;
+  --ccp-row-green:#316747;
+  --ccp-row-green-bg:#edf5ee;
+  --ccp-row-green-hover:#dcecdf;
+  --ccp-row-amber:#78541d;
+  --ccp-row-amber-bg:#faf3e5;
+  --ccp-row-amber-hover:#f2e5c9;
+  --ccp-row-red:#8c3834;
+  --ccp-row-red-bg:#faefed;
+  --ccp-row-red-hover:#f3deda;
+}
+html.ccp-admin-dark #content {
+  --ccp-row-blue:#b8d0e4;
+  --ccp-row-blue-bg:#293b4b;
+  --ccp-row-blue-hover:#344e62;
+  --ccp-row-green:#b8d8c0;
+  --ccp-row-green-bg:#263f35;
+  --ccp-row-green-hover:#335444;
+  --ccp-row-amber:#e3c696;
+  --ccp-row-amber-bg:#463c2b;
+  --ccp-row-amber-hover:#594b33;
+  --ccp-row-red:#e6b2ac;
+  --ccp-row-red-bg:#473237;
+  --ccp-row-red-hover:#5c3c42;
+}
+#content :is(#form-product,#form-category,#form-article) .table > tbody > tr > td :is(a.btn-primary,a.btn-success),
+#content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger) {
+  color:var(--ccp-row-fg);
+  background:var(--ccp-row-bg);
+  border-color:var(--ccp-row-hover);
+  background-image:none;
+  text-shadow:none;
+  filter:none;
+}
+#content :is(#form-product,#form-category,#form-article) .table > tbody > tr > td :is(a.btn-primary,a.btn-success):is(:hover,:focus,:active),
+#content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger):is(:hover,:focus,:active) {
+  background:var(--ccp-row-hover);
+  color:var(--ccp-row-fg);
+  border-color:var(--ccp-row-fg);
+  filter:none;
+}
+#content :is(#form-product,#form-category,#form-article) .table > tbody > tr > td :is(a.btn-primary,a.btn-success):focus-visible,
+#content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger):focus-visible {
+  outline:2px solid var(--ccp-row-fg);
+  outline-offset:2px;
+}
+#content :is(.btn-primary,.btn-info,.label-primary,.label-info) {
+  --ccp-row-fg:var(--ccp-row-blue);--ccp-row-bg:var(--ccp-row-blue-bg);--ccp-row-hover:var(--ccp-row-blue-hover);
+}
+#content :is(.btn-success,.label-success) {
+  --ccp-row-fg:var(--ccp-row-green);--ccp-row-bg:var(--ccp-row-green-bg);--ccp-row-hover:var(--ccp-row-green-hover);
+}
+#content :is(.btn-warning,.label-warning) {
+  --ccp-row-fg:var(--ccp-row-amber);--ccp-row-bg:var(--ccp-row-amber-bg);--ccp-row-hover:var(--ccp-row-amber-hover);
+}
+#content :is(.btn-danger,.label-danger) {
+  --ccp-row-fg:var(--ccp-row-red);--ccp-row-bg:var(--ccp-row-red-bg);--ccp-row-hover:var(--ccp-row-red-hover);
+}
+#content :is(.codecart-scheduler-table,.codecart-queue-table) :is(.label-primary,.label-info,.label-success,.label-warning,.label-danger) {
+  color:var(--ccp-row-fg);
+  background:var(--ccp-row-bg);
+}

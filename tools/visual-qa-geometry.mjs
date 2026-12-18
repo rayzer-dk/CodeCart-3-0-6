@@ -1,11 +1,13 @@
 // Fixed geometry contracts for native CodeCart components, in CSS pixels.
 // The same measurements run against the reference and the candidate; only
-// the candidate must meet the new contract. Nothing depends on screenshot colors.
+// the candidate must meet the new contract. Palette checks use computed CSS,
+// not arbitrary pixel matching or a claim that color preferences are objective.
 export function expectedGeometryChecks(name, viewport) {
-  if (name === 'admin-dashboard' || ['admin-language-en','admin-language-uk'].includes(name) && viewport >= 768) return ['search-reduced-motion'];
+  if (['admin-dashboard','admin-dark-dashboard','admin-language-en','admin-language-uk'].includes(name)) return ['search-reduced-motion','palette-dashboard'];
+  if (['admin-products','admin-dark-products'].includes(name)) return viewport < 768 ? ['product-actions','palette-row-actions'] : ['palette-row-actions'];
+  if (['admin-categories','admin-blog','admin-scheduler'].includes(name)) return ['palette-row-actions'];
   if (name === 'admin-product-image-manager') return ['manager-header'];
   if (name === 'admin-image-manager-settings') return ['manager-header','manager-watermark','manager-footer','manager-fields'];
-  if (['admin-products','admin-dark-products','admin-language-en','admin-language-uk'].includes(name) && viewport < 768) return ['product-actions'];
   if (name === 'store-search' && viewport < 768) return ['search-controls','search-checkboxes','search-action'];
   if (/^installer-requirements(?:-bottom|-uk|-ru)?$/.test(name) && viewport < 768) return ['installer-tables','installer-heading-words'];
   return [];
@@ -24,8 +26,30 @@ export function measureGeometry(ids) {
   const gap = (a,b) => b.left-a.right;
   const describe = a => a && [round(a.width),round(a.height),round(a.x),round(a.y)];
   const add = (id,pass,detail) => checks.push({id,pass:!!pass,detail});
+  const rgb = value => String(value).match(/[\d.]+/g)?.slice(0,3).map(Number);
+  const luminance = value => rgb(value)?.map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
+  const contrast = (a,b) => {
+    const x=luminance(a), y=luminance(b);
+    return Number.isFinite(x)&&Number.isFinite(y)?(Math.max(x,y)+.05)/(Math.min(x,y)+.05):0;
+  };
+  const chroma = value => { const c=rgb(value); return c?(Math.max(...c)-Math.min(...c))/255:1; };
   for (const id of ids) {
-    if (id === 'search-reduced-motion') {
+    if (id === 'palette-dashboard') {
+      const tiles=all('#content .tile-primary');
+      const cards=tiles.map(tile=>{
+        const bg=getComputedStyle(tile).backgroundColor;
+        const text=[...tile.querySelectorAll('.tile-heading,.tile-body h2,.tile-footer a')];
+        return {chroma:chroma(bg),contrast:Math.min(...text.map(el=>contrast(getComputedStyle(el).color,bg)))};
+      });
+      // Keep large areas neutral, with a legible foreground in both themes.
+      add(id,cards.length>=4&&cards.every(c=>c.chroma<=.14&&c.contrast>=4.5),
+        {cards:cards.map(c=>({chroma:round(c.chroma*100)/100,contrast:round(c.contrast)}))});
+    } else if (id === 'palette-row-actions') {
+      const controls=all('#content :is(#form-product,#form-category,#form-article) .table > tbody > tr > td :is(a.btn-primary,a.btn-success), #content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger)');
+      const cards=controls.map(el=>{const style=getComputedStyle(el);return {chroma:chroma(style.backgroundColor),contrast:contrast(style.color,style.backgroundColor)};});
+      add(id,cards.length>0&&cards.every(c=>c.chroma<=.22&&c.contrast>=4.5),
+        {count:cards.length,maxChroma:round(Math.max(0,...cards.map(c=>c.chroma))*100)/100,minContrast:cards.length?round(Math.min(...cards.map(c=>c.contrast))):0});
+    } else if (id === 'search-reduced-motion') {
       const field=document.querySelector('#oc-search-input'), example=document.querySelector('#oc-search-example');
       const base=field?.getAttribute('data-base-placeholder');
       const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;

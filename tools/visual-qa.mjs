@@ -294,7 +294,7 @@ async function runProfile([profile, engine, width, height, touch]) {
     const token = await login(page);
     const admin = (name,extra={})=>route(name,true,{user_token:token,...extra});
     const adminPages = [['dashboard','common/dashboard'],['products','catalog/product'],['categories','catalog/category'],['attributes','catalog/attribute'],['orders','sale/order'],['customers','customer/customer'],['search-query','catalog/search_query'],['lost-urls','report/lost_url'],['scheduler','tool/scheduler'],['settings','setting/setting'],['blog','blog/article'],['extensions','marketplace/extension']];
-    for (const [name,r] of adminPages) await capture(page,profile,`admin-${name}`,async()=>{await loaded(page,admin(r));if(await page.locator('#input-password').count() || new URL(page.url()).searchParams.get('route') !== r)throw new Error('Wrong admin route or session lost');},audit && ['products','settings','orders'].includes(name));
+    for (const [name,r] of adminPages) await capture(page,profile,`admin-${name}`,async()=>{await loaded(page,admin(r));if(await page.locator('#input-password').count() || new URL(page.url()).searchParams.get('route') !== r)throw new Error('Wrong admin route or session lost');},audit && ['dashboard','products','settings','orders'].includes(name));
     await capture(page,profile,'admin-product-edit',()=>loaded(page,admin('catalog/product/edit',{product_id:productId}),'#form-product'),audit);
     await capture(page,profile,'admin-product-image-manager',async()=>{
       await loaded(page,admin('catalog/product/edit',{product_id:productId}),'#form-product');
@@ -337,6 +337,10 @@ async function runProfile([profile, engine, width, height, touch]) {
     await capture(page,profile,'admin-dark-products',async()=>{
       await loaded(page,admin('catalog/product'));await page.evaluate(()=>localStorage.setItem('codecart_admin_theme','dark'));await page.reload();
       if (!(await page.locator('html').evaluate(e=>e.classList.contains('ccp-admin-dark')))) throw new Error('Admin dark theme not applied');
+    },audit);
+    await capture(page,profile,'admin-dark-dashboard',async()=>{
+      await loaded(page,admin('common/dashboard'));
+      if (!(await page.locator('html').evaluate(e=>e.classList.contains('ccp-admin-dark')))) throw new Error('Admin dashboard dark theme not applied');
     },audit);
   } catch (error) {
     errors.push({profile,error: String(error.message).replace(/user_token=[^&\s]+/g, 'user_token=[redacted]').slice(0,500)});
