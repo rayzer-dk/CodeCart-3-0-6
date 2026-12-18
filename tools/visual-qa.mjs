@@ -295,6 +295,26 @@ async function runProfile([profile, engine, width, height, touch]) {
     const admin = (name,extra={})=>route(name,true,{user_token:token,...extra});
     const adminPages = [['dashboard','common/dashboard'],['products','catalog/product'],['categories','catalog/category'],['attributes','catalog/attribute'],['orders','sale/order'],['customers','customer/customer'],['search-query','catalog/search_query'],['lost-urls','report/lost_url'],['scheduler','tool/scheduler'],['settings','setting/setting'],['blog','blog/article'],['extensions','marketplace/extension']];
     for (const [name,r] of adminPages) await capture(page,profile,`admin-${name}`,async()=>{await loaded(page,admin(r));if(await page.locator('#input-password').count() || new URL(page.url()).searchParams.get('route') !== r)throw new Error('Wrong admin route or session lost');},audit && ['dashboard','products','settings','orders'].includes(name));
+    await capture(page,profile,'admin-notifications',async()=>{
+      await loaded(page,admin('tool/notification'),'.ccp-notification-statuses');
+      await page.locator('.ccp-notification-statuses a[href*="status=dismissed"]').click();
+      await assertVisible(page,'.ccp-notification-statuses a.active[href*="status=dismissed"]');
+    },audit);
+    await capture(page,profile,'admin-core-security',()=>loaded(page,admin('tool/codecart_core',{tab:'security'}),'#tab-security.active'),audit);
+    await capture(page,profile,'admin-catalog-transfer',()=>loaded(page,admin('tool/backup'),'#button-catalog-file'),audit);
+    await capture(page,profile,'admin-backup',async()=>{
+      await page.locator('a[href="#tab-backup"]').click();
+      await assertVisible(page,'#form-export');
+      for (const [action, expected] of [['none',false],['all',true]]) {
+        await page.locator('[data-check="'+action+'"]').first().click();
+        const boxes = page.locator('#form-export input[type=checkbox]');
+        if (!await boxes.count() || !await boxes.evaluateAll((items,value)=>items.every(el=>el.checked===value),expected)) throw new Error('Backup table selection mismatch');
+      }
+    },audit);
+    await capture(page,profile,'admin-restore',async()=>{
+      await page.locator('a[href="#tab-restore"]').click();
+      await assertVisible(page,'#button-import');
+    },audit);
     await capture(page,profile,'admin-product-edit',()=>loaded(page,admin('catalog/product/edit',{product_id:productId}),'#form-product'),audit);
     await capture(page,profile,'admin-product-image-manager',async()=>{
       await loaded(page,admin('catalog/product/edit',{product_id:productId}),'#form-product');
