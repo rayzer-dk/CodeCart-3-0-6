@@ -2502,6 +2502,3 @@ html.ccp-admin-dark .ccp-order-preview-table{background:#17212b}
     align-items: center;
   }
 }
-
-/* Accessible stock badge; scoped to the product quantity column in both themes. */
-.ccp-qpf-quantity-value > .label.label-success{background-color:#21753f;color:#fff}
