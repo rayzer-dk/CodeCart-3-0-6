@@ -656,7 +656,7 @@ class ControllerToolCodeCartCore extends Controller {
     private function legacyPaymentFiles(): array {
         // Only check known locations. Disabled extensions can leave executable files behind.
         $roots = array('catalog/' => DIR_CATALOG);
-        if (defined('DIR_MODIFICATION') && DIR_MODIFICATION !== '') {
+        if (defined('DIR_MODIFICATION')) {
             $roots['modification/catalog/'] = DIR_MODIFICATION . 'catalog/';
         }
         $found = array();
