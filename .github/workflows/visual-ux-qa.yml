@@ -6,6 +6,7 @@ on:
     paths:
       - 'upload/**'
       - 'tools/visual-qa*.mjs'
+      - 'tools/visual-qa-router.php'
       - 'tests/visual-qa-report.test.mjs'
       - 'package.json'
       - '.github/workflows/visual-ux-qa.yml'
@@ -83,7 +84,8 @@ jobs:
       - name: Start QA shop
         working-directory: shop
         run: |
-          php -S 127.0.0.1:8080 -t upload > /tmp/visual-qa-http.log 2>&1 &
+          php -l ../qa/tools/visual-qa-router.php
+          php -S 127.0.0.1:8080 -t upload ../qa/tools/visual-qa-router.php > /tmp/visual-qa-http.log 2>&1 &
           for i in {1..40}; do
             if curl -fsS "$E2E_BASE_URL" >/dev/null; then exit 0; fi
             sleep 1

@@ -10,6 +10,7 @@ on:
       - 'documentation/**'
       - 'docs/**'
       - 'tools/visual-qa*.mjs'
+      - 'tools/visual-qa-router.php'
       - 'tests/visual-qa-report.test.mjs'
       - '.github/workflows/visual-ux-qa.yml'
       - 'package.json'

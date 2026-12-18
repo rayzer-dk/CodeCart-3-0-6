@@ -80,6 +80,13 @@ async function capture(page, profile, name, action, auditAxe = false) {
   } catch (error) {
     // Do not store URLs, auth tokens or form data from Playwright error messages.
     entry.error = String(error.message).replace(/user_token=[^&\s]+/g, 'user_token=[redacted]').slice(0, 500);
+    // Preserve visible evidence for a failed interaction, without exposing
+    // session tokens in filenames or serializing URLs.
+    try {
+      await mkdir(path.join(out, profile), {recursive: true});
+      entry.file = `${profile}/${name}-failed.png`;
+      await page.screenshot({path: path.join(out, entry.file), animations: 'disabled', caret: 'hide', scale: 'css', timeout: 5000});
+    } catch { delete entry.file; }
     console.error(`${profile}/${name}: ${entry.error}`);
   }
 }
@@ -138,14 +145,25 @@ async function runProfile([profile, engine, width, height, touch]) {
     await capture(page,profile,'admin-login',()=>loaded(page,new URL('admin/',base).href,'#input-username'),audit);
     const token = await login(page);
     const admin = (name,extra={})=>route(name,true,{user_token:token,...extra});
-    const adminPages = [['dashboard','common/dashboard'],['products','catalog/product'],['categories','catalog/category'],['attributes','catalog/attribute'],['orders','sale/order'],['customers','customer/customer'],['search-query','catalog/search_query'],['lost-urls','report/lost_url'],['scheduler','tool/scheduler'],['settings','setting/setting'],['blog','blog/article'],['extensions','extension/extension']];
+    const adminPages = [['dashboard','common/dashboard'],['products','catalog/product'],['categories','catalog/category'],['attributes','catalog/attribute'],['orders','sale/order'],['customers','customer/customer'],['search-query','catalog/search_query'],['lost-urls','report/lost_url'],['scheduler','tool/scheduler'],['settings','setting/setting'],['blog','blog/article'],['extensions','marketplace/extension']];
     for (const [name,r] of adminPages) await capture(page,profile,`admin-${name}`,async()=>{await loaded(page,admin(r));if(await page.locator('#input-password').count() || new URL(page.url()).searchParams.get('route') !== r)throw new Error('Wrong admin route or session lost');},audit && ['products','settings','orders'].includes(name));
     await capture(page,profile,'admin-product-edit',()=>loaded(page,admin('catalog/product/edit',{product_id:productId}),'#form-product'),audit);
     await capture(page,profile,'admin-product-image-manager',async()=>{
       await loaded(page,admin('catalog/product/edit',{product_id:productId}),'#form-product');
       await page.locator('a[href="#tab-image"]').click(); await assertVisible(page,'#tab-image');
       await page.locator('#tab-image a[data-toggle="image"]').first().click();
-      await page.locator('#button-image').click(); await assertVisible(page,'#modal-image #filemanager');
+      // The 2.6.6 popover binds its direct click handler after 250ms.
+      // Wait for that real handler, not a guessed delay or a synthetic click.
+      await page.waitForFunction(() => {
+        const button = document.querySelector('#button-image');
+        return Boolean(button && window.jQuery?._data?.(button, 'events')?.click?.length);
+      });
+      const [managerResponse] = await Promise.all([
+        page.waitForResponse(r => new URL(r.url()).searchParams.get('route') === 'common/filemanager' && r.request().method() === 'GET'),
+        page.locator('#button-image').click()
+      ]);
+      if (!managerResponse.ok()) throw new Error(`Image manager HTTP ${managerResponse.status()}`);
+      await assertVisible(page,'#modal-image #filemanager');
       const modal = page.locator('#modal-image .modal-content');
       const rect = await modal.boundingBox();
       if (!rect || rect.x < -2 || rect.x+rect.width > width+2) throw new Error('Image manager outside viewport');
