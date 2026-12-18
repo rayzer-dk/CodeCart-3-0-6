@@ -63,6 +63,8 @@ class ControllerInstallStep2 extends Controller {
         );
         $data['extension_install_writable'] = !in_array(false, $data['extension_write_paths'], true);
 
+        require_once DIR_SYSTEM . 'helper/codecart_patch_level.php';
+        $data['php_patch_notice'] = codecart_php_patch_notice(PHP_VERSION_ID) ? $this->language->get('text_php_patch_notice') : '';
         $data['php_version'] = PHP_VERSION;
         $data['php_version_supported'] = version_compare(PHP_VERSION, '8.2.0', '>=') && version_compare(PHP_VERSION, '8.7.0', '<');
         $data['file_uploads'] = (bool)ini_get('file_uploads');

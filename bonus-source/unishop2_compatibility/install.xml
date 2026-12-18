@@ -2,7 +2,7 @@
 <modification>
   <name>UniShop2 Compatibility PRO</name>
   <code>unishop2_compatibility_pro_100</code>
-  <version>1.1.1</version>
+  <version>1.1.2</version>
   <author>CodeCart PRO</author>
   <link>https://codecartpro.com</link>
   <file path="catalog/controller/extension/module/uni_new_data.php">
@@ -244,6 +244,12 @@
 </section>
 {% endif %}
       ]]></add>
+    </operation>
+  </file>
+  <file path="catalog/controller/tool/uni_tool.php">
+    <operation error="skip">
+      <search><![CDATA[$dir_script.'bootstrap.min.js',]]></search>
+      <add position="replace"><![CDATA[(defined('CODECART_PACKAGE_BUILD') && version_compare(CODECART_PACKAGE_BUILD, '2.6.7', '>=') && is_file(DIR_APPLICATION . 'view/javascript/bootstrap/js/bootstrap.min.js') ? 'catalog/view/javascript/bootstrap/js/bootstrap.min.js' : $dir_script.'bootstrap.min.js'),]]></add>
     </operation>
   </file>
 </modification>

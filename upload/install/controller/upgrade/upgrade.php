@@ -203,6 +203,11 @@ class ControllerUpgradeUpgrade extends Controller {
         $phpOk = version_compare(PHP_VERSION, '8.2.0', '>=') && version_compare(PHP_VERSION, '8.7.0', '<');
         $add('PHP', PHP_VERSION, $phpOk ? 'ok' : 'blocker', $this->language->get('preflight_php'));
 
+        require_once DIR_SYSTEM . 'helper/codecart_patch_level.php';
+        if (codecart_php_patch_notice(PHP_VERSION_ID)) {
+            $add('PHP', PHP_VERSION, 'warning', $this->language->get('text_php_patch_notice'));
+        }
+
         // Third-party compatibility notices are informative only. CodeCart itself supports PHP 8.2–8.6;
         // the administrator may intentionally run a legacy theme/payment on a lower PHP version.
         $uniDetected = is_file(DIR_OPENCART . 'admin/controller/extension/module/uni_settings.php') || is_dir(DIR_OPENCART . 'catalog/view/theme/unishop2');
@@ -212,8 +217,11 @@ class ControllerUpgradeUpgrade extends Controller {
         if ((bool)$this->config->get('module_pp_braintree_button_status') && version_compare(PHP_VERSION, '8.4.0', '>=')) {
             $add('Legacy Braintree Button', 'enabled', 'warning', 'Legacy Braintree files are preserved. Verify this payment integration on the selected PHP version.');
         }
-        if ((bool)$this->config->get('payment_divido_status') || (bool)$this->config->get('module_divido_calculator_status')) {
-            $add('Legacy Divido', 'enabled', 'warning', 'Divido is not part of CodeCart Core. Active legacy files are preserved and must be verified separately.');
+        $dividoActive = (bool)$this->config->get('payment_divido_status') || (bool)$this->config->get('module_divido_calculator_status');
+        if ($dividoActive || is_file(DIR_OPENCART . 'catalog/controller/extension/payment/divido.php')
+            || is_file(DIR_OPENCART . 'catalog/model/extension/payment/divido.php')
+            || is_file(DIR_OPENCART . 'catalog/controller/extension/module/divido_calculator.php')) {
+            $add('Legacy Divido', $dividoActive ? 'ON' : 'PHP', 'warning', $this->language->get('preflight_divido'));
         }
 
         $extensions = array(
