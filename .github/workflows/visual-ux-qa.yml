@@ -1,0 +1,144 @@
+name: Visual and UX QA
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'upload/**'
+      - 'tools/visual-qa*.mjs'
+      - 'tests/visual-qa-report.test.mjs'
+      - 'package.json'
+      - '.github/workflows/visual-ux-qa.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    name: Visual capture / ${{ matrix.variant }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [reference, candidate]
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: codecart
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      E2E_BASE_URL: http://127.0.0.1:8080/
+      E2E_ADMIN_USERNAME: qaadmin
+      E2E_ADMIN_PASSWORD: CodeCart-Visual-QA-Only-2026!
+      TZ: UTC
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: qa
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          # Immutable 2.6.6 reference; updates require deliberate review in Git.
+          ref: ${{ matrix.variant == 'reference' && '67effecd0c2e2f1158be7266a5ab8faf040b93f2' || github.sha }}
+          path: shop
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, curl, openssl, zip, xml, simplexml, xmlreader, mysqli, pdo_mysql, gd
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install candidate QA tools and test report comparison
+        working-directory: qa
+        run: |
+          npm install --no-audit --no-fund --package-lock=false
+          node --test tests/visual-qa-report.test.mjs
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Install shop dependencies and build actual frontend assets
+        working-directory: shop
+        run: |
+          composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+          npm install --no-audit --no-fund --package-lock=false
+          npm run build:assets
+          node tools/stage_frontend_qa.mjs
+          node tools/vendor_ckeditor.mjs
+      - name: Install disposable QA database
+        working-directory: shop/upload/install
+        run: |
+          php cli_install.php install --db_hostname 127.0.0.1 --db_username root --db_password root --db_database codecart --db_prefix oc_ --db_driver mysqli --db_port 3306 --username "$E2E_ADMIN_USERNAME" --password "$E2E_ADMIN_PASSWORD" --email admin@example.test --http_server "$E2E_BASE_URL"
+          pid="$(php -r '$db = new mysqli("127.0.0.1", "root", "root", "codecart"); $row = $db->query("SELECT p.product_id FROM oc_product p WHERE p.status=1 AND p.quantity>0 AND NOT EXISTS (SELECT 1 FROM oc_product_option po WHERE po.product_id=p.product_id AND po.required=1) ORDER BY p.product_id LIMIT 1")->fetch_row(); echo $row ? $row[0] : "";')"
+          test -n "$pid"
+          echo "E2E_PRODUCT_ID=$pid" >> "$GITHUB_ENV"
+          cid="$(php -r '$db = new mysqli("127.0.0.1", "root", "root", "codecart"); $row=$db->query("SELECT category_id FROM oc_category WHERE status=1 ORDER BY category_id LIMIT 1")->fetch_row(); echo $row ? $row[0] : "";')"
+          test -n "$cid"
+          echo "E2E_CATEGORY_ID=$cid" >> "$GITHUB_ENV"
+      - name: Start QA shop
+        working-directory: shop
+        run: |
+          php -S 127.0.0.1:8080 -t upload > /tmp/visual-qa-http.log 2>&1 &
+          for i in {1..40}; do
+            if curl -fsS "$E2E_BASE_URL" >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/visual-qa-http.log
+          exit 1
+      - name: Capture actual screens and interaction states
+        working-directory: qa
+        env:
+          VISUAL_QA_OUTPUT: visual-capture
+        run: |
+          export VISUAL_QA_SOURCE="$(git -C ../shop rev-parse HEAD)"
+          node tools/visual-qa.mjs
+      - name: Lighthouse diagnostics (not a timing threshold)
+        working-directory: qa
+        continue-on-error: true
+        run: |
+          export CHROME_PATH="$(node -p 'require("playwright").chromium.executablePath()')"
+          npx --no-install lighthouse "$E2E_BASE_URL" --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility,best-practices,seo --output=html --output-path=visual-capture/lighthouse.html --quiet
+      - name: Upload visual evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-${{ matrix.variant }}
+          path: qa/visual-capture/
+          if-no-files-found: error
+          retention-days: 30
+  compare:
+    name: Visual and UX release gate
+    runs-on: ubuntu-24.04
+    needs: capture
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund --package-lock=false
+      - uses: actions/download-artifact@v7
+        with:
+          name: visual-reference
+          path: visual-report/reference
+      - uses: actions/download-artifact@v7
+        with:
+          name: visual-candidate
+          path: visual-report/candidate
+      - name: Compare screenshots and enforce critical regression checks
+        run: node tools/visual-qa-report.mjs visual-report
+      - name: Publish visual report and browser evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: codecart-visual-ux-report
+          path: visual-report/
+          if-no-files-found: error
+          retention-days: 30

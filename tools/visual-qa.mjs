@@ -1,0 +1,184 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const {chromium, firefox, webkit} = require('playwright');
+const base = new URL(process.env.E2E_BASE_URL || 'http://127.0.0.1:8080/');
+if (!['localhost', '127.0.0.1', '[::1]'].includes(base.hostname) || base.username || base.password) {
+  throw new Error('Visual QA requires a disposable local shop.');
+}
+const productId = process.env.E2E_PRODUCT_ID;
+const categoryId = process.env.E2E_CATEGORY_ID;
+const username = process.env.E2E_ADMIN_USERNAME;
+const password = process.env.E2E_ADMIN_PASSWORD;
+if (!/^\d+$/.test(productId || '') || !/^\d+$/.test(categoryId || '') || !username || !password) throw new Error('QA category, product and admin credentials required');
+const out = path.resolve(process.env.VISUAL_QA_OUTPUT || 'visual-qa');
+const profiles = [
+  ['chromium-360', chromium, 360, 800, true], ['chromium-430', chromium, 430, 932, true],
+  ['chromium-768', chromium, 768, 1024, true], ['chromium-1366', chromium, 1366, 768, false],
+  ['chromium-1920', chromium, 1920, 1080, false], ['chromium-2560', chromium, 2560, 1440, false],
+  ['firefox-1366', firefox, 1366, 768, false], ['webkit-390', webkit, 390, 844, true]
+];
+const pages = [];
+const manifest = { version: 1, source: process.env.VISUAL_QA_SOURCE || 'local', profiles: profiles.map(p => p[0]), pages };
+const axe = require.resolve('axe-core/axe.min.js');
+const errors = [];
+
+function route(name, admin = false, extra = {}) {
+  const url = new URL(admin ? 'admin/index.php' : 'index.php', base);
+  url.searchParams.set('route', name);
+  for (const [k,v] of Object.entries(extra)) url.searchParams.set(k, v);
+  return url.href;
+}
+async function loaded(page, url, selector = '#content') {
+  const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
+  if (!response?.ok()) throw new Error(`Page HTTP ${response?.status() ?? 'no response'}`);
+  await page.locator(selector).first().waitFor({ state: 'visible' });
+  if (await page.locator('body').innerText().then(s => /Fatal error|Uncaught Exception|mysqli_sql_exception|PHP Parse error/i.test(s))) throw new Error('Server error visible in page');
+}
+async function settle(page) {
+  await page.evaluate(async () => {
+    await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2000))]);
+    const visible = Array.from(document.images).filter(img => img.getBoundingClientRect().top < innerHeight && img.getBoundingClientRect().bottom > 0);
+    await Promise.race([Promise.allSettled(visible.map(img => img.decode())), new Promise(r => setTimeout(r, 2500))]);
+    if (window.jQuery) await new Promise(resolve => {
+      const start = Date.now(); const idle = () => window.jQuery.active === 0 || Date.now() - start > 2500 ? resolve() : setTimeout(idle, 50); idle();
+    });
+  });
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+async function inspect(page, auditAxe) {
+  const metrics = await page.evaluate(() => {
+    const root = document.documentElement;
+    const viewport = root.clientWidth;
+    const visible = el => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility === 'visible' && s.display !== 'none'; };
+    const overflow = Math.max(0, root.scrollWidth - viewport);
+    const brokenImages = Array.from(document.images).filter(img => visible(img) && img.complete && !img.naturalWidth && img.getBoundingClientRect().top < innerHeight && img.getBoundingClientRect().bottom > 0).length;
+    return { viewport, overflow, brokenImages, language: root.lang, dark: root.classList.contains('ccp-admin-dark') || root.classList.contains('ccp-theme-dark') };
+  });
+  let accessibility = [];
+  if (auditAxe) {
+    if (!(await page.evaluate(() => Boolean(window.axe)))) await page.addScriptTag({path: axe});
+    const results = await page.evaluate(async () => window.axe.run({ runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa']} }));
+    accessibility = results.violations.map(v => ({id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target.map(String).join(' ')).sort()}));
+  }
+  return { ...metrics, accessibility, accessibilityChecked: auditAxe };
+}
+async function capture(page, profile, name, action, auditAxe = false) {
+  const entry = { profile, name, status: 'failed' };
+  pages.push(entry);
+  try {
+    await action();
+    await settle(page);
+    entry.metrics = await inspect(page, auditAxe);
+    const file = `${profile}/${name}.png`;
+    await mkdir(path.join(out, profile), {recursive: true});
+    await page.screenshot({path: path.join(out, file), animations: 'disabled', caret: 'hide', fullPage: false, scale: 'css'});
+    entry.file = file;
+    entry.status = 'captured';
+  } catch (error) {
+    // Do not store URLs, auth tokens or form data from Playwright error messages.
+    entry.error = String(error.message).replace(/user_token=[^&\s]+/g, 'user_token=[redacted]').slice(0, 500);
+    console.error(`${profile}/${name}: ${entry.error}`);
+  }
+}
+async function assertVisible(page, selector) { await page.locator(selector).first().waitFor({state: 'visible', timeout: 10000}); }
+async function login(page) {
+  await loaded(page, new URL('admin/', base).href, '#input-username');
+  await page.locator('#input-username').fill(username);
+  await page.locator('#input-password').fill(password);
+  await Promise.all([page.waitForURL(/user_token=[a-zA-Z0-9]+/, {timeout: 20000}), page.locator('form button[type="submit"]').click()]);
+  await assertVisible(page, '#content');
+  const token = new URL(page.url()).searchParams.get('user_token');
+  if (!token) throw new Error('QA admin login did not return token');
+  return token;
+}
+async function runProfile([profile, engine, width, height, touch]) {
+  const browser = await engine.launch({headless: true});
+  const context = await browser.newContext({ viewport: {width,height}, deviceScaleFactor: 1, hasTouch: touch, locale: 'en-GB', timezoneId: 'UTC', reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block' });
+  // Prevent a test fixture from contacting payment, analytics or other external websites.
+  await context.route('**/*', req => new URL(req.request().url()).origin === base.origin ? req.continue() : req.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  const audit = profile === 'chromium-360' || profile === 'chromium-1366';
+  const languages = profile === 'chromium-1366';
+  try {
+    await capture(page,profile,'store-home',()=>loaded(page,base.href),audit);
+    await capture(page,profile,'store-category',()=>loaded(page,route('product/category',false,{path:categoryId}),'#product-category h1'),audit);
+    await capture(page,profile,'store-search',()=>loaded(page,route('product/search',false,{search:'a'})),audit);
+    await capture(page,profile,'store-product',async()=>{await loaded(page,route('product/product',false,{product_id:productId}),'#product-product h1'); await assertVisible(page,'#button-cart');},audit);
+    await capture(page,profile,'store-product-review',async()=>{await loaded(page,route('product/product',false,{product_id:productId})); await page.locator('a[href="#tab-review"]').click(); await assertVisible(page,'#tab-review');},audit);
+    await capture(page,profile,'store-cart',async()=>{
+      await loaded(page,route('product/product',false,{product_id:productId}));
+      const [response] = await Promise.all([page.waitForResponse(r=>new URL(r.url()).searchParams.get('route')==='checkout/cart/add' && r.request().method()==='POST'),page.locator('#button-cart').click()]);
+      if (!response.ok() || !(await response.json()).success) throw new Error('Cart add failed');
+      await loaded(page,route('checkout/cart')); await assertVisible(page,'#content input[name^="quantity"]');
+    },audit);
+    await capture(page,profile,'store-checkout',()=>loaded(page,route('checkout/checkout'),'#checkout-checkout'),audit);
+    await capture(page,profile,'store-account-login',()=>loaded(page,route('account/login')),audit);
+    if (touch && width < 500) await capture(page,profile,'store-mobile-menu',async()=>{await loaded(page,base.href);await page.locator('#menu .ccp-mobile-catalog-button').click();await assertVisible(page,'#ccp-mobile-catalog-body');});
+    // Switch the real storefront theme only if the installed theme offers the control.
+    await loaded(page,base.href);
+    if (await page.locator('.ccp-theme-toggle:visible').count()) {
+      await capture(page,profile,'store-dark',async()=>{
+        await page.evaluate(()=>localStorage.setItem('ccp-theme','dark')); await page.reload();
+        if (!(await page.locator('html').evaluate(e=>e.classList.contains('ccp-theme-dark')))) throw new Error('Dark theme not applied');
+      },audit);
+    }
+    if (languages) for (const [code, prefix] of [['en-gb','en'],['uk-ua','uk']]) {
+      await capture(page,profile,`store-language-${prefix}`,async()=>{
+        await loaded(page,base.href);
+        await page.locator('#form-language .dropdown-toggle').click();
+        const option=page.locator(`#form-language a[hreflang="${code}"], #form-language button[name="${code}"]`).first();
+        await option.click();
+        await page.waitForFunction(p=>document.documentElement.lang.toLowerCase().startsWith(p),prefix);
+      },true);
+    }
+    await capture(page,profile,'admin-login',()=>loaded(page,new URL('admin/',base).href,'#input-username'),audit);
+    const token = await login(page);
+    const admin = (name,extra={})=>route(name,true,{user_token:token,...extra});
+    const adminPages = [['dashboard','common/dashboard'],['products','catalog/product'],['categories','catalog/category'],['attributes','catalog/attribute'],['orders','sale/order'],['customers','customer/customer'],['search-query','catalog/search_query'],['lost-urls','report/lost_url'],['scheduler','tool/scheduler'],['settings','setting/setting'],['blog','blog/article'],['extensions','extension/extension']];
+    for (const [name,r] of adminPages) await capture(page,profile,`admin-${name}`,async()=>{await loaded(page,admin(r));if(await page.locator('#input-password').count() || new URL(page.url()).searchParams.get('route') !== r)throw new Error('Wrong admin route or session lost');},audit && ['products','settings','orders'].includes(name));
+    await capture(page,profile,'admin-product-edit',()=>loaded(page,admin('catalog/product/edit',{product_id:productId}),'#form-product'),audit);
+    await capture(page,profile,'admin-product-image-manager',async()=>{
+      await loaded(page,admin('catalog/product/edit',{product_id:productId}),'#form-product');
+      await page.locator('a[href="#tab-image"]').click(); await assertVisible(page,'#tab-image');
+      await page.locator('#tab-image a[data-toggle="image"]').first().click();
+      await page.locator('#button-image').click(); await assertVisible(page,'#modal-image #filemanager');
+      const modal = page.locator('#modal-image .modal-content');
+      const rect = await modal.boundingBox();
+      if (!rect || rect.x < -2 || rect.x+rect.width > width+2) throw new Error('Image manager outside viewport');
+    },audit);
+    await capture(page,profile,'admin-image-manager-settings',async()=>{
+      await assertVisible(page,'#modal-image #filemanager');
+      await page.locator('#ccp-manager-settings').click();
+      await assertVisible(page,'#ccp-manager-settings-panel');
+    },audit);
+    await capture(page,profile,'admin-image-manager-closed',async()=>{
+      await page.locator('#modal-image .modal-header .close').click();
+      await page.locator('#modal-image').waitFor({state:'hidden'});
+      await assertVisible(page,'#form-product');
+    });
+    if (languages) for (const [code, prefix] of [['en-gb','en'],['uk-ua','uk']]) {
+      await capture(page,profile,`admin-language-${prefix}`,async()=>{
+        await loaded(page,admin('catalog/product'));
+        await page.locator('.ccp-admin-language-menu > a').click();
+        await page.locator(`.ccp-admin-language-menu form:has(input[name="language"][value="${code}"]) button`).click();
+        await page.waitForFunction(p=>document.documentElement.lang.toLowerCase().startsWith(p),prefix);
+      },true);
+    }
+    await capture(page,profile,'admin-dark-products',async()=>{
+      await loaded(page,admin('catalog/product'));await page.evaluate(()=>localStorage.setItem('codecart_admin_theme','dark'));await page.reload();
+      if (!(await page.locator('html').evaluate(e=>e.classList.contains('ccp-admin-dark')))) throw new Error('Admin dark theme not applied');
+    },audit);
+  } catch (error) {
+    errors.push({profile,error: String(error.message).replace(/user_token=[^&\s]+/g, 'user_token=[redacted]').slice(0,500)});
+  } finally { await context.close(); await browser.close(); }
+}
+await mkdir(out,{recursive:true});
+for (const profile of profiles) {
+  try { await runProfile(profile); } catch (error) { errors.push({profile:profile[0],error:String(error.message).slice(0,300)}); }
+  await writeFile(path.join(out,'manifest.json'),JSON.stringify({...manifest,errors},null,2));
+}
+console.log(`Captured ${pages.filter(p=>p.status==='captured').length}/${pages.length} states; ${errors.length} profile failures.`);

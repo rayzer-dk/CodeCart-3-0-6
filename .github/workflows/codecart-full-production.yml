@@ -9,6 +9,10 @@ on:
       - 'README_FIRST.txt'
       - 'documentation/**'
       - 'docs/**'
+      - 'tools/visual-qa*.mjs'
+      - 'tests/visual-qa-report.test.mjs'
+      - '.github/workflows/visual-ux-qa.yml'
+      - 'package.json'
       - 'upload/index.php'
       - 'upload/cron.php'
       - 'upload/cli.php'
@@ -141,6 +145,8 @@ concurrency:
 jobs:
   browser:
     uses: ./.github/workflows/playwright-e2e.yml
+  visual-ux:
+    uses: ./.github/workflows/visual-ux-qa.yml
   production:
     uses: ./.github/workflows/production-release.yml
     with:
@@ -172,7 +178,7 @@ jobs:
           node-version: '22'
       - run: bash tools/quality/check_duplication.sh
   full-build:
-    needs: [browser, production, installer, upgrade, dependencies, catalog-performance, schema-performance, runtime-production, commerce, duplication, public-docs, relation-quality]
+    needs: [browser, visual-ux, production, installer, upgrade, dependencies, catalog-performance, schema-performance, runtime-production, commerce, duplication, public-docs, relation-quality]
     name: Validated one-upload archive
     runs-on: ubuntu-latest
     steps:
