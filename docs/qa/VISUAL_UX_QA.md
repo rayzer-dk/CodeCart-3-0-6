@@ -28,3 +28,5 @@ The admin header's animated example must remain static when reduced motion is re
 ## Calm color palette contracts
 
 Dashboard metric surfaces use neutral light/dark surfaces, readable numbers and muted accents. Repeated row actions in native product, category, article and scheduler tables use low-chroma semantic tints. Primary toolbar actions, destructive confirmations, status switches and merchant-configured storefront colors are unchanged. Browser checks measure actual computed background chroma and foreground contrast as objective guardrails; they do not substitute for visual review. Dashboard capture now includes light and dark states on all shop profiles, plus automated accessibility sampling on desktop and phone.
+
+Dark dashboard checks also cover map luminance, chart grid luminance and chart label contrast. Scrollable recent-order and country tables have keyboard focus and localized region names. The serious accessibility regression gate now includes both dashboard themes.

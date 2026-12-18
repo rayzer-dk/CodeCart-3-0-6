@@ -42,8 +42,16 @@ export function measureGeometry(ids) {
         return {chroma:chroma(bg),contrast:Math.min(...text.map(el=>contrast(getComputedStyle(el).color,bg)))};
       });
       // Keep large areas neutral, with a legible foreground in both themes.
-      add(id,cards.length>=4&&cards.every(c=>c.chroma<=.14&&c.contrast>=4.5),
-        {cards:cards.map(c=>({chroma:round(c.chroma*100)/100,contrast:round(c.contrast)}))});
+      const dark=document.documentElement.classList.contains('ccp-admin-dark');
+      const map=all('#ccp-world-map .ccp-world-map-region').map(el=>luminance(getComputedStyle(el).fill));
+      const grid=all('.codecart-dashboard-chart svg line').map(el=>luminance(getComputedStyle(el).stroke));
+      const chartLabels=all('.codecart-dashboard-chart svg text').map(el=>{
+        const bg=getComputedStyle(el.closest('.panel-body')).backgroundColor;
+        return contrast(getComputedStyle(el).fill,bg);
+      });
+      const darkPass=!dark || map.length>0&&grid.length>0&&chartLabels.length>0&&Math.max(...map)<=.38&&Math.max(...grid)<=.2&&Math.min(...chartLabels)>=4.5;
+      add(id,cards.length>=4&&cards.every(c=>c.chroma<=.14&&c.contrast>=4.5)&&darkPass,
+        {cards:cards.map(c=>({chroma:round(c.chroma*100)/100,contrast:round(c.contrast)})),dark, darkMapMax:dark?round(Math.max(0,...map)*100)/100:null,darkGridMax:dark?round(Math.max(0,...grid)*100)/100:null,darkChartContrast:dark&&chartLabels.length?round(Math.min(...chartLabels)):null});
     } else if (id === 'palette-row-actions') {
       const controls=all('#content :is(#form-product,#form-category,#form-article) .table > tbody > tr > td :is(a.btn-primary,a.btn-success), #content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger)');
       const cards=controls.map(el=>{const style=getComputedStyle(el);return {chroma:chroma(style.backgroundColor),contrast:contrast(style.color,style.backgroundColor)};});

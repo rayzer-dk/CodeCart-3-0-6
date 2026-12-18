@@ -443,7 +443,6 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 
 /* Dashboard indicators remain legible without requiring hover. */
 #content.ccp-dashboard .tile .tile-heading .pull-right { opacity:1; }
-html:not(.ccp-admin-dark) #content.ccp-dashboard .btn-warning { color:#352400; }
 
 /* Quiet dashboard palette: use color for accents and meanings, not as the
    background of every metric. Keep the configured accent and primary actions. */
@@ -600,4 +599,32 @@ html.ccp-admin-dark #content {
 #content :is(.codecart-scheduler-table,.codecart-queue-table) :is(.label-primary,.label-info,.label-success,.label-warning,.label-danger) {
   color:var(--ccp-row-fg);
   background:var(--ccp-row-bg);
+}
+
+/* Avoid light-map glare in dark mode, while preserving data-dependent fill
+   opacity, country interaction and the existing scalable chart geometry. */
+html.ccp-admin-dark #content.ccp-dashboard .ccp-world-map-region[fill="#e8eef5"] {fill:#3b4e60}
+html.ccp-admin-dark #content.ccp-dashboard .ccp-world-map-region[fill="#0b6fd3"] {fill:#6698bf}
+html.ccp-admin-dark #content.ccp-dashboard .ccp-world-map-region {stroke:#5a6e81}
+html.ccp-admin-dark #content.ccp-dashboard .ccp-world-map-region:is(:hover,:focus,.is-selected) {stroke:#a5c4db!important;filter:none}
+html.ccp-admin-dark #content.ccp-dashboard .codecart-dashboard-chart svg line {stroke:#364655}
+html.ccp-admin-dark #content.ccp-dashboard .codecart-dashboard-chart svg text {fill:#aebdcb}
+html.ccp-admin-dark #content.ccp-dashboard .panel-heading .pull-right a.dropdown-toggle {color:var(--ccp-metric-link)}
+#content.ccp-dashboard .btn-warning {
+  color:var(--ccp-row-amber);
+  background:var(--ccp-row-amber-bg);
+  background-image:none;
+  border-color:var(--ccp-row-amber-hover);
+  text-shadow:none;
+  filter:none;
+}
+#content.ccp-dashboard .btn-warning:is(:hover,:focus,:active) {
+  color:var(--ccp-row-amber);
+  background:var(--ccp-row-amber-hover);
+  border-color:var(--ccp-row-amber);
+  filter:none;
+}
+#content.ccp-dashboard .table-responsive[tabindex="0"]:focus-visible {
+  outline:2px solid var(--ccp-metric-link);
+  outline-offset:-2px;
 }

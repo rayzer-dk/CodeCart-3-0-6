@@ -28,7 +28,7 @@ export function assess(reference, candidate) {
     for (const finding of current) if (!old.has(finding)) failures.push(`New serious accessibility finding: ${finding}`);
     // These repaired surfaces must remain free of serious/critical findings in
     // every audited state, even if the immutable release had the same defect.
-    const repairedSurface = /^(installer-|admin-language-|admin-orders$|admin-product-edit$)/.test(candidate.name || '');
+    const repairedSurface = /^(installer-|admin-language-|admin-orders$|admin-product-edit$|admin-dashboard$|admin-dark-dashboard$)/.test(candidate.name || '');
     if (b.accessibilityChecked && repairedSurface && current.size) {
       for (const finding of current) if (old.has(finding)) failures.push(`Retained serious accessibility finding on repaired surface: ${finding}`);
     }
