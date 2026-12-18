@@ -184,6 +184,22 @@ async function runInstallerProfile(profileSpec, finishing = false) {
       await installerStep(page,2);
       await page.locator('.cc-card-footer').scrollIntoViewIfNeeded();
     });
+    // Real localized requirement screens at the narrowest Chromium and
+    // WebKit viewport. Direct language parameter is supported by installer
+    // startup, so the immutable reference's language-redirect defect does
+    // not prevent comparing its layout. The separate smoke test exercises the UI link.
+    if (['chromium-320','webkit-390'].includes(profile)) {
+      for (const [code,prefix] of [['uk-ua','uk'],['ru-ru','ru']]) {
+        await capture(page,profile,'installer-requirements-'+prefix,async()=>{
+          await loaded(page,installerRoute(2)+'&language='+code,'.cc-status-table');
+          await installerStep(page,2);
+          await page.waitForFunction(p=>document.documentElement.lang.toLowerCase().startsWith(p),prefix);
+        },audit);
+      }
+      await loaded(page,installerRoute(2)+'&language=en-gb','.cc-status-table');
+      await installerStep(page,2);
+      await page.waitForFunction(()=>document.documentElement.lang.toLowerCase().startsWith('en'));
+    }
     await capture(page,profile,'installer-configuration',()=>installerNext(page,3),audit);
     await capture(page,profile,'installer-account-fields',async()=>{
       await installerStep(page,3);

@@ -1,5 +1,7 @@
 <?php
 // Site
+// Framework Url uses site_url, not site_base. Keep the legacy key too.
+$_['site_url']          = HTTP_SERVER;
 $_['site_base']         = HTTP_SERVER;
 $_['site_ssl']          = HTTP_SERVER;
 

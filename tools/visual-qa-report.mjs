@@ -44,7 +44,7 @@ export function checkInstallerCoverage(manifest) {
   const required = ['license','requirements','requirements-bottom','configuration','account-fields','invalid-port','complete'];
   const keys = new Set(manifest.pages.map(key));
   for (const profile of manifest.profiles) {
-    for (const state of [...required,...(['chromium-360','chromium-1366'].includes(profile)?['db-connection-error']:[])]) {
+    for (const state of [...required,...(['chromium-360','chromium-1366'].includes(profile)?['db-connection-error']:[]),...(['chromium-320','webkit-390'].includes(profile)?['requirements-uk','requirements-ru']:[])]) {
       if (!keys.has(`${profile}/installer-${state}`)) failures.push(`Missing installer state: ${profile}/installer-${state}`);
     }
   }

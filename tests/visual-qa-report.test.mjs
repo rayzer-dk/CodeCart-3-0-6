@@ -42,7 +42,7 @@ test('installer coverage requires every step even when both manifests omit one',
   const names=['license','requirements','requirements-bottom','configuration','account-fields','invalid-port','complete'];
   const m={phase:'shop',profiles:['chromium-320','chromium-1366'],pages:[]};
   for (const profile of m.profiles) for (const name of names) m.pages.push({profile,name:'installer-'+name});
-  m.pages.push({profile:'chromium-1366',name:'installer-db-connection-error'});
+  m.pages.push({profile:'chromium-1366',name:'installer-db-connection-error'}, ...['uk','ru'].map(lang=>({profile:'chromium-320',name:'installer-requirements-'+lang})));
   assert.deepEqual(checkInstallerCoverage(m),[]);
   m.pages=m.pages.filter(p=>p.name!=='installer-complete');
   assert.equal(checkInstallerCoverage(m).length,2);

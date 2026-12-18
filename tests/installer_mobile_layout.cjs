@@ -14,6 +14,7 @@ const assert = require('node:assert/strict');
       for (const [code, prefix] of [['en-gb','en'],['uk-ua','uk'],['ru-ru','ru']]) {
         const languageLink = page.locator('.cc-language__option[href*="code='+code+'"]');
         await languageLink.click();
+        await page.waitForURL(u=>u.searchParams.get('route')==='install/step_2',{timeout:10000});
         await page.waitForFunction(p=>document.documentElement.lang.toLowerCase().startsWith(p),prefix);
         await page.locator('.cc-status-table').first().waitFor();
         const geometry=await page.evaluate(measureGeometry,['installer-tables','installer-heading-words']);
