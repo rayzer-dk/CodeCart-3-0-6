@@ -2,7 +2,7 @@
 declare(strict_types=1);
 $root = dirname(__DIR__);
 $xml = simplexml_load_file($root . '/bonus-source/unishop2_compatibility/install.xml');
-if (!$xml || (string)$xml->code !== 'unishop2_compatibility_pro_100' || (string)$xml->version !== '1.1.3') {
+if (!$xml || (string)$xml->code !== 'unishop2_compatibility_pro_100' || (string)$xml->version !== '1.1.4') {
     throw new RuntimeException('Compatibility modification identity changed');
 }
 require_once $root . '/upload/system/helper/codecart_patch_level.php';
@@ -19,7 +19,14 @@ PHP,
 $values = [$uniset[$lang_id]['quick_order_icon'], $uniset[$lang_id]['quick_order_title'], $uniset['quick_order']['status'], $uniset['stock_indicator']['show_on_pages'], $uniset['cart_btn']['normal']['icon'][$lang_id], $uniset['cart_btn']['normal']['text'][$lang_id], $uniset['cart_btn']['outstock']['icon'][$lang_id], $uniset['cart_btn']['outstock']['text'][$lang_id], $uniset['cart_btn']['outstock']['status']];
 PHP,
 ];
-$targets = [
+$searchPositions = [
+    'catalog/model/extension/module/uni_search.php' => ['after', 'after', 'after', 'after'],
+    'catalog/model/catalog/product.php' => ['after', 'before'],
+    'catalog/controller/common/uni_live_search.php' => ['replace', 'replace', 'replace', 'replace', 'after'],
+    'catalog/controller/product/search.php' => ['after'],
+    'catalog/view/theme/unishop2/template/product/search.twig' => ['before', 'replace'],
+];
+$targets = array_map('count', $searchPositions) + [
     'catalog/controller/tool/uni_tool.php' => 1,
     'catalog/controller/extension/module/uni_new_data.php' => 5,
     'catalog/model/extension/module/uni_new_data.php' => 9,
@@ -55,10 +62,13 @@ foreach ($xml->file as $file) {
     if (!isset($fixtures[$path])) {
             // Proprietary theme files are not shipped with Core. Check the
             // optional operations' structure without claiming a live theme test.
+            $index = 0;
             foreach ($file->operation as $operation) {
+                $positions = isset($searchPositions[$path]) ? [$searchPositions[$path][$index]] : ['before', 'replace'];
+                $index++;
                 $search = (string)$operation->search;
                 if ($search === '' || (string)$operation->add === '' ||
-                    !in_array((string)$operation->add['position'], ['before', 'replace'], true)) {
+                    !in_array((string)$operation->add['position'], $positions, true)) {
                     throw new RuntimeException('Invalid optional theme operation: ' . $path);
                 }
                 if ((string)$operation->search['regex'] === 'true' && @preg_match($search, '') === false) {
@@ -94,4 +104,4 @@ if (is_file($root . '/bonuses/Settings_Cleaner_Pro_v1.0.0.ocmod.zip') ||
     !is_file($root . '/bonuses/Settings_Cleaner_Pro_v1.1.0.ocmod.zip')) {
     throw new RuntimeException('Duplicate or missing cleaner archive');
 }
-echo "PASS: optional theme guards, 1.1.3 identity, target structure, native header syntax and unique settings cleaner bonus.\n";
+echo "PASS: optional theme guards, 1.1.4 identity, target structure, native header syntax and unique settings cleaner bonus.\n";
