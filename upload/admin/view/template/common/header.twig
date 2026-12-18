@@ -30,7 +30,7 @@
 {% endfor %}
 {% if not has_store_favicon %}<link rel="icon" type="image/webp" href="view/image/favicon.webp?v={{ package_build }}" />{% endif %}
 {% if (current_route|default('')) in ['extension/module/uni_settings','extension/theme/unishop2'] %}<link href="view/stylesheet/codecart-unishop-compat.css?v={{ package_build }}" type="text/css" rel="stylesheet" media="screen" />{% endif %}
-<script src="view/javascript/editor/opencart.js?v={{ package_build }}-editor11" type="text/javascript"></script>
+<script src="view/javascript/editor/opencart.js?v={{ package_build }}-editor12" type="text/javascript"></script>
 <script>window.CodeCartI18n={{ codecart_ui_i18n|json_encode|raw }};</script>
 <script src="{{ core_script|e('html_attr') }}" type="text/javascript"></script>
 <script src="view/javascript/codecart-admin-ui.js?v={{ package_build }}-ui5" type="text/javascript"></script>
@@ -44,7 +44,7 @@
 {% for script in scripts %}
 <script type="text/javascript" src="{{ script }}"></script>
 {% endfor %}
-<link href="view/stylesheet/codecart-main-ui.css?v={{ package_build }}-ui13" rel="stylesheet" type="text/css" />
+<link href="view/stylesheet/codecart-main-ui.css?v={{ package_build }}-ui14" rel="stylesheet" type="text/css" />
 <link href="view/stylesheet/codecart-feedback.css?v=3.0.6.1-fb1" rel="stylesheet" type="text/css" />
 <link href="view/stylesheet/codecart-admin-motion.css?v={{ package_build }}-motion1" rel="stylesheet" type="text/css" />
 <script src="view/javascript/codecart-table-ellipsis.js?v={{ package_build }}-7" defer></script>

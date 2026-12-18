@@ -87,7 +87,7 @@ class ControllerExtensionDashboardMap extends Controller {
 		$this->load->language('extension/dashboard/map');
 
 		$this->document->addScript('view/javascript/map/codecart-world-map-data.js?v=3.0.6.0-map110');
-		$this->document->addScript('view/javascript/map/codecart-world-map.js?v=3.0.6.0-map110');
+		$this->document->addScript('view/javascript/map/codecart-world-map.js?v=3.0.6.0-map111');
 
 		$data['text_map_controls'] = $this->language->get('text_map_controls');
 		$data['text_zoom_in'] = $this->language->get('text_zoom_in');

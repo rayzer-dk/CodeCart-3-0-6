@@ -59,3 +59,13 @@ test('required geometry fails the candidate even when the baseline has the same 
   assert.equal(assess(a,fixed).failures.length,0);
   assert.equal(assess(a,{...a,metrics:{...a.metrics,geometry:[]}}).failures.length,1);
 });
+
+test('repaired audited surfaces cannot silently retain serious accessibility findings',()=>{
+  const issue={id:'color-contrast',impact:'serious',nodes:['.cc-state.ok']};
+  const old=state({accessibility:[issue]});
+  for (const name of ['installer-requirements','admin-language-en','admin-orders','admin-product-edit']) {
+    assert.match(assess({...old,name},{...old,name}).failures[0],/Retained serious accessibility finding/);
+    assert.deepEqual(assess({...old,name},{...state(),name}).failures,[]);
+  }
+  assert.equal(assess({...old,name:'store-home'},{...old,name:'store-home'}).failures.length,0);
+});

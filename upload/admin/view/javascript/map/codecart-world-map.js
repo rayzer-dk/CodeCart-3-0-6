@@ -74,7 +74,8 @@
         var svg = createSvg('svg');
         svg.setAttribute('viewBox', '0 0 ' + baseWidth + ' ' + baseHeight);
         svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-        svg.setAttribute('role', 'img');
+        // An interactive map contains individually operable country buttons.
+        svg.setAttribute('role', 'group');
         svg.setAttribute('aria-label', options.label || element.getAttribute('aria-label') || 'World map');
         svg.classList.add('ccp-world-map-svg');
 

@@ -440,3 +440,7 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 
 /* Accessible stock badge; scoped to the product quantity column in both themes. */
 .ccp-qpf-quantity-value > .label.label-success{background-color:#21753f;color:#fff}
+
+/* Dashboard indicators remain legible without requiring hover. */
+#content.ccp-dashboard .tile .tile-heading .pull-right { opacity:1; }
+html:not(.ccp-admin-dark) #content.ccp-dashboard .btn-warning { color:#352400; }

@@ -26,6 +26,12 @@ export function assess(reference, candidate) {
     if (a.accessibilityChecked !== b.accessibilityChecked) failures.push('Inconsistent accessibility evidence');
     const old = severe(a), current = severe(b);
     for (const finding of current) if (!old.has(finding)) failures.push(`New serious accessibility finding: ${finding}`);
+    // These repaired surfaces must remain free of serious/critical findings in
+    // every audited state, even if the immutable release had the same defect.
+    const repairedSurface = /^(installer-|admin-language-|admin-orders$|admin-product-edit$)/.test(candidate.name || '');
+    if (b.accessibilityChecked && repairedSurface && current.size) {
+      for (const finding of current) if (old.has(finding)) failures.push(`Retained serious accessibility finding on repaired surface: ${finding}`);
+    }
     if (current.size) reviews.push(`${current.size} serious/critical accessibility nodes (including existing issues)`);
   }
   return {failures,reviews};

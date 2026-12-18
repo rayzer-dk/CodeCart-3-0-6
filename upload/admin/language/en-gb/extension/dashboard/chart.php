@@ -40,3 +40,4 @@ $_['text_weekday_3'] = 'Wed';
 $_['text_weekday_4'] = 'Thu';
 $_['text_weekday_5'] = 'Fri';
 $_['text_weekday_6'] = 'Sat';
+$_['text_chart_range'] = 'Chart time range';

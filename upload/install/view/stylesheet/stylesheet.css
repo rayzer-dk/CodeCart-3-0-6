@@ -6,7 +6,7 @@
   --cc-border: #dfe5ec;
   --cc-surface: #ffffff;
   --cc-bg: #f4f7fb;
-  --cc-success: #239a55;
+  --cc-success: #18713c;
   --cc-danger: #c62828;
   --cc-warning: #a15c00;
   --cc-radius: 10px;
@@ -59,6 +59,9 @@ a:hover, a:focus { color: var(--cc-blue-dark); text-decoration: none; }
 .cc-language label { display: block; margin-bottom: 7px; color: var(--cc-muted); font-size: 12px; font-weight: 650; }
 .cc-license { max-height: 460px; overflow: auto; padding: 20px; border: 1px solid var(--cc-border); border-radius: 8px; background: #fcfdff; color: #475467; }
 .cc-license h3, .cc-license h4 { color: #1d2939; }
+.cc-license:focus-visible { outline: 2px solid var(--cc-blue); outline-offset: 2px; }
+/* Keep legal text intact while avoiding a second nested keyboard scroll area. */
+.cc-license pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
 .cc-section-title { margin: 0 0 12px; color: #344054; font-size: 16px; font-weight: 650; }
 .cc-section-title + .table-responsive, .cc-section-title + .cc-form-section { margin-bottom: 24px; }
 .cc-status-table { margin-bottom: 0; border: 1px solid var(--cc-border); }
@@ -79,7 +82,7 @@ textarea.form-control { height: auto; }
 .cc-password { position: relative; }
 .cc-password .form-control { padding-right: 44px; }
 .cc-password-toggle { position: absolute; top: 0; right: 0; height: 40px; width: 42px; border: 0; background: transparent; color: #667085; }
-.help-block { color: #7b8798; }
+.help-block, .cc-section-title small { color: var(--cc-muted); }
 .btn { min-height: 40px; border-radius: 7px; font-weight: 650; padding: 9px 18px; }
 .btn-primary { background: var(--cc-blue); border-color: var(--cc-blue); }
 .btn-primary:hover, .btn-primary:focus { background: var(--cc-blue-dark); border-color: var(--cc-blue-dark); }
@@ -100,7 +103,7 @@ textarea.form-control { height: auto; }
 .progress { height: 16px; margin: 14px 0 8px; border-radius: 999px; box-shadow: none; background: #e9eef5; }
 .progress-bar { background: var(--cc-blue); box-shadow: none; transition: width .25s ease; }
 #progress-text { min-height: 24px; color: var(--cc-muted); }
-.cc-footer { padding: 18px 0 30px; color: #7b8798; font-size: 12px; text-align: center; }
+.cc-footer { padding: 18px 0 30px; color: var(--cc-muted); font-size: 12px; text-align: center; }
 .cc-footer a, .cc-footer span { margin: 0 7px; }
 @media (max-width: 991px) {
   .cc-layout { grid-template-columns: 1fr; }

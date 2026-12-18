@@ -33,3 +33,4 @@ $_['text_weekday_3'] = 'Ср';
 $_['text_weekday_4'] = 'Чт';
 $_['text_weekday_5'] = 'Пт';
 $_['text_weekday_6'] = 'Сб';
+$_['text_chart_range'] = 'Период графика';
