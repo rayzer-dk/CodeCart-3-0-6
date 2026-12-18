@@ -134,6 +134,26 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
   #content[class*="ccp-main-ui-"] .page-header .pull-right {
     margin-left: 0;
   }
+  /* Product actions are icon-only on phones: equal touch targets and gutters.
+     Keep the natural DOM order; no change to form actions or confirmation. */
+  #content.ccp-main-ui-product-list .page-header > .container-fluid > .pull-right {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 8px;
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  #content.ccp-main-ui-product-list .page-header .pull-right > .btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   #content:is(.ccp-main-ui-product-form,.ccp-main-ui-settings,.ccp-main-ui-category-form) .nav-tabs > li > a {
     min-height: 44px;
   }

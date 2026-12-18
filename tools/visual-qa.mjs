@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import {expectedGeometryChecks,measureGeometry} from './visual-qa-geometry.mjs';
 
 const require = createRequire(import.meta.url);
 const {chromium, firefox, webkit} = require('playwright');
@@ -70,7 +71,7 @@ async function inspect(page, auditAxe) {
     const visible = el => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility === 'visible' && s.display !== 'none'; };
     const overflow = Math.max(0, root.scrollWidth - viewport);
     const brokenImages = Array.from(document.images).filter(img => visible(img) && img.complete && !img.naturalWidth && img.getBoundingClientRect().top < innerHeight && img.getBoundingClientRect().bottom > 0).length;
-    return { viewport, overflow, brokenImages, language: root.lang, dark: root.classList.contains('ccp-admin-dark') || root.classList.contains('ccp-theme-dark') };
+    return { viewport, cssViewport: innerWidth, overflow, brokenImages, language: root.lang, dark: root.classList.contains('ccp-admin-dark') || root.classList.contains('ccp-theme-dark') };
   });
   let accessibility = [];
   if (auditAxe) {
@@ -87,6 +88,7 @@ async function capture(page, profile, name, action, auditAxe = false) {
     await action();
     await settle(page);
     entry.metrics = await inspect(page, auditAxe);
+    entry.metrics.geometry = await page.evaluate(measureGeometry,expectedGeometryChecks(name,entry.metrics.cssViewport));
     const file = `${profile}/${name}.png`;
     await mkdir(path.join(out, profile), {recursive: true});
     await page.screenshot({path: path.join(out, file), animations: 'disabled', caret: 'hide', fullPage: false, scale: 'css'});

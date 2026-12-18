@@ -2,6 +2,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { candidateGeometryFailures } from './visual-qa-geometry.mjs';
 const require = createRequire(import.meta.url);
 const {PNG} = require('pngjs');
 const {default: pixelmatch} = await import(pathToFileURL(require.resolve('pixelmatch')));
@@ -17,6 +18,7 @@ export function assess(reference, candidate) {
   if (reference?.status === 'captured' && (!a || !Number.isFinite(a.overflow) || !Number.isFinite(a.brokenImages) || typeof a.accessibilityChecked !== 'boolean')) failures.push('Reference metrics missing or invalid');
   if (candidate?.status === 'captured' && (!b || !Number.isFinite(b.overflow) || !Number.isFinite(b.brokenImages) || typeof b.accessibilityChecked !== 'boolean')) failures.push('Candidate metrics missing or invalid');
   if (a && b) {
+    failures.push(...candidateGeometryFailures(candidate));
     if (b.overflow > 12 && b.overflow > a.overflow + 4) failures.push(`New/worse page overflow: ${a.overflow}px → ${b.overflow}px`);
     else if (b.overflow > 12) reviews.push(`Existing page overflow: ${b.overflow}px`);
     if (b.brokenImages > a.brokenImages) failures.push(`New broken visible images: ${a.brokenImages} → ${b.brokenImages}`);

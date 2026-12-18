@@ -49,3 +49,13 @@ test('installer coverage requires every step even when both manifests omit one',
   m.phase='installer';
   assert.equal(checkInstallerCoverage(m).length,3);
 });
+
+test('required geometry fails the candidate even when the baseline has the same defect',()=>{
+  const geometry=[{id:'manager-header',pass:false,detail:{gap:1}}];
+  const a={...state({viewport:360,geometry}),name:'admin-product-image-manager'};
+  assert.equal(assess(a,a).failures.length,1);
+  assert.match(assess(a,a).failures[0],/Geometry: manager-header/);
+  const fixed={...a,metrics:{...a.metrics,geometry:[{id:'manager-header',pass:true}]}};
+  assert.equal(assess(a,fixed).failures.length,0);
+  assert.equal(assess(a,{...a,metrics:{...a.metrics,geometry:[]}}).failures.length,1);
+});
