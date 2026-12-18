@@ -31,6 +31,20 @@ $targets = [
     'catalog/view/theme/unishop2/template/product/product.twig' => 1,
     'catalog/view/theme/unishop2/template/product/product.twig|catalog/view/theme/unishop2/template/product/category.twig|catalog/view/theme/unishop2/template/blog/article.twig' => 1,
 ];
+$scriptOperation = $xml->xpath('/modification/file[@path="catalog/controller/tool/uni_tool.php"]/operation')[0];
+$scriptList = <<<'PHP'
+$uni_scripts = [
+    $dir_script.'jquery-3.7.1.min.js',
+    $dir_script.'bootstrap.min.js',
+    $dir_script.'common.js',
+];
+PHP;
+$updated = str_replace((string)$scriptOperation->search, (string)$scriptOperation->add, $scriptList, $matches);
+token_get_all('<?php ' . $updated, TOKEN_PARSE);
+if ($matches !== 1 || !str_contains($updated, 'catalog/view/javascript/bootstrap/js/bootstrap.min.js') ||
+    str_contains($updated, (string)$scriptOperation->search)) {
+    throw new RuntimeException('Unexpected Bootstrap replacement or repeated match');
+}
 $seen = [];
 foreach ($xml->file as $file) {
     $path = (string)$file['path'];

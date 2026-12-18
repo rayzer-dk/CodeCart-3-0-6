@@ -20,4 +20,4 @@ The optional bonus is built from its versioned XML source. Install it instead of
 Optional Product Variants block in the supported third-party product template before content_bottom. Product prices, options and cart behavior are unchanged. Test with actual theme and clear OCMOD/Twig/page caches.
 
 ## 1.1.2
-Uses the patched Core 2.6.7 Bootstrap for the stock UniShop2 3.7.0.0 script list. Refresh modifications and clear merged theme scripts. Verify menu, cart and checkout.
+Uses the patched Core 2.6.7 Bootstrap for the supported theme script list (3.7.0.0). Refresh modifications and clear merged theme scripts. Verify menu, cart and checkout.
