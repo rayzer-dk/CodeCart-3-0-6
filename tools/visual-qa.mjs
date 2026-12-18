@@ -337,7 +337,18 @@ async function runProfile([profile, engine, width, height, touch]) {
       await page.locator('.ccp-notification-statuses a[href*="status=dismissed"]').click();
       await assertVisible(page,'.ccp-notification-statuses a.active[href*="status=dismissed"]');
     },audit);
-    await capture(page,profile,'admin-core-security',()=>loaded(page,admin('tool/codecart_core',{tab:'security'}),'#tab-security.active'),audit);
+    await capture(page,profile,'admin-core-security',async()=>{
+      await loaded(page,admin('tool/codecart_core',{tab:'security'}),'#tab-security.active');
+      if (process.env.VISUAL_QA_VARIANT === 'candidate') {
+        const form = page.locator('#tab-security #form-core');
+        if (!await form.evaluate(el => new FormData(el).has('codecart_security_audit_retention_days'))) throw new Error('Missing audit retention');
+        await page.locator('#core-tabs a[href="#tab-performance"]').click();
+        await assertVisible(page,'#tab-performance.active');
+        if (await page.locator('button[form="form-core"]:visible').count()) throw new Error('Security submit visible in performance settings');
+        await page.locator('#core-tabs a[href="#tab-security"]').click();
+        await assertVisible(page,'#tab-security.active');
+      }
+    },audit);
     await capture(page,profile,'admin-catalog-transfer',()=>loaded(page,admin('tool/backup'),'#button-catalog-file'),audit);
     await capture(page,profile,'admin-backup',async()=>{
       await page.locator('a[href="#tab-backup"]').click();
