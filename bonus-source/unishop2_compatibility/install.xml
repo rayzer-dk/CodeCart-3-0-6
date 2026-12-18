@@ -2,7 +2,7 @@
 <modification>
   <name>UniShop2 Compatibility PRO</name>
   <code>unishop2_compatibility_pro_100</code>
-  <version>1.1.2</version>
+  <version>1.1.3</version>
   <author>CodeCart PRO</author>
   <link>https://codecartpro.com</link>
   <file path="catalog/controller/extension/module/uni_new_data.php">
@@ -229,6 +229,16 @@
     </operation>
   </file>
   <file path="catalog/view/theme/unishop2/template/product/product.twig">
+    <operation error="skip">
+      <ignoreif>cc_schema_product</ignoreif>
+      <search regex="true"><![CDATA[~<script type="application/ld\+json">\s*\{\s*"@context":\s*"https?://schema\.org",\s*"@type":\s*"Product",\s*"name":\s*"\{\{ microdata\.name \}\}"(?:(?!</script>).)*</script>~s]]></search>
+      <add position="replace"><![CDATA[{% if not (cc_schema_product|default(false)) %}$0{% endif %}]]></add>
+    </operation>
+    <operation error="skip">
+      <ignoreif>cc_schema_breadcrumbs</ignoreif>
+      <search regex="true"><![CDATA[~<script type="application/ld\+json">\s*\{\s*"@context":\s*"https?://schema\.org",\s*"@type":\s*"BreadcrumbList",\s*"itemListElement":\s*\[\s*\{% for i, breadcrumb in breadcrumbs %\}(?:(?!</script>).)*</script>~s]]></search>
+      <add position="replace"><![CDATA[{% if not (cc_schema_breadcrumbs|default(false)) %}$0{% endif %}]]></add>
+    </operation>
     <operation error="skip">
       <ignoreif>ccp-product-variants</ignoreif>
       <search index="0"><![CDATA[{{ content_bottom }}]]></search>

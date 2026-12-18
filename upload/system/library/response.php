@@ -98,6 +98,18 @@ class Response {
 		$this->output = $output;
 	}
 
+	/** Keep the existing AJAX payload shape, including empty arrays. */
+	public function setJsonOutput(array $data): void {
+		$this->addHeader('Content-Type: application/json; charset=utf-8');
+		$json = json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE);
+		if ($json === false) {
+			error_log('CodeCart JSON encoding failed: ' . json_last_error_msg());
+			$this->setStatusCode(500);
+			$json = '{"success":false,"error":"JSON_ENCODING_FAILED"}';
+		}
+		$this->setOutput($json);
+	}
+
 	/** Stream a prepared file without loading it into PHP memory. */
 	public function setFile($file, $delete_after = false) {
 		$this->file = is_string($file) ? $file : null;

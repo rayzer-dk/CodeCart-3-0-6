@@ -16,18 +16,18 @@ final class SecurityHeaders {
         // storefront header settings (payment widgets may legitimately frame the
         // storefront). Opt-out only via codecart_security_admin_frame_protection=0.
         $adminFrameProtection = $admin && (string)$this->config->get('codecart_security_admin_frame_protection') !== '0';
-        if ($adminFrameProtection) {
-            $this->response->addHeader('X-Frame-Options: SAMEORIGIN');
-        }
 
         // Response::output() sends headers with replace=true, so a second Content-Security-Policy
         // header would silently drop the first one; the enforced policy is sent as one value.
         $enforcedPolicy = $this->enforcedPolicy();
         if ($adminFrameProtection) {
+            // A configured complete ban must not be relaxed to same-origin framing.
+            $deny = preg_match("~(?:^|;)\\s*frame-ancestors\\s+'none'\\s*(?:;|$)~i", $enforcedPolicy) === 1;
+            $this->response->addHeader($deny ? 'X-Frame-Options: DENY' : 'X-Frame-Options: SAMEORIGIN');
             $directives = array_filter(array_map('trim', explode(';', $enforcedPolicy)), function ($directive) {
                 return $directive !== '' && stripos($directive, 'frame-ancestors') !== 0;
             });
-            $directives[] = "frame-ancestors 'self'";
+            $directives[] = $deny ? "frame-ancestors 'none'" : "frame-ancestors 'self'";
             $enforcedPolicy = implode('; ', $directives);
         }
         if ($enforcedPolicy !== '') {

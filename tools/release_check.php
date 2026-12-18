@@ -278,6 +278,7 @@ $gates = [
     ['tests/search_query_sort_smoke.php'],
     ['tests/search_stats_repair_smoke.php'],
     ['tests/optional_theme_compat_smoke.php'],
+    ['tests/cart_headers_schema_smoke.php'],
     ['tests/catalog_quality_smoke.php'],
     ['tests/catalog_transfer_xlsx_preflight_smoke.php'],
     ['tests/filemanager_usage_smoke.php'],
