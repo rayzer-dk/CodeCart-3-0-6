@@ -69,3 +69,11 @@ test('repaired audited surfaces cannot silently retain serious accessibility fin
   }
   assert.equal(assess({...old,name:'store-home'},{...old,name:'store-home'}).failures.length,0);
 });
+
+test('dashboard must preserve a readable static search hint in reduced-motion captures',()=>{
+  const metrics={viewport:1366,geometry:[{id:'search-reduced-motion',pass:false}]};
+  const page={...state(metrics),name:'admin-dashboard'};
+  assert.match(assess(page,page).failures[0],/Geometry: search-reduced-motion/);
+  const fixed={...page,metrics:{...page.metrics,geometry:[{id:'search-reduced-motion',pass:true}]}};
+  assert.deepEqual(assess(page,fixed).failures,[]);
+});

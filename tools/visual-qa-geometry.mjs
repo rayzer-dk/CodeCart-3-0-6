@@ -2,6 +2,7 @@
 // The same measurements run against the reference and the candidate; only
 // the candidate must meet the new contract. Nothing depends on screenshot colors.
 export function expectedGeometryChecks(name, viewport) {
+  if (name === 'admin-dashboard' || ['admin-language-en','admin-language-uk'].includes(name) && viewport >= 768) return ['search-reduced-motion'];
   if (name === 'admin-product-image-manager') return ['manager-header'];
   if (name === 'admin-image-manager-settings') return ['manager-header','manager-watermark','manager-footer','manager-fields'];
   if (['admin-products','admin-dark-products','admin-language-en','admin-language-uk'].includes(name) && viewport < 768) return ['product-actions'];
@@ -24,7 +25,13 @@ export function measureGeometry(ids) {
   const describe = a => a && [round(a.width),round(a.height),round(a.x),round(a.y)];
   const add = (id,pass,detail) => checks.push({id,pass:!!pass,detail});
   for (const id of ids) {
-    if (id === 'manager-header') {
+    if (id === 'search-reduced-motion') {
+      const field=document.querySelector('#oc-search-input'), example=document.querySelector('#oc-search-example');
+      const base=field?.getAttribute('data-base-placeholder');
+      const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      add(id,reduced&&!!base&&field.getAttribute('placeholder')===base&&field.getAttribute('aria-label')===base&&example&&!example.classList.contains('is-visible'),
+        {reduced,staticHint:!!base&&field.getAttribute('placeholder')===base,accessibleName:!!base&&field.getAttribute('aria-label')===base,exampleVisible:example?.classList.contains('is-visible')});
+    } else if (id === 'manager-header') {
       const a=r(one('#filemanager #ccp-manager-settings')), b=r(one('#filemanager .ccp-modal-actions>.close'));
       add(id,pair(a,b)&&a.width>=(innerWidth<768?39:35)&&a.height>=(innerWidth<768?39:35)&&gap(a,b)>=8,
         {settings:describe(a),close:describe(b),gap:a&&b?round(gap(a,b)):null});

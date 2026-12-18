@@ -37,6 +37,11 @@
     var typeIndex = 0;
     var typeChar = 0;
     var typeDeleting = false;
+    var motionPreference = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function motionAllowed() {
+        return document.documentElement.getAttribute('data-ccp-motion') !== 'off' && !(motionPreference && motionPreference.matches);
+    }
     var exampleMap = {};
     var input = $('#oc-search-input');
     var result = $('#oc-search-result');
@@ -72,7 +77,7 @@
         var option = $('#oc-search-option').val();
         var examples = getExamples(option);
 
-        if (!examples.length || $.trim(input.val()) !== '') {
+        if (!motionAllowed() || !examples.length || $.trim(input.val()) !== '') {
             hideExample();
             return;
         }
@@ -106,6 +111,7 @@
     }
 
     function restartTypewriter() {
+        if (!motionAllowed()) { hideExample(); return; }
         stopTypewriter();
         typeIndex = 0;
         typeChar = 0;
@@ -122,7 +128,7 @@
 
         $('#oc-search-option').val(option);
         currentNode.text(label);
-        input.attr('data-base-placeholder', placeholder).attr('placeholder', placeholder).val('');
+        input.attr('data-base-placeholder', placeholder).attr('placeholder', placeholder).attr('aria-label', placeholder).val('');
         result.hide().empty();
         try { window.localStorage.setItem('ccp_admin_search_option', option); } catch (ignore) {}
         restartTypewriter();
@@ -214,5 +220,12 @@
         }
     } catch (ignore) {}
     if (!restored) { restartTypewriter(); }
+    // Honour preference changes without requiring the user to reload the page.
+    if (motionPreference && motionPreference.addEventListener) {
+        motionPreference.addEventListener('change', function() {
+            if ($.trim(input.val()) === '') restartTypewriter();
+            else hideExample();
+        });
+    }
 })(jQuery);
 </script>

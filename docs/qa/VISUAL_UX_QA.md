@@ -21,3 +21,5 @@ The browser report now measures native image-manager header symmetry, equal fiel
 ## Accessibility regression contracts
 
 Audited installer states, dashboard language states, order list and product editing must now have no serious or critical axe findings, including defects already present in the reference. The gate preserves reference evidence and never treats intentional visual contrast changes as failures. Keyboard-accessible license scrolling, readable requirement statuses and form hints, accessible dashboard controls and editor labels are targeted improvements. This remains a sampled automated check, not an assistive-technology certification.
+
+The admin header's animated example must remain static when reduced motion is requested in screenshot sessions. The browser verifies the actual placeholder and accessible name on dashboard and language-switch states.
