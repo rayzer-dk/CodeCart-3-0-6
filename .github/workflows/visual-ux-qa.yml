@@ -71,31 +71,43 @@ jobs:
           npm run build:assets
           node tools/stage_frontend_qa.mjs
           node tools/vendor_ckeditor.mjs
-      - name: Install disposable QA database
-        working-directory: shop/upload/install
+      - name: Start fresh QA shop installer
+        working-directory: shop
         run: |
-          php cli_install.php install --db_hostname 127.0.0.1 --db_username root --db_password root --db_database codecart --db_prefix oc_ --db_driver mysqli --db_port 3306 --username "$E2E_ADMIN_USERNAME" --password "$E2E_ADMIN_PASSWORD" --email admin@example.test --http_server "$E2E_BASE_URL"
+          php -l ../qa/tools/visual-qa-router.php
+          php -S 127.0.0.1:8080 -t upload ../qa/tools/visual-qa-router.php > /tmp/visual-qa-http.log 2>&1 &
+          for i in {1..40}; do
+            if curl -fsS "${E2E_BASE_URL}install/index.php?route=install/step_1" >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/visual-qa-http.log
+          exit 1
+      - name: Capture installer and perform real browser-based installation
+        working-directory: qa
+        env:
+          VISUAL_QA_OUTPUT: visual-capture
+          VISUAL_QA_PHASE: installer
+          VISUAL_QA_DISPOSABLE_INSTALL: '1'
+        run: |
+          export VISUAL_QA_SOURCE="$(git -C ../shop rev-parse HEAD)"
+          node tools/visual-qa.mjs
+      - name: Verify web installation and select database fixtures
+        working-directory: shop
+        run: |
+          test -s upload/config.php && test -s upload/admin/config.php
+          php -r 'require "upload/config.php"; if (!is_dir(DIR_STORAGE) || str_starts_with(realpath(DIR_STORAGE), realpath("upload") . DIRECTORY_SEPARATOR)) { fwrite(STDERR,"Storage is not protected outside document root\n"); exit(1); }'
           pid="$(php -r '$db = new mysqli("127.0.0.1", "root", "root", "codecart"); $row = $db->query("SELECT p.product_id FROM oc_product p WHERE p.status=1 AND p.quantity>0 AND NOT EXISTS (SELECT 1 FROM oc_product_option po WHERE po.product_id=p.product_id AND po.required=1) ORDER BY p.product_id LIMIT 1")->fetch_row(); echo $row ? $row[0] : "";')"
           test -n "$pid"
           echo "E2E_PRODUCT_ID=$pid" >> "$GITHUB_ENV"
           cid="$(php -r '$db = new mysqli("127.0.0.1", "root", "root", "codecart"); $row=$db->query("SELECT category_id FROM oc_category WHERE status=1 ORDER BY category_id LIMIT 1")->fetch_row(); echo $row ? $row[0] : "";')"
           test -n "$cid"
           echo "E2E_CATEGORY_ID=$cid" >> "$GITHUB_ENV"
-      - name: Start QA shop
-        working-directory: shop
-        run: |
-          php -l ../qa/tools/visual-qa-router.php
-          php -S 127.0.0.1:8080 -t upload ../qa/tools/visual-qa-router.php > /tmp/visual-qa-http.log 2>&1 &
-          for i in {1..40}; do
-            if curl -fsS "$E2E_BASE_URL" >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/visual-qa-http.log
-          exit 1
       - name: Capture actual screens and interaction states
         working-directory: qa
         env:
           VISUAL_QA_OUTPUT: visual-capture
+          VISUAL_QA_PHASE: shop
+          VISUAL_QA_APPEND: '1'
         run: |
           export VISUAL_QA_SOURCE="$(git -C ../shop rev-parse HEAD)"
           node tools/visual-qa.mjs

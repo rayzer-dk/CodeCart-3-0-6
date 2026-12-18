@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -8,11 +8,14 @@ const base = new URL(process.env.E2E_BASE_URL || 'http://127.0.0.1:8080/');
 if (!['localhost', '127.0.0.1', '[::1]'].includes(base.hostname) || base.username || base.password) {
   throw new Error('Visual QA requires a disposable local shop.');
 }
+const phase = process.env.VISUAL_QA_PHASE || 'shop';
+if (!['installer','shop'].includes(phase)) throw new Error('Unknown Visual QA phase');
 const productId = process.env.E2E_PRODUCT_ID;
 const categoryId = process.env.E2E_CATEGORY_ID;
 const username = process.env.E2E_ADMIN_USERNAME;
 const password = process.env.E2E_ADMIN_PASSWORD;
-if (!/^\d+$/.test(productId || '') || !/^\d+$/.test(categoryId || '') || !username || !password) throw new Error('QA category, product and admin credentials required');
+if (!username || !password || (phase === 'shop' && (!/^\d+$/.test(productId || '') || !/^\d+$/.test(categoryId || '')))) throw new Error('QA fixture identifiers and admin credentials required');
+if (phase === 'installer' && (process.env.VISUAL_QA_DISPOSABLE_INSTALL !== '1' || base.origin !== 'http://127.0.0.1:8080' || base.pathname !== '/')) throw new Error('Installer phase requires explicit consent to install the isolated CI fixture');
 const out = path.resolve(process.env.VISUAL_QA_OUTPUT || 'visual-qa');
 const profiles = [
   ['chromium-360', chromium, 360, 800, true], ['chromium-430', chromium, 430, 932, true],
@@ -20,10 +23,15 @@ const profiles = [
   ['chromium-1920', chromium, 1920, 1080, false], ['chromium-2560', chromium, 2560, 1440, false],
   ['firefox-1366', firefox, 1366, 768, false], ['webkit-390', webkit, 390, 844, true]
 ];
-const pages = [];
-const manifest = { version: 1, source: process.env.VISUAL_QA_SOURCE || 'local', profiles: profiles.map(p => p[0]), pages };
+const installerProfiles = [['chromium-320', chromium, 320, 800, true], ...profiles];
+const source = process.env.VISUAL_QA_SOURCE || 'local';
+const prior = phase === 'shop' && process.env.VISUAL_QA_APPEND === '1'
+  ? JSON.parse(await readFile(path.join(out,'manifest.json'),'utf8')) : null;
+if (prior && (prior.version !== 1 || prior.source !== source || prior.phase !== 'installer')) throw new Error('Cannot append mismatched installer evidence');
+const pages = prior?.pages || [];
+const manifest = { version: 1, source, phase, profiles: (phase === 'installer' || prior ? installerProfiles : profiles).map(p => p[0]), pages };
 const axe = require.resolve('axe-core/axe.min.js');
-const errors = [];
+const errors = prior?.errors || [];
 
 function route(name, admin = false, extra = {}) {
   const url = new URL(admin ? 'admin/index.php' : 'index.php', base);
@@ -46,6 +54,13 @@ async function settle(page) {
       const start = Date.now(); const idle = () => window.jQuery.active === 0 || Date.now() - start > 2500 ? resolve() : setTimeout(idle, 50); idle();
     });
   });
+  // The catalog quality indicators are loaded with fetch/IntersectionObserver,
+  // not jQuery.active. Stabilize visible badges before comparing screenshots.
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('.cc-quality-table:not(.cc-quality-off)[data-quality-url] [data-quality-id]')).every(chip => {
+    const rect = chip.getBoundingClientRect();
+    const visible = rect.width > 0 && rect.height > 0 && rect.top < innerHeight && rect.bottom > 0 && rect.left < innerWidth && rect.right > 0;
+    return !visible || chip.dataset.qualityLoaded === '1';
+  }),null,{timeout:10000});
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 async function inspect(page, auditAxe) {
@@ -89,6 +104,7 @@ async function capture(page, profile, name, action, auditAxe = false) {
     } catch { delete entry.file; }
     console.error(`${profile}/${name}: ${entry.error}`);
   }
+  return entry.status === 'captured';
 }
 async function assertVisible(page, selector) { await page.locator(selector).first().waitFor({state: 'visible', timeout: 10000}); }
 async function login(page) {
@@ -100,6 +116,120 @@ async function login(page) {
   const token = new URL(page.url()).searchParams.get('user_token');
   if (!token) throw new Error('QA admin login did not return token');
   return token;
+}
+function installerRoute(step) {
+  const url = new URL('install/index.php', base);
+  url.searchParams.set('route', 'install/step_' + step);
+  return url.href;
+}
+async function installerStep(page, step) {
+  await assertVisible(page,'.cc-card .cc-step-badge');
+  const label = await page.locator('.cc-card .cc-step-badge').innerText();
+  if (new URL(page.url()).searchParams.get('route') !== 'install/step_' + step || label.trim() !== step + ' / 4') {
+    throw new Error('Installer did not reach step ' + step);
+  }
+}
+async function installerNext(page, step, timeout = 20000) {
+  await Promise.all([
+    page.waitForURL(u => u.searchParams.get('route') === 'install/step_' + step,{timeout}),
+    page.locator('.cc-card form button[type="submit"]').click()
+  ]);
+  await installerStep(page,step);
+}
+async function fillInstaller(page, {port='3306', dbUser='root', dbPassword='root'} = {}) {
+  const fields = {db_hostname:'127.0.0.1',db_username:dbUser,db_password:dbPassword,db_database:'codecart',db_port:port,
+    db_prefix:'oc_',username,password,email:'admin@example.test'};
+  await page.locator('#input-db-driver').selectOption('mysqli');
+  for (const [name,val] of Object.entries(fields)) await page.locator(`input[name="${name}"]`).fill(val);
+}
+async function installerForm(page) {
+  await loaded(page,installerRoute(1),'.cc-card');
+  await installerStep(page,1);
+  await installerNext(page,2);
+  await installerNext(page,3);
+}
+async function newFixtureBrowser([profile,engine,width,height,touch]) {
+  const browser = await engine.launch({headless:true});
+  const context = await browser.newContext({viewport:{width,height},deviceScaleFactor:1,hasTouch:touch,locale:'en-GB',timezoneId:'UTC',reducedMotion:'reduce',colorScheme:'light',serviceWorkers:'block'});
+  await context.route('**/*', req => new URL(req.request().url()).origin === base.origin ? req.continue() : req.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  return {browser,context,page,profile};
+}
+async function runInstallerProfile(profileSpec, finishing = false) {
+  const {browser,context,page,profile} = await newFixtureBrowser(profileSpec);
+  const audit = ['chromium-320','chromium-360','chromium-1366'].includes(profile);
+  try {
+    if (finishing) {
+      await capture(page,profile,'installer-complete',async()=>{
+        await loaded(page,installerRoute(4),'.cc-complete');
+        await installerStep(page,4);
+        await assertVisible(page,'.cc-complete .cc-actions a[href="../admin/"]');
+      },audit);
+      return;
+    }
+    await capture(page,profile,'installer-license',async()=>{
+      await loaded(page,installerRoute(1),'.cc-card');
+      await installerStep(page,1);
+    },audit);
+    await capture(page,profile,'installer-requirements',async()=>{
+      await installerNext(page,2);
+      await assertVisible(page,'.cc-status-table');
+      if (await page.locator('.cc-status-table').count() !== 5) throw new Error('Installer requirements tables missing');
+      if (!(await page.locator('.cc-card form button[type="submit"]').isEnabled())) throw new Error('Installer requirements block installation');
+    },audit);
+    await capture(page,profile,'installer-requirements-bottom',async()=>{
+      await installerStep(page,2);
+      await page.locator('.cc-card-footer').scrollIntoViewIfNeeded();
+    });
+    await capture(page,profile,'installer-configuration',()=>installerNext(page,3),audit);
+    await capture(page,profile,'installer-account-fields',async()=>{
+      await installerStep(page,3);
+      await page.locator('#input-username').scrollIntoViewIfNeeded();
+      // Assert password show/hide behavior without ever capturing a visible password.
+      await page.locator('[data-password-target="#input-password"]').click();
+      if (await page.locator('#input-password').getAttribute('type') !== 'text') throw new Error('Password visibility toggle did not open');
+      await page.locator('[data-password-target="#input-password"]').click();
+      if (await page.locator('#input-password').getAttribute('type') !== 'password') throw new Error('Password visibility toggle did not close');
+    });
+    await capture(page,profile,'installer-invalid-port',async()=>{
+      await installerStep(page,3);
+      await fillInstaller(page,{port:'0'});
+      // Invalid port cannot connect or create tables; assert the real server error.
+      await Promise.all([
+        page.waitForResponse(r=>new URL(r.url()).searchParams.get('route')==='install/step_3' && r.request().method()==='POST'),
+        page.locator('.cc-card form button[type="submit"]').click()
+      ]);
+      await installerStep(page,3);
+      const error = page.locator('#input-db-port + .text-danger');
+      await error.waitFor({state:'visible'});
+      await error.scrollIntoViewIfNeeded();
+    },audit);
+    if (profile === 'chromium-360' || profile === 'chromium-1366') await capture(page,profile,'installer-db-connection-error',async()=>{
+      await installerStep(page,3);
+      await fillInstaller(page,{dbUser:'qa_nonexistent_user',dbPassword:'invalid-fixture-password'});
+      await Promise.all([
+        page.waitForResponse(r=>new URL(r.url()).searchParams.get('route')==='install/step_3' && r.request().method()==='POST'),
+        page.locator('.cc-card form button[type="submit"]').click()
+      ]);
+      await installerStep(page,3);
+      await assertVisible(page,'.cc-page .alert-danger');
+      await page.locator('.cc-page .alert-danger').scrollIntoViewIfNeeded();
+    },audit);
+  } finally { await context.close(); await browser.close(); }
+}
+async function completeInstaller() {
+  const spec = profiles.find(p=>p[0]==='chromium-1366');
+  const {browser,context,page,profile} = await newFixtureBrowser(spec);
+  try {
+    const ok = await capture(page,profile,'installer-complete',async()=>{
+      await installerForm(page);
+      await fillInstaller(page);
+      await installerNext(page,4,120000);
+      await assertVisible(page,'.cc-complete .cc-actions a[href="../admin/"]');
+    },true);
+    if (!ok) throw new Error('Real web installation did not complete');
+  } finally { await context.close(); await browser.close(); }
 }
 async function runProfile([profile, engine, width, height, touch]) {
   const browser = await engine.launch({headless: true});
@@ -195,8 +325,21 @@ async function runProfile([profile, engine, width, height, touch]) {
   } finally { await context.close(); await browser.close(); }
 }
 await mkdir(out,{recursive:true});
-for (const profile of profiles) {
-  try { await runProfile(profile); } catch (error) { errors.push({profile:profile[0],error:String(error.message).slice(0,300)}); }
-  await writeFile(path.join(out,'manifest.json'),JSON.stringify({...manifest,errors},null,2));
+const save = ()=>writeFile(path.join(out,'manifest.json'),JSON.stringify({...manifest,errors},null,2));
+async function execute(spec,run) {
+  try { await run(spec); } catch (error) { errors.push({profile:spec[0],error:String(error.message).slice(0,300)}); }
+  await save();
+}
+if (phase === 'installer') {
+  for (const spec of installerProfiles) await execute(spec,runInstallerProfile);
+  try { await completeInstaller(); } catch (error) {
+    errors.push({profile:'chromium-1366',error:String(error.message).slice(0,300)});
+    await save();
+    throw error;
+  }
+  await save();
+  for (const spec of installerProfiles.filter(p=>p[0]!=='chromium-1366')) await execute(spec,s=>runInstallerProfile(s,true));
+} else {
+  for (const spec of profiles) await execute(spec,runProfile);
 }
 console.log(`Captured ${pages.filter(p=>p.status==='captured').length}/${pages.length} states; ${errors.length} profile failures.`);

@@ -59,7 +59,7 @@
 <header id="header" class="navbar navbar-static-top"{% if workspace_user_id is defined %} data-ccp-workspace-user="{{ workspace_user_id }}"{% endif %}>
   <div class="container-fluid">
     <div id="header-logo" class="navbar-header"><a href="{{ home }}" class="navbar-brand"><img src="view/image/logo.webp?v={{ package_build }}" alt="{{ heading_title }}" title="{{ heading_title }}" /></a></div>
-    {% if logged %}<a href="#" id="button-menu" class="hidden-md hidden-lg"><span class="fa fa-bars"></span></a>
+    {% if logged %}<a href="#" id="button-menu" class="hidden-md hidden-lg" aria-label="{{ text_navigation|e('html_attr') }}"><span class="fa fa-bars" aria-hidden="true"></span></a>
     <ul class="nav pull-left">
       <li class="dropdown ccp-new-menu"><a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false" title="{{ text_new }}"><i class="fa fa-plus fa-lg"></i> <span class="header-item">{{ text_new }}</span></a>
         <ul class="dropdown-menu dropdown-menu-left alerts-dropdown">
@@ -128,7 +128,7 @@
           <li><a href="{{ codecart_forum|e }}" target="_blank" rel="noopener noreferrer"><i class="fa fa-comments fa-fw"></i> {{ text_telegram_forum }}</a></li>
         </ul>
       </li>
-      <li><a href="{{ logout }}"><i class="fa fa-sign-out"></i> <span class="hidden-xs hidden-sm hidden-md">{{ text_logout }}</span></a></li>
+      <li><a href="{{ logout }}" aria-label="{{ text_logout|e('html_attr') }}"><i class="fa fa-sign-out" aria-hidden="true"></i> <span class="hidden-xs hidden-sm hidden-md">{{ text_logout }}</span></a></li>
       <li class="ccp-header-more" hidden><button type="button" id="ccp-header-more-toggle" aria-expanded="false" aria-controls="ccp-header-overflow-panel" title="{{ text_header_more }}" aria-label="{{ text_header_more }}"><i class="fa fa-ellipsis-h" aria-hidden="true"></i><span class="sr-only">{{ text_header_more }}</span></button></li>
     </ul>
     <div id="ccp-header-overflow-panel" class="ccp-header-overflow-panel" hidden role="group" aria-label="{{ text_header_more }}">

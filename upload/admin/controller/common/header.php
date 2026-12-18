@@ -71,6 +71,8 @@ class ControllerCommonHeader extends Controller {
         $data['text_admin_language'] = $this->language->get('text_admin_language');
         $data['text_quick_nav'] = $this->language->get('ui_quick_nav');
         $data['text_header_more'] = $this->language->get('text_header_more');
+        $this->load->language('common/column_left', 'header_navigation');
+        $data['text_navigation'] = $this->language->get('header_navigation')->get('text_navigation');
         $data['language_options'] = array();
         $data['language_current'] = (string)$this->config->get('config_admin_language');
         $data['language_current_flag'] = '';

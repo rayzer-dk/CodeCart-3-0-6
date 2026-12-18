@@ -4,7 +4,7 @@ import {mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {assess,comparePng,makeReport} from '../tools/visual-qa-report.mjs';
+import {assess,comparePng,makeReport,checkInstallerCoverage} from '../tools/visual-qa-report.mjs';
 const {PNG}=createRequire(import.meta.url)('pngjs');
 const state=(metrics={})=>({status:'captured',metrics:{overflow:0,brokenImages:0,accessibilityChecked:true,accessibility:[],...metrics}});
 const png=(r,g,b)=>{const p=new PNG({width:8,height:8});for(let i=0;i<p.data.length;i+=4)p.data.set([r,g,b,255],i);return PNG.sync.write(p);};
@@ -36,4 +36,16 @@ test('HTML report preserves image evidence and does not block design-only change
 test('captured screenshot cannot silently skip required metrics or change axe coverage',()=>{
   assert.equal(assess(state(),{status:'captured'}).failures.length,1);
   assert.equal(assess(state(),state({accessibilityChecked:false})).failures.length,1);
+});
+
+test('installer coverage requires every step even when both manifests omit one',()=>{
+  const names=['license','requirements','requirements-bottom','configuration','account-fields','invalid-port','complete'];
+  const m={phase:'shop',profiles:['chromium-320','chromium-1366'],pages:[]};
+  for (const profile of m.profiles) for (const name of names) m.pages.push({profile,name:'installer-'+name});
+  m.pages.push({profile:'chromium-1366',name:'installer-db-connection-error'});
+  assert.deepEqual(checkInstallerCoverage(m),[]);
+  m.pages=m.pages.filter(p=>p.name!=='installer-complete');
+  assert.equal(checkInstallerCoverage(m).length,2);
+  m.phase='installer';
+  assert.equal(checkInstallerCoverage(m).length,3);
 });
