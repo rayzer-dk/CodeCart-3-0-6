@@ -806,7 +806,7 @@ class ControllerProductProduct extends Controller {
 			// Suppress the matching theme fallback only if this exact node was emitted.
 			$schemaTheme = $this->config->get('config_theme');
 			if ($schemaTheme === 'default') { $schemaTheme = $this->config->get('theme_default_directory'); }
-			if (isset($product_schema) && $schemaTheme === 'unishop2' && is_string($data['header'])) {
+			if (isset($product_schema, $schema_breadcrumbs) && $schemaTheme === 'unishop2' && is_string($data['header'])) {
 				$schemaNodes = array('product' => $product_schema, 'breadcrumbs' => array('@type' => 'BreadcrumbList', 'itemListElement' => $schema_breadcrumbs));
 				foreach ($schemaNodes as $key => $schemaNode) {
 					$node = json_encode($schemaNode, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);

@@ -279,7 +279,7 @@
         "catalog/controller/mail/register.php": "534d4443fb0c4f1d9f246425ab02cf972b87842f7ce0ec9204bb63f2ddc4ba15",
         "catalog/controller/product/category.php": "d1bc431be85abec0db0544955f76afa534b19fcdc58a7d8a07f79f8c000608de",
         "catalog/controller/product/manufacturer.php": "443c5e63691bfb91d05cafe19183ea0f16494fce37e403c986b62295648b7a67",
-        "catalog/controller/product/product.php": "1e5340717d824aa6403bb8ccb387447da4223f7da8268319636cc58475a97ee6",
+        "catalog/controller/product/product.php": "f3280f27705e9c95055ff1c6b8fe86250decd7818843e0cb93772afb59488fc6",
         "catalog/controller/product/search.php": "59d896ec644d1518f38e5d56c8b64a22608663caab740afedf811b150bb88ae7",
         "catalog/controller/product/special.php": "5e19e0d00b5b27ec61d4ae26895e2b471b0c004ad0521da3cbd685bdc3961824",
         "catalog/controller/startup/codecart_compatibility.php": "b764332e5cdc9099b776c4dadf848e60668fc82c18b3492e28df9bc39c98be4a",
