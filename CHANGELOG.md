@@ -1,3 +1,9 @@
+# CodeCart 3.0.6.1 — Build 2.6.8
+
+- Handle malformed UTF-8 in cart and quick cart JSON responses. Preserve explicit admin frame denial in enforced CSP.
+- Report unconfirmed SQL restore and notification actions without retrying. Check known legacy Divido files in the admin security tab, including modification copies. No files are removed.
+- Optional theme adapter 1.1.3 skips matching product and breadcrumb markup when the core has emitted those nodes. Refresh modifications and theme caches after updating the adapter.
+
 # CodeCart 3.0.6.1 — Build 2.6.7
 
 - Adjust admin dashboard, dark charts, actions, image manager and responsive controls. Add installer and browser visual regression checks.
