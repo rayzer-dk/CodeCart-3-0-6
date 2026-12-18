@@ -2,7 +2,7 @@
 <modification>
   <name>UniShop2 Compatibility PRO</name>
   <code>unishop2_compatibility_pro_100</code>
-  <version>1.1.3</version>
+  <version>1.1.4</version>
   <author>CodeCart PRO</author>
   <link>https://codecartpro.com</link>
   <file path="catalog/controller/extension/module/uni_new_data.php">
@@ -260,6 +260,158 @@
     <operation error="skip">
       <search><![CDATA[$dir_script.'bootstrap.min.js',]]></search>
       <add position="replace"><![CDATA[(defined('CODECART_PACKAGE_BUILD') && version_compare(CODECART_PACKAGE_BUILD, '2.6.7', '>=') && is_file(DIR_APPLICATION . 'view/javascript/bootstrap/js/bootstrap.min.js') ? 'catalog/view/javascript/bootstrap/js/bootstrap.min.js' : $dir_script.'bootstrap.min.js'),]]></add>
+    </operation>
+  </file>
+  <file path="catalog/model/extension/module/uni_search.php">
+    <operation error="skip">
+      <search><![CDATA[public function getProducts($data = []) {]]></search>
+      <add position="after"><![CDATA[
+        if (defined('CODECART_PACKAGE_BUILD') && version_compare(CODECART_PACKAGE_BUILD, '2.6.6', '>=')) {
+            if (trim($data['filter_name'] ?? '') === '' && trim($data['filter_tag'] ?? '') === '') {
+                return [];
+            }
+            return $this->model_catalog_product->getProducts($data);
+        }
+]]></add>
+    </operation>
+    <operation error="skip">
+      <search><![CDATA[public function getTotalProducts($data = []) {]]></search>
+      <add position="after"><![CDATA[
+        if (defined('CODECART_PACKAGE_BUILD') && version_compare(CODECART_PACKAGE_BUILD, '2.6.6', '>=')) {
+            if (trim($data['filter_name'] ?? '') === '' && trim($data['filter_tag'] ?? '') === '') {
+                return 0;
+            }
+            return $this->model_catalog_product->getTotalProducts($data);
+        }
+]]></add>
+    </operation>
+    <operation error="skip">
+      <search><![CDATA[private function getCorrectedString($string) {]]></search>
+      <add position="after"><![CDATA[
+        if (defined('CODECART_PACKAGE_BUILD') && version_compare(CODECART_PACKAGE_BUILD, '2.6.6', '>=')) {
+            return trim((string)$string);
+        }
+]]></add>
+    </operation>
+    <operation error="skip">
+      <search><![CDATA[public function getProductCategories($data = []) {]]></search>
+      <add position="after"><![CDATA[
+        if (defined('CODECART_PACKAGE_BUILD') && version_compare(CODECART_PACKAGE_BUILD, '2.6.6', '>=')) {
+            $catalog = $this->model_catalog_product;
+            if (isset($catalog->getUniSearchCategories) || method_exists($catalog, 'getUniSearchCategories')) {
+                $settings = $this->config->get('config_unishop2');
+                return $catalog->getUniSearchCategories($data, (int)($settings['search']['in_category']['limit'] ?? 10));
+            }
+        }
+]]></add>
+    </operation>
+  </file>
+  <file path="catalog/model/catalog/product.php">
+    <operation error="skip">
+      <search><![CDATA[private static $search_ids = array();]]></search>
+      <add position="after"><![CDATA[
+    // The optional category facet shares the product candidate set, including matches beyond the first page.
+    public function getUniSearchCategories(array $data, int $limit) {
+        if ($limit < 1 || (trim($data['filter_name'] ?? '') === '' && trim($data['filter_tag'] ?? '') === '')) {
+            return [];
+        }
+        $source = $this->buildSearchSource($data);
+        $store = (int)$this->config->get('config_store_id');
+        $language = (int)$this->config->get('config_language_id');
+        $sql = "SELECT DISTINCT c.category_id, cd.name FROM " . DB_PREFIX . "product p"
+            . $source['join']
+            . " JOIN " . DB_PREFIX . "product_to_store ps ON ps.product_id=p.product_id AND ps.store_id=" . $store
+            . " JOIN " . DB_PREFIX . "product_description pd ON pd.product_id=p.product_id AND pd.language_id=" . $language
+            . " JOIN " . DB_PREFIX . "product_to_category pc ON pc.product_id=p.product_id"
+            . " JOIN " . DB_PREFIX . "category c ON c.category_id=pc.category_id AND c.status=1"
+            . " JOIN " . DB_PREFIX . "category_to_store cs ON cs.category_id=c.category_id AND cs.store_id=" . $store
+            . " JOIN " . DB_PREFIX . "category_description cd ON cd.category_id=c.category_id AND cd.language_id=" . $language
+            . " WHERE p.status=1 AND p.date_available<=NOW()" . $source['where']
+            . " ORDER BY cd.name, c.category_id LIMIT " . min(100, $limit);
+        return $this->db->query($sql)->rows;
+    }
+]]></add>
+    </operation>
+  </file>
+  <file path="catalog/controller/common/uni_live_search.php">
+    <operation error="skip">
+      <search><![CDATA[$products = $this->{isset($uniset['search']['status']) ? 'model_extension_module_uni_search' : 'model_catalog_product'}->getProducts($filter_data);]]></search>
+      <add position="replace"><![CDATA[
+            if (defined('CODECART_PACKAGE_BUILD') && version_compare(CODECART_PACKAGE_BUILD, '2.6.6', '>=')) {
+                $filter_data['filter_tag'] = '';
+                $filter_data['sort'] = $search_sort ?: 'p.sort_order';
+                $filter_data['order'] = $search_order ?: 'ASC';
+                $products = $this->model_catalog_product->getProducts($filter_data);
+                if (!$products && utf8_strlen($search) >= 4) {
+                    $vocabulary = $this->model_catalog_product->getSearchVocabulary();
+                    foreach (array_merge([$search], \CodeCart\Core\SmartSearch::alternatives($search)) as $reading) {
+                        $candidate = \CodeCart\Core\SmartSearch::correct($reading, $vocabulary);
+                        if ($candidate === '') { continue; }
+                        $corrected = $filter_data;
+                        $corrected['filter_name'] = $candidate;
+                        $products = $this->model_catalog_product->getProducts($corrected);
+                        if ($products) {
+                            $filter_data = $corrected;
+                            break;
+                        }
+                    }
+                }
+            } else {
+                $products = $this->{isset($uniset['search']['status']) ? 'model_extension_module_uni_search' : 'model_catalog_product'}->getProducts($filter_data);
+            }
+]]></add>
+    </operation>
+    <operation error="skip">
+      <search><![CDATA[if ((float)$result['special']) {]]></search>
+      <add position="replace"><![CDATA[if ($price !== false && isset($uniset['livesearch']['price']) && (float)$result['special']) {]]></add>
+    </operation>
+    <operation error="skip">
+      <search><![CDATA[$search = isset($this->request->post['filter_name']) ? trim($this->request->post['filter_name']) : '';]]></search>
+      <add position="replace"><![CDATA[$search = is_string($this->request->post['filter_name'] ?? null) ? trim($this->request->post['filter_name']) : '';]]></add>
+    </operation>
+    <operation error="skip">
+      <search><![CDATA[$data['products'] = [];]]></search>
+      <add position="after"><![CDATA[
+        if (defined('CODECART_PACKAGE_BUILD') && version_compare(CODECART_PACKAGE_BUILD, '2.6.6', '>=')) {
+            $search = utf8_substr(trim(preg_replace('/\s+/u', ' ', $search)), 0, 64);
+            if (utf8_strlen($search) < 2) {
+                $search = '';
+            } else {
+                $guard = (new \CodeCart\Core\SpamService($this->registry))->consume('search_suggest', 120, 60, 0);
+                if (empty($guard['allowed'])) {
+                    $this->response->addHeader('Retry-After: ' . (int)$guard['retry_after']);
+                    $this->response->setStatusCode(429);
+                    $this->response->addHeader('Content-Type: application/json; charset=utf-8');
+                    $this->response->setOutput(json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE));
+                    return;
+                }
+            }
+        }
+]]></add>
+    </operation>
+  </file>
+  <file path="catalog/controller/product/search.php">
+    <operation error="skip">
+      <search><![CDATA[$data['search_too_short'] = $search_too_short;]]></search>
+      <add position="after"><![CDATA[
+        if (isset($uniset['search']['status'], $uniset['search']['types']['description'])) {
+            $description = true;
+        }
+]]></add>
+    </operation>
+  </file>
+  <file path="catalog/view/theme/unishop2/template/product/search.twig">
+    <operation error="skip">
+      <search><![CDATA[{% if manufacturers_search %}]]></search>
+      <add position="before"><![CDATA[
+            {% if search_correction and search_suggestion_href %}
+              <div class="alert alert-info" role="status"><a href="{{ search_suggestion_href }}">{{ search_correction|e }}</a></div>
+            {% endif %}
+]]></add>
+    </operation>
+    <operation error="skip">
+      <search><![CDATA[<div class="div-text-empty">{{ text_empty }}</div>]]></search>
+      <add position="replace"><![CDATA[<div class="div-text-empty" role="status">{{ search_too_short ? text_search_min_length : text_empty }}</div>]]></add>
     </operation>
   </file>
 </modification>

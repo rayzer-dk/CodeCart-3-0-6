@@ -1,4 +1,12 @@
-UniShop2 Compatibility PRO 1.1.3
+UniShop2 Compatibility PRO 1.1.4
+CodeCart PRO 3.0.6.1, builds 2.6.6 and later. Target theme for search integration: UniShop2 3.7.0.0.
+
+Install this package in Extensions > Installer. Keep only one modification with code unishop2_compatibility_pro_100. If the installer reports a duplicate, remove the previous modification entry after saving its ZIP. Refresh modifications and clear theme, Twig and page caches. Restore the previous ZIP and refresh again to roll back. No theme files, settings or database records need manual editing.
+
+Product results and totals use the CodeCart catalog model for header suggestions and full search. The storefront keeps the current language, category filters, prices and links. The optional product-category list uses all matching products and their linked store categories. Category names and brands have their own theme suggestions. The theme spelling service and character stripping are bypassed. For product matching the core replaces the theme's search-field list and transliteration. The theme description option is honored. For attributes enable and build the core attribute index. Translated product titles are searched without rebuilding an index.
+
+Test a known translated product in both directions. Check the header, Enter, Show all, category, explicit sorting, empty results and prices as a guest. Test with other active search extensions on staging. No changes are made to orders or checkout.
+
 Optional OCMOD for existing licensed UniShop2 installations. Replaces earlier versions using the same modification code; do not activate two versions at once. No original vendor files or database contents are included. Install only on a compatible UniShop2 store, then refresh OCMOD and theme cache. Quick Edit is a separate optional extension and is not required.
 Preserves the fourteen compatibility operations from 1.0.3 and adds news and gallery hreflang, language links, and news sitemap corrections. The current CodeCart core header anchors and representative PHP fixture behavior were checked; live vendor controllers, templates, installed modifications and SEO routing have not been verified. Test product, category, news, gallery and sitemap URLs on a staging store before production activation. Disable the modification and refresh OCMOD to revert.
 
