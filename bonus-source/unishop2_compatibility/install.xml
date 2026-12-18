@@ -310,12 +310,35 @@
     <operation error="skip">
       <search><![CDATA[private static $search_ids = array();]]></search>
       <add position="after"><![CDATA[
+    // A ready but incomplete Smart Search PRO index may clear both filters on an empty hit list.
+    private function restoreUniSearchQuery(&$data) {
+        if (($data['smart_search_pro_ids'] ?? null) === [] && !empty($data['smart_search_pro_query'])
+            && $this->config->get('config_theme') === 'unishop2'
+            && $this->config->get('module_smart_search_pro_status')
+            && $this->config->get('module_smart_search_pro_cross_language')
+            && !isset($this->request->get['tag'])) {
+            $data['filter_name'] = $data['smart_search_pro_query'];
+            unset($data['smart_search_pro_ids'], $data['smart_search_pro_order']);
+        }
+    }
+
     // The optional category facet shares the product candidate set, including matches beyond the first page.
     public function getUniSearchCategories(array $data, int $limit) {
         if ($limit < 1 || (trim($data['filter_name'] ?? '') === '' && trim($data['filter_tag'] ?? '') === '')) {
             return [];
         }
-        $source = $this->buildSearchSource($data);
+        if ($this->config->get('module_smart_search_pro_status') && $this->registry->has('model_extension_module_smart_search_pro')) {
+            $data['smart_search_pro_no_log'] = 1;
+            $data = $this->model_extension_module_smart_search_pro->prepareNative($data);
+        }
+        $this->restoreUniSearchQuery($data);
+        if (isset($data['smart_search_pro_ids'])) {
+            $ids = array_map('intval', $data['smart_search_pro_ids']);
+            if (!$ids) { return []; }
+            $source = ['join'=>'', 'where'=>' AND p.product_id IN (' . implode(',', $ids) . ')'];
+        } else {
+            $source = $this->buildSearchSource($data);
+        }
         $store = (int)$this->config->get('config_store_id');
         $language = (int)$this->config->get('config_language_id');
         $sql = "SELECT DISTINCT c.category_id, cd.name FROM " . DB_PREFIX . "product p"
@@ -332,6 +355,14 @@
     }
 ]]></add>
     </operation>
+    <operation error="skip">
+      <search><![CDATA[$search = $this->buildSearchSource($data);]]></search>
+      <add position="before"><![CDATA[
+        if (isset($data['smart_search_pro_ids']) && method_exists($this, 'restoreUniSearchQuery')) {
+            $this->restoreUniSearchQuery($data);
+        }
+]]></add>
+    </operation>
   </file>
   <file path="catalog/controller/common/uni_live_search.php">
     <operation error="skip">
@@ -339,6 +370,7 @@
       <add position="replace"><![CDATA[
             if (defined('CODECART_PACKAGE_BUILD') && version_compare(CODECART_PACKAGE_BUILD, '2.6.6', '>=')) {
                 $filter_data['filter_tag'] = '';
+                $filter_data['smart_search_pro_no_log'] = 1;
                 $filter_data['sort'] = $search_sort ?: 'p.sort_order';
                 $filter_data['order'] = $search_order ?: 'ASC';
                 $products = $this->model_catalog_product->getProducts($filter_data);
@@ -359,6 +391,14 @@
             } else {
                 $products = $this->{isset($uniset['search']['status']) ? 'model_extension_module_uni_search' : 'model_catalog_product'}->getProducts($filter_data);
             }
+]]></add>
+    </operation>
+    <operation error="skip">
+      <search><![CDATA[$products_total = $this->{isset($uniset['search']['status']) ? 'model_extension_module_uni_search' : 'model_catalog_product'}->getTotalProducts($filter_data);]]></search>
+      <add position="replace"><![CDATA[
+                $products_total = !empty($filter_data['smart_search_pro_no_log'])
+                    ? $this->model_catalog_product->getTotalProducts($filter_data)
+                    : $this->{isset($uniset['search']['status']) ? 'model_extension_module_uni_search' : 'model_catalog_product'}->getTotalProducts($filter_data);
 ]]></add>
     </operation>
     <operation error="skip">

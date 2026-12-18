@@ -5,6 +5,8 @@ Install this package in Extensions > Installer. Keep only one modification with 
 
 Product results and totals use the CodeCart catalog model for header suggestions and full search. The storefront keeps the current language, category filters, prices and links. The optional product-category list uses all matching products and their linked store categories. Category names and brands have their own theme suggestions. The theme spelling service and character stripping are bypassed. For product matching the core replaces the theme's search-field list and transliteration. The theme description option is honored. For attributes enable and build the core attribute index. Translated product titles are searched without rebuilding an index.
 
+If a separate Smart Search PRO 1.2.1 is installed, enable cross-language matching in its settings and rebuild its own index after adding translations. A ready but empty candidate list in multilingual mode falls back to native name matching. Indexed matches retain priority. Live keystrokes do not count as submitted searches.
+
 Test a known translated product in both directions. Check the header, Enter, Show all, category, explicit sorting, empty results and prices as a guest. Test with other active search extensions on staging. No changes are made to orders or checkout.
 
 Optional OCMOD for existing licensed UniShop2 installations. Replaces earlier versions using the same modification code; do not activate two versions at once. No original vendor files or database contents are included. Install only on a compatible UniShop2 store, then refresh OCMOD and theme cache. Quick Edit is a separate optional extension and is not required.

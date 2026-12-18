@@ -27,7 +27,17 @@ $patch = static function (string $file, string $source) use ($apply, $adapter): 
 };
 
 $catalogFile = 'catalog/model/catalog/product.php';
-loadPhpFixture($patch($catalogFile, file_get_contents($root . '/upload/' . $catalogFile)));
+$coreSource = $patch($catalogFile, file_get_contents($root . '/upload/' . $catalogFile));
+// Emulate the optional PRO module's ID constraint after it has consumed the search term.
+$manufacturer = 'if (!empty($data[\'filter_manufacturer_id\'])) {';
+$restrict = <<<'PHP'
+if (isset($data['smart_search_pro_ids'])) {
+    $ids = array_map('intval', $data['smart_search_pro_ids']);
+    $sql .= $ids ? ' AND p.product_id IN (' . implode(',', $ids) . ')' : ' AND 1=0';
+}
+PHP;
+loadPhpFixture(str_replace($manufacturer, $restrict . "\n" . $manufacturer, $coreSource, $occurrences));
+check($occurrences === 2, 'List and count ID restrictions');
 loadPhpFixture($patch('catalog/model/extension/module/uni_search.php', <<<'SOURCE'
 <?php
 class ThemeSearchFixture extends Model {
@@ -58,8 +68,8 @@ class HeaderSearchFixture extends Model {
         if (!$search) { return [[], 0]; }
         $filter_data = ['filter_name'=>$search, 'filter_tag'=>$search, 'limit'=>1, 'start'=>0];
         $products = $this->{isset($uniset['search']['status']) ? 'model_extension_module_uni_search' : 'model_catalog_product'}->getProducts($filter_data);
-        $model = $enabled ? $this->model_extension_module_uni_search : $this->model_catalog_product;
-        return [$products, $model->getTotalProducts($filter_data)];
+        $products_total = $this->{isset($uniset['search']['status']) ? 'model_extension_module_uni_search' : 'model_catalog_product'}->getTotalProducts($filter_data);
+        return [$products, $products_total];
     }
     public function special($price, $uniset) {
         $result = ['special'=>12];
@@ -143,4 +153,22 @@ check(array_column($first, 'name') === ['Bearing kit'] && array_column($second, 
 check((int)$theme->getTotalProducts($criteria + ['filter_category_id'=>9]) === 1, 'Category filter');
 check((int)$theme->getTotalProducts(['filter_name'=>'nonsensicalzzz']) === 0, 'No match');
 check(isset($live->suggest('Подшипнк SKF', true)[0][1]), 'Live typo correction');
+$config->set('config_theme', 'unishop2');
+$config->set('module_smart_search_pro_status', 1);
+$coreModel = $registry->get('model_catalog_product');
+$miss = ['filter_name'=>'', 'filter_tag'=>'', 'smart_search_pro_query'=>'подшипник skf', 'smart_search_pro_ids'=>[]];
+check((int)$coreModel->getTotalProducts($miss) === 0, 'Respect disabled cross-language setting');
+$config->set('module_smart_search_pro_cross_language', 1);
+check((int)$coreModel->getTotalProducts($miss) === 1 && isset($coreModel->getProducts($miss)[1]), 'Empty PRO index result');
+$hit = array_replace($miss, ['smart_search_pro_ids'=>[2]]);
+check((int)$coreModel->getTotalProducts($hit) === 1 && isset($coreModel->getProducts($hit)[2]), 'Keep PRO candidates');
+$pro = new class {
+    public array $criteria = [];
+    public function prepareNative($data) { return $this->criteria; }
+};
+$registry->set('model_extension_module_smart_search_pro', $pro);
+$pro->criteria = $miss;
+check(array_column($theme->getProductCategories($criteria), 'name') === ['Parts'], 'PRO fallback category');
+$pro->criteria = $hit;
+check(array_column($theme->getProductCategories($criteria), 'name') === ['Kits'], 'PRO category');
 echo "PASS: multilingual product lookup, counts, facets, scope and header search\n";
