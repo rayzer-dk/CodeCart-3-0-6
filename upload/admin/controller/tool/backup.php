@@ -27,6 +27,7 @@ class ControllerToolBackup extends Controller {
 
 		$data['user_token'] = $this->session->data['user_token'];
 
+		$data['error_restore_unconfirmed'] = $this->language->get('error_restore_unconfirmed');
 		$data['export'] = $this->url->link('tool/backup/export', 'user_token=' . $this->session->data['user_token'], true);
 		
 		$this->load->model('tool/backup');
@@ -296,8 +297,7 @@ class ControllerToolBackup extends Controller {
         if ($recoveryBackup !== '') {
             $json['recovery_backup'] = $recoveryBackup;
         }
-		$this->response->addHeader('Content-Type: application/json');
-		$this->response->setOutput(json_encode($json));
+		$this->response->setJsonOutput($json);
 	}
 
 	public function export() {

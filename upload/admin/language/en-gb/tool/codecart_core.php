@@ -605,3 +605,4 @@ $_['schema_redundant_index_candidates'] = 'Potentially redundant indexes';
 $_['schema_type_redundant_index'] = 'Redundant index';
 $_['schema_meaning_redundant_index'] = 'The key is covered by another B-tree index.';
 $_['schema_action_redundant_index'] = 'Advisory only: check queries and extension dependencies.';
+$_['text_legacy_payment_warning'] = 'Legacy module files detected. Disabling the module does not eliminate the risk. Check its version and usage. Back up the store before removing unused files.';

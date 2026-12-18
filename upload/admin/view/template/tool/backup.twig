@@ -266,8 +266,33 @@ $('#button-catalog-import').on('click',function(){
   $.ajax({url:'{{ catalog_import|replace({'&amp;':'&'}) }}',type:'post',dataType:'json',data:$.extend(true,{token:catalogToken,overwrite_images:$('#catalog-overwrite-images').prop('checked')?1:0,progress_token:'{{ catalog_progress_token|e('js') }}'},{import_rules:importRules()}),beforeSend:function(){setProgress('catalog-import-progress',15,'{{ text_progress_importing|e('js') }}',true);}}).done(function(json){stopCatalogPolling();if(json.error){alertBox('danger',json.error);catalogProgressFetch('catalog-import-progress');return;}var r=json.result||{};drawTransferReport({total:r.total_products||0,processed:r.processed_products||0,success:r.successful_products||0,skipped:r.skipped_products||0,issues:r.product_errors||[]});setProgress('catalog-import-progress',100,'{{ text_progress_done|e('js') }}',false);alertBox('success',(json.success||'')+' '+('{{ text_catalog_result|e('js') }}').replace('%s',r.inserted_or_updated||0).replace('%b',r.backup||''));if(r.file_warnings&&r.file_warnings.length){$('.ccp-data-center>.container-fluid>.alert').first().after('<div class="alert alert-warning alert-dismissible"><i class="fa fa-exclamation-circle"></i> '+r.file_warnings.map(esc).join('<br>')+' <button type="button" class="close" data-dismiss="alert">&times;</button></div>');}catalogToken='';$('#catalog-preview,#catalog-import-actions').prop('hidden',true);}).fail(function(xhr){stopCatalogPolling();alertBox('danger',xhr.statusText||'HTTP error');catalogProgressFetch('catalog-import-progress');}).always(function(){$btn.button('reset');});
 });
 
-$('#button-import').on('click',function(){if(!window.confirm('{{ text_restore_confirm|e('js') }}')){return;}$('#form-upload').remove();$('body').prepend('<form enctype="multipart/form-data" id="form-upload" style="display:none"><input type="file" name="import" accept=".sql" /></form>');var $input=$('#form-upload input[name="import"]');$input.on('change',function(){if(!this.files||!this.files.length){return;}$('#progress-import .progress-bar').attr('aria-valuenow',0).css('width','0%');var fd=new FormData($('#form-upload')[0]);$('#button-import').button('loading');$.ajax({url:'index.php?route=tool/backup/import&user_token={{ user_token }}',type:'post',dataType:'json',data:fd,cache:false,contentType:false,processData:false}).done(handleSql).fail(function(xhr){alertBox('danger',xhr.statusText||'HTTP error');}).always(function(){$('#button-import').button('reset');});});$input.trigger('click');});
-function handleSql(json){var recovery=json.recovery_backup?' {{ text_restore_snapshot_saved|e('js') }}'.replace('%s',json.recovery_backup):'';if(json.error){alertBox('danger',json.error+recovery);return;}if(json.success){alertBox('success',json.success+recovery);}if(json.total){$('#progress-import .progress-bar').attr('aria-valuenow',json.total).css('width',json.total+'%');}if(json.next){$.ajax({url:json.next,type:'post',dataType:'json'}).done(handleSql).fail(function(xhr){alertBox('danger',xhr.statusText||'HTTP error');});}}
+$('#button-import').on('click',function(){if(!window.confirm('{{ text_restore_confirm|e('js') }}')){return;}$('#form-upload').remove();$('body').prepend('<form enctype="multipart/form-data" id="form-upload" style="display:none"><input type="file" name="import" accept=".sql" /></form>');var $input=$('#form-upload input[name="import"]');$input.on('change',function(){if(!this.files||!this.files.length){return;}$('#progress-import .progress-bar').attr('aria-valuenow',0).css('width','0%');var fd=new FormData($('#form-upload')[0]);$('#button-import').button('loading');$.ajax({url:'index.php?route=tool/backup/import&user_token={{ user_token }}',type:'post',dataType:'json',data:fd,cache:false,contentType:false,processData:false}).done(handleSql).fail(sqlUnconfirmed);});$input.trigger('click');});
+function sqlUnconfirmed() {
+  $('#button-import').button('reset');
+  alertBox('danger', '{{ error_restore_unconfirmed|e('js') }}');
+}
+function handleSql(json) {
+  if (!json || typeof json !== 'object') { sqlUnconfirmed(); return; }
+  var recovery = json.recovery_backup ? ' {{ text_restore_snapshot_saved|e('js') }}'.replace('%s', json.recovery_backup) : '';
+  if (typeof json.error === 'string' && json.error && json.error !== 'JSON_ENCODING_FAILED') {
+    $('#button-import').button('reset');
+    alertBox('danger', json.error + recovery);
+    return;
+  }
+  var done = typeof json.success === 'string' && json.success.trim() !== '';
+  var more = typeof json.next === 'string' && json.next.trim() !== '';
+  if (json.error || done === more || typeof json.total !== 'number' || json.total < 0 || json.total > 100) {
+    sqlUnconfirmed();
+    return;
+  }
+  $('#progress-import .progress-bar').attr('aria-valuenow', json.total).css('width', json.total + '%');
+  if (done) {
+    $('#button-import').button('reset');
+    alertBox('success', json.success + recovery);
+    return;
+  }
+  $.ajax({url:json.next,type:'post',dataType:'json'}).done(handleSql).fail(sqlUnconfirmed);
+}
 })(window.jQuery);
 //--></script>
 </div>

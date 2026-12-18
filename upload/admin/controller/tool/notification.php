@@ -76,8 +76,7 @@ class ControllerToolNotification extends Controller {
                 $this->log->write('System notification action failed (' . $operation . '): ' . $e->getMessage());
             }
         }
-        $this->response->addHeader('Content-Type: application/json; charset=utf-8');
-        $this->response->setOutput(json_encode($json));
+        $this->response->setJsonOutput($json);
     }
 
     public function read() { $this->action('read'); }

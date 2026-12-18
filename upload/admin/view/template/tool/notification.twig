@@ -50,18 +50,21 @@
 </div>
 <script>
 (function($){
+  function actionMessage(result) {
+    return result && typeof result.error === 'string' && result.error.trim() && result.error !== 'JSON_ENCODING_FAILED'
+      ? result.error : '{{ error_network|escape('js') }}';
+  }
   function request(action, data, button) {
     if (button) { button.prop('disabled', true); }
     $.ajax({
       url: action, type: 'POST', dataType: 'json', data: data || {},
       success: function(result) {
-        if (result && result.success === true) { window.location.reload(); return; }
-        alert((result && result.error) || '{{ error_action|escape('js') }}');
+        if (result && result.success === true && !result.error) { window.location.reload(); return; }
+        alert(actionMessage(result));
       },
       error: function(xhr) {
-        var message = '{{ error_network|escape('js') }}';
-        if (xhr.responseJSON && xhr.responseJSON.error) { message = xhr.responseJSON.error; }
-        else if (xhr.status === 401 || (xhr.responseText && /(?:id=[\"']input-username[\"']|route=common\/login|name=[\"']username[\"'])/i.test(xhr.responseText))) { message = '{{ error_session|escape('js') }}'; }
+        var message = actionMessage(xhr.responseJSON);
+        if (xhr.status === 401 || (xhr.responseText && /(?:id=[\"']input-username[\"']|route=common\/login|name=[\"']username[\"'])/i.test(xhr.responseText))) { message = '{{ error_session|escape('js') }}'; }
         alert(message);
       },
       complete: function(){ if (button) { button.prop('disabled', false); } }

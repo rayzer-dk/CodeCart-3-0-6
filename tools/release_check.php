@@ -270,6 +270,7 @@ $gates = [
     ['tests/two_factor_template_smoke.php'],
     ['tests/heartbeat_policy_smoke.php'],
     ['tests/sql_backup_smoke.php'],
+    ['tests/admin_legacy_payment_files_smoke.php'],
     ['tests/admin_audit_smoke.php'],
     ['tests/newsletter_brand_smoke.php'],
     ['tests/smart_search_smoke.php'],
