@@ -223,7 +223,7 @@
         "admin/view/template/setting/setting.twig": "91ba460a92cd512b0f331b76a1727d0e2b8edd9509b664d4668fb3590938e2ae",
         "admin/view/template/setting/store_form.twig": "5561b96d141e2e5074f4b3c572586ebb1a8d9c1db527128d7b35f56b594d1766",
         "admin/view/template/tool/backup.twig": "d301cbacf362d1bf81d75bdc3944fa1ddeba5d1d7b832afee52d97b14c8450a6",
-        "admin/view/template/tool/codecart_core.twig": "5f154af602427ff245d56cc3ae6dcca7268c44352ae501ac2ada88228165c4b2",
+        "admin/view/template/tool/codecart_core.twig": "004e3ae4899eda8aba7a911095feff77405da8c85b79def5d3c69a4b7088cd3d",
         "admin/view/template/user/user_group_form.twig": "8025841300c9bd8aee4a7b530175188455e7337f1bd65f901c3889c2365571b3",
         "catalog/controller/account/address.php": "8e63025d031af52f3f02a8882adafa079bd5d24c037cbc6aa2376ba9d44e5602",
         "catalog/controller/account/edit.php": "c71b0a03d0e6c54353b4d95c2bfd1f8502d2f9ade3cfc63db04ad7377f973334",

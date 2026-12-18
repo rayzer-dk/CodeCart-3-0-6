@@ -624,8 +624,9 @@ html.ccp-admin-dark #content.ccp-dashboard .panel-heading .pull-right a.dropdown
   border-color:var(--ccp-row-amber);
   filter:none;
 }
-#content.ccp-dashboard .table-responsive[tabindex="0"]:focus-visible {
-  outline:2px solid var(--ccp-metric-link);
+#content.ccp-dashboard .table-responsive[tabindex="0"]:focus-visible,
+#tab-security .table-responsive[tabindex="0"]:focus-visible {
+  outline:2px solid var(--ccp-metric-link, var(--ccp-row-blue));
   outline-offset:-2px;
 }
 
