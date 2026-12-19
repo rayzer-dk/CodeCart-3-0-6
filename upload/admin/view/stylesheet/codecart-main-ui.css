@@ -88,6 +88,22 @@
   max-width: 100%;
   border-radius: 6px;
 }
+/* Single-line counters use horizontal space. Only textareas need a bottom gutter. */
+#content input.form-control[data-ccp-counter="1"] {
+  padding-block: 0;
+  padding-right: 6ch;
+}
+#content input.form-control[data-ccp-counter="1"][maxlength] { padding-right: 14ch; }
+#content input.form-control[data-ccp-counter="1"] ~ .ccp-char-counter {
+  top: 18px;
+  bottom: auto;
+  transform: translateY(-50%);
+  font-variant-numeric: tabular-nums;
+}
+/* The detailed SEO counter already includes the character count. */
+#content .form-control[data-ccp-counter="1"] + .ccp-meta-counter ~ .ccp-char-counter { display: none; }
+#content input.form-control[data-ccp-counter="1"]:has(+ .ccp-meta-counter) { padding-right: 13px; }
+
 #content[class*="ccp-main-ui-"] .form-control:focus {
   border-color: var(--ccp-main-focus);
 }
