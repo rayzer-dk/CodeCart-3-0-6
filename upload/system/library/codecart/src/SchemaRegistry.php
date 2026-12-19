@@ -123,11 +123,12 @@ final class SchemaRegistry {
             foreach (($spec['indexes'] ?? array()) as $indexSpec) {
                 $expectedIndexSignatures[] = (!empty($indexSpec['unique']) ? 'U:' : 'N:') . implode(',', array_values($indexSpec['columns'] ?? array()));
             }
-            foreach (($indexes[$table] ?? array()) as $indexName => $indexData) {
+            $tableIndexes = $indexes[$table] ?? array();
+            foreach ($tableIndexes as $indexName => $indexData) {
                 if ($indexName === 'PRIMARY') { continue; }
                 // Redundant B-tree keys are advisory only: extensions may FORCE INDEX by name.
-                if (empty($indexData['unique']) && ($indexData['usable']??true) && ($indexData['type']??'BTREE')==='BTREE' && !array_filter($indexData['prefixes']??array())) {
-                    foreach (($indexes[$table]??array()) as $otherName=>$otherIndex) {
+                if (empty($indexData['unique']) && $indexData['usable'] && $indexData['type']==='BTREE' && !array_filter($indexData['prefixes'])) {
+                    foreach ($tableIndexes as $otherName=>$otherIndex) {
                         if ($otherName===$indexName) { continue; }
                         if (count($otherIndex['columns'])===count($indexData['columns']) && empty($otherIndex['unique']) && strcmp($otherName,$indexName)>0) { continue; }
                         if ($this->hasCompatibleIndex(array($otherIndex),array('unique'=>false,'columns'=>$indexData['columns']))) {

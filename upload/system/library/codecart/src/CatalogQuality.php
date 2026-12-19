@@ -198,7 +198,8 @@ final class CatalogQuality {
                     $add('seo_url', $hasUrl, $lang . ' / #' . $storeId);
                 }
             }
-            $percent = $checks > 0 ? (int)round($passed * 100 / $checks) : 0;
+            // The store check always contributes at least one point.
+            $percent = (int)round($passed * 100 / $checks);
             // SEO fields alone must never make an empty content page look complete.
             if (!$hasUsefulDescription) {
                 $percent = min($percent, 39);

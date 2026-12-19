@@ -13,7 +13,7 @@ Clean installation activates CodeCart Theme only. Upgrade preserves every existi
 
 Support: [support@codecartpro.com](mailto:support@codecartpro.com) · [CodeCart PRO community](https://t.me/codecartpro)
 
-## Optional third-party theme adapter 1.1.3 (CodeCart 2.6.8)
+## Optional third-party theme adapter 1.1.4 (CodeCart 2.6.9)
 The optional bonus is built from its versioned XML source. Install it instead of 1.0.9 (same modification code), refresh modifications and clear Twig and full-page HTML caches. The server-side adapter names quantity controls and icon-only home links in supported rendered theme views, including Twig includes; existing accessible names, scripts, styles and hidden inputs are left intact. Localized labels: Ukrainian, Russian, English, Danish and German. The supplied rendered HTML fixture passed; live installation and PageSpeed score remain to be verified. No changes to the proprietary theme files are required.
 
 ## 1.1.1
@@ -24,3 +24,6 @@ Uses the patched Core 2.6.7 Bootstrap for the supported theme script list (3.7.0
 
 ## 1.1.3
 On supported product templates, the adapter skips Product and BreadcrumbList independently when Core has already emitted the corresponding node. Refresh modifications and clear template and page caches.
+
+## 1.1.4
+On CodeCart builds 2.6.6 and later, product suggestions, matching categories and search results use the core catalog. The optional theme keeps its own presentation. A translated title can match without a separate index while cards keep the storefront language. For attributes, enable and build the core index. If a separate search module is active, enable its cross-language option and rebuild its own index. Refresh modifications and clear theme and page caches after replacing the previous adapter.

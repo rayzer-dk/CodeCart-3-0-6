@@ -115,7 +115,6 @@ class ControllerCustomerCustomerApproval extends Controller {
 			'filter_customer_group_id' => $filter_customer_group_id,
 			'filter_type'              => $filter_type,
 			'filter_date_added'        => $filter_date_added,
-			'start'                    => ($page - 1) * $this->config->get('config_limit_admin'),
 			'limit'                    => $this->config->get('config_limit_admin')
 		);
 
@@ -123,6 +122,9 @@ class ControllerCustomerCustomerApproval extends Controller {
 
 		$customer_approval_total = $this->model_customer_customer_approval->getTotalCustomerApprovals($filter_data);
 
+		// The last pending request on the current page may have just been processed.
+		$page = max(1, min($page, (int)ceil($customer_approval_total / max(1, (int)$filter_data['limit']))));
+		$filter_data['start'] = ($page - 1) * $filter_data['limit'];
 		$results = $this->model_customer_customer_approval->getCustomerApprovals($filter_data);
 
 		foreach ($results as $result) {
@@ -181,6 +183,9 @@ class ControllerCustomerCustomerApproval extends Controller {
 
 		if (!$this->user->hasPermission('modify', 'customer/customer_approval')) {
 			$json['error'] = $this->language->get('error_permission');
+		} elseif (!in_array($this->request->get['type'] ?? '', array('customer', 'affiliate'), true)
+			|| !filter_var($this->request->get['customer_id'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)))) {
+			$json['error'] = $this->language->get('error_warning');
 		} else {
 			$this->load->model('customer/customer_approval');
 
@@ -204,6 +209,9 @@ class ControllerCustomerCustomerApproval extends Controller {
 
 		if (!$this->user->hasPermission('modify', 'customer/customer_approval')) {
 			$json['error'] = $this->language->get('error_permission');
+		} elseif (!in_array($this->request->get['type'] ?? '', array('customer', 'affiliate'), true)
+			|| !filter_var($this->request->get['customer_id'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)))) {
+			$json['error'] = $this->language->get('error_warning');
 		} else {
 			$this->load->model('customer/customer_approval');
 

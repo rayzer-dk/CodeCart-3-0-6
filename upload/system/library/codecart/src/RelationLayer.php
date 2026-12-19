@@ -1179,16 +1179,17 @@ final class RelationLayer {
     private function articleRecommendationScore(array $source, array $target, bool $manual, array $summary=array()): int {
         if ($manual) { return 100; }
         $shared = $this->topicMatches($source,$target);
+        $matchCount=count($shared);
         $score=0;
         $mode=$this->relevanceMode();
         $supportCount=count($this->topicMatches($source,$summary));
-        if (count($shared)>=2 && ($mode!=='strict' || count($shared)>=3 || $supportCount>=2)) {
-            $score=min(90,45+count($shared)*10+min(5,$supportCount*2));
-        } elseif ($mode!=='strict' && count($shared)===1 && $supportCount>=2) {
-            $score=58;
-        } elseif ($mode==='extended' && count($shared)===0 && $supportCount>=3) {
+        if ($mode==='extended' && $matchCount===0 && $supportCount>=3) {
             $score=52;
-        } elseif ($mode!=='strict' && count($shared)===1 && mb_strlen((string)reset($shared),'UTF-8')>=10 && (count($source)===1 || $mode==='extended')) {
+        } elseif ($matchCount>=2 && ($mode!=='strict' || $matchCount>=3 || $supportCount>=2)) {
+            $score=min(90,45+$matchCount*10+min(5,$supportCount*2));
+        } elseif ($mode!=='strict' && $matchCount===1 && $supportCount>=2) {
+            $score=58;
+        } elseif ($mode!=='strict' && $matchCount===1 && mb_strlen((string)reset($shared),'UTF-8')>=10 && (count($source)===1 || $mode==='extended')) {
             $score=55;
         }
         return $score >= $this->intSetting('codecart_relation_min_score',45,35,90)?$score:0;

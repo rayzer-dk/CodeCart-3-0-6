@@ -1664,8 +1664,10 @@ final class CatalogTransfer {
                 if(strncmp(rtrim($realParent,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR,$prefix,strlen($prefix))!==0)continue;
 
                 $tmp=tempnam(DIR_UPLOAD,'ccpimg_'); if(!$tmp)continue;
-                $in=$zip->getStream($s['name']); $out=$in?fopen($tmp,'wb'):false;
-                if(!$in||!$out){if(is_resource($in))fclose($in);if(is_resource($out))fclose($out);@unlink($tmp);continue;}
+                $in=$zip->getStream($s['name']);
+                if (!$in) { @unlink($tmp); continue; }
+                $out=fopen($tmp,'wb');
+                if (!$out) { fclose($in); @unlink($tmp); continue; }
                 $copied=stream_copy_to_stream($in,$out,$size+1); fclose($in); fclose($out);
                 if($copied!==$size){@unlink($tmp);continue;}
                 $mime='';

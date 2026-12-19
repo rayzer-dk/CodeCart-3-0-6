@@ -51,6 +51,13 @@ if (strpos($read('admin/view/javascript/codecart-admin-ui.js'), "!$(this).find('
     $failures[] = 'The unsaved-changes guard must skip list forms.';
 }
 
+// The controller already issues a session. The view must use that token directly.
+$orderView = $read('admin/view/template/sale/order_info.twig');
+if (str_contains($orderView, 'route=api/login') || str_contains($orderView, '{{ api_key }}')
+    || !str_contains($orderView, 'route=api/order/history&api_token={{ api_token }}')) {
+    $failures[] = 'Order history must use the existing API session without a second login.';
+}
+
 if ($failures) {
     foreach ($failures as $failure) {
         fwrite(STDERR, 'FAIL ' . $failure . "\n");
