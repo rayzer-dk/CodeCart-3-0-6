@@ -91,4 +91,6 @@ $_['import_field_isbn'] = 'ISBN';
 $_['import_field_location'] = 'Location';
 $_['import_field_quantity'] = 'Stock quantity';
 $_['import_field_price'] = 'Price';
+$_['error_catalog_preview'] = 'File verification failed. Import is unavailable.';
+$_['error_catalog_unconfirmed'] = 'Could not confirm the import result. Check the catalog and log before uploading again.';
 $_['error_restore_unconfirmed'] = 'Could not confirm the restore result. Check the log. Some data may already have been restored.';

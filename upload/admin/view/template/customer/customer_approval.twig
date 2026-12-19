@@ -16,11 +16,6 @@
       <button type="button" class="close" data-dismiss="alert">&times;</button>
     </div>
     {% endif %}
-    {% if success %}
-    <div class="alert alert-success alert-dismissible"><i class="fa fa-check-circle"></i> {{ success }}
-      <button type="button" class="close" data-dismiss="alert">&times;</button>
-    </div>
-    {% endif %}
     <div class="row">
       <div id="filter-customer" class="col-md-3 col-md-push-9 col-sm-12 hidden-sm hidden-xs">
         <div class="panel panel-default">
@@ -92,15 +87,26 @@
     </div>
   </div>
   <script type="text/javascript"><!--
-$('#customer-approval').delegate('.pagination a', 'click', function(e) {
+(function() {
+var listBase = 'index.php?route=customer/customer_approval/customer_approval&user_token={{ user_token }}';
+var listUrl;
+var list = $('#customer-approval');
+
+function applyFilters() {
+	var filters = $('#filter-customer :input[name]').serializeArray().filter(function(field) {
+		return field.value !== '';
+	});
+	listUrl = listBase + (filters.length ? '&' + $.param(filters) : '');
+	list.load(listUrl);
+}
+
+list.on('click', '.pagination a', function(e) {
 	e.preventDefault();
-
-	$('#customer-approval').load(this.href);
+	listUrl = this.href;
+	list.load(listUrl);
 });
-  
-$('#customer-approval').load('index.php?route=customer/customer_approval/customer_approval&user_token={{ user_token }}');
 
-$('#customer-approval').on('click', '.btn-success, .btn-danger', function(e) {
+list.on('click', '.btn-success, .btn-danger', function(e) {
 	e.preventDefault();
 	
 	var element = this;
@@ -115,16 +121,16 @@ $('#customer-approval').on('click', '.btn-success, .btn-danger', function(e) {
 			$(element).button('reset');
 		},
 		success: function(json) {
-			$('.alert-dismissible').remove();
+			list.siblings('.alert-dismissible').remove();
 
 			if (json['error']) {
-				$('#customer-approval').before('<div class="alert alert-danger alert-dismissible"><i class="fa fa-exclamation-circle"></i> ' + json['error'] + ' <button type="button" class="close" data-dismiss="alert">&times;</button></div>');
+				list.before('<div class="alert alert-danger alert-dismissible"><i class="fa fa-exclamation-circle"></i> ' + json['error'] + ' <button type="button" class="close" data-dismiss="alert">&times;</button></div>');
 			}
 
 			if (json['success']) {
-				$('#customer-approval').load('index.php?route=customer/customer_approval/customer_approval&user_token={{ user_token }}');
+				list.load(listUrl);
 
-				$('#customer-approval').before('<div class="alert alert-success alert-dismissible"><i class="fa fa-check-circle"></i> ' + json['success'] + ' <button type="button" class="close" data-dismiss="alert">&times;</button></div>');
+				list.before('<div class="alert alert-success alert-dismissible"><i class="fa fa-check-circle"></i> ' + json['success'] + ' <button type="button" class="close" data-dismiss="alert">&times;</button></div>');
 			}
 		},
 		error: function(xhr, ajaxOptions, thrownError) {
@@ -133,41 +139,9 @@ $('#customer-approval').on('click', '.btn-success, .btn-danger', function(e) {
 	});
 });
 
-$('#button-filter').on('click', function() {
-	url = '';
-	
-	var filter_name = $('input[name=\'filter_name\']').val();
-	
-	if (filter_name) {
-		url += '&filter_name=' + encodeURIComponent(filter_name);
-	}
-	
-	var filter_email = $('input[name=\'filter_email\']').val();
-	
-	if (filter_email) {
-		url += '&filter_email=' + encodeURIComponent(filter_email);
-	}	
-		
-	var filter_customer_group_id = $('select[name=\'filter_customer_group_id\']').val();
-	
-	if (filter_customer_group_id !== '') {
-		url += '&filter_customer_group_id=' + encodeURIComponent(filter_customer_group_id);
-	}	
-	
-	var filter_type = $('select[name=\'filter_type\']').val();
-	
-	if (filter_type !== '') {
-		url += '&filter_type=' + filter_type;
-	}
-			
-	var filter_date_added = $('input[name=\'filter_date_added\']').val();
-	
-	if (filter_date_added) {
-		url += '&filter_date_added=' + encodeURIComponent(filter_date_added);
-	}
-	
-	$('#customer-approval').load('index.php?route=customer/customer_approval/customer_approval&user_token={{ user_token }}' + url);
-});
+$('#button-filter').on('click', applyFilters);
+applyFilters();
+})();
 //--></script> 
   <script type="text/javascript"><!--
 $('input[name=\'filter_name\']').autocomplete({

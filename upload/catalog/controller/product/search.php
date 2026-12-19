@@ -14,12 +14,19 @@ class ControllerProductSearch extends Controller {
 
 		$this->load->model('tool/image');
 
+		foreach (array('search', 'tag', 'category_id', 'sub_category', 'description', 'sort', 'order', 'limit') as $key) {
+			if (isset($this->request->get[$key]) && !is_string($this->request->get[$key]) && !is_int($this->request->get[$key])) {
+				unset($this->request->get[$key]);
+			}
+		}
+
 		if (isset($this->request->get['search'])) {
 			$search = trim(preg_replace('/\s+/u', ' ', (string)$this->request->get['search']));
 		} else {
 			$search = '';
 		}
-		$search_too_short = ($search !== '' && utf8_strlen($search) < 2);
+		$search_too_short = isset($this->request->get['search']) && ($search !== '' || empty($this->request->get['tag']))
+			&& utf8_strlen(html_entity_decode($search, ENT_QUOTES, 'UTF-8')) < 2;
 
 		// Tags are searched only when an explicit tag parameter is supplied.
 		// Do not mirror every free-text query into tags: it makes short/noisy searches far too broad.
@@ -83,9 +90,10 @@ class ControllerProductSearch extends Controller {
 			$this->document->setTitle($this->language->get('heading_title') .  ' - ' . $this->language->get('heading_tag') . $tag_view);
 		} else {
 			$this->document->setTitle($this->language->get('heading_title'));
+		}
 
 		$data['search_action'] = $this->url->link('product/search');
-		}
+		$data['search_input'] = html_entity_decode($search, ENT_QUOTES, 'UTF-8');
 		
 		$this->document->setRobots('noindex,follow');
 
@@ -183,7 +191,7 @@ class ControllerProductSearch extends Controller {
 		$data['search_too_short'] = $search_too_short;
 		$data['text_search_min_length'] = $this->language->get('text_search_min_length');
 
-		if ((isset($this->request->get['search']) || isset($this->request->get['tag'])) && !$search_too_short) {
+		if (($search !== '' || $tag !== '') && !$search_too_short) {
 			$limit=max(1,min(10000,(int)$limit));
         $filter_data = array(
 				'filter_name'         => $search,

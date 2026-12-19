@@ -249,7 +249,7 @@ class ControllerToolCodeCartCore extends Controller {
     }
 
     private function processAction() {
-        $action = isset($this->request->post['requested_action']) ? (string)$this->request->post['requested_action'] : (isset($this->request->post['core_action']) ? (string)$this->request->post['core_action'] : 'save');
+        $action = isset($this->request->post['requested_action']) ? (string)$this->request->post['requested_action'] : (isset($this->request->post['core_action']) ? (string)$this->request->post['core_action'] : '');
         if ($action === 'save' || $action === 'save_security') {
             $keys = array('codecart_spam_service_status','codecart_admin_device_authorize_status','codecart_customer_device_authorize_status','codecart_admin_login_protection_status','codecart_security_headers_status','codecart_security_nosniff_status','codecart_security_frame_options_status','codecart_security_permissions_policy_status','codecart_security_csp_report_only_status','codecart_security_hsts_status','codecart_security_hsts_subdomains');
             foreach ($keys as $key) {
@@ -257,7 +257,20 @@ class ControllerToolCodeCartCore extends Controller {
                 $this->upsertSetting('codecart_core',$key,$value);
                 $this->config->set($key,$value);
             }
-            foreach (array('codecart_admin_login_max_attempts'=>array(3,20,5),'codecart_admin_login_window_minutes'=>array(5,240,15),'codecart_security_audit_retention_days'=>array(7,730,90),'codecart_security_hsts_max_age'=>array(300,63072000,31536000)) as $key=>$rule) { $value=isset($this->request->post[$key])?(int)$this->request->post[$key]:$rule[2]; $value=max($rule[0],min($rule[1],$value)); $this->upsertSetting('codecart_core',$key,(string)$value); $this->config->set($key,$value); }
+            $limits = array(
+                'codecart_admin_login_max_attempts' => array(3, 20),
+                'codecart_admin_login_window_minutes' => array(5, 240),
+                'codecart_security_audit_retention_days' => array(7, 730),
+                'codecart_security_hsts_max_age' => array(300, 63072000)
+            );
+            foreach ($limits as $key => $range) {
+                if (!isset($this->request->post[$key]) || $this->request->post[$key] === '') {
+                    continue;
+                }
+                $value = max($range[0], min($range[1], (int)$this->request->post[$key]));
+                $this->upsertSetting('codecart_core', $key, (string)$value);
+                $this->config->set($key, $value);
+            }
             foreach (array('codecart_security_frame_options'=>array('DENY','SAMEORIGIN')) as $key=>$allowed) { $value=isset($this->request->post[$key])?strtoupper(trim((string)$this->request->post[$key])):$allowed[1]; if(!in_array($value,$allowed,true)){$value=$allowed[1];}$this->upsertSetting('codecart_core',$key,$value);$this->config->set($key,$value); }
             $policy=isset($this->request->post['codecart_security_permissions_policy'])?trim(str_replace(array("\r","\n","\0"),'',(string)$this->request->post['codecart_security_permissions_policy'])):'camera=(), microphone=()'; $policy=substr($policy,0,1000); $this->upsertSetting('codecart_core','codecart_security_permissions_policy',$policy);$this->config->set('codecart_security_permissions_policy',$policy);
             $referrer = isset($this->request->post['codecart_security_referrer_policy']) ? trim((string)$this->request->post['codecart_security_referrer_policy']) : 'strict-origin-when-cross-origin';

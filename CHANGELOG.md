@@ -1,3 +1,10 @@
+# CodeCart 3.0.6.1 — Build 2.6.9
+
+- Ship one full production archive. Follow the upgrade guide to preserve store configuration, .htaccess, media and storage.
+- Route translated product searches and suggestions through the core catalog with optional theme adapter 1.1.4. Keep explicit sorting, repeat searches, literal input and category comparison links working.
+- Fix catalog import preview handling, settings submission, modification filters, customer approval list state and an unnecessary API login on order details.
+- Adjust dashboard colors, responsive admin controls, image manager spacing and installer layout on narrow screens.
+
 # CodeCart 3.0.6.1 — Build 2.6.8
 
 - Handle malformed UTF-8 in cart and quick cart JSON responses. Preserve explicit admin frame denial in enforced CSP.

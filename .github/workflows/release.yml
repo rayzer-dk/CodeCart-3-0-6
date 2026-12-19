@@ -84,4 +84,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release create "$GITHUB_REF_NAME"             artifacts/*.zip artifacts/*.zip.sha256             --verify-tag             --generate-notes             --title "CodeCart $GITHUB_REF_NAME"
+          shopt -s nullglob
+          archives=(artifacts/*_full.zip)
+          test "${#archives[@]}" -eq 1
+          archive="${archives[0]}"
+          unzip -tq "$archive"
+          (cd artifacts && sha256sum -c "$(basename "$archive.sha256")")
+          gh release create "$GITHUB_REF_NAME" "$archive" "$archive.sha256" "$archive.manifest.json" \
+            --verify-tag --generate-notes --title "CodeCart $GITHUB_REF_NAME"

@@ -8,7 +8,7 @@ test('unauthenticated admin dashboard requires login', async ({ page }) => {
   await expect(page.locator('#input-password')).toHaveAttribute('type', 'password');
 });
 
-test('admin authenticates and displays a token-protected dashboard', async ({ page }) => {
+async function login(page) {
   const username = process.env.E2E_ADMIN_USERNAME;
   const password = process.env.E2E_ADMIN_PASSWORD;
   if (!username || !password) {
@@ -27,4 +27,33 @@ test('admin authenticates and displays a token-protected dashboard', async ({ pa
   ]);
   await expect(page.locator('#content')).toBeVisible();
   await expect(page.locator('#input-password')).toHaveCount(0);
+}
+
+test('admin authenticates and displays a token-protected dashboard', async ({ page }) => {
+  await login(page);
+});
+
+test('processing an approval keeps the applied filter and page', async ({ page }) => {
+  await login(page);
+  const admin = new URL(page.url());
+  const base = 'customer/customer_approval';
+  admin.searchParams.set('route', base);
+  admin.searchParams.set('filter_type', 'affiliate');
+  const requests = [];
+  await page.route(url => url.searchParams.get('route') === base + '/customer_approval', async route => {
+    const url = new URL(route.request().url());
+    requests.push([url.searchParams.get('filter_type'), url.searchParams.get('page')]);
+    const showAction = url.searchParams.get('page') === '2';
+    url.searchParams.set('page', '2');
+    await route.fulfill({ contentType: 'text/html', body:
+      '<div class="pagination"><a href="' + url.href + '">2</a></div>' +
+      (showAction ? '<a class="btn btn-success" href="index.php?route=qa/approval">Approve</a>' : '') });
+  });
+  await page.route(url => url.searchParams.get('route') === 'qa/approval', route =>
+    route.fulfill({ json: { success: 'Processed' } }));
+  await page.goto(admin.href);
+  await page.locator('#customer-approval .pagination a').click();
+  await expect.poll(() => requests.length).toBe(2);
+  await page.locator('#customer-approval .btn-success').click();
+  await expect.poll(() => requests).toEqual([['affiliate', null], ['affiliate', '2'], ['affiliate', '2']]);
 });

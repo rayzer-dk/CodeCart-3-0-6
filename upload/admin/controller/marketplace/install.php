@@ -591,18 +591,6 @@ class ControllerMarketplaceInstall extends Controller {
 		return '';
 	}
 
-	private function isDirEmpty ($dir_name) {
-		if (!is_dir($dir_name)) {
-			return false;
-		}
-		foreach (scandir($dir_name) as $dir_file)
-		{
-			if (!in_array($dir_file, array('.','..'))) {
-				return false;
-			}
-		}
-		return true;
-	}
     private function safeExtractZip(\ZipArchive $zip, $target) {
         $target = rtrim((string)$target, '/\\');
         if ($target === '') { throw new \RuntimeException('Empty extraction target.'); }

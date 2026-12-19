@@ -117,7 +117,7 @@ class ControllerToolCatalogTransfer extends Controller {
         }
 
         $this->response->addHeader('Content-Type: application/json; charset=UTF-8');
-        $this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
     public function import() {
@@ -152,7 +152,7 @@ class ControllerToolCatalogTransfer extends Controller {
         }
 
         $this->response->addHeader('Content-Type: application/json; charset=UTF-8');
-        $this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
     public function report() {
@@ -231,7 +231,7 @@ class ControllerToolCatalogTransfer extends Controller {
         }
         $this->response->addHeader('Content-Type: application/json; charset=UTF-8');
         $this->response->addHeader('Cache-Control: no-store');
-        $this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
     private function validProgressToken() {
@@ -294,6 +294,6 @@ class ControllerToolCatalogTransfer extends Controller {
         $this->response->addHeader('Content-Type: application/json; charset=UTF-8');
         $this->response->addHeader('Cache-Control: no-store');
         $this->response->addHeader('X-CodeCart-Export: error');
-        $this->response->setOutput(json_encode(array('error' => $message), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $this->response->setOutput(json_encode(array('error' => $message), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
     }
 }

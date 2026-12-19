@@ -155,3 +155,30 @@ test('SEO rejects nonexistent listing pages and canonicalizes explicit first pag
     expect(head).not.toMatch(/hreflang=/i);
   }
 });
+
+test('repeat product search from the results page and keep literal query text', async ({ page }) => {
+  const start = '/index.php?route=product/search&search=';
+  const phrase = 'SKF & "6205"';
+  await page.goto(start + encodeURIComponent(phrase));
+  const input = page.locator('#product-search #input-search');
+  await expect(input).toHaveValue(phrase);
+  const next = 'Підшипник SKF';
+  await input.fill(next);
+  await Promise.all([
+    page.waitForURL(url => url.searchParams.get('search') === next),
+    input.press('Enter'),
+  ]);
+  await expect(input).toHaveValue(next);
+  await page.goto(start + '%20');
+  await expect(page.locator('#product-search .ccp-search-hint')).toBeVisible();
+  await expect(page.locator('#product-search #content .product-layout')).toHaveCount(0);
+});
+
+test('category toolbar opens the product comparison page', async ({ page }) => {
+  // Category 20 contains products in the installer demo catalog.
+  await page.goto('/index.php?route=product/category&path=20');
+  const compare = page.locator('#product-category #compare-total');
+  await expect(compare).toHaveAttribute('href', /\S/);
+  await compare.click();
+  await expect(page.locator('#product-compare #content')).toBeVisible();
+});

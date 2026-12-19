@@ -128,6 +128,11 @@ textarea.form-control { height: auto; }
   .cc-summary-row strong { display: block; margin-top: 3px; text-align: left; word-break: break-word; }
 }
 
+@media (max-width: 399px) {
+  .cc-topbar-inner { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2px; padding: 4px 0 10px; }
+  .cc-version { text-align: center; }
+}
+
 /* Installer layout: give the validation table enough working width so
    component names and messages read as columns instead of a narrow ribbon. */
 @media (min-width: 992px) {

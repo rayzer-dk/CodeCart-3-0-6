@@ -249,6 +249,43 @@ async function completeInstaller() {
     if (!ok) throw new Error('Real web installation did not complete');
   } finally { await context.close(); await browser.close(); }
 }
+async function checkCatalogImport(page, url) {
+  await loaded(page, url, '#button-catalog-file');
+  const endpoint = url => /^tool\/catalog_transfer\/(preview|import)$/.test(url.searchParams.get('route'));
+  let previews = 0, imports = 0;
+  await page.route(endpoint, async route => {
+    const action = new URL(route.request().url()).searchParams.get('route');
+    if (action.endsWith('/import')) {
+      imports++;
+      return route.fulfill({json:{}});
+    }
+    if (++previews === 2) return route.abort();
+    return route.fulfill({json:{preview:{ok:true, token:'verified-' + previews, sheets:[]}}});
+  });
+  async function selectFile(name) {
+    const chooser = page.waitForEvent('filechooser');
+    await page.locator('#button-catalog-file').click();
+    await (await chooser).setFiles({name, mimeType:'application/octet-stream', buffer:Buffer.from('fixture')});
+  }
+  try {
+    await selectFile('A.xlsx');
+    await assertVisible(page,'#button-catalog-import');
+    await selectFile('B.xlsx');
+    await assertVisible(page,'.ccp-data-center .alert-danger');
+    if (await page.locator('#button-catalog-import').isVisible()) throw new Error('Rejected file retained import controls');
+    await selectFile('C.xlsx');
+    await assertVisible(page,'#button-catalog-import');
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#button-catalog-import').click();
+    await assertVisible(page,'.ccp-data-center .alert-danger');
+    if (imports !== 1 || await page.locator('#button-catalog-import,.ccp-data-center .alert-success').first().isVisible()) {
+      throw new Error('Unconfirmed catalog import must require a new preview');
+    }
+  } finally {
+    await page.unroute(endpoint);
+  }
+}
+
 async function runProfile([profile, engine, width, height, touch]) {
   const browser = await engine.launch({headless: true});
   const context = await browser.newContext({ viewport: {width,height}, deviceScaleFactor: 1, hasTouch: touch, locale: 'en-GB', timezoneId: 'UTC', reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block' });
@@ -295,6 +332,38 @@ async function runProfile([profile, engine, width, height, touch]) {
     const admin = (name,extra={})=>route(name,true,{user_token:token,...extra});
     const adminPages = [['dashboard','common/dashboard'],['products','catalog/product'],['categories','catalog/category'],['attributes','catalog/attribute'],['orders','sale/order'],['customers','customer/customer'],['search-query','catalog/search_query'],['lost-urls','report/lost_url'],['scheduler','tool/scheduler'],['settings','setting/setting'],['blog','blog/article'],['extensions','marketplace/extension']];
     for (const [name,r] of adminPages) await capture(page,profile,`admin-${name}`,async()=>{await loaded(page,admin(r));if(await page.locator('#input-password').count() || new URL(page.url()).searchParams.get('route') !== r)throw new Error('Wrong admin route or session lost');},audit && ['dashboard','products','settings','orders'].includes(name));
+    await capture(page,profile,'admin-notifications',async()=>{
+      await loaded(page,admin('tool/notification'),'.ccp-notification-statuses');
+      await page.locator('.ccp-notification-statuses a[href*="status=dismissed"]').click();
+      await assertVisible(page,'.ccp-notification-statuses a.active[href*="status=dismissed"]');
+    },audit);
+    await capture(page,profile,'admin-core-security',async()=>{
+      await loaded(page,admin('tool/codecart_core',{tab:'security'}),'#tab-security.active');
+      if (process.env.VISUAL_QA_VARIANT === 'candidate') {
+        const form = page.locator('#tab-security #form-core');
+        if (!await form.evaluate(el => new FormData(el).has('codecart_security_audit_retention_days'))) throw new Error('Missing audit retention');
+        await page.locator('#core-tabs a[href="#tab-performance"]').click();
+        await assertVisible(page,'#tab-performance.active');
+        if (await page.locator('button[form="form-core"]:visible').count()) throw new Error('Security submit visible in performance settings');
+        await page.locator('#core-tabs a[href="#tab-security"]').click();
+        await assertVisible(page,'#tab-security.active');
+      }
+    },audit);
+    await capture(page,profile,'admin-catalog-transfer',()=>loaded(page,admin('tool/backup'),'#button-catalog-file'),audit);
+    await capture(page,profile,'admin-backup',async()=>{
+      await page.locator('a[href="#tab-backup"]').click();
+      await assertVisible(page,'#form-export');
+      for (const [action, expected] of [['none',false],['all',true]]) {
+        await page.locator('[data-check="'+action+'"]').first().click();
+        const boxes = page.locator('#form-export input[type=checkbox]');
+        if (!await boxes.count() || !await boxes.evaluateAll((items,value)=>items.every(el=>el.checked===value),expected)) throw new Error('Backup table selection mismatch');
+      }
+    },audit);
+    await capture(page,profile,'admin-restore',async()=>{
+      await page.locator('a[href="#tab-restore"]').click();
+      await assertVisible(page,'#button-import');
+    },audit);
+    if (languages && process.env.VISUAL_QA_VARIANT === 'candidate') await checkCatalogImport(page, admin('tool/backup'));
     await capture(page,profile,'admin-product-edit',()=>loaded(page,admin('catalog/product/edit',{product_id:productId}),'#form-product'),audit);
     await capture(page,profile,'admin-product-image-manager',async()=>{
       await loaded(page,admin('catalog/product/edit',{product_id:productId}),'#form-product');
