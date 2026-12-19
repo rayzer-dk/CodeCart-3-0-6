@@ -1,3 +1,9 @@
+# CodeCart 3.0.6.1 — Build 2.7.1
+
+- Align character counters within single-line and multiline fields, including independently inserted SEO indicators. Preserve normal field height.
+- Restore native dashboard card styling when a modified template omits the dashboard class.
+- Keep healthy stock counts white on green, with a contrasting text outline.
+
 # CodeCart 3.0.6.1 — Build 2.7.0
 
 - Restore blue edit buttons and use green for preview actions and healthy stock. Align image manager controls.
