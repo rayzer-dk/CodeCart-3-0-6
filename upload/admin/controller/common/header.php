@@ -26,7 +26,7 @@ class ControllerCommonHeader extends Controller {
         $data['description'] = $this->document->getDescription();
         $data['keywords'] = $this->document->getKeywords();
         $data['links'] = $this->document->getLinks();
-        $data['core_stylesheet'] = 'view/stylesheet/stylesheet.css?v=' . $data['package_build'] . '-order-ui4';
+        $data['core_stylesheet'] = 'view/stylesheet/stylesheet.css?v=' . $data['package_build'] . '-order-ui6';
         $data['core_script'] = 'view/javascript/common.js?v=' . $data['package_build'];
         $data['codecart_editor'] = $this->config->get('config_codecart_editor') === 'ckeditor5' ? 'ckeditor5' : 'summernote';
         $data['codecart_admin_motion'] = in_array((string)$this->config->get('config_codecart_admin_motion'), array('0', 'off'), true) ? 'off' : 'balanced';

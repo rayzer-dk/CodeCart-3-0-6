@@ -441,7 +441,8 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 /* Only healthy stock uses the view color. Keep low/empty stock warnings. */
 #content .ccp-qpf-quantity-value > .label.label-success {
   background-color:var(--ccp-view-green);
-  color:#031d11;
+  color:#fff;
+  text-shadow:-1px 0 #031d11,1px 0 #031d11,0 -1px #031d11,0 1px #031d11;
 }
 
 /* Dashboard indicators remain legible without requiring hover. */

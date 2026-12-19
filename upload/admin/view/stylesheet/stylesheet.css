@@ -1955,7 +1955,7 @@ img[src*="language/"][src$=".png"]{width:16px!important;height:12px!important;ma
 @media(max-width:991px){.ccp-category-wall-subcategories{grid-template-columns:1fr}.ccp-category-wall-subcategory-options .checkbox-inline{min-width:140px}}
 
 /* CodeCart PRO field counters */
-.ccp-char-counter{position:absolute;right:18px;bottom:5px;font-size:11px;line-height:1;color:#8491a3;pointer-events:none;background:rgba(255,255,255,.88);padding:2px 4px;border-radius:3px}.ccp-char-counter.is-over{color:#c9302c;font-weight:600}.form-control[data-ccp-counter="1"]{padding-bottom:20px}
+.ccp-char-counter{position:absolute;right:18px;bottom:5px;font-size:11px;line-height:1;color:#8491a3;pointer-events:none;background:rgba(255,255,255,.88);padding:2px 4px;border-radius:3px}.ccp-char-counter.is-over{color:#c9302c;font-weight:600}textarea.form-control[data-ccp-counter="1"]{padding-bottom:20px}.ccp-char-field{position:relative;display:grid;grid-template-columns:minmax(0,1fr);min-width:0}.ccp-char-field>:is(input,textarea).form-control{grid-area:1/1;min-width:0}.ccp-char-field>input.form-control[data-ccp-counter="1"]{padding-right:calc(var(--ccp-counter-space,4ch) + 12px)}.ccp-char-field>.ccp-char-counter{position:relative;grid-area:1/1;align-self:center;justify-self:end;top:auto;bottom:auto;right:auto;margin-right:8px;transform:none;white-space:nowrap;background:transparent}.ccp-char-field:has(>textarea)>.ccp-char-counter{align-self:end;margin-bottom:5px}.ccp-char-field>.ccp-meta-counter{justify-self:start;max-width:100%}
 
 
 /* CodeCart PRO lightweight admin dark theme. No extra framework or server-side state. */

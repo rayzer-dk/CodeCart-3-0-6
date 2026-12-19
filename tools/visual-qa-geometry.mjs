@@ -73,7 +73,12 @@ export function measureGeometry(ids) {
         };
         const stockOk=badges.every(el=>{
           const style=getComputedStyle(el);
-          return style.backgroundColor===green && contrast(style.color,green)>=4.5;
+          // A solid, four-sided text halo is the immediate background of the glyphs.
+          // Require contrast on both sides of the halo, not just a declared shadow.
+          const shadows = [...style.textShadow.matchAll(/(rgb\([^)]+\)) (-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px/g)];
+          const offsets = new Set(shadows.filter(m => +m[4]===0 && contrast(style.color,m[1])>=4.5 && contrast(m[1],green)>=4.5).map(m => `${+m[2]},${+m[3]}`));
+          const halo = ['-1,0','1,0','0,-1','0,1'].every(offset => offsets.has(offset));
+          return style.backgroundColor===green && style.color==='rgb(255, 255, 255)' && (contrast(style.color,green)>=4.5 || halo);
         });
         add(id,views.length>0&&views.length===edits.length&&views.every(el=>exact(el,green))&&edits.every(el=>exact(el,blue))&&stockOk,
           {views:views.length,edits:edits.length,stock:badges.length,stockOk,viewColor:views.length&&getComputedStyle(views[0]).backgroundColor,editColor:edits.length&&getComputedStyle(edits[0]).backgroundColor});
