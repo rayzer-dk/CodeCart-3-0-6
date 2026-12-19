@@ -297,9 +297,7 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 #header .navbar-right > li.ccp-palette-menu {flex-shrink:0;}
 
 /* Compact icon controls belong to explicit native action cells, not every extension table. */
-#content .table .ccp-icon-action.btn,
-#content :is(#form-attribute,#form-attribute-group,#form-review,#form-download,#form-filter,#form-option,#form-recurring,#form-documents)
-  .table > tbody > tr > td > a.btn-primary:has(> i.fa-pencil:only-child) {
+#content .table .ccp-icon-action.btn {
   box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;
   justify-content:center!important;vertical-align:middle!important;
   width:35px!important;height:35px!important;min-width:35px!important;min-height:35px!important;
