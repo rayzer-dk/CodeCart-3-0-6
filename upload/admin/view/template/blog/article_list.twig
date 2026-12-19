@@ -29,7 +29,7 @@
 #ccp-blog-list .table > thead > tr > td.ccp-blog-views:has(> a:is(.asc,.desc)) {width:100px;}
 #ccp-blog-list .table > thead > tr > td.ccp-blog-views,
 #ccp-blog-list .table > thead > tr > td.ccp-blog-views > a {white-space:nowrap;overflow-wrap:normal;word-break:normal;}
-#ccp-blog-list .table .ccp-blog-action {width:86px;text-align:center;white-space:nowrap;}
+#ccp-blog-list .table .ccp-blog-action {width:100px;text-align:center;white-space:nowrap;}
 #ccp-blog-list .table thead td {white-space:normal;overflow-wrap:anywhere;}
 #ccp-blog-list .table thead td:first-child {width:28px!important; text-align:center;}
 #ccp-blog-list .table thead td:nth-child(2) {width:104px;}
@@ -47,8 +47,6 @@
 #ccp-blog-list .table tbody td:has(.cc-category-sort-wrap),
 #ccp-blog-list .table tbody td:has(.ccp-blog-switch) {white-space:nowrap;}
 #ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) {white-space:nowrap;}
-#ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) > a.btn:has(> i:is(.fa-eye,.fa-pencil)) {display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;box-sizing:border-box;width:35px;height:35px;padding:0;margin:0 2px 0 0;}
-#ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) > a:last-child {margin-right:0;}
 #ccp-blog-list .table thead td {overflow-wrap:normal;word-break:normal;}
 @media(max-width:991px) {
   #ccp-blog-list .table {min-width:590px;}
@@ -59,14 +57,13 @@
   #ccp-blog-list .table thead td:has(a[href*='sort=p.status']),
   #ccp-blog-list .table thead td:has(a[href*='sort=p.noindex']) {width:45px;}
   #ccp-blog-list .table thead td:has(a[href*='sort=p.date_added']) {width:72px;}
-  #ccp-blog-list .table .ccp-blog-action {width:66px;}
+
   #ccp-blog-list .ccp-blog-name-layout {gap:4px;flex-direction:column;align-items:flex-start;}
   #ccp-blog-list .ccp-blog-name-text {flex:none;width:100%;}
   #ccp-blog-list .ccp-blog-name-layout > .cc-quality {margin:0;}
   #ccp-blog-list .ccp-blog-switch {width:34px;height:21px;}
   #ccp-blog-list .ccp-blog-switch .knob {width:15px;height:15px;}
   #ccp-blog-list .ccp-blog-switch.is-on .knob {transform:translateX(13px);}
-  #ccp-blog-list .table tbody td:has(> a.btn > i.fa-eye) > a.btn:has(> i:is(.fa-eye,.fa-pencil)) {width:26px;height:30px;}
   #ccp-blog-list .cc-category-sort-wrap {gap:2px;}
   #ccp-blog-list .cc-category-sort-wrap .cc-category-sort {width:29px!important;flex-basis:29px;padding:2px;}
   #ccp-blog-list .cc-category-sort-wrap .cc-category-sort-pencil {width:17px;flex-basis:17px;padding:0;}
@@ -205,8 +202,8 @@
                     <td class="text-left">{{ article.date_added }}</td>
                     <td class="text-right ccp-blog-views">{{ article.viewed }}</td>
                     <td class="ccp-blog-action text-right">
-						<a target="_blank" href="{{ article.href_shop }}" data-toggle="tooltip" title="{{ button_shop }}" class="btn btn-success"><i class="fa fa-eye"></i></a>
-						<a href="{{ article.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary"><i class="fa fa-pencil"></i></a>
+						<a target="_blank" href="{{ article.href_shop }}" data-toggle="tooltip" title="{{ button_shop }}" class="btn btn-success ccp-icon-action"><i class="fa fa-eye"></i></a>
+						<a href="{{ article.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary ccp-icon-action"><i class="fa fa-pencil"></i></a>
 					</td>
                   </tr>
                   {% endfor %}

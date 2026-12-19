@@ -542,7 +542,7 @@ class ControllerToolCodeCartCore extends Controller {
             $columnCount = isset($legacyColumns[$table]) ? $legacyColumns[$table] : 0;
             $needsEngine = strtoupper((string)$row['ENGINE']) !== 'INNODB';
             $collation = (string)$row['TABLE_COLLATION'];
-            $needsCharset = \CodeCart\Core\DatabaseModernizer::requiresCollationUpgrade($collation);
+            $needsCharset = \CodeCart\Core\DatabaseModernizer::requiresCollationUpgrade($collation, $table);
             if (!$needsEngine && !$needsCharset && $columnCount === 0) {
                 continue;
             }

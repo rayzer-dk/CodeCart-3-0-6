@@ -53,7 +53,33 @@ export function measureGeometry(ids) {
       add(id,cards.length>=4&&cards.every(c=>c.chroma<=.14&&c.contrast>=4.5)&&darkPass,
         {cards:cards.map(c=>({chroma:round(c.chroma*100)/100,contrast:round(c.contrast)})),dark, darkMapMax:dark?round(Math.max(0,...map)*100)/100:null,darkGridMax:dark?round(Math.max(0,...grid)*100)/100:null,darkChartContrast:dark&&chartLabels.length?round(Math.min(...chartLabels)):null});
     } else if (id === 'palette-row-actions') {
-      const controls=all('#content :is(#form-product,#form-category,#form-article) .table > tbody > tr > td :is(a.btn-primary,a.btn-success), #content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger)');
+      const table='#content :is(#form-product,#form-category,#form-article,#form-information,#form-manufacturer) .table > tbody';
+      const actions=all(table+' > tr > td > a.ccp-icon-action:is(.btn-primary,.btn-success)');
+      if (one(table)) {
+        const accent=getComputedStyle(one('#content')).getPropertyValue('--ccp-admin-accent').trim() || '#0b6fd3';
+        const probe=document.createElement('span');
+        probe.style.color=accent;
+        document.body.append(probe);
+        const blue=getComputedStyle(probe).color;
+        probe.remove();
+        const green='rgb(36, 163, 91)';
+        const views=actions.filter(el=>el.querySelector('.fa-eye'));
+        const edits=actions.filter(el=>el.querySelector('.fa-pencil'));
+        const badges=all('.ccp-qpf-quantity-value > .label-success');
+        const exact=(el,bg)=>{
+          const style=getComputedStyle(el), box=r(el);
+          return style.backgroundColor===bg && style.color==='rgb(255, 255, 255)' &&
+            contrast(style.color,bg)>=3 && near(box.width,35)&&near(box.height,35);
+        };
+        const stockOk=badges.every(el=>{
+          const style=getComputedStyle(el);
+          return style.backgroundColor===green && contrast(style.color,green)>=4.5;
+        });
+        add(id,views.length>0&&views.length===edits.length&&views.every(el=>exact(el,green))&&edits.every(el=>exact(el,blue))&&stockOk,
+          {views:views.length,edits:edits.length,stock:badges.length,stockOk,viewColor:views.length&&getComputedStyle(views[0]).backgroundColor,editColor:edits.length&&getComputedStyle(edits[0]).backgroundColor});
+        continue;
+      }
+      const controls=all('#content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger)');
       const cards=controls.map(el=>{const style=getComputedStyle(el);return {chroma:chroma(style.backgroundColor),contrast:contrast(style.color,style.backgroundColor)};});
       add(id,cards.length>0&&cards.every(c=>c.chroma<=.22&&c.contrast>=4.5),
         {count:cards.length,maxChroma:round(Math.max(0,...cards.map(c=>c.chroma))*100)/100,minContrast:cards.length?round(Math.min(...cards.map(c=>c.contrast))):0});
@@ -65,8 +91,10 @@ export function measureGeometry(ids) {
         {reduced,staticHint:!!base&&field.getAttribute('placeholder')===base,accessibleName:!!base&&field.getAttribute('aria-label')===base,exampleVisible:example?.classList.contains('is-visible')});
     } else if (id === 'manager-header') {
       const a=r(one('#filemanager #ccp-manager-settings')), b=r(one('#filemanager .ccp-modal-actions>.close'));
-      add(id,pair(a,b)&&a.width>=(innerWidth<768?39:35)&&a.height>=(innerWidth<768?39:35)&&gap(a,b)>=8,
-        {settings:describe(a),close:describe(b),gap:a&&b?round(gap(a,b)):null});
+      const gear=r(one('#filemanager #ccp-manager-settings > i')), cross=r(one('#filemanager .ccp-modal-actions>.close > svg'));
+      const centered=(box,icon)=>box&&icon&&near(box.x+box.width/2,icon.x+icon.width/2,0.5)&&near(box.y+box.height/2,icon.y+icon.height/2,0.5);
+      add(id,pair(a,b)&&a.width>=(innerWidth<768?39:35)&&a.height>=(innerWidth<768?39:35)&&gap(a,b)>=8&&pair(gear,cross)&&centered(a,gear)&&centered(b,cross),
+        {settings:describe(a),close:describe(b),gear:describe(gear),cross:describe(cross),gap:a&&b?round(gap(a,b)):null});
     } else if (id === 'manager-watermark') {
       const a=r(one('#filemanager [data-option="watermark"]')), b=r(one('#ccp-watermark-selected'));
       add(id,a&&b&&b.height>=(innerWidth<768?43:35)&&near(a.left,b.left)&&near(a.right,b.right)&&b.top-a.bottom>=6,

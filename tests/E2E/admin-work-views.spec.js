@@ -42,6 +42,7 @@ test('pinned product view keeps filters, ordering and page but uses live session
   await page.goto(home + '?route=common/dashboard&user_token=fresh');
   await page.locator('#header a').click();
   await page.getByRole('option', {name:/Pinned view.*Products/}).click();
+  await page.waitForURL(target => target.searchParams.get('route') === product);
   const url = new URL(page.url());
   for (const [key, value] of new URL(view).searchParams) {
     expect(url.searchParams.get(key), key).toBe(key === 'user_token' ? 'fresh' : value);

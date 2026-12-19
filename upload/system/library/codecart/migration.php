@@ -3707,7 +3707,7 @@ class Migration {
         foreach ($query->rows as $row) {
             $engine = strtoupper((string)$row['ENGINE']);
             $collation = strtolower((string)$row['TABLE_COLLATION']);
-            if ($engine !== 'INNODB' || \CodeCart\Core\DatabaseModernizer::requiresCollationUpgrade($collation)) {
+            if ($engine !== 'INNODB' || \CodeCart\Core\DatabaseModernizer::requiresCollationUpgrade($collation, (string)$row['TABLE_NAME'])) {
                 $required = 1;
                 break;
             }

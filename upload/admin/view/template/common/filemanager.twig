@@ -229,8 +229,8 @@
     #filemanager .ccp-modal-head:before,#filemanager .ccp-modal-head:after{display:none}
     #filemanager .ccp-modal-head .modal-title{margin:0;min-width:0;line-height:1.4}
     #filemanager .ccp-modal-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-left:auto}
-    #filemanager .ccp-modal-actions>.btn,#filemanager .ccp-modal-actions>.close{display:inline-flex;align-items:center;justify-content:center;float:none;margin:0;padding:0;width:36px;height:36px;min-width:36px;line-height:1}
-    #filemanager .ccp-modal-actions>.close{font-size:23px;opacity:.8}
+    #filemanager .ccp-modal-actions>.btn{display:inline-flex;align-items:center;justify-content:center;float:none;margin:0;padding:0;width:36px;height:36px;min-width:36px;line-height:1;flex:none;box-sizing:border-box;opacity:1;font-size:16px;text-shadow:none}
+    #filemanager .ccp-modal-actions>.btn>:is(i,svg){display:block;width:16px;height:16px;line-height:1;margin:0;pointer-events:none}
     /* Settings are a compact form, not a min-content toolbar grid. */
     #filemanager #ccp-manager-settings-panel{width:min(500px,calc(100% - 32px));box-sizing:border-box;overflow-x:hidden;overflow-y:auto;max-height:calc(100% - 20px);padding:14px}
     #filemanager #ccp-manager-settings-panel>strong{margin-bottom:6px}
@@ -248,7 +248,7 @@
     #filemanager .ccp-settings-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:12px;padding-top:14px;border-top:1px solid rgba(127,127,127,.23)}
     #filemanager .ccp-settings-actions>.btn{flex:0 1 112px;min-height:36px;min-width:90px;padding:7px 14px;margin:0;white-space:normal;overflow-wrap:anywhere}
     @media(max-width:420px){ #filemanager .ccp-settings-dimensions{grid-template-columns:repeat(2,minmax(0,1fr))}#filemanager .ccp-settings-dimensions>label:last-child{grid-column:1/-1}}
-    @media(max-width:767px){ #filemanager .ccp-modal-actions>.btn,#filemanager .ccp-modal-actions>.close{width:40px;height:40px;min-width:40px} #filemanager #ccp-manager-settings-panel{right:8px;width:calc(100% - 16px);padding:12px} #filemanager .ccp-settings-actions{justify-content:stretch;gap:12px} #filemanager .ccp-settings-actions>.btn{flex:1 1 0;min-width:0;min-height:44px} #filemanager #ccp-watermark-selected{min-height:44px} }
+    @media(max-width:767px){ #filemanager .ccp-modal-actions>.btn{width:40px;height:40px;min-width:40px} #filemanager #ccp-manager-settings-panel{right:8px;width:calc(100% - 16px);padding:12px} #filemanager .ccp-settings-actions{justify-content:stretch;gap:12px} #filemanager .ccp-settings-actions>.btn{flex:1 1 0;min-width:0;min-height:44px} #filemanager #ccp-watermark-selected{min-height:44px} }
     /* Scan reports have one scrolling region; actions and pagination stay visible. */
     #filemanager #ccp-unused-results:not([hidden]),#filemanager #ccp-duplicate-results:not([hidden]),#filemanager #ccp-trash-results:not([hidden]){display:flex;flex-direction:column;box-sizing:border-box;min-height:0;max-height:calc(100% - 20px);overflow:hidden}
     #filemanager #ccp-unused-results>*,#filemanager #ccp-duplicate-results>*,#filemanager #ccp-trash-results>*{flex-shrink:0;min-width:0}
@@ -280,7 +280,10 @@
   <div class="modal-content">
     <div class="modal-header ccp-modal-head">
       <h4 class="modal-title">{{ heading_title }} <small class="ccp-scan-revision" title="Image scan revision">FM11</small></h4>
-      <div class="ccp-modal-actions">{% if can_manage_settings %}<button type="button" class="btn btn-default btn-sm" id="ccp-manager-settings" title="{{ button_manager_settings|e('html_attr') }}" aria-label="{{ button_manager_settings|e('html_attr') }}"><i class="fa fa-cog"></i></button> {% endif %}<button type="button" class="close" data-dismiss="modal" aria-label="{{ button_close|default('Close') }}">&times;</button></div>
+      <div class="ccp-modal-actions">
+        {% if can_manage_settings %}<button type="button" class="btn btn-default btn-sm" id="ccp-manager-settings" title="{{ button_manager_settings|e('html_attr') }}" aria-label="{{ button_manager_settings|e('html_attr') }}"><i class="fa fa-cog" aria-hidden="true"></i></button>{% endif %}
+        <button type="button" class="btn btn-default btn-sm close" data-dismiss="modal" aria-label="{{ button_close|default('Close')|e('html_attr') }}"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+      </div>
     </div>
     <div class="modal-body">
       <div class="ccp-files-toolbar">

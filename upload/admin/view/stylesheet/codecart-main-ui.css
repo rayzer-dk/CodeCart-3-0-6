@@ -438,8 +438,11 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
   #content #form-news-list .ccp-news-action {width:80px;}
 }
 
-/* Accessible stock badge; scoped to the product quantity column in both themes. */
-.ccp-qpf-quantity-value > .label.label-success{background-color:#21753f;color:#fff}
+/* Only healthy stock uses the view color. Keep low/empty stock warnings. */
+#content .ccp-qpf-quantity-value > .label.label-success {
+  background-color:var(--ccp-view-green);
+  color:#031d11;
+}
 
 /* Dashboard indicators remain legible without requiring hover. */
 #content.ccp-dashboard .tile .tile-heading .pull-right { opacity:1; }
@@ -533,8 +536,23 @@ html:not(.ccp-admin-dark) #content.ccp-dashboard .alert-danger {
   color:#8c3029;
 }
 
-/* Repeated row controls are secondary to the toolbar's primary action. Keep
-   semantic colors, icons and hover/focus affordances in both themes. */
+/* Catalog and blog share the same edit and storefront actions. */
+#content { --ccp-view-green:#24a35b; }
+#content .table a.ccp-icon-action.btn-primary { --ccp-action-bg:var(--ccp-admin-accent,#0b6fd3); }
+#content .table a.ccp-icon-action.btn-success { --ccp-action-bg:var(--ccp-view-green); }
+#content .table a.ccp-icon-action:is(.btn-primary,.btn-success) {
+  color:#fff;
+  background:var(--ccp-action-bg);
+  border-color:var(--ccp-action-bg);
+  text-shadow:none;
+}
+#content .table a.ccp-icon-action:is(.btn-primary,.btn-success):is(:hover,:active) {filter:brightness(.9);}
+#content .table a.ccp-icon-action:is(.btn-primary,.btn-success):focus-visible {
+  outline:2px solid currentColor;
+  box-shadow:0 0 0 4px var(--ccp-action-bg);
+}
+
+/* Keep scheduler and queue controls subdued. */
 #content {
   --ccp-row-blue:#355d7d;
   --ccp-row-blue-bg:#edf3f8;
@@ -563,7 +581,6 @@ html.ccp-admin-dark #content {
   --ccp-row-red-bg:#473237;
   --ccp-row-red-hover:#5c3c42;
 }
-#content :is(#form-product,#form-category,#form-article) .table > tbody > tr > td :is(a.btn-primary,a.btn-success),
 #content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger) {
   color:var(--ccp-row-fg);
   background:var(--ccp-row-bg);
@@ -572,14 +589,12 @@ html.ccp-admin-dark #content {
   text-shadow:none;
   filter:none;
 }
-#content :is(#form-product,#form-category,#form-article) .table > tbody > tr > td :is(a.btn-primary,a.btn-success):is(:hover,:focus,:active),
 #content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger):is(:hover,:focus,:active) {
   background:var(--ccp-row-hover);
   color:var(--ccp-row-fg);
   border-color:var(--ccp-row-fg);
   filter:none;
 }
-#content :is(#form-product,#form-category,#form-article) .table > tbody > tr > td :is(a.btn-primary,a.btn-success):focus-visible,
 #content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger):focus-visible {
   outline:2px solid var(--ccp-row-fg);
   outline-offset:2px;
