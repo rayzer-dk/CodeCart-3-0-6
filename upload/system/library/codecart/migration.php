@@ -3701,20 +3701,20 @@ class Migration {
 
     private function updateDatabaseModernizationFlag() {
         require_once __DIR__ . '/src/DatabaseModernizer.php';
-        $query = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND " . \CodeCart\Core\DatabaseModernizer::tableScope($this->db));
+        $query = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "'");
         $required = 0;
 
         foreach ($query->rows as $row) {
             $engine = strtoupper((string)$row['ENGINE']);
             $collation = strtolower((string)$row['TABLE_COLLATION']);
-            if ($engine !== 'INNODB' || \CodeCart\Core\DatabaseModernizer::requiresCollationUpgrade($collation)) {
+            if ($engine !== 'INNODB' || \CodeCart\Core\DatabaseModernizer::requiresCollationUpgrade($collation, (string)$row['TABLE_NAME'])) {
                 $required = 1;
                 break;
             }
         }
 
         if (!$required) {
-            $columns=$this->db->query("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS c WHERE c.TABLE_SCHEMA=DATABASE() AND " . \CodeCart\Core\DatabaseModernizer::tableScope($this->db) . " AND EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.TABLES t WHERE t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME AND t.TABLE_TYPE = 'BASE TABLE') AND ".\CodeCart\Core\DatabaseModernizer::legacyColumnCondition()." LIMIT 1");
+            $columns=$this->db->query("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS c WHERE c.TABLE_SCHEMA=DATABASE() AND LEFT(c.TABLE_NAME,".(int)strlen(DB_PREFIX).")='".$this->db->escape(DB_PREFIX)."' AND EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.TABLES t WHERE t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME AND t.TABLE_TYPE = 'BASE TABLE') AND ".\CodeCart\Core\DatabaseModernizer::legacyColumnCondition()." LIMIT 1");
             $required=$columns->num_rows?1:0;
         }
         $existing = $this->db->query("SELECT setting_id, value FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = 'codecart_db_modernization_required' LIMIT 1");

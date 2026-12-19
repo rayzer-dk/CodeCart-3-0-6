@@ -13,18 +13,16 @@ class DatabaseModernizer {
         $this->config = $registry->get('config');
     }
 
-    /** BlackBox manages its own schema, including deliberately binary ASCII keys. */
-    public static function tableScope($db): string {
-        $prefix = $db->escape(DB_PREFIX);
-        return "LEFT(TABLE_NAME, " . strlen(DB_PREFIX) . ") = '" . $prefix . "'"
-            . " AND TABLE_NAME NOT IN ('" . $prefix . "blackbox_check', '" . $prefix . "blackbox_report', '" . $prefix . "blackbox_worker')";
-    }
-
     // A binary or case/accent-sensitive Unicode collation is a deliberate
     // comparison contract, not an outdated encoding. Never flatten it to _ci.
-    public static function requiresCollationUpgrade(string $collation): bool {
+    public static function requiresCollationUpgrade(string $collation, string $table = ''): bool {
         $collation = strtolower($collation);
         if ($collation === '' || $collation === 'utf8mb4_unicode_ci') { return false; }
+        // Older BlackBox installations inherited the server's utf8mb4 default.
+        if ($table !== '' && str_starts_with($collation, 'utf8mb4_') &&
+            in_array($table, [DB_PREFIX . 'blackbox_check', DB_PREFIX . 'blackbox_report', DB_PREFIX . 'blackbox_worker'], true)) {
+            return false;
+        }
         return !(str_starts_with($collation, 'utf8mb4_') && (
             str_ends_with($collation, '_bin') || str_ends_with($collation, '_cs') || str_contains($collation, '_as_')
         ));
@@ -35,7 +33,12 @@ class DatabaseModernizer {
         if ($strict) {
             return "CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR COLLATION_NAME <> 'utf8mb4_unicode_ci')";
         }
-        return "CHARACTER_SET_NAME IS NOT NULL AND (CHARACTER_SET_NAME <> 'utf8mb4' OR (COLLATION_NAME <> 'utf8mb4_unicode_ci' AND (LEFT(COLLATION_NAME, 8) <> 'utf8mb4_' OR (RIGHT(COLLATION_NAME, 4) <> '_bin' AND RIGHT(COLLATION_NAME, 3) <> '_cs' AND LOCATE('_as_', COLLATION_NAME) = 0))))";
+        // All callers already restrict TABLE_NAME to the current store prefix.
+        $name = "SUBSTRING(TABLE_NAME, " . (strlen(defined('DB_PREFIX') ? DB_PREFIX : '') + 1) . ")";
+        $compatible = "(CHARACTER_SET_NAME = 'ascii' AND COLLATION_NAME = 'ascii_bin' AND DATA_TYPE = 'char' AND CHARACTER_MAXIMUM_LENGTH = 64 AND "
+            . "(($name = 'blackbox_check' AND COLUMN_NAME = 'phone_key') OR ($name = 'blackbox_report' AND COLUMN_NAME = 'report_key')))"
+            . " OR (CHARACTER_SET_NAME = 'utf8mb4' AND (($name = 'blackbox_check' AND COLUMN_NAME IN ('state','details_json')) OR ($name = 'blackbox_report' AND COLUMN_NAME = 'state')))";
+        return "CHARACTER_SET_NAME IS NOT NULL AND NOT ($compatible) AND (CHARACTER_SET_NAME <> 'utf8mb4' OR (COLLATION_NAME <> 'utf8mb4_unicode_ci' AND (LEFT(COLLATION_NAME, 8) <> 'utf8mb4_' OR (RIGHT(COLLATION_NAME, 4) <> '_bin' AND RIGHT(COLLATION_NAME, 3) <> '_cs' AND LOCATE('_as_', COLLATION_NAME) = 0))))";
     }
 
     private function hasSensitiveTextColumns(string $table): bool {
@@ -56,7 +59,7 @@ class DatabaseModernizer {
             $bytes = (int)$row['DATA_LENGTH'] + (int)$row['INDEX_LENGTH'];
             $needsEngine = $engine !== 'INNODB';
             $legacyColumns = $this->legacyTextColumns((string)$row['TABLE_NAME']);
-            $needsCharset = self::requiresCollationUpgrade($collation) || count($legacyColumns) > 0;
+            $needsCharset = self::requiresCollationUpgrade($collation, (string)$row['TABLE_NAME']) || count($legacyColumns) > 0;
             $supported = in_array($engine, array('INNODB', 'MYISAM', 'ARIA'), true);
             $fulltext = $this->hasFulltext((string)$row['TABLE_NAME']);
             $foreignKeys = $this->foreignKeyCount((string)$row['TABLE_NAME']);
@@ -127,7 +130,7 @@ class DatabaseModernizer {
                 $bytes = (int)$row['DATA_LENGTH'] + (int)$row['INDEX_LENGTH'];
                 $supported = in_array($engine, array('INNODB', 'MYISAM', 'ARIA'), true);
                 $needsEngine = $engine !== 'INNODB';
-                $needsCharset = self::requiresCollationUpgrade($collation) || count($this->legacyTextColumns($table)) > 0;
+                $needsCharset = self::requiresCollationUpgrade($collation, $table) || count($this->legacyTextColumns($table)) > 0;
 
                 if (!$needsEngine && !$needsCharset) {
                     continue;
@@ -228,7 +231,7 @@ class DatabaseModernizer {
     }
 
     private function tables($includeThirdParty = true) {
-        $q = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, ROW_FORMAT, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND " . self::tableScope($this->db) . " ORDER BY TABLE_NAME ASC");
+        $q = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, ROW_FORMAT, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' ORDER BY TABLE_NAME ASC");
         if ($includeThirdParty) {
             return $q->rows;
         }

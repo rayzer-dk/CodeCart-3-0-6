@@ -518,8 +518,8 @@ class ControllerToolCodeCartCore extends Controller {
     }
 
     private function legacyDatabaseTables($includeThirdParty = true) {
-        $query = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, (DATA_LENGTH + INDEX_LENGTH) AS bytes FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND " . \CodeCart\Core\DatabaseModernizer::tableScope($this->db) . " ORDER BY TABLE_NAME ASC");
-        $columnQuery = $this->db->query("SELECT TABLE_NAME, COUNT(*) AS total FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND " . \CodeCart\Core\DatabaseModernizer::tableScope($this->db) . " AND " . \CodeCart\Core\DatabaseModernizer::legacyColumnCondition() . " GROUP BY TABLE_NAME");
+        $query = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, (DATA_LENGTH + INDEX_LENGTH) AS bytes FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' ORDER BY TABLE_NAME ASC");
+        $columnQuery = $this->db->query("SELECT TABLE_NAME, COUNT(*) AS total FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' AND " . \CodeCart\Core\DatabaseModernizer::legacyColumnCondition() . " GROUP BY TABLE_NAME");
         $legacyColumns = array();
         foreach ($columnQuery->rows as $item) {
             $legacyColumns[(string)$item['TABLE_NAME']] = (int)$item['total'];
@@ -542,7 +542,7 @@ class ControllerToolCodeCartCore extends Controller {
             $columnCount = isset($legacyColumns[$table]) ? $legacyColumns[$table] : 0;
             $needsEngine = strtoupper((string)$row['ENGINE']) !== 'INNODB';
             $collation = (string)$row['TABLE_COLLATION'];
-            $needsCharset = \CodeCart\Core\DatabaseModernizer::requiresCollationUpgrade($collation);
+            $needsCharset = \CodeCart\Core\DatabaseModernizer::requiresCollationUpgrade($collation, $table);
             if (!$needsEngine && !$needsCharset && $columnCount === 0) {
                 continue;
             }

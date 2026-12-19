@@ -1,3 +1,8 @@
+# CodeCart 3.0.6.1 — Build 2.7.0
+
+- Restore blue edit buttons and use green for preview actions and healthy stock. Align image manager controls.
+- Set explicit utf8mb4_unicode_ci defaults for new BlackBox tables. Keep existing tables in engine and charset checks while preserving binary ASCII keys and compatible utf8mb4 fields.
+
 # CodeCart 3.0.6.1 — Build 2.6.9
 
 - Ship one full production archive. Follow the upgrade guide to preserve store configuration, .htaccess, media and storage.
