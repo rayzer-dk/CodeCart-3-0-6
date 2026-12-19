@@ -18,17 +18,17 @@ class BlackBoxStore extends \Model {
             \x60complaints\x60 INT UNSIGNED NULL,
             \x60checked_at\x60 DATETIME NOT NULL,
             PRIMARY KEY (\x60phone_key\x60), KEY \x60checked_at\x60 (\x60checked_at\x60)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         $this->db->query("CREATE TABLE IF NOT EXISTS \x60" . DB_PREFIX . "blackbox_report\x60 (
             report_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
             order_id INT UNSIGNED NOT NULL, user_id INT UNSIGNED NOT NULL,
             state VARCHAR(16) NOT NULL, created_at DATETIME NOT NULL,
             PRIMARY KEY (report_key), KEY order_id (order_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         $this->db->query("CREATE TABLE IF NOT EXISTS \x60" . DB_PREFIX . "blackbox_worker\x60 (
             worker_id TINYINT UNSIGNED NOT NULL, modified_at DATETIME NOT NULL,
             order_id INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY(worker_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         $this->ensureDetailsSchema();
     }
 

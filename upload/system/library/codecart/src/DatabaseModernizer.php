@@ -13,6 +13,13 @@ class DatabaseModernizer {
         $this->config = $registry->get('config');
     }
 
+    /** BlackBox manages its own schema, including deliberately binary ASCII keys. */
+    public static function tableScope($db): string {
+        $prefix = $db->escape(DB_PREFIX);
+        return "LEFT(TABLE_NAME, " . strlen(DB_PREFIX) . ") = '" . $prefix . "'"
+            . " AND TABLE_NAME NOT IN ('" . $prefix . "blackbox_check', '" . $prefix . "blackbox_report', '" . $prefix . "blackbox_worker')";
+    }
+
     // A binary or case/accent-sensitive Unicode collation is a deliberate
     // comparison contract, not an outdated encoding. Never flatten it to _ci.
     public static function requiresCollationUpgrade(string $collation): bool {
@@ -221,7 +228,7 @@ class DatabaseModernizer {
     }
 
     private function tables($includeThirdParty = true) {
-        $q = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, ROW_FORMAT, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND LEFT(TABLE_NAME, " . (int)strlen(DB_PREFIX) . ") = '" . $this->db->escape(DB_PREFIX) . "' ORDER BY TABLE_NAME ASC");
+        $q = $this->db->query("SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, ROW_FORMAT, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND " . self::tableScope($this->db) . " ORDER BY TABLE_NAME ASC");
         if ($includeThirdParty) {
             return $q->rows;
         }
