@@ -232,7 +232,17 @@ class ModelCatalogProduct extends Model {
 		$relevance = !empty($data['filter_name'])
 			&& (!isset($data['sort']) || $data['sort'] === 'p.sort_order')
 			&& (!isset($data['order']) || $data['order'] === 'ASC');
-		if ($relevance) {
+		// Smart Search PRO 1.2.1 prepares ranked IDs, but its legacy sort anchors
+		// do not match this query. Rebuild the order from integers only.
+		$ranked_ids = array();
+		if (!empty($data['smart_search_pro_ids']) && is_array($data['smart_search_pro_ids'])
+			&& $this->config->get('module_smart_search_pro_status')
+			&& ($data['sort'] ?? 'p.sort_order') === 'p.sort_order' && ($data['order'] ?? 'ASC') === 'ASC') {
+			$ranked_ids = array_filter(array_map('intval', $data['smart_search_pro_ids']), static function ($id) { return $id > 0; });
+		}
+		if ($ranked_ids) {
+			$sql .= " ORDER BY FIELD(p.product_id," . implode(',', $ranked_ids) . ")";
+		} elseif ($relevance) {
 			$term = trim(preg_replace('/\s+/u', ' ', (string)$data['filter_name']));
 			$exact = $this->db->escape($term);
 			$prefix = $this->escapeSearchLike($term);

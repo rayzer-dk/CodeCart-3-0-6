@@ -162,6 +162,11 @@ $config->set('module_smart_search_pro_cross_language', 1);
 check((int)$coreModel->getTotalProducts($miss) === 1 && isset($coreModel->getProducts($miss)[1]), 'Empty PRO index result');
 $hit = array_replace($miss, ['smart_search_pro_ids'=>[2]]);
 check((int)$coreModel->getTotalProducts($hit) === 1 && isset($coreModel->getProducts($hit)[2]), 'Keep PRO candidates');
+$ranked = array_replace($miss, ['smart_search_pro_ids'=>[1, 2], 'smart_search_pro_order'=>'ignored']);
+check(array_keys($coreModel->getProducts($ranked)) === [1, 2], 'Relevance order survives hydration');
+check(array_keys($coreModel->getProducts($ranked + ['sort'=>'pd.name', 'order'=>'ASC'])) === [2, 1], 'Explicit order wins');
+check(array_keys($coreModel->getProducts($ranked + ['start'=>1, 'limit'=>1])) === [2], 'Rank before pagination');
+check(array_keys($coreModel->getProducts($ranked + ['filter_category_id'=>10])) === [2], 'Ranked category subset');
 $pro = new class {
     public array $criteria = [];
     public function prepareNative($data) { return $this->criteria; }

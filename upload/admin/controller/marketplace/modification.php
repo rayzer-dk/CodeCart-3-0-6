@@ -37,21 +37,7 @@ class ControllerMarketplaceModification extends Controller {
 
             $this->session->data['success'] = $this->language->get('text_success');
 
-            $url = '';
-
-            if (isset($this->request->get['sort'])) {
-                $url .= '&sort=' . $this->request->get['sort'];
-            }
-
-            if (isset($this->request->get['order'])) {
-                $url .= '&order=' . $this->request->get['order'];
-            }
-
-            if (isset($this->request->get['page'])) {
-                $url .= '&page=' . $this->request->get['page'];
-            }
-
-
+            $url = $this->listQuery();
 
             if (!isset($this->request->get['update'])) {
                 $this->response->redirect($this->url->link('marketplace/modification', 'user_token=' . $this->session->data['user_token'] . $url, true));
@@ -356,19 +342,7 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 
 			$this->session->data['success'] = $this->language->get('text_success');
 
-			$url = '';
-
-			if (isset($this->request->get['sort'])) {
-				$url .= '&sort=' . $this->request->get['sort'];
-			}
-
-			if (isset($this->request->get['order'])) {
-				$url .= '&order=' . $this->request->get['order'];
-			}
-
-			if (isset($this->request->get['page'])) {
-				$url .= '&page=' . $this->request->get['page'];
-			}
+			$url = $this->listQuery();
 
 			$this->response->redirect($this->url->link('marketplace/modification', 'user_token=' . $this->session->data['user_token'] . $url, true));
 		}
@@ -1107,19 +1081,7 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 
 			$this->session->data['success'] = $this->language->get('text_success');
 
-			$url = '';
-
-			if (isset($this->request->get['sort'])) {
-				$url .= '&sort=' . $this->request->get['sort'];
-			}
-
-			if (isset($this->request->get['order'])) {
-				$url .= '&order=' . $this->request->get['order'];
-			}
-
-			if (isset($this->request->get['page'])) {
-				$url .= '&page=' . $this->request->get['page'];
-			}
+			$url = $this->listQuery();
 
 			$this->response->redirect($this->url->link('marketplace/modification', 'user_token=' . $this->session->data['user_token'] . $url, true));
 		}
@@ -1181,13 +1143,7 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 						}
 					}
 					$this->session->data['success'] = sprintf($this->language->get($enabled ? 'text_bulk_enabled' : 'text_bulk_disabled'), count($modification_ids));
-					$query = array('user_token' => $this->session->data['user_token']);
-					foreach (array('sort', 'order', 'page', 'compatibility_filter') as $key) {
-						if (isset($this->request->get[$key]) && is_scalar($this->request->get[$key])) {
-							$query[$key] = $this->request->get[$key];
-						}
-					}
-					$this->response->redirect($this->url->link('marketplace/modification', http_build_query($query), true));
+					$this->response->redirect($this->url->link('marketplace/modification', 'user_token=' . $this->session->data['user_token'] . $this->listQuery(), true));
 					return;
 				}
 			}
@@ -1208,19 +1164,7 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 
 			$this->session->data['success'] = $this->language->get('text_success');
 
-			$url = '';
-
-			if (isset($this->request->get['sort'])) {
-				$url .= '&sort=' . $this->request->get['sort'];
-			}
-
-			if (isset($this->request->get['order'])) {
-				$url .= '&order=' . $this->request->get['order'];
-			}
-
-			if (isset($this->request->get['page'])) {
-				$url .= '&page=' . $this->request->get['page'];
-			}
+			$url = $this->listQuery();
 
 			$this->response->redirect($this->url->link('marketplace/modification', 'user_token=' . $this->session->data['user_token'] . $url, true));
 		}
@@ -1240,19 +1184,7 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 
 			$this->session->data['success'] = $this->language->get('text_success');
 
-			$url = '';
-
-			if (isset($this->request->get['sort'])) {
-				$url .= '&sort=' . $this->request->get['sort'];
-			}
-
-			if (isset($this->request->get['order'])) {
-				$url .= '&order=' . $this->request->get['order'];
-			}
-
-			if (isset($this->request->get['page'])) {
-				$url .= '&page=' . $this->request->get['page'];
-			}
+			$url = $this->listQuery();
 
 			$this->response->redirect($this->url->link('marketplace/modification', 'user_token=' . $this->session->data['user_token'] . $url, true));
 		}
@@ -1274,19 +1206,7 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 
 			$this->session->data['success'] = $this->language->get('text_success');
 
-			$url = '';
-
-			if (isset($this->request->get['sort'])) {
-				$url .= '&sort=' . $this->request->get['sort'];
-			}
-
-			if (isset($this->request->get['order'])) {
-				$url .= '&order=' . $this->request->get['order'];
-			}
-
-			if (isset($this->request->get['page'])) {
-				$url .= '&page=' . $this->request->get['page'];
-			}
+			$url = $this->listQuery();
 
 			$this->response->redirect($this->url->link('marketplace/modification', 'user_token=' . $this->session->data['user_token'] . $url, true));
 		}
@@ -1328,6 +1248,43 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 		return implode("\n", $out);
 	}
 
+	private function listQuery() {
+		$params = array();
+		foreach (array('sort', 'order', 'page', 'compatibility_filter', 'filter_search') as $key) {
+			if (isset($this->request->get[$key]) && is_scalar($this->request->get[$key])) {
+				$params[$key] = html_entity_decode((string)$this->request->get[$key], ENT_QUOTES, 'UTF-8');
+			}
+		}
+		return $params ? '&' . http_build_query($params, '', '&', PHP_QUERY_RFC3986) : '';
+	}
+
+	private static function matchesCompatibilityFilter(array $item, $filter) {
+		if ($filter === '' || $filter === 'active') { return true; }
+		if ($filter === 'skipped') { return !empty($item['skipped_operations']); }
+		if ($filter === 'issues') { return !empty($item['issues_count']); }
+		return ($item['state'] ?? 'unchecked') === $filter;
+	}
+
+	private static function selectCompatibilityRows(array $rows, array $map, $filter, $sort, $order) {
+		if ($filter !== '') {
+			$rows = array_filter($rows, static function ($row) use ($map, $filter) {
+				$item = $map[$row['modification_id']] ?? array();
+				return !empty($row['status']) && self::matchesCompatibilityFilter((array)$item, $filter);
+			});
+		}
+		if ($sort === 'compatibility') {
+			$rank = array('error'=>0, 'warning'=>1, 'unchecked'=>2, 'disabled'=>3, 'ok'=>4);
+			$direction = strtoupper((string)$order) === 'DESC' ? -1 : 1;
+			usort($rows, static function ($a, $b) use ($map, $rank, $direction) {
+				$sa = !empty($a['status']) ? ($map[$a['modification_id']]['state'] ?? 'unchecked') : 'disabled';
+				$sb = !empty($b['status']) ? ($map[$b['modification_id']]['state'] ?? 'unchecked') : 'disabled';
+				$compare = ($rank[$sa] ?? 9) <=> ($rank[$sb] ?? 9);
+				return $direction * ($compare ?: strcasecmp($a['name'], $b['name']));
+			});
+		}
+		return $rows;
+	}
+
 	protected function getList() {
 		// Pass the complete active language dictionary to the list template.
 		// The template uses tab/button/text keys directly; loading the language file
@@ -1353,28 +1310,12 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 		}
 
 		$compatibility_filter = isset($this->request->get['compatibility_filter']) ? (string)$this->request->get['compatibility_filter'] : '';
-		$allowed_filters = array('', 'active', 'ok', 'warning', 'error', 'issues');
+		$allowed_filters = array('', 'active', 'ok', 'warning', 'error', 'skipped', 'issues');
 		if (!in_array($compatibility_filter, $allowed_filters, true)) { $compatibility_filter = ''; }
-		$filter_search = isset($this->request->get['filter_search']) ? utf8_substr(trim((string)$this->request->get['filter_search']), 0, 80) : '';
+		$filter_search = is_string($this->request->get['filter_search'] ?? null) ? utf8_substr(trim(html_entity_decode($this->request->get['filter_search'], ENT_QUOTES, 'UTF-8')), 0, 80) : '';
 		$search_url = $filter_search !== '' ? '&filter_search=' . rawurlencode($filter_search) : '';
 
-		$url = '';
-
-		if (isset($this->request->get['sort'])) {
-			$url .= '&sort=' . $this->request->get['sort'];
-		}
-
-		if (isset($this->request->get['order'])) {
-			$url .= '&order=' . $this->request->get['order'];
-		}
-
-		if (isset($this->request->get['page'])) {
-			$url .= '&page=' . $this->request->get['page'];
-		}
-		if ($compatibility_filter !== '') {
-			$url .= '&compatibility_filter=' . rawurlencode($compatibility_filter);
-		}
-		$url .= $search_url;
+		$url = $this->listQuery();
 
 		$data['breadcrumbs'] = array();
 
@@ -1401,42 +1342,22 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 		$compatibility_state = $this->readModificationCompatibilityState();
 		$compatibility_map = isset($compatibility_state['modifications']) && is_array($compatibility_state['modifications']) ? $compatibility_state['modifications'] : array();
 
-		if ($compatibility_filter !== '') {
-			$all_results = $this->model_setting_modification->getModifications(array('sort' => $sort, 'order' => $order, 'filter_search' => $filter_search));
-			$filtered_results = array();
-			foreach ($all_results as $candidate) {
-				$id = (string)$candidate['modification_id'];
-				$item = isset($compatibility_map[$id]) && is_array($compatibility_map[$id]) ? $compatibility_map[$id] : array();
-				$state = !empty($candidate['status']) && isset($item['state']) ? (string)$item['state'] : (!empty($candidate['status']) ? 'unchecked' : 'disabled');
-				if ($compatibility_filter === 'active') { $match = !empty($candidate['status']); }
-				elseif ($compatibility_filter === 'issues') { $match = !empty($candidate['status']) && ($state === 'warning' || $state === 'error'); }
-				else { $match = !empty($candidate['status']) && $state === $compatibility_filter; }
-				if ($match) { $filtered_results[] = $candidate; }
-			}
-			$modification_total = count($filtered_results);
-			$max_page = max(1, (int)ceil($modification_total / $limit));
-			if ($page > $max_page) { $page = $max_page; }
-			$results = array_slice($filtered_results, ($page - 1) * $limit, $limit);
-		} elseif ($sort === 'compatibility') {
-			$all_results = $this->model_setting_modification->getModifications(array('sort' => 'name', 'order' => 'ASC', 'filter_search' => $filter_search));
-			$stateRank = array('error'=>0, 'warning'=>1, 'unchecked'=>2, 'disabled'=>3, 'ok'=>4);
-			usort($all_results, function($a, $b) use ($compatibility_map, $stateRank) {
-				$ia = isset($compatibility_map[(string)$a['modification_id']]) && is_array($compatibility_map[(string)$a['modification_id']]) ? $compatibility_map[(string)$a['modification_id']] : array();
-				$ib = isset($compatibility_map[(string)$b['modification_id']]) && is_array($compatibility_map[(string)$b['modification_id']]) ? $compatibility_map[(string)$b['modification_id']] : array();
-				$sa = !empty($a['status']) ? (string)($ia['state'] ?? 'unchecked') : 'disabled';
-				$sb = !empty($b['status']) ? (string)($ib['state'] ?? 'unchecked') : 'disabled';
-				$ra = $stateRank[$sa] ?? 9; $rb = $stateRank[$sb] ?? 9;
-				if ($ra === $rb) return strcasecmp((string)$a['name'], (string)$b['name']);
-				return $ra <=> $rb;
-			});
-			if (strtoupper((string)$order) === 'DESC') $all_results = array_reverse($all_results);
+		if ($compatibility_filter !== '' || $sort === 'compatibility') {
+			$all_results = $this->model_setting_modification->getModifications(array(
+				'sort' => $sort === 'compatibility' ? 'name' : $sort,
+				'order' => $order,
+				'filter_search' => $filter_search
+			));
+			$all_results = self::selectCompatibilityRows($all_results, $compatibility_map, $compatibility_filter, $sort, $order);
 			$modification_total = count($all_results);
-			$max_page = max(1, (int)ceil($modification_total / $limit));
-			if ($page > $max_page) $page = $max_page;
+			$page = min($page, max(1, (int)ceil($modification_total / $limit)));
 			$results = array_slice($all_results, ($page - 1) * $limit, $limit);
 		} else {
-			$filter_data = array('sort' => $sort, 'order' => $order, 'start' => ($page - 1) * $limit, 'limit' => $limit, 'filter_search' => $filter_search);
+			$filter_data = array('sort' => $sort, 'order' => $order, 'filter_search' => $filter_search);
 			$modification_total = $this->model_setting_modification->getTotalModifications($filter_data);
+			$page = min($page, max(1, (int)ceil($modification_total / $limit)));
+			$filter_data['start'] = ($page - 1) * $limit;
+			$filter_data['limit'] = $limit;
 			$results = $this->model_setting_modification->getModifications($filter_data);
 		}
 
@@ -1448,8 +1369,10 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 			$source_type = isset($source_item['source']) ? (string)$source_item['source'] : 'database';
 			if ($source_type !== 'system' && $source_type !== 'core') { continue; }
 			$source_state = isset($source_item['state']) ? (string)$source_item['state'] : 'unchecked';
-			$source_matches = $compatibility_filter === '' || $compatibility_filter === 'active' || $compatibility_filter === $source_state || ($compatibility_filter === 'issues' && ($source_state === 'error' || $source_state === 'warning'));
-			if (!$source_matches) { continue; }
+			if (!self::matchesCompatibilityFilter($source_item, $compatibility_filter)) { continue; }
+			if ($filter_search !== '' && mb_stripos(implode(' ', array(
+				$source_item['name'] ?? '', $source_item['code'] ?? '', $source_item['source_file'] ?? ''
+			)), $filter_search, 0, 'UTF-8') === false) { continue; }
 			$data['filesystem_modifications'][] = array(
 				'name' => (string)($source_item['name'] ?? ''),
 				'path' => (string)($source_item['source_file'] ?? ''),
@@ -1487,7 +1410,7 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 		$filter_base = 'user_token=' . $this->session->data['user_token'] . '&sort=' . rawurlencode($sort) . '&order=' . rawurlencode($order);
 		$data['clear_search'] = $this->url->link('marketplace/modification', $filter_base . ($compatibility_filter !== '' ? '&compatibility_filter=' . rawurlencode($compatibility_filter) : ''), true);
 		$data['filter_all'] = $this->url->link('marketplace/modification', $filter_base, true);
-		foreach (array('active', 'ok', 'warning', 'error', 'issues') as $filter) {
+		foreach (array('active', 'ok', 'warning', 'error', 'skipped', 'issues') as $filter) {
 			$data['filter_' . $filter] = $compatibility_filter === $filter
 				? $data['filter_all']
 				: $this->url->link('marketplace/modification', $filter_base . '&compatibility_filter=' . $filter . $search_url, true);
@@ -1510,7 +1433,7 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 			} elseif (isset($compatibility_item['state']) && $compatibility_item['state'] === 'warning') {
 				$compatibility_label = $this->language->get('text_applied_skips');
 				$compatibility_class = 'label-warning';
-				$compatibility_title = sprintf($this->language->get('text_compatible_skips_title'), (int)($compatibility_item['warning_issues_count'] ?? 0));
+				$compatibility_title = sprintf($this->language->get('text_compatible_skips_title'), (int)($compatibility_item['skipped_operations'] ?? 0));
 				$compatibility_state_name = 'warning';
 			} elseif (isset($compatibility_item['state']) && $compatibility_item['state'] === 'ok') {
 				$compatibility_label = $this->language->get('text_applied');
@@ -1555,10 +1478,10 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
 				'status'          => $result['status'] ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
 				'date_added'      => date($this->language->get('date_format_short'), strtotime($result['date_added'])),
 				'link'            => $result['link'],
-                'edit'            => $this->url->link('marketplace/modification/edit', 'user_token=' . $this->session->data['user_token'] . '&modification_id=' . $result['modification_id'], true),
+                'edit'            => $this->url->link('marketplace/modification/edit', 'user_token=' . $this->session->data['user_token'] . '&modification_id=' . $result['modification_id'] . $url, true),
                 'download'        => $this->url->link('marketplace/modification/download', 'user_token=' . $this->session->data['user_token'] . '&modification_id=' . $result['modification_id'], true),
-                'enable'          => $this->url->link('marketplace/modification/enable', 'user_token=' . $this->session->data['user_token'] . '&modification_id=' . $result['modification_id'], true),
-				'disable'         => $this->url->link('marketplace/modification/disable', 'user_token=' . $this->session->data['user_token'] . '&modification_id=' . $result['modification_id'], true),
+                'enable'          => $this->url->link('marketplace/modification/enable', 'user_token=' . $this->session->data['user_token'] . '&modification_id=' . $result['modification_id'] . $url, true),
+				'disable'         => $this->url->link('marketplace/modification/disable', 'user_token=' . $this->session->data['user_token'] . '&modification_id=' . $result['modification_id'] . $url, true),
 				'enabled'         => $result['status']
 			);
 		}
@@ -1723,7 +1646,7 @@ $file = DIR_UPLOAD . $this->request->post['path'] . '/install.xml';
             $data['success'] = '';
         }
 
-        $url = '';
+        $url = $this->listQuery();
 
         if (!isset($this->request->get['modification_id'])) {
             $data['action'] = $this->url->link('marketplace/modification/add', 'user_token=' . $this->session->data['user_token'] . $url, true);

@@ -1293,7 +1293,6 @@ final class RelationLayer {
         $store=(int)$this->config->get('config_store_id');
         $language=(int)$this->config->get('config_language_id');
         $scope='';
-        $current=0;
         $id=0;
         if ($route==='product/category') {
             $parts=explode('_',(string)($request['path']??''));
@@ -1336,7 +1335,6 @@ final class RelationLayer {
     public function contextualCollectionIds(string $kind,array $request,int $limit): ?array {
         if (!$this->storefrontEnabled() || !$this->boolSetting('codecart_relation_context_collections',false) || !in_array($kind,array('latest','popular','special'),true)) { return null; }
         $route=(string)($request['route']??'');
-        $scope='';
         if ($route==='product/category') {
             $parts=explode('_',(string)($request['path']??''));
             $id=(int)end($parts);

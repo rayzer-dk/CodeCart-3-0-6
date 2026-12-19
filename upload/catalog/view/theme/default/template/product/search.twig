@@ -33,7 +33,7 @@
       <label class="control-label" for="input-search">{{ entry_search }}</label>
       <div class="row">
         <div class="col-sm-4">
-          <input type="text" name="search" value="{{ search|escape }}" placeholder="{{ text_keyword }}" id="input-search" class="form-control" />
+          <input type="text" name="search" value="{{ search_input|escape }}" placeholder="{{ text_keyword }}" id="input-search" class="form-control" />
         </div>
         <div class="col-sm-3">
           <select name="category_id" class="form-control" aria-label="{{ text_category }}">
@@ -156,7 +156,7 @@
         <div class="col-sm-6 text-left">{{ pagination }}</div>
         <div class="col-sm-6 text-right">{{ results }}</div>
       </div>
-      {% else %}
+      {% elseif not search_too_short %}
       <p>{{ text_empty }}</p>
       {% endif %}
       {{ content_bottom }}</div>
@@ -164,7 +164,7 @@
 </div>
 <script type="text/javascript"><!--
 $('#button-search').bind('click', function() {
-	url = '{{ search_action|escape('js') }}';
+	var url = '{{ search_action|escape('js') }}';
 	var separator = url.indexOf('?') === -1 ? '?' : '&';
 
 	var search = $('#content input[name=\'search\']').prop('value');

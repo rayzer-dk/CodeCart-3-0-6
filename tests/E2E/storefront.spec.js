@@ -155,3 +155,21 @@ test('SEO rejects nonexistent listing pages and canonicalizes explicit first pag
     expect(head).not.toMatch(/hreflang=/i);
   }
 });
+
+test('repeat product search from the results page and keep literal query text', async ({ page }) => {
+  const start = '/index.php?route=product/search&search=';
+  const phrase = 'SKF & "6205"';
+  await page.goto(start + encodeURIComponent(phrase));
+  const input = page.locator('#product-search #input-search');
+  await expect(input).toHaveValue(phrase);
+  const next = 'Підшипник SKF';
+  await input.fill(next);
+  await Promise.all([
+    page.waitForURL(url => url.searchParams.get('search') === next),
+    input.press('Enter'),
+  ]);
+  await expect(input).toHaveValue(next);
+  await page.goto(start + '%20');
+  await expect(page.locator('#product-search .ccp-search-hint')).toBeVisible();
+  await expect(page.locator('#product-search #content .product-layout')).toHaveCount(0);
+});

@@ -228,6 +228,36 @@ check(substr($model->db->sql, -strlen($sitemapSuffix)) === $sitemapSuffix, 'Site
 $regex = xml('<operation><search regex="true"><![CDATA[~marker~]]></search><add position="replace"><![CDATA[replacement]]></add></operation>');
 list($regexResult, $matched) = $apply('marker', $regex->documentElement, 'Other extension', '1.0', $path);
 check($matched && $regexResult === 'replacement', 'Regex refresh application branch failed');
+// Counts in the summary refer to independent metrics. An optional language
+// target may be skipped even when all required operations succeeded.
+$rows = [
+    ['modification_id'=>1, 'name'=>'Alpha', 'status'=>1],
+    ['modification_id'=>2, 'name'=>'Beta', 'status'=>1],
+    ['modification_id'=>3, 'name'=>'Gamma', 'status'=>1],
+    ['modification_id'=>4, 'name'=>'Delta', 'status'=>0],
+    ['modification_id'=>5, 'name'=>'Epsilon', 'status'=>1],
+];
+$map = [
+    1=>['state'=>'ok', 'skipped_operations'=>1, 'issues_count'=>1],
+    2=>['state'=>'warning', 'skipped_operations'=>2, 'issues_count'=>2],
+    3=>['state'=>'error', 'skipped_operations'=>0, 'issues_count'=>1],
+    4=>['state'=>'warning', 'skipped_operations'=>1, 'issues_count'=>1],
+];
+$selectRows = Closure::bind(static function ($filter, $order='ASC') use ($rows, $map) {
+    return array_column(self::selectCompatibilityRows($rows, $map, $filter, 'compatibility', $order), 'modification_id');
+}, null, ControllerMarketplaceModification::class);
+check($selectRows('skipped') === [2,1], 'Optional skip filter ignores overall status');
+check($selectRows('warning') === [2], 'Warnings have their own filter');
+check($selectRows('issues') === [3,2,1], 'All recorded issues sorted by compatibility');
+check($selectRows('active', 'DESC') === [1,5,2,3], 'Active filter preserves reverse compatibility ordering');
+$navigation = new class(new OcmodQaRegistry()) extends ControllerMarketplaceModification {
+    public $request;
+};
+$navigation->request = (object)['get'=>['sort'=>'name', 'page'=>'2', 'compatibility_filter'=>'skipped', 'filter_search'=>'A &amp; B', 'modification_id'=>'7']];
+$listQuery = Closure::bind(function () { return $this->listQuery(); }, $navigation, ControllerMarketplaceModification::class);
+parse_str(ltrim($listQuery(), '&'), $params);
+check($params === ['sort'=>'name','page'=>'2','compatibility_filter'=>'skipped','filter_search'=>'A & B'], 'List navigation must not carry the action target');
+
 echo 'PASS ' . $checks . ' assertions; PHP ' . PHP_VERSION . '; extracted real refresh application loop; '
     . ($original === null ? 'synthetic vendor operations' : 'two actual private vendor stock-sort operations')
     . '; full refresh/store runtime NOT RUN' . PHP_EOL;
