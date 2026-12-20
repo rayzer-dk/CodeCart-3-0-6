@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5ada470acd6fcc716403b7b3224f6cca",
+    "content-hash": "b5af34fc964bcf6798f098e0622c6b5f",
     "packages": [
         {
             "name": "guzzlehttp/guzzle",
@@ -804,16 +804,16 @@
         },
         {
             "name": "scssphp/source-span",
-            "version": "v1.1.0",
+            "version": "v1.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/scssphp/source-span.git",
-                "reference": "37d653206daf11da1ee60b333984101bc4c27ba2"
+                "reference": "81d30215236485a153bac6f3de4bc229ff3c5d2a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/scssphp/source-span/zipball/37d653206daf11da1ee60b333984101bc4c27ba2",
-                "reference": "37d653206daf11da1ee60b333984101bc4c27ba2",
+                "url": "https://api.github.com/repos/scssphp/source-span/zipball/81d30215236485a153bac6f3de4bc229ff3c5d2a",
+                "reference": "81d30215236485a153bac6f3de4bc229ff3c5d2a",
                 "shasum": ""
             },
             "require": {
@@ -823,8 +823,8 @@
                 "php": ">=8.1"
             },
             "require-dev": {
-                "phpstan/phpstan": "^2.0",
-                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "phpstan/phpstan": "^2.4",
+                "phpstan/phpstan-deprecation-rules": "^2.0.7",
                 "phpunit/phpunit": "^9.5.6",
                 "squizlabs/php_codesniffer": "~3.5",
                 "symfony/phpunit-bridge": "^6.4 || ^7.3 || ^8.0",
@@ -857,9 +857,10 @@
             ],
             "support": {
                 "issues": "https://github.com/scssphp/source-span/issues",
-                "source": "https://github.com/scssphp/source-span/tree/v1.1.0"
+                "source": "https://github.com/scssphp/source-span/tree/v1.1.1"
             },
-            "time": "2025-11-21T16:28:19+00:00"
+            "time": "2026-12-18T09:23:33+00:00",
+            "published-time": "2026-12-18T09:52:33+00:00"
         },
         {
             "name": "symfony/deprecation-contracts",
@@ -1340,16 +1341,16 @@
         },
         {
             "name": "twig/twig",
-            "version": "v3.31.1",
+            "version": "v3.32.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/twigphp/Twig.git",
-                "reference": "6f6ec372231b53d1d564567a78beb8844cafa132"
+                "reference": "2b7fbfe19db684d368a8543aa6c36cca915a1c65"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/twigphp/Twig/zipball/6f6ec372231b53d1d564567a78beb8844cafa132",
-                "reference": "6f6ec372231b53d1d564567a78beb8844cafa132",
+                "url": "https://api.github.com/repos/twigphp/Twig/zipball/2b7fbfe19db684d368a8543aa6c36cca915a1c65",
+                "reference": "2b7fbfe19db684d368a8543aa6c36cca915a1c65",
                 "shasum": ""
             },
             "require": {
@@ -1404,7 +1405,7 @@
             ],
             "support": {
                 "issues": "https://github.com/twigphp/Twig/issues",
-                "source": "https://github.com/twigphp/Twig/tree/v3.31.1"
+                "source": "https://github.com/twigphp/Twig/tree/v3.32.0"
             },
             "funding": [
                 {
@@ -1416,8 +1417,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T12:48:40+00:00",
-            "published-time": "2026-11-24T12:48:53+00:00"
+            "time": "2026-12-19T18:43:43+00:00",
+            "published-time": "2026-12-19T18:43:57+00:00"
         }
     ],
     "packages-dev": [],

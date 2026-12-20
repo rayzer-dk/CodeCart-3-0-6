@@ -45,7 +45,7 @@
         },
         {
             "name": "scssphp/source-span",
-            "version": "v1.1.0"
+            "version": "v1.1.1"
         },
         {
             "name": "symfony/deprecation-contracts",
@@ -73,7 +73,7 @@
         },
         {
             "name": "twig/twig",
-            "version": "v3.31.1"
+            "version": "v3.32.0"
         }
     ]
 }
