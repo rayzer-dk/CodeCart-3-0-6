@@ -322,6 +322,13 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 #header #header-logo .navbar-brand>img {max-width:100%!important;max-height:54px!important;width:100%!important;height:54px!important;object-fit:contain!important}
 #header .navbar-right>li:is(.ccp-modification-refresh-menu,.ccp-admin-theme-menu,.ccp-admin-language-menu,.ccp-palette-menu,.ccp-notification-menu)>a {width:42px!important;min-width:42px!important;height:56px!important;padding:0 9px!important}
 #header .navbar-right>li:is(.ccp-modification-refresh-menu,.ccp-admin-theme-menu,.ccp-palette-menu,.ccp-notification-menu)>a>i.fa {font-size:17px!important;width:19px!important;height:19px!important;line-height:19px!important;flex:0 0 19px!important}
+/* Match third-party header dropdown glyphs to the native controls.
+   Do not resize counters, profile/flag artwork or icons inside dropdown content. */
+#header .navbar-right>li.dropdown:not(.ccp-admin-profile,.ccp-admin-language-menu)>a.dropdown-toggle>:is(i.fa,i.fas,i.far,i.fab,i.fa-solid,i.fa-regular,i.fa-brands) {
+  font-size:17px!important;width:19px!important;height:19px!important;
+  line-height:19px!important;flex:0 0 19px!important;text-align:center;
+}
+
 
 /* Let extension buttons and input groups use their own natural text widths. */
 #menu li a.parent:after,#menu li li a:before{font-family:'Font Awesome 7 Free'!important;font-weight:900!important}
