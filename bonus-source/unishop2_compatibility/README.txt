@@ -1,4 +1,4 @@
-UniShop2 Compatibility PRO 1.1.4
+UniShop2 Compatibility PRO 1.1.6
 CodeCart PRO 3.0.6.1, builds 2.6.6 and later. Target theme for search integration: UniShop2 3.7.0.0.
 
 Install this package in Extensions > Installer. Keep only one modification with code unishop2_compatibility_pro_100. If the installer reports a duplicate, remove the previous modification entry after saving its ZIP. Refresh modifications and clear theme, Twig and page caches. Restore the previous ZIP and refresh again to roll back. No theme files, settings or database records need manual editing.
@@ -7,7 +7,7 @@ Product results and totals use the CodeCart catalog model for header suggestions
 
 If a separate Smart Search PRO 1.2.1 is installed, enable cross-language matching in its settings and rebuild its own index after adding translations. A ready but empty candidate list in multilingual mode falls back to native name matching. Indexed matches retain priority. Live keystrokes do not count as submitted searches.
 
-Test a known translated product in both directions. Check the header, Enter, Show all, category, explicit sorting, empty results and prices as a guest. Test with other active search extensions on staging. No changes are made to orders or checkout.
+Test a known translated product in both directions. Check the header, Enter, Show all, category, explicit sorting, empty results and prices as a guest. Test with other active search extensions on staging. No changes are made to order calculation or payment; version 1.1.6 corrects only recommended product display in the cart.
 
 Optional OCMOD for existing licensed UniShop2 installations. Replaces earlier versions using the same modification code; do not activate two versions at once. No original vendor files or database contents are included. Install only on a compatible UniShop2 store, then refresh OCMOD and theme cache. Quick Edit is a separate optional extension and is not required.
 Preserves the fourteen compatibility operations from 1.0.3 and adds news and gallery hreflang, language links, and news sitemap corrections. The current CodeCart core header anchors and representative PHP fixture behavior were checked; live vendor controllers, templates, installed modifications and SEO routing have not been verified. Test product, category, news, gallery and sitemap URLs on a staging store before production activation. Disable the modification and refresh OCMOD to revert.
@@ -27,3 +27,7 @@ Version 1.1.0 follows 1.0.9. One digit per version component; the OCMOD code is 
 1.1.2: Uses patched CodeCart Bootstrap on 2.6.7+ for the UniShop2 3.7.0.0 script list. Refresh modifications and clear merged JavaScript and page caches. Verify dropdowns, cart and checkout.
 
 1.1.3: On supported product templates, skip the theme Product and BreadcrumbList separately when Core has already emitted the corresponding node. Refresh modifications and Twig cache. If Core does not provide the flags the theme markup remains unchanged.
+
+1.1.5: full-search description preference reads actual UniShop2 configuration only on that theme. Correct modern and legacy sitemap integration keeps the native vendor alternate loop on installs without the CodeCart SEO Policy instead of suppressing it. CodeCart-only search, SEO, schema and Relation Layer integrations are not available in ocStore. Vendor ZIP, licensing and files are not included or changed.
+
+1.1.6: Fixes Undefined variable $special in the related products block of UniShop2 3.7.0.0 checkout. Ordinary and promotional prices stay separate, including zero-price promotions; hidden guest prices remain hidden. A single optional OCMOD operation matches the exact faulty code block; already-fixed or changed vendor code is left alone. All previous rules retained. Refresh modifications and clear theme/page caches. No original vendor files are overwritten. If the warning persists, inspect the modification log and exact installed source.

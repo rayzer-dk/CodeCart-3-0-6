@@ -1,3 +1,10 @@
+# CodeCart 3.0.6.1 — Build 2.7.4
+
+- Equalize dashboard metric cards and normalize extension icons in the admin header; preserve counters and dropdown content.
+- Keep the authenticated session when navigating to HTTP compression diagnostics and localize frame-protection settings without changing protocol values.
+- Exclude only the site-specific root `.htaccess` from immutable Core integrity comparisons; continue checking nested protection files and PHP.
+- Bundle optional UniShop2 Compatibility PRO 1.1.6 with guarded recommended-cart prices and preserved multilingual search/news sitemap corrections. The original theme remains unchanged; install the bonus separately.
+
 # CodeCart 3.0.6.1 — Build 2.7.3
 
 - Exclude only the intentional BlackBox ASCII hash keys from the dashboard Unicode column count. Keep real charset mismatches visible. No database changes.
