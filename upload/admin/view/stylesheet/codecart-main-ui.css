@@ -452,6 +452,7 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 #content.ccp-dashboard { --ccp-metric-link:#315f85; }
 html.ccp-admin-dark #content.ccp-dashboard { --ccp-metric-link:#a7c7e4; }
 #content.ccp-dashboard .tile.tile-primary {
+  container-type:inline-size;
   background-color:var(--ccp-admin-accent,#0b6fd3)!important;
   border:0;
   border-radius:3px;
@@ -471,11 +472,12 @@ html.ccp-admin-dark #content.ccp-dashboard { --ccp-metric-link:#a7c7e4; }
 }
 #content.ccp-dashboard .tile-primary .tile-heading .pull-right {opacity:1;margin-left:6px}
 #content.ccp-dashboard .tile-primary .tile-body {
-  display:flex;
+  display:grid;
+  grid-template-rows:50px minmax(min-content,1fr);
   align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
   gap:8px;
+  min-height:138px;
+  box-sizing:border-box;
   padding:15px;
   color:#fff;
   line-height:1.2;
@@ -484,13 +486,18 @@ html.ccp-admin-dark #content.ccp-dashboard { --ccp-metric-link:#a7c7e4; }
 #content.ccp-dashboard .tile-primary .tile-body > i {
   color:#fff;
   font-size:50px;
+  line-height:1;
+  justify-self:start;
   opacity:.35;
   transition:opacity .2s ease;
 }
 #content.ccp-dashboard .tile-primary:is(:hover,:focus-within) .tile-body > i {opacity:1}
 #content.ccp-dashboard .tile-primary .tile-body > h2 {
-  margin:0 0 0 auto;
-  font-size:clamp(28px,3vw,42px);
+  margin:0;
+  justify-self:end;
+  align-self:end;
+  font-size:clamp(20px,10.5cqi,42px);
+  text-align:right;
   font-weight:600;
   color:#fff!important;
   line-height:1.2;

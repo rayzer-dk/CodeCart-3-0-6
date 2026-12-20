@@ -190,6 +190,8 @@ $gates = [
     ['tests/storage_maintenance_smoke.php'],
     ['tests/unishop_settings_startup_smoke.php'],
     ['tests/developer_runtime_cache_smoke.php'],
+    ['tests/domovyk_http_navigation_smoke.php'],
+    ['tests/frame_options_localization_smoke.php'],
     ['tests/unishop_product_calendar_smoke.php'],
     ['i18n-check.php'],
     ['i18n-coverage-check.php'],

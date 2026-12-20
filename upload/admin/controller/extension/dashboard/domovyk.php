@@ -116,7 +116,7 @@ class ControllerExtensionDashboardDomovyk extends Controller {
         $data['card_links']['http'] = $this->user->hasPermission('access', 'extension/dashboard/codecart_health')
             && $this->config->get('dashboard_codecart_health_status')
             && ($performanceSection === null || $performanceSection === '' || $performanceSection)
-            ? '#ccp-dashboard-performance' : '';
+            ? html_entity_decode($this->url->link('common/dashboard', array('user_token' => $data['user_token']), true), ENT_QUOTES, 'UTF-8') . '#ccp-dashboard-performance' : '';
         try {
             if (class_exists('CodeCart\Core\DashboardHealth')) {
                 $performance = (new \CodeCart\Core\DashboardHealth($this->registry))->lastPerformance();
