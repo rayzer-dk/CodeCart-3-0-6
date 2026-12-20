@@ -2,6 +2,7 @@
 
 - Exclude only the intentional BlackBox ASCII hash keys from the dashboard Unicode column count. Keep real charset mismatches visible. No database changes.
 - Restore blue dashboard statistic tiles, white stock counts without outline, and unify native table action icons including Cron and Queue. Use compact 30px desktop actions, allow wrapping on small screens, and invalidate cached admin CSS.
+- Restore readable filled status badges across tables, dashboard and extension lists; translate Referrer-Policy options and explain each without changing saved protocol values.
 - Link Domovyk health cards directly to the relevant diagnostics or setting; HTTP compression opens the storefront speed check and shows an explicit uncompressed result.
 - Show locally bundled country flags and country-name tooltips in the world map, clarify all-time completed payment-country sales, and make active map countries more visible.
 

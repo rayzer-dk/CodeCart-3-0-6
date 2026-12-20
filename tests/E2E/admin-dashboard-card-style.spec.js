@@ -52,3 +52,45 @@ test('scheduler fits the panel with four actions on desktop and phone',async({pa
     expect(result).toEqual({fit:true,visible:true,oneRow:true});
   }
 });
+
+test('status labels stay filled and readable on tables, dashboard and extension lists',async({page})=>{
+  const labels=['primary','info','success','warning','danger','default'];
+  await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><main id="content"><div class="table-responsive"><table class="table codecart-scheduler-table"><tbody><tr>'+labels.map(k=>'<td><span class="label label-'+k+'">'+k+'</span></td>').join('')+'</tr></tbody></table></div><div id="extension"><span class="ccp-extension-status ccp-extension-status-on">Enabled</span><span class="ccp-extension-status ccp-extension-status-off">Disabled</span></div><div id="codecart-health-dashboard"><div class="ccp-status-row state-ok"><span>Database</span><strong>OK</strong></div><div class="ccp-status-row state-warning"><span>Cache</span><strong>Warning</strong></div><div class="ccp-status-row state-error"><span>Security</span><strong>Error</strong></div></div><span class="ccp-qpf-quantity-value"><span class="label label-success">100</span></span></main>');
+  for(const name of ['bootstrap.css','stylesheet.css','codecart-dashboard.css','codecart-admin-dark.css','codecart-main-ui.css']) await page.addStyleTag({path:path.join(view,name)});
+  const source=require('node:fs').readFileSync(path.resolve(view,'../template/marketplace/extension.twig'),'utf8');
+  await page.addStyleTag({content:source.match(/<style>([\s\S]*?)<\/style>/)[1]});
+  for(const dark of [false,true]){
+    await page.evaluate(d=>document.documentElement.classList.toggle('ccp-admin-dark',d),dark);
+    const colors=await page.locator('.label,.ccp-extension-status,.ccp-status-row>strong').evaluateAll(elements=>elements.map(el=>{
+      const s=getComputedStyle(el);
+      const luminance=c=>c.match(/\d+/g).slice(0,3).map(v=>+v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+      const a=luminance(s.color), b=luminance(s.backgroundColor);
+      return {color:s.color,contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),shadow:s.textShadow};
+    }));
+    expect(colors.every(c=>c.color==='rgb(255, 255, 255)'&&c.contrast>=4.5&&c.shadow==='none')).toBe(true);
+  }
+});
+
+test('referrer policy explanations follow the selected protocol token',async({page})=>{
+  const fs=require('node:fs');
+  const template=fs.readFileSync(path.resolve(view,'../template/tool/codecart_core.twig'),'utf8');
+  const script=[...template.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes("getElementById('referrer-policy-description')"))[1];
+  const policies=['strict-origin-when-cross-origin','same-origin','no-referrer','origin','origin-when-cross-origin','strict-origin','no-referrer-when-downgrade','unsafe-url'];
+  const language=fs.readFileSync(path.resolve(view,'../../language/uk-ua/tool/codecart_core.php'),'utf8');
+  const read=k=>language.match(new RegExp("\\$_\\['"+k+"'\\] = '([^']+)';"))[1];
+  for(const locale of ['en-gb','ru-ru','uk-ua']){
+    const source=fs.readFileSync(path.resolve(view,'../../language',locale,'tool/codecart_core.php'),'utf8');
+    for(const policy of policies){
+      const key='text_referrer_'+policy.replaceAll('-','_');
+      expect(source.includes("'"+key+"'")).toBe(true);
+      expect(source.includes("'"+key+"_help'")).toBe(true);
+    }
+  }
+  await page.setContent('<select id="input-security-referrer-policy" name="codecart_security_referrer_policy" aria-describedby="referrer-policy-description">'+policies.slice(0,6).map(k=>'<option value="'+k+'" data-description="'+read('text_referrer_'+k.replaceAll('-','_')+'_help')+'">'+read('text_referrer_'+k.replaceAll('-','_'))+'</option>').join('')+'</select><p id="referrer-policy-description" aria-live="polite"></p>');
+  await page.addScriptTag({content:script});
+  for(const policy of policies.slice(0,6)){
+    await page.locator('select').selectOption(policy);
+    await expect(page.locator('select')).toHaveValue(policy);
+    await expect(page.locator('#referrer-policy-description')).toHaveText(read('text_referrer_'+policy.replaceAll('-','_')+'_help'));
+  }
+});

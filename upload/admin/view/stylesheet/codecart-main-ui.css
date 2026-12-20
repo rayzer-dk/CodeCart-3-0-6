@@ -532,7 +532,7 @@ html:not(.ccp-admin-dark) #content.ccp-dashboard .alert-danger {
   box-shadow:0 0 0 4px var(--ccp-action-bg);
 }
 
-/* Keep scheduler and queue status labels subdued. */
+/* Subtle backgrounds remain for larger alerts and secondary controls. */
 #content {
   --ccp-row-blue:#355d7d;
   --ccp-row-blue-bg:#edf3f8;
@@ -573,10 +573,28 @@ html.ccp-admin-dark #content {
 #content :is(.btn-danger,.label-danger) {
   --ccp-row-fg:var(--ccp-row-red);--ccp-row-bg:var(--ccp-row-red-bg);--ccp-row-hover:var(--ccp-row-red-hover);
 }
-#content :is(.codecart-scheduler-table,.codecart-queue-table) :is(.label-primary,.label-info,.label-success,.label-warning,.label-danger) {
-  color:var(--ccp-row-fg);
-  background:var(--ccp-row-bg);
+/* Shared semantic status badges: saturated, readable in both themes. */
+#content {
+  --ccp-status-primary:#2459bf;
+  --ccp-status-info:#08758d;
+  --ccp-status-success:#168244;
+  --ccp-status-warning:#9d5a00;
+  --ccp-status-danger:#c43135;
+  --ccp-status-default:#646d78;
 }
+#content .label.label-primary {background:var(--ccp-status-primary);color:#fff;text-shadow:none}
+#content .label.label-info {background:var(--ccp-status-info);color:#fff;text-shadow:none}
+#content .label.label-success {background:var(--ccp-status-success);color:#fff;text-shadow:none}
+#content .label.label-warning {background:var(--ccp-status-warning);color:#fff;text-shadow:none}
+#content .label.label-danger {background:var(--ccp-status-danger);color:#fff;text-shadow:none}
+#content .label.label-default {background:var(--ccp-status-default);color:#fff;text-shadow:none}
+#content .label:is(.label-primary,.label-info,.label-success,.label-warning,.label-danger,.label-default):is(a[href],button):is(:hover,:focus-visible){filter:brightness(.9);color:#fff}
+#content .ccp-status-row:is(.state-ok,.state-warning,.state-error)>strong {
+  color:#fff!important;padding:3px 6px;border-radius:3px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;
+}
+#content .ccp-status-row.state-ok>strong {background:var(--ccp-status-success)}
+#content .ccp-status-row.state-warning>strong {background:var(--ccp-status-warning)}
+#content .ccp-status-row.state-error>strong {background:var(--ccp-status-danger)}
 
 /* Avoid light-map glare in dark mode, while preserving data-dependent fill
    opacity, country interaction and the existing scalable chart geometry. */
@@ -614,7 +632,6 @@ html:not(.ccp-admin-dark) #tab-security .text-muted {color:#526477}
   background:var(--ccp-row-amber-bg);
   border-color:var(--ccp-row-amber-hover);
 }
-#content.ccp-data-center .label-success,
 #content.ccp-data-center #button-import,
 #content #tab-security .btn-warning {
   color:var(--ccp-row-fg);
@@ -625,10 +642,6 @@ html:not(.ccp-admin-dark) #tab-security .text-muted {color:#526477}
 #content.ccp-data-center #button-import:is(:hover,:focus,:active),
 #content #tab-security .btn-warning:is(:hover,:focus,:active) {
   background:var(--ccp-row-hover);
-}
-#content #tab-security .label-default {
-  color:var(--ccp-row-blue);
-  background:var(--ccp-row-blue-bg);
 }
 @media (max-width:767px) {
   #content .ccp-notification-statuses {
