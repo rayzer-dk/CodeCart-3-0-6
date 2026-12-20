@@ -31,6 +31,12 @@ final class FileIntegrity {
             if (strpos($relative, '..') !== false || preg_match('#^[\\\\/]#', $relative)) {
                 continue;
             }
+            // The root .htaccess is site-specific server configuration, not immutable Core.
+            // Nested .htaccess files remain protected by the manifest.
+            if ($relative === '.htaccess') {
+                continue;
+            }
+
             // Installer files are intentionally removed after a successful installation and
             // legal/license texts are not runtime executable Core. Older manifests included
             // both, which produced permanent false-positive dashboard warnings.
