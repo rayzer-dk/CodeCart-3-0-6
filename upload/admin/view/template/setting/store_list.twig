@@ -51,7 +51,7 @@
                     {% endif %}</td>
                   <td class="text-left"><span class="ccp-store-name">{{ store.name|e }}</span>{% if store.default_label|default('') %}&nbsp;<b>{{ store.default_label|e }}</b>{% endif %}</td>
                   <td class="text-left">{{ store.url }}</td>
-                  <td class="text-right"><a href="{{ store.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary"><i class="fa fa-pencil"></i></a></td>
+                  <td class="text-right"><a href="{{ store.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary ccp-icon-action"><i class="fa fa-pencil"></i></a></td>
                 </tr>
                 {% endfor %}
                 {% else %}

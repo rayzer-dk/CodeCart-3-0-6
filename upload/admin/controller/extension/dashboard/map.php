@@ -87,8 +87,9 @@ class ControllerExtensionDashboardMap extends Controller {
 		$this->load->language('extension/dashboard/map');
 
 		$this->document->addScript('view/javascript/map/codecart-world-map-data.js?v=3.0.6.0-map110');
-		$this->document->addScript('view/javascript/map/codecart-world-map.js?v=3.0.6.0-map111');
+		$this->document->addScript('view/javascript/map/codecart-world-map.js?v=3.0.6.0-map113');
 
+		$data['text_map_scope'] = $this->language->get('text_map_scope');
 		$data['text_map_controls'] = $this->language->get('text_map_controls');
 		$data['text_zoom_in'] = $this->language->get('text_zoom_in');
 		$data['text_zoom_out'] = $this->language->get('text_zoom_out');
@@ -96,11 +97,21 @@ class ControllerExtensionDashboardMap extends Controller {
 
 		$data['user_token'] = $this->session->data['user_token'];
 		$data['countries'] = array();
+		$flagIndex = DIR_APPLICATION . 'view/image/map/country-flags.txt';
+		$flagCodes = is_readable($flagIndex) && is_file(DIR_APPLICATION . 'view/image/map/country-flags.png') ? explode(' ', trim((string)file_get_contents($flagIndex))) : array();
 		$this->load->model('extension/dashboard/map');
 		foreach ($this->model_extension_dashboard_map->getTotalOrdersByCountry() as $row) {
+			$code = strtoupper((string)$row['iso_code_2']);
+			if (!preg_match('/^[A-Z]{2}$/D', $code)) {
+				continue;
+			}
+			$flag = in_array(strtolower($code), $flagCodes, true);
 			$data['countries'][] = array(
+				'flag' => $flag,
+				'flag_x' => -(ord($code[0]) - 65) * 24,
+				'flag_y' => -(ord($code[1]) - 65) * 18,
 				'name' => isset($row['name']) ? (string)$row['name'] : (string)$row['iso_code_2'],
-				'iso_code_2' => strtoupper((string)$row['iso_code_2']),
+				'iso_code_2' => $code,
 				'total' => (int)$row['total'],
 				'amount' => $this->currency->format((float)$row['amount'], $this->config->get('config_currency'))
 			);

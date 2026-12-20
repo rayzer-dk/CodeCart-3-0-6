@@ -85,6 +85,30 @@ try {
     $catalog = file_get_contents(dirname(__DIR__) . '/upload/system/config/catalog.php');
     requireSettingsTest(strpos($catalog, "'startup/startup',") < strpos($catalog, "'startup/codecart_compatibility',"), 'Fallback follows vendor startup');
     requireSettingsTest(strpos($catalog, "'startup/codecart_compatibility',") < strpos($catalog, "'startup/seo_url',"), 'Settings available before SEO and rendering');
+    $r = fixture($enabled + array('config_unishop2'=>array('existing'=>true)));
+    $compat = new Unishop2Compatibility($r);
+    $links = array('toplinks'=>array(
+        array('link'=>'en/about_us_en','title'=>'About'),
+        array('link'=>'index.php?route=information/contact','title'=>'Contact'),
+        array('link'=>'https://example.net/page'), array('link'=>'/en/other'),
+        array('link'=>'#faq'), array('link'=>'?currency=DKK'), array('link'=>'mailto:shop@example.net'),
+        array('link'=>'//example.net/page'), array('link'=>'../other'), array('link'=>'bad\\path')
+    ));
+    $formatted = $compat->normalizeNavigationLinks('common/header', $links, 'https://shop.example.net/store/');
+    requireSettingsTest($formatted['toplinks'][0]['link'] === 'https://shop.example.net/store/en/about_us_en', 'Relative custom header URL made absolute using store base');
+    requireSettingsTest($formatted['toplinks'][1]['link'] === 'https://shop.example.net/store/index.php?route=information/contact', 'Internal route and query preserved');
+    requireSettingsTest(array_slice($formatted['toplinks'], 2) === array_slice($links['toplinks'], 2), 'Absolute, root-relative, fragments, external schemes and ambiguous paths unchanged');
+    requireSettingsTest($formatted['toplinks'][0]['title'] === 'About', 'Navigation title unchanged');
+    $footer = array('footer_columns'=>array(1=>array('links'=>array(array('href'=>'en/en-contact-us','title'=>'Contact'))),2=>array('links'=>array(array('href'=>'/en/already-safe')))));
+    $formatted = $compat->normalizeNavigationLinks('common/footer', $footer, 'https://shop.example.net/');
+    requireSettingsTest($formatted['footer_columns'][1]['links'][0]['href'] === 'https://shop.example.net/en/en-contact-us', 'Relative footer URL normalized');
+    requireSettingsTest($formatted['footer_columns'][2] === $footer['footer_columns'][2], 'Existing root relative URL unchanged');
+    requireSettingsTest($compat->normalizeNavigationLinks('product/product', $links, 'https://shop.example.net/') === $links, 'Unrelated view unaffected');
+    requireSettingsTest($compat->normalizeNavigationLinks('common/header', $links, 'javascript:bad') === $links, 'Invalid base ignored');
+    $inactive = new Unishop2Compatibility(fixture(array('config_theme'=>'default')));
+    requireSettingsTest($inactive->normalizeNavigationLinks('common/header', $links, 'https://shop.example.net/') === $links, 'Other themes unaffected');
+    requireSettingsTest(strpos($catalog, "'view/common/header/before' => array(999 => 'startup/codecart_compatibility/normalizeThemeLinks')") !== false, 'Header event registered');
+    requireSettingsTest(strpos($catalog, "'view/common/footer/before' => array(999 => 'startup/codecart_compatibility/normalizeThemeLinks')") !== false, 'Footer event registered');
     echo "UniShop2 settings startup checks passed.\n";
 } finally {
     if (is_file($root . '/model/setting/uni_settings.php')) { unlink($root . '/model/setting/uni_settings.php'); }

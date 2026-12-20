@@ -158,8 +158,8 @@ html.ccp-admin-dark .cc-modification-page .cc-summary-card.active{border-color:#
                       <td class="text-left">{{ modification.date_added }}</td>
                       <td class="cc-actions-column">
                         <div class="cc-mod-actions">
-                        <a href="{{modification.edit}}" data-toggle="tooltip" title="{{button_edit}}" class="btn btn-success"><i class="fa fa-pencil"></i></a>
-                        <a href="{{modification.download}}" data-toggle="tooltip" title="{{button_download}}" class="btn btn-primary" download="{{modification.filename}}"><i class="fa fa-download"></i></a>
+                        <a href="{{modification.edit}}" data-toggle="tooltip" title="{{button_edit}}" class="btn btn-primary ccp-icon-action"><i class="fa fa-pencil"></i></a>
+                        <a href="{{modification.download}}" data-toggle="tooltip" title="{{button_download}}" class="btn btn-primary ccp-icon-action" download="{{modification.filename}}"><i class="fa fa-download"></i></a>
                         <button type="button" data-loading-text="{{text_loading}}" data-modification-id="{{modification.modification_id}}" data-toggle="tooltip" title="{{button_upload}}"  class="btn btn-primary button-upload"><i class="fa fa-upload"></i></button>
                         {% if modification.link %}
                         <a href="{{ modification.link }}" data-toggle="tooltip" title="{{ button_link }}" class="btn btn-info" target="_blank"><i class="fa fa-link"></i></a>

@@ -123,4 +123,18 @@ $config->set('config_order_status_id', 0);
 $controller->section();
 $items = $registry->get('response')->output['items'];
 checkHealthNavigation(dashboardLinkFilters($items, 'pending') === array(), 'Missing pending configuration must not link to status zero or all orders.');
+// Navigation opens the exact setting, not a generic page, and respects access.
+$registry->get('user')->deny = '';
+$linksMethod = new ReflectionMethod($controller, 'links');
+$systemLink = new ReflectionMethod($controller, 'systemLink');
+$links = $linksMethod->invoke($controller);
+$cache = html_entity_decode($systemLink->invoke($controller, 'cache', $links), ENT_QUOTES, 'UTF-8');
+$mail = html_entity_decode($systemLink->invoke($controller, 'mail', $links), ENT_QUOTES, 'UTF-8');
+checkHealthNavigation(str_contains($cache, 'tab=server#input-cache-engine'), 'Cache card must open the cache setting.');
+checkHealthNavigation(str_contains($mail, 'tab=mail#input-mail-engine'), 'Mail card must open the mail setting.');
+checkHealthNavigation($systemLink->invoke($controller, 'opcache', $links) === $links['runtime'], 'OPcache card must open runtime diagnostics.');
+$registry->get('user')->deny = 'setting/setting';
+checkHealthNavigation($systemLink->invoke($controller, 'cache', $links) === '' && $systemLink->invoke($controller, 'mail', $links) === '', 'Denied settings must not be linked.');
+$registry->get('user')->deny = 'tool/codecart_core';
+checkHealthNavigation($systemLink->invoke($controller, 'database', $links) === '' && $systemLink->invoke($controller, 'php', $links) === '', 'Denied diagnostics must not be linked.');
 echo "PASS: dashboard links, model count/list/export filter parity, and unavailable destinations.\n";

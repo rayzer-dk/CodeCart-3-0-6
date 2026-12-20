@@ -92,6 +92,23 @@ class ControllerToolCodeCartCore extends Controller {
             'codecart_security_permissions_policy'=>'camera=(), microphone=()','codecart_security_csp_report_only_status'=>0,'codecart_security_csp_mode'=>'report','codecart_security_csp_report_only_policy'=>"default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; connect-src 'self' https:; frame-src 'self' https:",'codecart_security_hsts_status'=>0,'codecart_security_hsts_max_age'=>31536000,'codecart_security_hsts_subdomains'=>0
         );
         foreach ($securityDefaults as $key=>$default) { $value=$this->config->get($key); $data[$key]=($value===null||$value==='')?$default:$value; }
+        // Keep protocol tokens unchanged; show localized choices and context.
+        $referrerPolicies = array('strict-origin-when-cross-origin', 'same-origin', 'no-referrer', 'origin', 'origin-when-cross-origin', 'strict-origin');
+        $savedReferrerPolicy = (string) $data['codecart_security_referrer_policy'];
+        if (in_array($savedReferrerPolicy, array('unsafe-url', 'no-referrer-when-downgrade'), true)) {
+            $referrerPolicies[] = $savedReferrerPolicy;
+        }
+        $data['referrer_policy_options'] = array();
+        foreach ($referrerPolicies as $policy) {
+            $key = 'text_referrer_' . str_replace('-', '_', $policy);
+            $data['referrer_policy_options'][$policy] = array(
+                'label' => $this->language->get($key),
+                'description' => $this->language->get($key . '_help')
+            );
+        }
+        if (!isset($data['referrer_policy_options'][$savedReferrerPolicy])) {
+            $data['codecart_security_referrer_policy'] = 'strict-origin-when-cross-origin';
+        }
         $data['totp_enabled'] = false;
         $data['totp_required_groups'] = array();
         $data['totp_group_stats'] = array();

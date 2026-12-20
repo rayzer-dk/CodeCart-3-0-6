@@ -11,7 +11,7 @@ $_['text_theme']       = 'theme';
 $_['text_sass']        = 'SASS';
 $_['text_systemcache'] = 'System';
 $_['text_imgcache']       = 'Images';
-$_['text_allcache']       = 'All';
+$_['text_allcache'] = 'System and template';
 $_['text_cache']       = 'Success: You have cleared the %s cache!';
 $_['text_img_cache']   = 'Success: You have cleared the %s cache!';
 
@@ -25,7 +25,7 @@ $_['entry_sass']       = 'SASS';
 $_['entry_cache']      = 'Cache';
 $_['entry_systemcache']      = 'System Cache';
 $_['entry_imgcache']       = 'Image resizes (this is not a cache, do not delete without a good reason)';
-$_['entry_allcache']      = 'Clear all cache and resize images';
+$_['entry_allcache'] = 'Clear system and template caches (keep images)';
 
 // Button
 $_['button_on']        = 'On';
@@ -39,3 +39,5 @@ $_['help_sass_runtime'] = 'Prebuilt CSS is used at runtime. SCSS is compiled onl
 $_['button_rebuild_styles'] = 'Rebuild styles';
 
 $_['text_sass_manual'] = 'Manual build';
+
+$_['help_imgcache'] = 'Existing image URLs can return 404 after clearing. Use only if rebuilding images is necessary. Continue?';

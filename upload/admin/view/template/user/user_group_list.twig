@@ -53,7 +53,7 @@
                     <input type="checkbox" name="selected[]" value="{{ user_group.user_group_id }}" />
                     {% endif %}</td>
                   <td class="text-left">{{ user_group.name }}</td>
-                  <td class="text-right"><a href="{{ user_group.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary"><i class="fa fa-pencil"></i></a></td>
+                  <td class="text-right"><a href="{{ user_group.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary ccp-icon-action"><i class="fa fa-pencil"></i></a></td>
                 </tr>
                 {% endfor %}
                 {% else %}

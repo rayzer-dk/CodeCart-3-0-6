@@ -99,7 +99,7 @@ $_['text_security_headers_help'] = 'Безпечні HTTP-заголовки к�
 $_['text_hsts_help'] = 'Вмикайте лише коли весь домен і потрібні піддомени постійно працюють через HTTPS.';
 
 $_['entry_nosniff'] = 'Захист від MIME sniffing';
-$_['entry_referrer_policy'] = 'Referrer-Policy';
+$_['entry_referrer_policy'] = 'Передавання адреси джерела (Referrer-Policy)';
 
 $_['text_about'] = 'Про систему';
 $_['text_about_requirements'] = 'Вимоги сервера';
@@ -244,7 +244,24 @@ $_['help_login_window'] = 'Період, у якому рахуються нев
 $_['help_totp'] = 'Додатковий одноразовий код з Authenticator. Рекомендовано для всіх адміністраторів із доступом до налаштувань, замовлень або модулів.';
 $_['help_customer_device'] = 'Перевірка нового пристрою покупця через e-mail. Вмикайте, якщо пошта магазину стабільно доставляє коди; для гостьового checkout не потрібна.';
 $_['help_nosniff'] = 'Забороняє браузеру вгадувати MIME-тип файлу. Рекомендовано залишати увімкненим.';
-$_['help_referrer_policy'] = 'Керує тим, скільки адреси сторінки браузер передає зовнішнім сайтам. strict-origin-when-cross-origin — рекомендований баланс приватності та сумісності.';
+$_['help_referrer_policy'] = 'Визначає, яку частину адреси поточної сторінки браузер передає під час переходів і запитів. Рекомендовано: повна адреса лише всередині сайту, зовнішнім сайтам — лише адреса сайту.';
+$_['text_referrer_strict_origin_when_cross_origin'] = 'Рекомендовано: зовні лише адреса сайту';
+$_['text_referrer_strict_origin_when_cross_origin_help'] = 'strict-origin-when-cross-origin: у межах того самого джерела — повна адреса; зовні — лише протокол, домен і порт. При переході з HTTPS на HTTP нічого не передається.';
+$_['text_referrer_same_origin'] = 'Лише всередині сайту';
+$_['text_referrer_same_origin_help'] = 'same-origin: повна адреса лише в межах того самого протоколу, домену й порту. Зовнішнім сайтам нічого не передається.';
+$_['text_referrer_no_referrer'] = 'Не передавати адресу';
+$_['text_referrer_no_referrer_help'] = 'no-referrer: браузер не передає адресу джерела ні внутрішнім, ні зовнішнім сайтам. Може обмежити аналітику переходів.';
+$_['text_referrer_origin'] = 'Завжди лише адреса сайту';
+$_['text_referrer_origin_help'] = 'origin: передається лише протокол, домен і порт, навіть при переході з HTTPS на HTTP.';
+$_['text_referrer_origin_when_cross_origin'] = 'Всередині повна адреса, зовні лише адреса сайту';
+$_['text_referrer_origin_when_cross_origin_help'] = 'origin-when-cross-origin: у межах джерела — повна адреса; зовні — протокол, домен і порт, навіть при переході з HTTPS на HTTP.';
+$_['text_referrer_strict_origin'] = 'Лише адреса сайту без передавання в HTTP';
+$_['text_referrer_strict_origin_help'] = 'strict-origin: передається лише протокол, домен і порт; при переході з HTTPS на HTTP нічого не передається.';
+$_['text_referrer_no_referrer_when_downgrade'] = 'Повна адреса, крім переходу з HTTPS на HTTP (не рекомендовано)';
+$_['text_referrer_no_referrer_when_downgrade_help'] = 'no-referrer-when-downgrade: зовнішнім сайтам також може передаватися шлях і параметри URL. Лише перехід з HTTPS на HTTP блокує передавання.';
+$_['text_referrer_unsafe_url'] = 'Завжди повна адреса (не рекомендовано)';
+$_['text_referrer_unsafe_url_help'] = 'unsafe-url: передає шлях і параметри URL навіть зовнішнім сайтам та при переході з HTTPS на HTTP. Це ризик для приватності.';
+
 $_['help_frame_options'] = 'Захищає адмінку/вітрину від вбудовування в iframe. SAMEORIGIN — рекомендовано; DENY суворіше і може завадити легальним інтеграціям.';
 $_['help_permissions_policy'] = 'Обмежує доступ браузерних API, наприклад камери, мікрофона та геолокації. Не змінюйте без перевірки інтеграцій.';
 $_['help_gdpr'] = 'Керує запитами на експорт/анонімізацію персональних даних. Замовлення та бухгалтерські записи не видаляються автоматично.';

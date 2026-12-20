@@ -29,10 +29,10 @@
           <td class="text-center">{% if extension.installed %}<span class="ccp-extension-status {{ extension.status_enabled ? 'ccp-extension-status-on' : 'ccp-extension-status-off' }}">{{ extension.status }}</span>{% endif %}</td>
           <td class="text-center ccp-extension-date">{% if extension.date_installed_label %}{{ extension.date_installed_label }}{% else %}<span class="text-muted" title="{{ text_date_unknown }}">—</span>{% endif %}</td>
           <td class="text-right">{% if not extension.installed %}
-            <a href="{{ extension.install }}" data-toggle="tooltip" title="{{ button_install }}" class="btn btn-success"><i class="fa fa-plus-circle"></i></a>
+            <a href="{{ extension.install }}" data-toggle="tooltip" title="{{ button_install }}" class="btn btn-success ccp-icon-action"><i class="fa fa-plus-circle"></i></a>
             {% else %}
-            <a href="{{ extension.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary"><i class="fa fa-pencil"></i></a>
-            <a href="{{ extension.uninstall }}" data-toggle="tooltip" title="{{ button_uninstall }}" class="btn btn-danger"><i class="fa fa-minus-circle"></i></a>
+            <a href="{{ extension.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary ccp-icon-action"><i class="fa fa-pencil"></i></a>
+            <a href="{{ extension.uninstall }}" data-toggle="tooltip" title="{{ button_uninstall }}" class="btn btn-danger ccp-icon-action"><i class="fa fa-minus-circle"></i></a>
             {% endif %}</td>
         </tr>
         {% if extension.installed %}
@@ -41,7 +41,7 @@
           <td class="text-left">&nbsp;&nbsp;&nbsp;-&nbsp;&nbsp;&nbsp;{{ store.name }}</td>
           <td class="text-center"><span class="ccp-extension-status {{ store.status_enabled ? 'ccp-extension-status-on' : 'ccp-extension-status-off' }}">{{ store.status }}</span></td>
           <td></td>
-          <td class="text-right"><a href="{{ store.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary"><i class="fa fa-pencil"></i></a></td>
+          <td class="text-right"><a href="{{ store.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary ccp-icon-action"><i class="fa fa-pencil"></i></a></td>
         </tr>
         {% endfor %}
         {% endif %}

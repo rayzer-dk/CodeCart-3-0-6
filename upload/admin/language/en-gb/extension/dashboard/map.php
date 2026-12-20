@@ -23,3 +23,5 @@ $_['text_map_controls'] = 'Map controls';
 $_['text_zoom_in'] = 'Zoom in';
 $_['text_zoom_out'] = 'Zoom out';
 $_['text_map_reset'] = 'Show full map';
+
+$_['text_map_scope'] = 'All time · Completed orders · Billing country';

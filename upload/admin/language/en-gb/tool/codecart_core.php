@@ -99,7 +99,7 @@ $_['text_security_headers_help'] = 'Safe headers are managed in Core. CSP is Rep
 $_['text_hsts_help'] = 'Enable only after the whole domain and required subdomains are permanently HTTPS.';
 
 $_['entry_nosniff'] = 'MIME sniffing protection';
-$_['entry_referrer_policy'] = 'Referrer-Policy';
+$_['entry_referrer_policy'] = 'Referrer policy (Referrer-Policy)';
 
 $_['text_about'] = 'About System';
 $_['text_about_requirements'] = 'Server requirements';
@@ -244,7 +244,24 @@ $_['help_login_window'] = 'Time window in which failed attempts are counted. 15 
 $_['help_totp'] = 'A second one-time code from an authenticator app. Recommended for administrators who can manage settings, orders or extensions.';
 $_['help_customer_device'] = 'Verifies a new customer device by e-mail. Enable only when store mail delivery is reliable; it is not required for guest checkout.';
 $_['help_nosniff'] = 'Prevents browsers from guessing a file MIME type. Recommended to keep enabled.';
-$_['help_referrer_policy'] = 'Controls how much page-address information is sent to external sites. strict-origin-when-cross-origin is the recommended compatibility/privacy balance.';
+$_['help_referrer_policy'] = 'Controls how much of the current page address the browser sends in navigation and requests. Recommended: full address within the site, only the site address externally.';
+$_['text_referrer_strict_origin_when_cross_origin'] = 'Recommended: site address only externally';
+$_['text_referrer_strict_origin_when_cross_origin_help'] = 'strict-origin-when-cross-origin: full address on the same origin; scheme, host and port externally. Nothing is sent on HTTPS-to-HTTP downgrades.';
+$_['text_referrer_same_origin'] = 'Only within the site';
+$_['text_referrer_same_origin_help'] = 'same-origin: full address only when scheme, host and port match; nothing to other origins.';
+$_['text_referrer_no_referrer'] = 'Do not send the address';
+$_['text_referrer_no_referrer_help'] = 'no-referrer: sends no referrer information to any origin. May limit referral analytics.';
+$_['text_referrer_origin'] = 'Always send only the site address';
+$_['text_referrer_origin_help'] = 'origin: sends only scheme, host and port, even on HTTPS-to-HTTP downgrades.';
+$_['text_referrer_origin_when_cross_origin'] = 'Full address internally, site address externally';
+$_['text_referrer_origin_when_cross_origin_help'] = 'origin-when-cross-origin: full address on the same origin; scheme, host and port externally, even on HTTPS-to-HTTP downgrades.';
+$_['text_referrer_strict_origin'] = 'Site address only, no HTTPS-to-HTTP downgrade';
+$_['text_referrer_strict_origin_help'] = 'strict-origin: sends only scheme, host and port; nothing on HTTPS-to-HTTP downgrades.';
+$_['text_referrer_no_referrer_when_downgrade'] = 'Full address except HTTPS-to-HTTP downgrade (not recommended)';
+$_['text_referrer_no_referrer_when_downgrade_help'] = 'no-referrer-when-downgrade: external sites may receive the URL path and query; nothing on HTTPS-to-HTTP downgrades.';
+$_['text_referrer_unsafe_url'] = 'Always send full address (not recommended)';
+$_['text_referrer_unsafe_url_help'] = 'unsafe-url: sends the path and query to other origins, even on HTTPS-to-HTTP downgrades. This can expose private information.';
+
 $_['help_frame_options'] = 'Protects pages from iframe embedding. SAMEORIGIN is recommended; DENY is stricter and may block legitimate integrations.';
 $_['help_permissions_policy'] = 'Restricts browser APIs such as camera, microphone and geolocation. Do not change without testing integrations.';
 $_['help_gdpr'] = 'Controls personal-data export/anonymization requests. Orders and accounting records are not automatically deleted.';

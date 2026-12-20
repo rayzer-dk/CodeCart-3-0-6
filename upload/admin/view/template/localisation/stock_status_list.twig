@@ -53,7 +53,7 @@
                     <input type="checkbox" name="selected[]" value="{{ stock_status.stock_status_id }}" />
                     {% endif %}</td>
                   <td class="text-left">{{ stock_status.name }}</td>
-                  <td class="text-right"><a href="{{ stock_status.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary"><i class="fa fa-pencil"></i></a></td>
+                  <td class="text-right"><a href="{{ stock_status.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary ccp-icon-action"><i class="fa fa-pencil"></i></a></td>
                 </tr>
                 {% endfor %}
                 {% else %}

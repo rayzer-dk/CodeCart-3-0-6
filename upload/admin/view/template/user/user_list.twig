@@ -67,7 +67,7 @@
                   <td class="text-left">{{ user.status }}</td>
                   <td class="text-left">{% if user.two_factor is null %}<span class="text-muted">—</span>{% elseif user.two_factor %}<span class="label label-success"><i class="fa fa-shield"></i> {{ text_two_factor_on }}</span>{% else %}<span class="label label-default">{{ text_two_factor_off }}</span>{% endif %}</td>
                   <td class="text-left">{{ user.date_added }}</td>
-                  <td class="text-right"><a href="{{ user.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary"><i class="fa fa-pencil"></i></a></td>
+                  <td class="text-right"><a href="{{ user.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary ccp-icon-action"><i class="fa fa-pencil"></i></a></td>
                 </tr>
                 {% endfor %}
                 {% else %}
