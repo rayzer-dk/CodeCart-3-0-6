@@ -21,3 +21,16 @@ for (const dark of [false,true]) test('classic blue dashboard cards and plain st
   await expect(badge).toHaveCSS('color','rgb(255, 255, 255)');
   await expect(badge).toHaveCSS('text-shadow','none');
 });
+
+test('scheduler icon buttons retain their own colors and dimensions',async({page})=>{
+  await page.setContent('<main id="content"><table class="table codecart-scheduler-table"><tbody><tr><td class="codecart-scheduler-actions"><div class="ccp-scheduler-action-group">'+['primary','success','warning','danger'].map(k=>'<form><button type="button" class="btn ccp-icon-action btn-'+k+'">X</button></form>').join('')+'</div></td></tr></tbody></table></main>');
+  for(const name of ['bootstrap.css','stylesheet.css','codecart_scheduler.css','codecart-main-ui.css']) await page.addStyleTag({path:path.join(view,name)});
+  const expected={primary:'rgb(11, 111, 211)',success:'rgb(36, 163, 91)',warning:'rgb(139, 86, 21)',danger:'rgb(179, 56, 50)'};
+  for(const [kind,color] of Object.entries(expected)){
+    const button=page.locator('.codecart-scheduler-actions .btn-'+kind);
+    await expect(button).toHaveCSS('background-color',color);
+    await expect(button).toHaveCSS('color','rgb(255, 255, 255)');
+    await expect(button).toHaveCSS('width','35px');
+    await expect(button).toHaveCSS('height','35px');
+  }
+});

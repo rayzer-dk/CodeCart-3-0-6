@@ -51,7 +51,7 @@
 .codecart-scheduler-table th:nth-child(4){width:8%}
 .codecart-scheduler-table th:nth-child(5),.codecart-scheduler-table th:nth-child(6){width:14%}
 .codecart-scheduler-table th:nth-child(7){width:12%}
-.codecart-scheduler-table th:nth-child(8){width:9%;min-width:156px}
+.codecart-scheduler-table th:nth-child(8){width:168px;min-width:168px}
 .codecart-scheduler-table td { vertical-align:middle!important; padding:6px 8px!important }
 .codecart-scheduler-table .ccp-task-single-line {display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0;white-space:nowrap}
 .codecart-scheduler-table .ccp-task-single-line .ccp-task-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}
@@ -64,7 +64,7 @@
 .ccp-host-time-fields label{display:block;font-size:12px}
 .ccp-host-task-helper .form-group{margin-bottom:10px}
 .ccp-host-security{padding:8px 12px;margin:9px 0 0}
-@media (max-width:1100px){ .codecart-scheduler-table{table-layout:auto}.codecart-scheduler-table th:nth-child(8){min-width:145px}}
+@media (max-width:1500px){ .codecart-scheduler-table{table-layout:auto}.codecart-scheduler-table th:nth-child(8){min-width:168px}}
 @media (max-width:540px){.ccp-host-time-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .ccp-host-frequency{max-width:240px}

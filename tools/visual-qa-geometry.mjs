@@ -82,18 +82,23 @@ export function measureGeometry(ids) {
         continue;
       }
       const controls=all('#content :is(.codecart-scheduler-actions,.codecart-queue-actions) :is(a,button).btn');
-      const colors={primary:getComputedStyle(one('#content')).getPropertyValue('--ccp-admin-accent').trim() || '#0b6fd3',success:'#24a35b',warning:'#8b5615',danger:'#b33832'};
+      const accent=getComputedStyle(one('#content')).getPropertyValue('--ccp-admin-accent').trim() || '#0b6fd3';
       const probe=document.createElement('span');
+      probe.style.setProperty('transition','none','important');
+      probe.style.setProperty('color',accent,'important');
       document.body.append(probe);
-      for (const [kind,color] of Object.entries(colors)) { probe.style.color=color; colors[kind]=getComputedStyle(probe).color; }
+      const blue=getComputedStyle(probe).color;
       probe.remove();
-      const inconsistent=controls.filter(el=>{
+      const colors={primary:blue,success:'rgb(36, 163, 91)',warning:'rgb(139, 86, 21)',danger:'rgb(179, 56, 50)'};
+      const inconsistent=controls.map(el=>{
         const kind=Object.keys(colors).find(key=>el.classList.contains('btn-'+key));
         const style=getComputedStyle(el), box=r(el);
-        return !el.classList.contains('ccp-icon-action') || !kind || style.backgroundColor!==colors[kind] ||
-          style.color!=='rgb(255, 255, 255)' || contrast(style.color,style.backgroundColor)<3 || !near(box.width,35) || !near(box.height,35);
-      });
-      add(id,controls.length>0&&inconsistent.length===0,{count:controls.length,inconsistent:inconsistent.map(el=>el.className)});
+        const ratio=contrast(style.color,style.backgroundColor);
+        const pass=el.classList.contains('ccp-icon-action') && kind && style.backgroundColor===colors[kind] &&
+          style.color==='rgb(255, 255, 255)' && ratio>=3 && near(box.width,35) && near(box.height,35);
+        return pass?null:{className:el.className,background:style.backgroundColor,expected:colors[kind],color:style.color,contrast:round(ratio),size:[round(box.width),round(box.height)]};
+      }).filter(Boolean);
+      add(id,controls.length>0&&inconsistent.length===0,{count:controls.length,inconsistent});
     } else if (id === 'search-reduced-motion') {
       const field=document.querySelector('#oc-search-input'), example=document.querySelector('#oc-search-example');
       const base=field?.getAttribute('data-base-placeholder');
