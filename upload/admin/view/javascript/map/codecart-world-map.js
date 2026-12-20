@@ -178,8 +178,12 @@
             tooltip.hidden = true;
         }
 
+        function countryLabel(name, value) {
+            return name + ' — ' + value + (options.ordersLabel ? ' · ' + options.ordersLabel : '');
+        }
+
         function showTooltip(event, name, value) {
-            tooltip.textContent = name + (value > 0 ? ' — ' + value : '');
+            tooltip.textContent = countryLabel(name, value);
             tooltip.hidden = false;
             var rect = element.getBoundingClientRect();
             var clientX = event && isFinite(event.clientX) ? event.clientX : rect.left + rect.width / 2;
@@ -227,7 +231,7 @@
 
             var value = safeInteger(values[code]);
             var ratio = max > 0 ? value / max : 0;
-            var opacity = value > 0 ? (0.28 + ratio * 0.64) : 1;
+            var opacity = value > 0 ? (0.58 + ratio * 0.34) : 1;
             var path = createSvg('path');
             path.setAttribute('d', region.path);
             path.setAttribute('data-code', code);
@@ -238,12 +242,12 @@
             path.setAttribute('stroke-width', '0.8');
             path.setAttribute('tabindex', '0');
             path.setAttribute('role', 'button');
-            path.setAttribute('aria-label', String(region.name || code.toUpperCase()) + (value > 0 ? ' — ' + value : ''));
+            path.setAttribute('aria-label', countryLabel(String(region.name || code.toUpperCase()), value));
             path.setAttribute('aria-pressed', 'false');
             path.classList.add('ccp-world-map-region');
 
             var title = createSvg('title');
-            title.textContent = String(region.name || code.toUpperCase()) + (value > 0 ? ' — ' + value : '');
+            title.textContent = countryLabel(String(region.name || code.toUpperCase()), value);
             path.appendChild(title);
 
             path.addEventListener('mouseenter', function (event) {
@@ -254,6 +258,11 @@
                     showTooltip(event, String(region.name || code.toUpperCase()), value);
                 }
             });
+            path.addEventListener('focus', function () {
+                var bounds = path.getBoundingClientRect();
+                showTooltip({clientX: bounds.left + bounds.width / 2, clientY: bounds.top + bounds.height / 2}, String(region.name || code.toUpperCase()), value);
+            });
+            path.addEventListener('blur', hideTooltip);
             path.addEventListener('mouseleave', function () {
                 hideTooltip();
             });
