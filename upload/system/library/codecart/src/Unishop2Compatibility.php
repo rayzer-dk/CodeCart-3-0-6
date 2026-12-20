@@ -144,6 +144,53 @@ final class Unishop2Compatibility implements CompatibilityAdapterInterface {
         return is_array($settings) ? $settings : array();
     }
 
+    /**
+     * UniShop2 uses configured relative paths for custom header/footer links.
+     * Browsers respect the base tag, but some crawlers resolve them against
+     * the current category URL instead. Keep the same configured store base
+     * (including a subdirectory), without changing database settings.
+     */
+    public function normalizeNavigationLinks(string $route, array $data, string $base): array {
+        if (!$this->active() || !in_array($route, array('common/header', 'common/footer'), true)) {
+            return $data;
+        }
+        $parts = parse_url($base);
+        if (!is_array($parts) || empty($parts['host']) || !in_array(strtolower((string)($parts['scheme'] ?? '')), array('http','https'), true)
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])) {
+            return $data;
+        }
+        $base = rtrim($base, '/') . '/';
+        $absolute = static function ($value) use ($base) {
+            if (!is_string($value) || $value === '' || $value !== trim($value)
+                || preg_match('~^(?:[a-z][a-z0-9+.-]*:|[/#?.])~i', $value)
+                || preg_match('~[\x00-\x20\\\\]~', $value)) {
+                return $value;
+            }
+            return $base . $value;
+        };
+        if ($route === 'common/header' && isset($data['toplinks']) && is_array($data['toplinks'])) {
+            foreach ($data['toplinks'] as &$link) {
+                if (is_array($link) && array_key_exists('link', $link)) {
+                    $link['link'] = $absolute($link['link']);
+                }
+            }
+            unset($link);
+        }
+        if ($route === 'common/footer' && isset($data['footer_columns']) && is_array($data['footer_columns'])) {
+            foreach ($data['footer_columns'] as &$column) {
+                if (!is_array($column) || !isset($column['links']) || !is_array($column['links'])) { continue; }
+                foreach ($column['links'] as &$link) {
+                    if (is_array($link) && array_key_exists('href', $link)) {
+                        $link['href'] = $absolute($link['href']);
+                    }
+                }
+                unset($link);
+            }
+            unset($column);
+        }
+        return $data;
+    }
+
     public function adaptMenu(array $data): array {
         if (!$this->active() || empty($data['categories']) || !is_array($data['categories'])) {
             return $data;

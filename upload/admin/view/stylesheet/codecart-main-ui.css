@@ -443,7 +443,7 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 
 /* Keep healthy stock green with plain white, contrast-compliant digits. */
 #content .ccp-qpf-quantity-value > .label.label-success {
-  background-color:#168244;
+  background-color:var(--ccp-status-success,#00843d);
   color:#fff;
   text-shadow:none;
 }
@@ -518,7 +518,7 @@ html:not(.ccp-admin-dark) #content.ccp-dashboard .alert-danger {
 #content .table .ccp-icon-action.btn-info { --ccp-action-bg:var(--ccp-admin-accent,#0b6fd3); }
 #content .table .ccp-icon-action.btn-primary { --ccp-action-bg:var(--ccp-admin-accent,#0b6fd3); }
 #content .table .ccp-icon-action.btn-success { --ccp-action-bg:var(--ccp-view-green); }
-#content .table .ccp-icon-action.btn-warning { --ccp-action-bg:#b36b00; }
+#content .table .ccp-icon-action.btn-warning { --ccp-action-bg:#bf7900; }
 #content .table .ccp-icon-action.btn-danger { --ccp-action-bg:#c43135; }
 #content .table .ccp-icon-action:is(.btn-primary,.btn-success,.btn-warning,.btn-danger,.btn-default,.btn-info) {
   color:#fff;
@@ -575,12 +575,12 @@ html.ccp-admin-dark #content {
 }
 /* Shared semantic status badges: saturated, readable in both themes. */
 #content {
-  --ccp-status-primary:#2459bf;
-  --ccp-status-info:#08758d;
-  --ccp-status-success:#168244;
-  --ccp-status-warning:#9d5a00;
-  --ccp-status-danger:#c43135;
-  --ccp-status-default:#646d78;
+  --ccp-status-primary:#285bd4;
+  --ccp-status-info:#007f91;
+  --ccp-status-success:#00843d;
+  --ccp-status-warning:#a96500;
+  --ccp-status-danger:#cf3034;
+  --ccp-status-default:#6e737a;
 }
 #content .label.label-primary {background:var(--ccp-status-primary);color:#fff;text-shadow:none}
 #content .label.label-info {background:var(--ccp-status-info);color:#fff;text-shadow:none}
@@ -589,13 +589,6 @@ html.ccp-admin-dark #content {
 #content .label.label-danger {background:var(--ccp-status-danger);color:#fff;text-shadow:none}
 #content .label.label-default {background:var(--ccp-status-default);color:#fff;text-shadow:none}
 #content .label:is(.label-primary,.label-info,.label-success,.label-warning,.label-danger,.label-default):is(a[href],button):is(:hover,:focus-visible){filter:brightness(.9);color:#fff}
-#content .ccp-status-row:is(.state-ok,.state-warning,.state-error)>strong {
-  color:#fff!important;padding:3px 6px;border-radius:3px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;
-}
-#content .ccp-status-row.state-ok>strong {background:var(--ccp-status-success)}
-#content .ccp-status-row.state-warning>strong {background:var(--ccp-status-warning)}
-#content .ccp-status-row.state-error>strong {background:var(--ccp-status-danger)}
-
 /* Avoid light-map glare in dark mode, while preserving data-dependent fill
    opacity, country interaction and the existing scalable chart geometry. */
 html.ccp-admin-dark #content.ccp-dashboard .ccp-world-map-region[fill="#e8eef5"] {fill:#3b4e60}

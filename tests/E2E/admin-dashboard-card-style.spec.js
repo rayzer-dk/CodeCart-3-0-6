@@ -17,7 +17,7 @@ for (const dark of [false,true]) test('classic blue dashboard cards and plain st
   }
   await tile.locator('.tile-footer a').focus();
   await expect(icon).toHaveCSS('opacity','1');
-  await expect(badge).toHaveCSS('background-color','rgb(22, 130, 68)');
+  await expect(badge).toHaveCSS('background-color','rgb(0, 132, 61)');
   await expect(badge).toHaveCSS('color','rgb(255, 255, 255)');
   await expect(badge).toHaveCSS('text-shadow','none');
 });
@@ -25,7 +25,7 @@ for (const dark of [false,true]) test('classic blue dashboard cards and plain st
 test('scheduler icon buttons retain their own colors and dimensions',async({page})=>{
   await page.setContent('<main id="content"><table class="table codecart-scheduler-table"><tbody><tr><td class="codecart-scheduler-actions"><div class="ccp-scheduler-action-group">'+['primary','success','warning','danger'].map(k=>'<form><button type="button" class="btn ccp-icon-action btn-'+k+'">X</button></form>').join('')+'</div></td></tr></tbody></table></main>');
   for(const name of ['bootstrap.css','stylesheet.css','codecart_scheduler.css','codecart-main-ui.css']) await page.addStyleTag({path:path.join(view,name)});
-  const expected={primary:'rgb(11, 111, 211)',success:'rgb(36, 163, 91)',warning:'rgb(179, 107, 0)',danger:'rgb(196, 49, 53)'};
+  const expected={primary:'rgb(11, 111, 211)',success:'rgb(36, 163, 91)',warning:'rgb(191, 121, 0)',danger:'rgb(196, 49, 53)'};
   for(const [kind,color] of Object.entries(expected)){
     const button=page.locator('.codecart-scheduler-actions .btn-'+kind);
     const size=await page.evaluate(()=>innerWidth<768?'35px':'30px');
@@ -61,13 +61,14 @@ test('status labels stay filled and readable on tables, dashboard and extension 
   await page.addStyleTag({content:source.match(/<style>([\s\S]*?)<\/style>/)[1]});
   for(const dark of [false,true]){
     await page.evaluate(d=>document.documentElement.classList.toggle('ccp-admin-dark',d),dark);
-    const colors=await page.locator('.label,.ccp-extension-status,.ccp-status-row>strong').evaluateAll(elements=>elements.map(el=>{
+    const colors=await page.locator('.label,.ccp-extension-status').evaluateAll(elements=>elements.map(el=>{
       const s=getComputedStyle(el);
       const luminance=c=>c.match(/\d+/g).slice(0,3).map(v=>+v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
       const a=luminance(s.color), b=luminance(s.backgroundColor);
       return {color:s.color,contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),shadow:s.textShadow};
     }));
     expect(colors.every(c=>c.color==='rgb(255, 255, 255)'&&c.contrast>=4.5&&c.shadow==='none')).toBe(true);
+    for(const value of await page.locator('.ccp-status-row>strong').all()) await expect(value).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
   }
 });
 

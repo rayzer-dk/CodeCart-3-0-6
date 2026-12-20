@@ -72,7 +72,7 @@
   $('#domovyk .ccp-developer-action').on('click',function(){action(this,'index.php?route=common/developer/'+encodeURIComponent(this.value)+'&user_token={{ user_token }}')});
   $('#domovyk #ocmod-refresh').on('click',function(){action(this,'index.php?route=marketplace/modification/refresh&ajax=1&user_token={{ user_token }}')});
   $('#domovyk .calcFolder').on('click',function(){var el=this,$row=$(el).closest('.ccp-domovyk-folder');$.ajax({url:'index.php?route=extension/dashboard/domovyk/calc&dir='+encodeURIComponent(el.value)+'&user_token={{ user_token }}',dataType:'json',beforeSend:function(){$(el).button('loading')},complete:function(){$(el).button('reset')},success:function(j){if(j.error)show('danger',j.error.warning||j.error);if(j.success)$row.find('.textFolder').html(j.success)},error:function(x,a,e){show('danger',e+' '+x.statusText)}})});
-  $('#domovyk .clearFolder').on('click',function(){var el=this;if(!window.confirm('{{ text_confirm_clear|e('js') }}'))return;action(el,'index.php?route=extension/dashboard/domovyk/clear&dir='+encodeURIComponent(el.value)+'&user_token={{ user_token }}')});
+  $('#domovyk .clearFolder').on('click',function(){var el=this;if(!window.confirm(el.value==='imagescache'?'{{ text_confirm_clear_images|e('js') }}':'{{ text_confirm_clear|e('js') }}'))return;action(el,'index.php?route=extension/dashboard/domovyk/clear&dir='+encodeURIComponent(el.value)+'&user_token={{ user_token }}')});
   $('#ccp-domovyk-phpinfo').on('click',function(){
     var $button=$(this),$modal=$('#ccp-domovyk-phpinfo-modal');
     $.ajax({

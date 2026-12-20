@@ -129,7 +129,8 @@ class ControllerCommonDeveloper extends Controller {
 			foreach ((array)glob(DIR_CACHE . 'cache.*') as $file) { if (is_file($file)) { @unlink($file); } }
 			$template = rtrim(DIR_CACHE, '/\\') . DIRECTORY_SEPARATOR . 'template';
 			if (is_dir($template)) { foreach ((array)glob($template . DIRECTORY_SEPARATOR . '*') as $path) { $this->deldir($path); } }
-			foreach ((array)glob(DIR_IMAGE . 'cache/*') as $imgfile) { $this->deldir($imgfile); }
+			// Public image URLs may remain cached in browsers and search indexes.
+			// Only the explicit image-cache action should remove those derivatives.
 			// Do not recursively delete arbitrary DIR_CACHE subdirectories: only known,
 			// rebuildable core caches are targeted.
 			$json['success'] = sprintf($this->language->get('text_cache'), $this->language->get('text_allcache'));

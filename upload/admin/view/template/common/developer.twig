@@ -50,7 +50,7 @@
           <td class="text-right"><button type="button" value="systemcache" data-toggle="tooltip" title="{{ button_refresh }}" class="btn btn-warning"><i class="fa fa-refresh"></i></button></td>
         </tr>
 		<tr>
-          <td colspan="2">{{ entry_imgcache }}</td>
+          <td colspan="2">{{ entry_imgcache }}<br><span class="text-muted">{{ help_imgcache }}</span></td>
           <td class="text-right"><button type="button" value="imgcache" data-toggle="tooltip" title="{{ button_refresh }}" class="btn btn-warning"><i class="fa fa-refresh"></i></button></td>
         </tr>
 		<tr>
@@ -94,6 +94,7 @@ $('input[name=\'developer_theme\']').on('change', function() {
 
 $('#modal-developer table button').on('click', function() {
 	var element = this;
+	if (element.value === 'imgcache' && !window.confirm('{{ help_imgcache|e('js') }}')) return;
 	
 	$.ajax({
 		url: 'index.php?route=common/developer/' + $(element).attr('value') + '&user_token={{ user_token }}',		

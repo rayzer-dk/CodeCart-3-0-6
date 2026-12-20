@@ -2,7 +2,8 @@
 
 - Exclude only the intentional BlackBox ASCII hash keys from the dashboard Unicode column count. Keep real charset mismatches visible. No database changes.
 - Restore blue dashboard statistic tiles, white stock counts without outline, and unify native table action icons including Cron and Queue. Use compact 30px desktop actions, allow wrapping on small screens, and invalidate cached admin CSS.
-- Restore readable filled status badges across tables, dashboard and extension lists; translate Referrer-Policy options and explain each without changing saved protocol values.
+- Restore readable filled status badges only where badges already existed; keep diagnostic values on their normal backgrounds, and translate Referrer-Policy options without changing saved protocol values.
+- Normalize configured UniShop2 header/footer navigation to the existing store base, preserving external links and store subdirectories. Keep publicly cached image derivatives when clearing runtime/template caches; explicitly warn before image cache removal.
 - Link Domovyk health cards directly to the relevant diagnostics or setting; HTTP compression opens the storefront speed check and shows an explicit uncompressed result.
 - Show locally bundled country flags and country-name tooltips in the world map, clarify all-time completed payment-country sales, and make active map countries more visible.
 

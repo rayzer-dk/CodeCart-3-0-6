@@ -59,6 +59,8 @@ $_['action_event'] = array(
 		500  => 'event/theme',
 		998  => 'event/language',
 	),
+	'view/common/header/before' => array(999 => 'startup/codecart_compatibility/normalizeThemeLinks'),
+	'view/common/footer/before' => array(999 => 'startup/codecart_compatibility/normalizeThemeLinks'),
 	'language/*/after' => array(
 		'event/translation'
 	),

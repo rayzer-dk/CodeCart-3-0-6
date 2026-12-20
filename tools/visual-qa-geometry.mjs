@@ -74,7 +74,7 @@ export function measureGeometry(ids) {
         };
         const stockOk=badges.every(el=>{
           const style=getComputedStyle(el);
-          const stockGreen='rgb(22, 130, 68)';
+          const stockGreen='rgb(0, 132, 61)';
           return style.backgroundColor===stockGreen && style.color==='rgb(255, 255, 255)' && style.textShadow==='none' && contrast(style.color,stockGreen)>=4.5;
         });
         add(id,views.length>0&&views.length===edits.length&&views.every(el=>exact(el,green))&&edits.every(el=>exact(el,blue))&&stockOk,
@@ -89,7 +89,7 @@ export function measureGeometry(ids) {
       document.body.append(probe);
       const blue=getComputedStyle(probe).color;
       probe.remove();
-      const colors={primary:blue,success:'rgb(36, 163, 91)',warning:'rgb(179, 107, 0)',danger:'rgb(196, 49, 53)'};
+      const colors={primary:blue,success:'rgb(36, 163, 91)',warning:'rgb(191, 121, 0)',danger:'rgb(196, 49, 53)'};
       const inconsistent=controls.map(el=>{
         const kind=Object.keys(colors).find(key=>el.classList.contains('btn-'+key));
         const style=getComputedStyle(el), box=r(el);
