@@ -67,3 +67,7 @@ $_['text_phpinfo'] = 'PHP Info';
 $_['text_phpinfo_help'] = 'Переглянути конфігурацію WEB/FPM PHP для поточного магазину.';
 
 $_['text_phpinfo_download'] = 'Завантажити PHP Info';
+
+$_['text_check_compression'] = 'Перевірити стиснення';
+$_['text_compression_off'] = 'Без стиснення';
+$_['text_compression_failed'] = 'Не вдалося перевірити HTTP-стиснення.';

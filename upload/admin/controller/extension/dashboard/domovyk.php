@@ -100,11 +100,13 @@ class ControllerExtensionDashboardDomovyk extends Controller {
         $data['http_compression'] = '';
         $data['http_compression_server'] = '';
         $data['http_compression_checked'] = '';
+        $data['http_compression_check_url'] = $this->user->hasPermission('access', 'extension/dashboard/codecart_health')
+            ? html_entity_decode($this->url->link('extension/dashboard/codecart_health/performanceCheck', 'user_token=' . $data['user_token'], true), ENT_QUOTES, 'UTF-8') : '';
         try {
             if (class_exists('CodeCart\Core\DashboardHealth')) {
                 $performance = (new \CodeCart\Core\DashboardHealth($this->registry))->lastPerformance();
                 if ($performance) {
-                    $data['http_compression'] = isset($performance['content_encoding']) ? strtolower((string)$performance['content_encoding']) : '';
+                    $data['http_compression'] = isset($performance['content_encoding']) ? strtolower(trim((string)$performance['content_encoding'])) : '';
                     $data['http_compression_server'] = isset($performance['server']) ? (string)$performance['server'] : '';
                     if (!empty($performance['cf_ray'])) { $data['http_compression_server'] = trim($data['http_compression_server'] . ' / Cloudflare'); }
                     $data['http_compression_checked'] = isset($performance['checked_at']) ? (string)$performance['checked_at'] : '';

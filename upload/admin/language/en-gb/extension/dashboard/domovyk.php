@@ -15,3 +15,7 @@ $_['text_phpinfo'] = 'PHP Info';
 $_['text_phpinfo_help'] = 'View the WEB/FPM PHP configuration used by this store.';
 
 $_['text_phpinfo_download'] = 'Download PHP Info';
+
+$_['text_check_compression'] = 'Check compression';
+$_['text_compression_off'] = 'Not compressed';
+$_['text_compression_failed'] = 'Could not check HTTP compression.';

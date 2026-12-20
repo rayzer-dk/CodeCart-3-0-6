@@ -438,85 +438,58 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
   #content #form-news-list .ccp-news-action {width:80px;}
 }
 
-/* Only healthy stock uses the view color. Keep low/empty stock warnings. */
+/* Keep healthy stock green with plain white, contrast-compliant digits. */
 #content .ccp-qpf-quantity-value > .label.label-success {
-  background-color:var(--ccp-view-green);
+  background-color:#168244;
   color:#fff;
-  text-shadow:-1px 0 #031d11,1px 0 #031d11,0 -1px #031d11,0 1px #031d11;
+  text-shadow:none;
 }
 
-/* Dashboard indicators remain legible without requiring hover. */
-#content.ccp-dashboard .tile .tile-heading .pull-right { opacity:1; }
-
-/* Quiet dashboard palette: use color for accents and meanings, not as the
-   background of every metric. Keep the configured accent and primary actions. */
-#content.ccp-dashboard {
-  --ccp-metric-surface:#fff;
-  --ccp-metric-border:#dce4ec;
-  --ccp-metric-text:#283b4e;
-  --ccp-metric-muted:#526477;
-  --ccp-metric-link:#315f85;
-  --ccp-metric-icon:#50728e;
-  --ccp-metric-icon-bg:#edf3f7;
-}
-html.ccp-admin-dark #content.ccp-dashboard {
-  --ccp-metric-surface:#202b37;
-  --ccp-metric-border:#354252;
-  --ccp-metric-text:#e0e9f2;
-  --ccp-metric-muted:#b4c3d2;
-  --ccp-metric-link:#a7c7e4;
-  --ccp-metric-icon:#a2bed5;
-  --ccp-metric-icon-bg:#2c3c4b;
-}
+/* Restore the classic accent-colored dashboard tiles. Other panels stay neutral. */
+#content.ccp-dashboard { --ccp-metric-link:#315f85; }
+html.ccp-admin-dark #content.ccp-dashboard { --ccp-metric-link:#a7c7e4; }
 #content.ccp-dashboard .tile.tile-primary {
-  background:var(--ccp-metric-surface)!important;
-  border:1px solid var(--ccp-metric-border);
-  border-radius:8px;
-  color:var(--ccp-metric-text);
-  box-shadow:0 1px 3px rgba(27,43,65,.04);
+  background-color:var(--ccp-admin-accent,#0b6fd3)!important;
+  border:0;
+  border-radius:3px;
+  color:#fff;
+  box-shadow:none;
   transition:none;
   opacity:1;
   filter:none;
 }
 #content.ccp-dashboard .tile-primary .tile-heading {
-  background:transparent;
-  color:var(--ccp-metric-muted);
+  background-color:rgba(0,0,0,.16);
+  color:#fff;
   font-size:12px;
-  font-weight:600;
-  padding:10px 12px 0;
+  padding:5px 8px;
   text-shadow:none;
-  text-transform:none;
+  text-transform:uppercase;
 }
-#content.ccp-dashboard .tile-primary .tile-heading .pull-right {opacity:1;transition:none;margin-left:6px}
+#content.ccp-dashboard .tile-primary .tile-heading .pull-right {opacity:1;margin-left:6px}
 #content.ccp-dashboard .tile-primary .tile-body {
   display:flex;
   align-items:center;
   justify-content:space-between;
   flex-wrap:wrap;
   gap:8px;
-  padding:12px;
-  color:var(--ccp-metric-text);
+  padding:15px;
+  color:#fff;
   line-height:1.2;
   text-shadow:none;
 }
 #content.ccp-dashboard .tile-primary .tile-body > i {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  width:44px;
-  height:44px;
-  flex:0 0 44px;
-  border-radius:9px;
-  background:var(--ccp-metric-icon-bg);
-  color:var(--ccp-metric-icon);
-  font-size:24px;
-  opacity:1;
-  transition:none;
+  color:#fff;
+  font-size:50px;
+  opacity:.35;
+  transition:opacity .2s ease;
 }
+#content.ccp-dashboard .tile-primary:is(:hover,:focus-within) .tile-body > i {opacity:1}
 #content.ccp-dashboard .tile-primary .tile-body > h2 {
   margin:0 0 0 auto;
-  font-size:clamp(28px,2.1vw,34px);
+  font-size:clamp(28px,3vw,42px);
   font-weight:600;
+  color:#fff!important;
   line-height:1.2;
   font-variant-numeric:tabular-nums;
   overflow-wrap:anywhere;
@@ -524,11 +497,10 @@ html.ccp-admin-dark #content.ccp-dashboard {
   max-width:100%;
 }
 #content.ccp-dashboard .tile-primary .tile-footer {
-  background:transparent;
-  border-top:1px solid var(--ccp-metric-border);
-  padding:8px 12px;
+  background-color:rgba(0,0,0,.12);
+  padding:5px 8px;
 }
-#content.ccp-dashboard .tile-primary .tile-footer a {color:var(--ccp-metric-link)}
+#content.ccp-dashboard .tile-primary .tile-footer a {color:#fff!important}
 #content.ccp-dashboard .tile-primary .tile-footer a:hover,
 #content.ccp-dashboard .tile-primary .tile-footer a:focus-visible {text-decoration:underline}
 html:not(.ccp-admin-dark) #content.ccp-dashboard .alert-danger {
@@ -537,23 +509,25 @@ html:not(.ccp-admin-dark) #content.ccp-dashboard .alert-danger {
   color:#8c3029;
 }
 
-/* Catalog and blog share the same edit and storefront actions. */
+/* Native tables share compact, semantic icon actions. */
 #content { --ccp-view-green:#24a35b; }
-#content .table a.ccp-icon-action.btn-primary { --ccp-action-bg:var(--ccp-admin-accent,#0b6fd3); }
-#content .table a.ccp-icon-action.btn-success { --ccp-action-bg:var(--ccp-view-green); }
-#content .table a.ccp-icon-action:is(.btn-primary,.btn-success) {
+#content .table .ccp-icon-action.btn-primary { --ccp-action-bg:var(--ccp-admin-accent,#0b6fd3); }
+#content .table .ccp-icon-action.btn-success { --ccp-action-bg:var(--ccp-view-green); }
+#content .table .ccp-icon-action.btn-warning { --ccp-action-bg:#8b5615; }
+#content .table .ccp-icon-action.btn-danger { --ccp-action-bg:#b33832; }
+#content .table .ccp-icon-action:is(.btn-primary,.btn-success,.btn-warning,.btn-danger) {
   color:#fff;
   background:var(--ccp-action-bg);
   border-color:var(--ccp-action-bg);
   text-shadow:none;
 }
-#content .table a.ccp-icon-action:is(.btn-primary,.btn-success):is(:hover,:active) {filter:brightness(.9);}
-#content .table a.ccp-icon-action:is(.btn-primary,.btn-success):focus-visible {
+#content .table .ccp-icon-action:is(.btn-primary,.btn-success,.btn-warning,.btn-danger):is(:hover,:active) {filter:brightness(.9);}
+#content .table .ccp-icon-action:is(.btn-primary,.btn-success,.btn-warning,.btn-danger):focus-visible {
   outline:2px solid currentColor;
   box-shadow:0 0 0 4px var(--ccp-action-bg);
 }
 
-/* Keep scheduler and queue controls subdued. */
+/* Keep scheduler and queue status labels subdued. */
 #content {
   --ccp-row-blue:#355d7d;
   --ccp-row-blue-bg:#edf3f8;
@@ -581,24 +555,6 @@ html.ccp-admin-dark #content {
   --ccp-row-red:#e6b2ac;
   --ccp-row-red-bg:#473237;
   --ccp-row-red-hover:#5c3c42;
-}
-#content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger) {
-  color:var(--ccp-row-fg);
-  background:var(--ccp-row-bg);
-  border-color:var(--ccp-row-hover);
-  background-image:none;
-  text-shadow:none;
-  filter:none;
-}
-#content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger):is(:hover,:focus,:active) {
-  background:var(--ccp-row-hover);
-  color:var(--ccp-row-fg);
-  border-color:var(--ccp-row-fg);
-  filter:none;
-}
-#content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger):focus-visible {
-  outline:2px solid var(--ccp-row-fg);
-  outline-offset:2px;
 }
 #content :is(.btn-primary,.btn-info,.label-primary,.label-info) {
   --ccp-row-fg:var(--ccp-row-blue);--ccp-row-bg:var(--ccp-row-blue-bg);--ccp-row-hover:var(--ccp-row-blue-hover);

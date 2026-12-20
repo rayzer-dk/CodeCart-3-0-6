@@ -39,9 +39,10 @@ export function measureGeometry(ids) {
       const cards=tiles.map(tile=>{
         const bg=getComputedStyle(tile).backgroundColor;
         const text=[...tile.querySelectorAll('.tile-heading,.tile-body h2,.tile-footer a')];
-        return {chroma:chroma(bg),contrast:Math.min(...text.map(el=>contrast(getComputedStyle(el).color,bg)))};
+        const color=rgb(bg);
+        return {blue:!!color&&color[2]>color[0]&&color[2]>color[1],contrast:Math.min(...text.map(el=>contrast(getComputedStyle(el).color,bg))),white:text.every(el=>getComputedStyle(el).color==='rgb(255, 255, 255)')};
       });
-      // Keep large areas neutral, with a legible foreground in both themes.
+      // Classic blue tiles with high-contrast white text; other dark surfaces stay neutral.
       const dark=document.documentElement.classList.contains('ccp-admin-dark');
       const map=all('#ccp-world-map .ccp-world-map-region').map(el=>luminance(getComputedStyle(el).fill));
       const grid=all('.codecart-dashboard-chart svg line').map(el=>luminance(getComputedStyle(el).stroke));
@@ -50,8 +51,8 @@ export function measureGeometry(ids) {
         return contrast(getComputedStyle(el).fill,bg);
       });
       const darkPass=!dark || map.length>0&&grid.length>0&&chartLabels.length>0&&Math.max(...map)<=.38&&Math.max(...grid)<=.2&&Math.min(...chartLabels)>=4.5;
-      add(id,cards.length>=4&&cards.every(c=>c.chroma<=.14&&c.contrast>=4.5)&&darkPass,
-        {cards:cards.map(c=>({chroma:round(c.chroma*100)/100,contrast:round(c.contrast)})),dark, darkMapMax:dark?round(Math.max(0,...map)*100)/100:null,darkGridMax:dark?round(Math.max(0,...grid)*100)/100:null,darkChartContrast:dark&&chartLabels.length?round(Math.min(...chartLabels)):null});
+      add(id,cards.length>=4&&cards.every(c=>c.blue&&c.white&&c.contrast>=4.5)&&darkPass,
+        {cards:cards.map(c=>({blue:c.blue,white:c.white,contrast:round(c.contrast)})),dark, darkMapMax:dark?round(Math.max(0,...map)*100)/100:null,darkGridMax:dark?round(Math.max(0,...grid)*100)/100:null,darkChartContrast:dark&&chartLabels.length?round(Math.min(...chartLabels)):null});
     } else if (id === 'palette-row-actions') {
       const table='#content :is(#form-product,#form-category,#form-article,#form-information,#form-manufacturer) .table > tbody';
       const actions=all(table+' > tr > td > a.ccp-icon-action:is(.btn-primary,.btn-success)');
@@ -73,21 +74,26 @@ export function measureGeometry(ids) {
         };
         const stockOk=badges.every(el=>{
           const style=getComputedStyle(el);
-          // A solid, four-sided text halo is the immediate background of the glyphs.
-          // Require contrast on both sides of the halo, not just a declared shadow.
-          const shadows = [...style.textShadow.matchAll(/(rgb\([^)]+\)) (-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px/g)];
-          const offsets = new Set(shadows.filter(m => +m[4]===0 && contrast(style.color,m[1])>=4.5 && contrast(m[1],green)>=4.5).map(m => `${+m[2]},${+m[3]}`));
-          const halo = ['-1,0','1,0','0,-1','0,1'].every(offset => offsets.has(offset));
-          return style.backgroundColor===green && style.color==='rgb(255, 255, 255)' && (contrast(style.color,green)>=4.5 || halo);
+          const stockGreen='rgb(22, 130, 68)';
+          return style.backgroundColor===stockGreen && style.color==='rgb(255, 255, 255)' && style.textShadow==='none' && contrast(style.color,stockGreen)>=4.5;
         });
         add(id,views.length>0&&views.length===edits.length&&views.every(el=>exact(el,green))&&edits.every(el=>exact(el,blue))&&stockOk,
           {views:views.length,edits:edits.length,stock:badges.length,stockOk,viewColor:views.length&&getComputedStyle(views[0]).backgroundColor,editColor:edits.length&&getComputedStyle(edits[0]).backgroundColor});
         continue;
       }
-      const controls=all('#content :is(.codecart-scheduler-table,.codecart-queue-table) > tbody > tr > td :is(.btn-primary,.btn-info,.btn-success,.btn-warning,.btn-danger)');
-      const cards=controls.map(el=>{const style=getComputedStyle(el);return {chroma:chroma(style.backgroundColor),contrast:contrast(style.color,style.backgroundColor)};});
-      add(id,cards.length>0&&cards.every(c=>c.chroma<=.22&&c.contrast>=4.5),
-        {count:cards.length,maxChroma:round(Math.max(0,...cards.map(c=>c.chroma))*100)/100,minContrast:cards.length?round(Math.min(...cards.map(c=>c.contrast))):0});
+      const controls=all('#content :is(.codecart-scheduler-actions,.codecart-queue-actions) :is(a,button).btn');
+      const colors={primary:getComputedStyle(one('#content')).getPropertyValue('--ccp-admin-accent').trim() || '#0b6fd3',success:'#24a35b',warning:'#8b5615',danger:'#b33832'};
+      const probe=document.createElement('span');
+      document.body.append(probe);
+      for (const [kind,color] of Object.entries(colors)) { probe.style.color=color; colors[kind]=getComputedStyle(probe).color; }
+      probe.remove();
+      const inconsistent=controls.filter(el=>{
+        const kind=Object.keys(colors).find(key=>el.classList.contains('btn-'+key));
+        const style=getComputedStyle(el), box=r(el);
+        return !el.classList.contains('ccp-icon-action') || !kind || style.backgroundColor!==colors[kind] ||
+          style.color!=='rgb(255, 255, 255)' || contrast(style.color,style.backgroundColor)<3 || !near(box.width,35) || !near(box.height,35);
+      });
+      add(id,controls.length>0&&inconsistent.length===0,{count:controls.length,inconsistent:inconsistent.map(el=>el.className)});
     } else if (id === 'search-reduced-motion') {
       const field=document.querySelector('#oc-search-input'), example=document.querySelector('#oc-search-example');
       const base=field?.getAttribute('data-base-placeholder');

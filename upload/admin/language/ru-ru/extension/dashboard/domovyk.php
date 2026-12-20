@@ -65,3 +65,7 @@ $_['text_double_compression_warning'] = 'Сервер/CDN уже возвращ�
 $_['text_phpinfo'] = 'PHP Info';
 $_['text_phpinfo_help'] = 'Просмотреть конфигурацию WEB/FPM PHP для текущего магазина.';
 $_['text_phpinfo_download'] = 'Скачать PHP Info';
+
+$_['text_check_compression'] = 'Проверить сжатие';
+$_['text_compression_off'] = 'Без сжатия';
+$_['text_compression_failed'] = 'Не удалось проверить HTTP-сжатие.';

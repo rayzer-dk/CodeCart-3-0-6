@@ -1,6 +1,8 @@
 # CodeCart 3.0.6.1 — Build 2.7.3
 
 - Exclude only the intentional BlackBox ASCII hash keys from the dashboard Unicode column count. Keep real charset mismatches visible. No database changes.
+- Restore blue dashboard statistic tiles, white stock counts without outline, and unify native table action icons including Cron and Queue.
+- Add direct HTTP compression check to Domovyk and show an explicit uncompressed result.
 
 # CodeCart 3.0.6.1 — Build 2.7.2
 
