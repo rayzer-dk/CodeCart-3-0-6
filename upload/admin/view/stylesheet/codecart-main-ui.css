@@ -300,8 +300,11 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 #content .table .ccp-icon-action.btn {
   box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;
   justify-content:center!important;vertical-align:middle!important;
-  width:35px!important;height:35px!important;min-width:35px!important;min-height:35px!important;
-  margin:0 2px!important;padding:0!important;line-height:1!important;
+  width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+  margin:0 1px!important;padding:0!important;line-height:1!important;border-radius:4px!important;
+}
+@media (max-width:767px) {
+  #content .table .ccp-icon-action.btn {width:35px!important;height:35px!important;min-width:35px!important;min-height:35px!important;}
 }
 #content .table > thead > tr > .ccp-table-action-header {text-align:center;}
 #header #header-logo {box-sizing:border-box!important;min-width:0!important;overflow:hidden!important;}
@@ -511,18 +514,20 @@ html:not(.ccp-admin-dark) #content.ccp-dashboard .alert-danger {
 
 /* Native tables share compact, semantic icon actions. */
 #content { --ccp-view-green:#24a35b; }
+#content .table .ccp-icon-action.btn-default { --ccp-action-bg:#526579; }
+#content .table .ccp-icon-action.btn-info { --ccp-action-bg:var(--ccp-admin-accent,#0b6fd3); }
 #content .table .ccp-icon-action.btn-primary { --ccp-action-bg:var(--ccp-admin-accent,#0b6fd3); }
 #content .table .ccp-icon-action.btn-success { --ccp-action-bg:var(--ccp-view-green); }
-#content .table .ccp-icon-action.btn-warning { --ccp-action-bg:#8b5615; }
-#content .table .ccp-icon-action.btn-danger { --ccp-action-bg:#b33832; }
-#content .table .ccp-icon-action:is(.btn-primary,.btn-success,.btn-warning,.btn-danger) {
+#content .table .ccp-icon-action.btn-warning { --ccp-action-bg:#b36b00; }
+#content .table .ccp-icon-action.btn-danger { --ccp-action-bg:#c43135; }
+#content .table .ccp-icon-action:is(.btn-primary,.btn-success,.btn-warning,.btn-danger,.btn-default,.btn-info) {
   color:#fff;
   background:var(--ccp-action-bg);
   border-color:var(--ccp-action-bg);
   text-shadow:none;
 }
-#content .table .ccp-icon-action:is(.btn-primary,.btn-success,.btn-warning,.btn-danger):is(:hover,:active) {filter:brightness(.9);}
-#content .table .ccp-icon-action:is(.btn-primary,.btn-success,.btn-warning,.btn-danger):focus-visible {
+#content .table .ccp-icon-action:is(.btn-primary,.btn-success,.btn-warning,.btn-danger,.btn-default,.btn-info):is(:hover,:active) {filter:brightness(.9);}
+#content .table .ccp-icon-action:is(.btn-primary,.btn-success,.btn-warning,.btn-danger,.btn-default,.btn-info):focus-visible {
   outline:2px solid currentColor;
   box-shadow:0 0 0 4px var(--ccp-action-bg);
 }

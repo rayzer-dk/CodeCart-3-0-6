@@ -70,7 +70,7 @@ export function measureGeometry(ids) {
         const exact=(el,bg)=>{
           const style=getComputedStyle(el), box=r(el);
           return style.backgroundColor===bg && style.color==='rgb(255, 255, 255)' &&
-            contrast(style.color,bg)>=3 && near(box.width,35)&&near(box.height,35);
+            contrast(style.color,bg)>=3 && near(box.width,innerWidth<768?35:30)&&near(box.height,innerWidth<768?35:30);
         };
         const stockOk=badges.every(el=>{
           const style=getComputedStyle(el);
@@ -89,16 +89,19 @@ export function measureGeometry(ids) {
       document.body.append(probe);
       const blue=getComputedStyle(probe).color;
       probe.remove();
-      const colors={primary:blue,success:'rgb(36, 163, 91)',warning:'rgb(139, 86, 21)',danger:'rgb(179, 56, 50)'};
+      const colors={primary:blue,success:'rgb(36, 163, 91)',warning:'rgb(179, 107, 0)',danger:'rgb(196, 49, 53)'};
       const inconsistent=controls.map(el=>{
         const kind=Object.keys(colors).find(key=>el.classList.contains('btn-'+key));
         const style=getComputedStyle(el), box=r(el);
         const ratio=contrast(style.color,style.backgroundColor);
         const pass=el.classList.contains('ccp-icon-action') && kind && style.backgroundColor===colors[kind] &&
-          style.color==='rgb(255, 255, 255)' && ratio>=3 && near(box.width,35) && near(box.height,35);
+          style.color==='rgb(255, 255, 255)' && ratio>=3 && near(box.width,innerWidth<768?35:30) && near(box.height,innerWidth<768?35:30);
         return pass?null:{className:el.className,background:style.backgroundColor,expected:colors[kind],color:style.color,contrast:round(ratio),size:[round(box.width),round(box.height)]};
       }).filter(Boolean);
-      add(id,controls.length>0&&inconsistent.length===0,{count:controls.length,inconsistent});
+      const scheduler=one('.codecart-scheduler-table');
+      const container=scheduler?.closest('.table-responsive');
+      const fits=!container||container.scrollWidth<=container.clientWidth+1;
+      add(id,controls.length>0&&inconsistent.length===0&&fits,{count:controls.length,inconsistent,fits});
     } else if (id === 'search-reduced-motion') {
       const field=document.querySelector('#oc-search-input'), example=document.querySelector('#oc-search-example');
       const base=field?.getAttribute('data-base-placeholder');

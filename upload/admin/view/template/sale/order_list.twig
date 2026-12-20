@@ -236,7 +236,7 @@ html.ccp-admin-dark #ccp-order-list tbody tr.ccp-order-unread:hover > td {backgr
                   <td class="text-center">{{ order.date_added }}</td>
                   <td class="text-center">{{ order.date_modified }}</td>
                   <td class="text-center"><div class="btn-group ccp-order-list-actions" style="white-space:nowrap;">
-                      <button type="button" class="btn btn-info js-order-preview" data-order-id="{{ order.order_id }}" aria-expanded="false" data-toggle="tooltip" title="{{ text_order_preview }}" aria-label="{{ text_order_preview }}"><i class="fa-solid fa-angle-down"></i></button>
+                      <button type="button" class="btn btn-primary ccp-icon-action js-order-preview" data-order-id="{{ order.order_id }}" aria-expanded="false" data-toggle="tooltip" title="{{ text_order_preview }}" aria-label="{{ text_order_preview }}"><i class="fa-solid fa-angle-down"></i></button>
                       <a href="{{ order.view }}" data-toggle="tooltip" title="{{ button_view }}" class="btn btn-success ccp-icon-action"><i class="fa fa-eye"></i></a>
                       <a href="{{ order.edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary ccp-icon-action"><i class="fa fa-pencil"></i></a>
                       <button type="button" data-order-id="{{ order.order_id }}" data-toggle="tooltip" title="{{ button_delete }}" class="btn btn-danger js-order-delete"><i class="fa fa-trash-o"></i></button>

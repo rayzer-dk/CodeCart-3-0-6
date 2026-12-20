@@ -27,7 +27,7 @@ test('text buttons, catalog name and category switch retain their geometry with 
   }
   expect((await page.locator('#generate').boundingBox()).width).toBeGreaterThan(70);
   expect((await page.locator('#extension').boundingBox()).width).toBeGreaterThan(70);
-  expect((await page.locator('#icon').boundingBox()).width).toBeCloseTo(35,0);
+  expect((await page.locator('#icon').boundingBox()).width).toBeCloseTo(30,0);
   const table = page.locator('#ccp-product-list table');
   await expect(table).toHaveCSS('table-layout','auto');
   await expect(table.locator('thead .ccp-col-action')).toHaveCSS('text-align','center');

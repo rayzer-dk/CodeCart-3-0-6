@@ -4,7 +4,7 @@ class ControllerToolScheduler extends Controller {
         $this->load->language('tool/scheduler');
         $this->load->language('tool/diagnostics');
         $this->document->setTitle($this->language->get('heading_title'));
-        $this->document->addStyle('view/stylesheet/codecart_scheduler.css?v=' . CODECART_PACKAGE_BUILD);
+        $this->document->addStyle('view/stylesheet/codecart_scheduler.css?v=' . CODECART_PACKAGE_BUILD . '-ui2');
 
         $scheduler = new \CodeCart\Core\Scheduler($this->registry);
 

@@ -25,12 +25,30 @@ for (const dark of [false,true]) test('classic blue dashboard cards and plain st
 test('scheduler icon buttons retain their own colors and dimensions',async({page})=>{
   await page.setContent('<main id="content"><table class="table codecart-scheduler-table"><tbody><tr><td class="codecart-scheduler-actions"><div class="ccp-scheduler-action-group">'+['primary','success','warning','danger'].map(k=>'<form><button type="button" class="btn ccp-icon-action btn-'+k+'">X</button></form>').join('')+'</div></td></tr></tbody></table></main>');
   for(const name of ['bootstrap.css','stylesheet.css','codecart_scheduler.css','codecart-main-ui.css']) await page.addStyleTag({path:path.join(view,name)});
-  const expected={primary:'rgb(11, 111, 211)',success:'rgb(36, 163, 91)',warning:'rgb(139, 86, 21)',danger:'rgb(179, 56, 50)'};
+  const expected={primary:'rgb(11, 111, 211)',success:'rgb(36, 163, 91)',warning:'rgb(179, 107, 0)',danger:'rgb(196, 49, 53)'};
   for(const [kind,color] of Object.entries(expected)){
     const button=page.locator('.codecart-scheduler-actions .btn-'+kind);
+    const size=await page.evaluate(()=>innerWidth<768?'35px':'30px');
     await expect(button).toHaveCSS('background-color',color);
     await expect(button).toHaveCSS('color','rgb(255, 255, 255)');
-    await expect(button).toHaveCSS('width','35px');
-    await expect(button).toHaveCSS('height','35px');
+    await expect(button).toHaveCSS('width',size);
+    await expect(button).toHaveCSS('height',size);
+  }
+});
+
+test('scheduler fits the panel with four actions on desktop and phone',async({page})=>{
+  const head=['Завдання','Обробник','Інтервал','Статус','Останній запуск','Наступний запуск','Результат','Дії'];
+  const action=['primary','primary','warning','danger'].map(k=>'<form><button type="button" class="btn ccp-icon-action btn-'+k+'">X</button></form>').join('');
+  await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><main id="content"><div class="table-responsive"><table class="table table-bordered codecart-scheduler-table"><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody><tr data-scheduler-id="1"><td class="ccp-scheduler-task-cell"><div class="ccp-task-single-line"><strong class="ccp-task-name">Нагадування про покинуті кошики</strong><span class="label label-info">Системне</span></div></td><td data-label="Обробник"><code>cron/cart_reminder</code></td><td data-label="Інтервал">5 хв</td><td data-label="Статус"><span class="label label-success">Увімкнено</span></td><td data-label="Останній запуск">2026-12-20 12:57:47</td><td data-label="Наступний запуск">2026-12-20 13:02:47</td><td data-label="Результат" class="ccp-scheduler-result">Успішно 1 ms</td><td class="codecart-scheduler-actions"><div class="ccp-scheduler-action-group">'+action+'</div></td></tr></tbody></table></div></main>');
+  for(const name of ['bootstrap.css','stylesheet.css','codecart_scheduler.css','codecart-admin-dark.css','codecart-main-ui.css']) await page.addStyleTag({path:path.join(view,name)});
+  for(const width of [1660,1366,1024,390,360]){
+    await page.setViewportSize({width,height:800});
+    await page.evaluate(w=>{const el=document.querySelector('#content');el.style.cssText='margin:0!important;width:'+ (w>=992?w-235:w-24)+'px!important;'},width);
+    const result=await page.locator('.table-responsive').evaluate(el=>{
+      const cell=el.querySelector('.codecart-scheduler-actions').getBoundingClientRect();
+      const buttons=[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect());
+      return {fit:el.scrollWidth<=el.clientWidth+1,visible:buttons.every(b=>b.left>=cell.left-1&&b.right<=cell.right+1),oneRow:buttons.every(b=>Math.abs(b.top-buttons[0].top)<1)};
+    });
+    expect(result).toEqual({fit:true,visible:true,oneRow:true});
   }
 });
