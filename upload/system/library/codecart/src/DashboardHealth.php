@@ -323,12 +323,13 @@ final class DashboardHealth {
             $prefixLength=strlen(DB_PREFIX);
             $q=$this->db->query("SELECT COUNT(*) total,COALESCE(SUM(ENGINE='InnoDB'),0) innodb,COALESCE(SUM(TABLE_COLLATION LIKE 'utf8mb4%'),0) utf8mb4,COALESCE(SUM(NOT (ENGINE='InnoDB' AND TABLE_COLLATION LIKE 'utf8mb4%')),0) legacy FROM information_schema.TABLES WHERE TABLE_SCHEMA='".$schema."' AND TABLE_TYPE='BASE TABLE' AND LEFT(TABLE_NAME,".$prefixLength.")='".$prefix."'");
             if($q->num_rows){$result['total_tables']=(int)$q->row['total'];$result['innodb_tables']=(int)$q->row['innodb'];$result['utf8mb4_tables']=(int)$q->row['utf8mb4'];$result['legacy_tables']=(int)$q->row['legacy'];}
-            // Match the store-owned tables audited by DatabaseModernizer, not unrelated schemas/views.
-            $q=$this->db->query("SELECT COUNT(*) total,COALESCE(SUM(c.CHARACTER_SET_NAME='utf8mb4'),0) utf8mb4 FROM information_schema.COLUMNS c INNER JOIN information_schema.TABLES t ON (t.TABLE_SCHEMA=c.TABLE_SCHEMA AND t.TABLE_NAME=c.TABLE_NAME AND t.TABLE_TYPE='BASE TABLE') WHERE c.TABLE_SCHEMA='".$schema."' AND LEFT(c.TABLE_NAME,".$prefixLength.")='".$prefix."' AND c.CHARACTER_SET_NAME IS NOT NULL");
+            // Match the store-owned base tables and intentional ASCII keys audited by DatabaseModernizer.
+            $textScope = " FROM information_schema.COLUMNS c WHERE c.TABLE_SCHEMA='".$schema."' AND LEFT(c.TABLE_NAME,".$prefixLength.")='".$prefix."' AND c.CHARACTER_SET_NAME IS NOT NULL AND EXISTS (SELECT 1 FROM information_schema.TABLES t WHERE t.TABLE_SCHEMA=c.TABLE_SCHEMA AND t.TABLE_NAME=c.TABLE_NAME AND t.TABLE_TYPE='BASE TABLE') AND NOT " . DatabaseModernizer::intentionalAsciiKeyCondition();
+            $q=$this->db->query("SELECT COUNT(*) total,COALESCE(SUM(c.CHARACTER_SET_NAME='utf8mb4'),0) utf8mb4" . $textScope);
             if($q->num_rows){$result['text_columns']=(int)$q->row['total'];$result['utf8mb4_columns']=(int)$q->row['utf8mb4'];}
             $result['legacy_columns']=max(0,$result['text_columns']-$result['utf8mb4_columns']);
             if ($result['legacy_columns'] > 0) {
-                $q=$this->db->query("SELECT c.TABLE_NAME,c.COLUMN_NAME,c.CHARACTER_SET_NAME FROM information_schema.COLUMNS c INNER JOIN information_schema.TABLES t ON (t.TABLE_SCHEMA=c.TABLE_SCHEMA AND t.TABLE_NAME=c.TABLE_NAME AND t.TABLE_TYPE='BASE TABLE') WHERE c.TABLE_SCHEMA='".$schema."' AND LEFT(c.TABLE_NAME,".$prefixLength.")='".$prefix."' AND c.CHARACTER_SET_NAME IS NOT NULL AND c.CHARACTER_SET_NAME <> 'utf8mb4' ORDER BY c.TABLE_NAME,c.ORDINAL_POSITION LIMIT 25");
+                $q=$this->db->query("SELECT c.TABLE_NAME,c.COLUMN_NAME,c.CHARACTER_SET_NAME" . $textScope . " AND c.CHARACTER_SET_NAME <> 'utf8mb4' ORDER BY c.TABLE_NAME,c.ORDINAL_POSITION LIMIT 25");
                 $columns=array();
                 foreach ($q->rows as $column) {
                     $columns[]=$column['TABLE_NAME'].'.'.$column['COLUMN_NAME'].' ('.$column['CHARACTER_SET_NAME'].')';

@@ -68,6 +68,24 @@ try {
     verify(!$log->messages, 'Healthy base tables must not generate a modernization warning');
     $db->query("DROP VIEW qa_legacy_view");
 
+    // The health dashboard must exclude exactly the intentional BlackBox hash keys,
+    // while continuing to detect actual legacy text columns.
+    require_once dirname(__DIR__).'/upload/system/library/codecart/src/DashboardHealth.php';
+    $dashboard = new \CodeCart\Core\DashboardHealth($registry);
+    $readDatabaseState = new ReflectionMethod($dashboard, 'databaseState');
+    $baseline = $readDatabaseState->invoke($dashboard);
+    $db->query("CREATE TABLE qa_blackbox_check (phone_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY, detail VARCHAR(20)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->query("CREATE TABLE qa_blackbox_report (report_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $health = $readDatabaseState->invoke($dashboard);
+    verify($health['state'] === 'ok' && $health['legacy_columns'] === 0, 'Valid ASCII BlackBox keys must not make the dashboard fail');
+    verify($health['text_columns'] === $baseline['text_columns'] + 1 && $health['utf8mb4_columns'] === $health['text_columns'], 'Required Unicode column count must exclude only the two hash keys');
+    $db->query("ALTER TABLE qa_blackbox_check ADD COLUMN other_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin");
+    $db->query("ALTER TABLE qa_blackbox_report MODIFY report_key CHAR(63) CHARACTER SET ascii COLLATE ascii_bin NOT NULL");
+    $health = $readDatabaseState->invoke($dashboard);
+    verify($health['state'] === 'warning' && $health['legacy_columns'] === 2, 'Unexpected ASCII keys must remain visible');
+    verify(str_contains($health['legacy_column_details'], 'qa_blackbox_check.other_key') && str_contains($health['legacy_column_details'], 'qa_blackbox_report.report_key') && !str_contains($health['legacy_column_details'], 'qa_blackbox_check.phone_key'), 'Dashboard details must identify only actual mismatches');
+    $db->query("DROP TABLE qa_blackbox_check, qa_blackbox_report");
+
     // Optional order read state is installed explicitly, is persistent, and does not
     // retroactively highlight old orders when the store is upgraded.
     require_once dirname(__DIR__).'/upload/system/library/codecart/src/OrderReadState.php';

@@ -28,6 +28,13 @@ class DatabaseModernizer {
         ));
     }
 
+    /** Exact ASCII hash-key contract; caller restricts table names to this store. */
+    public static function intentionalAsciiKeyCondition(): string {
+        $name = "SUBSTRING(TABLE_NAME, " . (strlen(defined('DB_PREFIX') ? DB_PREFIX : '') + 1) . ")";
+        return "(CHARACTER_SET_NAME = 'ascii' AND COLLATION_NAME = 'ascii_bin' AND DATA_TYPE = 'char' AND CHARACTER_MAXIMUM_LENGTH = 64 AND "
+            . "(($name = 'blackbox_check' AND COLUMN_NAME = 'phone_key') OR ($name = 'blackbox_report' AND COLUMN_NAME = 'report_key')))";
+    }
+
     /** Single metadata predicate for CLI, admin and migration warnings. */
     public static function legacyColumnCondition(bool $strict = false): string {
         if ($strict) {
@@ -35,8 +42,7 @@ class DatabaseModernizer {
         }
         // All callers already restrict TABLE_NAME to the current store prefix.
         $name = "SUBSTRING(TABLE_NAME, " . (strlen(defined('DB_PREFIX') ? DB_PREFIX : '') + 1) . ")";
-        $compatible = "(CHARACTER_SET_NAME = 'ascii' AND COLLATION_NAME = 'ascii_bin' AND DATA_TYPE = 'char' AND CHARACTER_MAXIMUM_LENGTH = 64 AND "
-            . "(($name = 'blackbox_check' AND COLUMN_NAME = 'phone_key') OR ($name = 'blackbox_report' AND COLUMN_NAME = 'report_key')))"
+        $compatible = self::intentionalAsciiKeyCondition()
             . " OR (CHARACTER_SET_NAME = 'utf8mb4' AND (($name = 'blackbox_check' AND COLUMN_NAME IN ('state','details_json')) OR ($name = 'blackbox_report' AND COLUMN_NAME = 'state')))";
         return "CHARACTER_SET_NAME IS NOT NULL AND NOT ($compatible) AND (CHARACTER_SET_NAME <> 'utf8mb4' OR (COLLATION_NAME <> 'utf8mb4_unicode_ci' AND (LEFT(COLLATION_NAME, 8) <> 'utf8mb4_' OR (RIGHT(COLLATION_NAME, 4) <> '_bin' AND RIGHT(COLLATION_NAME, 3) <> '_cs' AND LOCATE('_as_', COLLATION_NAME) = 0))))";
     }
