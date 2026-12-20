@@ -2,7 +2,7 @@
 $root=dirname(__DIR__);
 $xml=simplexml_load_file($root.'/bonus-source/unishop2_compatibility/install.xml');
 $ops=$xml->xpath('//file[@path="system/engine/loader.php"]/operation');
-if (count($ops)!==1 || (string)$xml->version!=='1.1.4') { throw new RuntimeException('Unexpected accessibility adapter'); }
+if (count($ops)!==1 || (string)$xml->version!=='1.1.6') { throw new RuntimeException('Unexpected accessibility adapter'); }
 $payload=(string)$ops[0]->add;
 $anchor=(string)$ops[0]->search;
 if (substr_count(file_get_contents($root.'/upload/system/engine/loader.php'),$anchor)!==1) { throw new RuntimeException('Missing OCMOD anchor'); }
