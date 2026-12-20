@@ -62,7 +62,7 @@
         "admin/controller/startup/totp.php": "e7bd2ce852122fbb85d967c3e6c621169209b35d476793808eed05b3107f08f9",
         "admin/controller/tool/backup.php": "5af8da85743627e2d66ad9dde7f8269dc0a492a0204bc66f750593406047efc1",
         "admin/controller/tool/catalog_transfer.php": "9256bed2a5a2473a323416e123a00151234c9d52077b253ebf5c39ec14279ecf",
-        "admin/controller/tool/codecart_core.php": "9e201a9433932bdfaa7f5803e6a2344670d34d227b93152876f1ef25ad9ce96e",
+        "admin/controller/tool/codecart_core.php": "a97adfcd75dc6e4f763d1cd3eef06fae1ad8758a6b44ea438d248d3db1b6d2e4",
         "admin/controller/tool/notification.php": "ed41d33c424cf948bd9a8a27c3c123801bd1f356201d313f76ab833590c1ee9c",
         "admin/controller/user/user.php": "8482a0d9a74cd84f518882a9c8c42a8657b3f9139419b0a8a0d4ecd5722ed854",
         "admin/controller/user/user_permission.php": "6680ffa3f3a361cbd77749c441bb496bb4b2b2e7c7e4698deee616da421f5299",
