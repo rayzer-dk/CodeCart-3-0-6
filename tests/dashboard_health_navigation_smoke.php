@@ -11,6 +11,7 @@ require $root . 'system/engine/controller.php';
 require $root . 'system/library/config.php';
 require $root . 'system/library/url.php';
 require $root . 'system/library/codecart/src/DashboardHealth.php';
+require $root . 'system/library/codecart/src/DatabaseModernizer.php';
 require $root . 'system/library/codecart/src/SchemaRegistry.php';
 require $root . 'system/library/codecart/src/LanguagePrefixConflict.php';
 require $root . 'system/library/codecart/src/OrderAdminSearch.php';
@@ -107,6 +108,8 @@ foreach (array_slice($db->queries, 1) as $query) {
 $request = $registry->get('request');
 $request->get['section'] = 'attention';
 $controller->section();
+$schemaQuery = array_filter($db->queries, static function ($sql) { return str_contains($sql, 'information_schema.COLUMNS c') && str_contains($sql, 'NOT ' . \CodeCart\Core\DatabaseModernizer::intentionalAsciiKeyCondition()); });
+checkHealthNavigation((bool)$schemaQuery, 'Dashboard attention must apply the same intentional ASCII key predicate as database diagnostics.');
 $notices = array();
 foreach ($registry->get('response')->output['items'] as $item) {
     $notices[] = array('code'=>$item['title'], 'href'=>$item['href']);
