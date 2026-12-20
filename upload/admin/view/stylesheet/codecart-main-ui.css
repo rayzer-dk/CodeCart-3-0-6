@@ -653,3 +653,10 @@ html:not(.ccp-admin-dark) #tab-security .text-muted {color:#526477}
   }
   #content .ccp-notification-statuses > .btn:last-child:nth-child(odd) {grid-column:1/-1}
 }
+
+/* Order wizard: tabs span their labels and stay within the mobile panel. */
+#content .ccp-order-cart-tabs { flex-wrap:wrap; white-space:normal; }
+#content .ccp-order-cart-tabs > li { min-width:0; max-width:100%; }
+#content .ccp-order-cart-tabs > li > a { white-space:normal; overflow-wrap:anywhere; }
+.ccp-order-form-product { display:flex; align-items:center; gap:8px; }
+.ccp-order-form-product > div { min-width:0; }
