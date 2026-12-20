@@ -141,6 +141,10 @@ class ControllerApiCart extends Controller {
 			$json['products'] = array();
 
 			$products = $this->cart->getProducts();
+			$include_thumbs = $products && ($this->request->get['include_thumbs'] ?? '') === '1';
+			if ($include_thumbs) {
+				$this->load->model('tool/image');
+			}
 
 			foreach ($products as $product) {
 				$product_total = 0;
@@ -167,7 +171,7 @@ class ControllerApiCart extends Controller {
 					);
 				}
 
-				$json['products'][] = array(
+				$product_data = array(
 					'cart_id'    => $product['cart_id'],
 					'product_id' => $product['product_id'],
 					'name'       => $product['name'],
@@ -180,6 +184,12 @@ class ControllerApiCart extends Controller {
 					'total'      => $this->currency->format($this->tax->calculate($product['price'], $product['tax_class_id'], $this->config->get('config_tax')) * $product['quantity'], $this->session->data['currency']),
 					'reward'     => $product['reward']
 				);
+
+				if ($include_thumbs) {
+					$product_data['thumb'] = $this->model_tool_image->resize($product['image'] ?? '', 40, 40);
+				}
+
+				$json['products'][] = $product_data;
 			}
 
 			// Voucher

@@ -19,6 +19,7 @@ on:
       - 'tests/frontend_asset_optimizer_smoke.php'
       - 'tests/unit/**'
       - 'tests/E2E/**'
+      - 'tests/order_wizard_smoke.cjs'
       - 'tools/audit_retired_assets.py'
       - '.github/workflows/playwright-e2e.yml'
   push:
@@ -34,6 +35,7 @@ on:
       - 'tests/frontend_asset_optimizer_smoke.php'
       - 'tests/unit/**'
       - 'tests/E2E/**'
+      - 'tests/order_wizard_smoke.cjs'
       - 'tools/audit_retired_assets.py'
       - '.github/workflows/playwright-e2e.yml'
 
@@ -139,6 +141,9 @@ jobs:
         run: |
           npm install --no-audit --no-fund --package-lock=false
           npx playwright install --with-deps chromium firefox webkit
+
+      - name: Verify order editor navigation and thumbnails
+        run: node tests/order_wizard_smoke.cjs
 
       - name: Build Vite assets and run unit tests
         run: |

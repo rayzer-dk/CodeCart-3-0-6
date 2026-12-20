@@ -725,12 +725,14 @@ class ControllerSaleOrder extends Controller {
 
 			// Products
 			$data['order_products'] = array();
+			$this->load->model('tool/image');
 
 			$products = $this->model_sale_order->getOrderProducts($this->request->get['order_id']);
 			$order_options = $this->model_sale_order->getOrderOptionsByOrderId($this->request->get['order_id']);
 
 			foreach ($products as $product) {
 				$data['order_products'][] = array(
+					'thumb'      => $this->orderProductThumb($product),
 					'product_id' => $product['product_id'],
 					'name'       => $product['name'],
 					'model'      => $product['model'],

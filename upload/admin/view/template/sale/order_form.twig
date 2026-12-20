@@ -19,11 +19,11 @@
       <div class="panel-body">
         <form class="form-horizontal">
           <ul id="order" class="nav nav-tabs nav-justified">
-            <li class="disabled active"><a href="#tab-customer" data-toggle="tab">1. {{ tab_customer }}</a></li>
-            <li class="disabled"><a href="#tab-cart" data-toggle="tab">2. {{ tab_product }}</a></li>
-            <li class="disabled"><a href="#tab-payment" data-toggle="tab">3. {{ tab_payment }}</a></li>
-            <li class="disabled"><a href="#tab-shipping" data-toggle="tab">4. {{ tab_shipping }}</a></li>
-            <li class="disabled"><a href="#tab-total" data-toggle="tab">5. {{ tab_total }}</a></li>
+            <li class="active"><a href="#tab-customer" data-toggle="tab">1. {{ tab_customer }}</a></li>
+            <li><a href="#tab-cart" data-toggle="tab">2. {{ tab_product }}</a></li>
+            <li class="disabled"><a aria-disabled="true" href="#tab-payment" data-toggle="tab">3. {{ tab_payment }}</a></li>
+            <li class="disabled"><a aria-disabled="true" href="#tab-shipping" data-toggle="tab">4. {{ tab_shipping }}</a></li>
+            <li class="disabled"><a aria-disabled="true" href="#tab-total" data-toggle="tab">5. {{ tab_total }}</a></li>
           </ul>
           <div class="tab-content">
             <div class="tab-pane active" id="tab-customer">
@@ -249,7 +249,9 @@
                     {% set product_row = 0 %}
                     {% for order_product in order_products %}
                     <tr>
-                      <td class="text-left">{{ order_product.name }}<br />
+                      <td class="text-left"><div class="ccp-order-form-product">
+                        {% if order_product.thumb %}<img class="ccp-order-photo img-thumbnail" src="{{ order_product.thumb|e('html_attr') }}" alt="" width="40" height="40" loading="lazy" />{% endif %}
+                        <div>{{ order_product.name }}<br />
                         <input type="hidden" name="product[{{ product_row }}][product_id]" value="{{ order_product.product_id }}" />
                         {% for option in order_product.option %}
                         - <small>{{ option.name }}: {{ option.value }}</small><br />
@@ -262,7 +264,7 @@
                         {% if option.type == 'text' or option.type == 'textarea' or option.type == 'file' or option.type == 'date' or option.type == 'datetime' or option.type == 'time' %}
                         <input type="hidden" name="product[{{ product_row }}][option][{{ option.product_option_id }}]" value="{{ option.value }}" />
                         {% endif %}
-                        {% endfor %}</td>
+                        {% endfor %}</div></div></td>
                       <td class="text-left">{{ order_product.model }}</td>
                       <td class="text-right">{{ order_product.quantity }}
                         <input type="hidden" name="product[{{ product_row }}][quantity]" value="{{ order_product.quantity }}" /></td>
@@ -302,7 +304,7 @@
 		  </tbody>
                 </table>
               </div>
-              <ul class="nav nav-tabs nav-justified">
+              <ul class="nav nav-tabs ccp-order-cart-tabs">
                 <li class="active"><a href="#tab-product" data-toggle="tab">{{ tab_product }}</a></li>
                 <li><a href="#tab-voucher" data-toggle="tab">{{ tab_voucher }}</a></li>
               </ul>
@@ -944,10 +946,37 @@
     </div>
   </div>
   <script type="text/javascript"><!--
-// Disable the tabs
-$('#order a[data-toggle=\'tab\']').on('click', function(e) {
-	return false;
-});
+// Jump back directly; forward navigation uses the same validation as Continue.
+var orderStepLinks = $('#order > li > a');
+var orderContinueButtons = ['#button-customer', '#button-cart', '#button-payment-address', '#button-shipping-address'];
+function nextOrderStep(current) {
+	return current === 2 && $('select[name="shipping_method"]').prop('disabled') ? 4 : current + 1;
+}
+function updateOrderSteps() {
+	var current = orderStepLinks.index($('#order > li.active > a'));
+	var next = nextOrderStep(current);
+	orderStepLinks.each(function(index) {
+		var disabled = (index > current && index !== next)
+			|| (index === 3 && current === 4 && $('select[name="shipping_method"]').prop('disabled'));
+		$(this).attr({ 'aria-disabled': disabled ? 'true' : null, 'aria-current': index === current ? 'step' : null })
+			.parent().toggleClass('disabled', disabled);
+	});
+}
+orderStepLinks.on('click', function(e) {
+	e.preventDefault();
+	e.stopPropagation();
+	var current = orderStepLinks.index($('#order > li.active > a'));
+	var selected = orderStepLinks.index(this);
+	if ($(this).attr('aria-disabled') === 'true') {
+		return;
+	}
+	if (selected < current) {
+		$(this).tab('show');
+	} else if (selected === nextOrderStep(current) && orderContinueButtons[current]) {
+		$(orderContinueButtons[current]).filter(':enabled').trigger('click');
+	}
+}).on('shown.bs.tab', updateOrderSteps);
+updateOrderSteps();
 
 // Currency
 $('select[name=\'currency\']').on('change', function() {
@@ -1564,6 +1593,20 @@ $('#cart').delegate('.btn-primary', 'click', function() {
 $('#button-cart').on('click', function() {
 	$('a[href=\'#tab-payment\']').tab('show');
 });
+
+function orderWizardThumbnail(thumb) {
+	if (typeof thumb !== 'string' || !/^https?:\/\//i.test(thumb)) {
+		return '';
+	}
+	return $('<img>').attr({
+		class: 'ccp-order-photo img-thumbnail',
+		src: thumb,
+		alt: '',
+		width: 40,
+		height: 40,
+		loading: 'lazy'
+	}).prop('outerHTML');
+}
 
 function htmlDecode(value) {
   return $("<textarea/>").html(value).text();
@@ -2318,7 +2361,7 @@ $('#tab-shipping .form-group[data-sort]').detach().each(function() {
 // Add all products to the cart using the api
 $('#button-refresh').on('click', function() {
 	$.ajax({
-		url: '{{ catalog }}index.php?route=api/cart/products&api_token={{ api_token }}&store_id=' + $('select[name=\'store_id\'] option:selected').val(),
+		url: '{{ catalog }}index.php?route=api/cart/products&include_thumbs=1&api_token={{ api_token }}&store_id=' + $('select[name=\'store_id\'] option:selected').val(),
 		dataType: 'json',
 		crossDomain: true,
 		beforeSend: function() {
@@ -2356,7 +2399,7 @@ $('#button-refresh').on('click', function() {
 					product = json['products'][i];
 
 					html += '<tr>';
-					html += '  <td class="text-left">' + product['name'] + ' ' + (!product['stock'] ? '<span class="text-danger">***</span>' : '') + '<br />';
+					html += '  <td class="text-left"><div class="ccp-order-form-product">' + orderWizardThumbnail(product['thumb']) + '<div>' + product['name'] + ' ' + (!product['stock'] ? '<span class="text-danger">***</span>' : '') + '<br />';
 					html += '  <input type="hidden" name="product[' + i + '][product_id]" value="' + product['product_id'] + '" />';
 
 					if (product['option']) {
@@ -2379,7 +2422,7 @@ $('#button-refresh').on('click', function() {
 						}
 					}
 
-					html += '</td>';
+					html += '</div></div></td>';
 					html += '  <td class="text-left">' + product['model'] + '</td>';
 					html += '  <td class="text-right"><div class="input-group btn-block" style="max-width: 200px;"><input type="text" name="product[' + i + '][quantity]" value="' + product['quantity'] + '" class="form-control" /><span class="input-group-btn"><button type="button" data-toggle="tooltip" title="{{ button_refresh }}" data-loading-text="{{ text_loading }}" class="btn btn-primary"><i class="fa fa-refresh"></i></button></span></div></td>';
                     html += '  <td class="text-right">' + product['price'] + '</td>';
@@ -2401,6 +2444,8 @@ $('#button-refresh').on('click', function() {
 				$('select[name=\'shipping_method\']').prop('disabled', false);
 				$('#button-shipping-method').prop('disabled', false);
 			}
+
+			updateOrderSteps();
 
 			if (json['vouchers'].length) {
 				for (i in json['vouchers']) {
@@ -2443,7 +2488,7 @@ $('#button-refresh').on('click', function() {
 					product = json['products'][i];
 
 					html += '<tr>';
-					html += '  <td class="text-left">' + product['name'] + ' ' + (!product['stock'] ? '<span class="text-danger">***</span>' : '') + '<br />';
+					html += '  <td class="text-left"><div class="ccp-order-form-product">' + orderWizardThumbnail(product['thumb']) + '<div>' + product['name'] + ' ' + (!product['stock'] ? '<span class="text-danger">***</span>' : '') + '<br />';
 
 					if (product['option']) {
 						for (j = 0; j < product['option'].length; j++) {
@@ -2453,7 +2498,7 @@ $('#button-refresh').on('click', function() {
 						}
 					}
 
-					html += '  </td>';
+					html += '</div></div></td>';
 					html += '  <td class="text-left">' + product['model'] + '</td>';
 					html += '  <td class="text-right">' + product['quantity'] + '</td>';
 					html += '  <td class="text-right">' + product['price'] + '</td>';
