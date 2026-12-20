@@ -5,7 +5,7 @@
   </div>
   <div class="panel-body ccp-dashboard-shell">
     {% for section in sections %}
-    <section class="ccp-dashboard-section" data-section="{{ section.code }}">
+    <section class="ccp-dashboard-section" data-section="{{ section.code }}"{% if section.code == 'performance' %} id="ccp-dashboard-performance" tabindex="-1"{% endif %}>
       <div class="ccp-dashboard-section-head"><h4><i class="fa {{ section.icon }}"></i> {{ section.title }}</h4></div>
       <div class="ccp-dashboard-section-body"><div class="ccp-dashboard-loading"><i class="fa fa-circle-o-notch fa-spin"></i> {{ text_loading }}</div></div>
     </section>

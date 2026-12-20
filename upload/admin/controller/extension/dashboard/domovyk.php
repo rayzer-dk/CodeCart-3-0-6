@@ -100,8 +100,23 @@ class ControllerExtensionDashboardDomovyk extends Controller {
         $data['http_compression'] = '';
         $data['http_compression_server'] = '';
         $data['http_compression_checked'] = '';
-        $data['http_compression_check_url'] = $this->user->hasPermission('access', 'extension/dashboard/codecart_health')
-            ? html_entity_decode($this->url->link('extension/dashboard/codecart_health/performanceCheck', 'user_token=' . $data['user_token'], true), ENT_QUOTES, 'UTF-8') : '';
+        $cardLinks = array(
+            'core'=>array('tool/codecart_core','&tab=about',''),
+            'runtime'=>array('tool/codecart_core','&tab=runtime',''),
+            'database'=>array('tool/codecart_core','&tab=schema&schema=1',''),
+            'cache'=>array('setting/setting','&tab=server','#input-cache-engine'),
+            'gzip'=>array('setting/setting','&tab=server','#input-compression')
+        );
+        $data['card_links'] = array();
+        foreach ($cardLinks as $key => $target) {
+            $data['card_links'][$key] = $this->user->hasPermission('access', $target[0])
+                ? html_entity_decode($this->url->link($target[0], 'user_token=' . $data['user_token'] . $target[1], true), ENT_QUOTES, 'UTF-8') . $target[2] : '';
+        }
+        $performanceSection = $this->config->get('dashboard_codecart_health_performance_status');
+        $data['card_links']['http'] = $this->user->hasPermission('access', 'extension/dashboard/codecart_health')
+            && $this->config->get('dashboard_codecart_health_status')
+            && ($performanceSection === null || $performanceSection === '' || $performanceSection)
+            ? '#ccp-dashboard-performance' : '';
         try {
             if (class_exists('CodeCart\Core\DashboardHealth')) {
                 $performance = (new \CodeCart\Core\DashboardHealth($this->registry))->lastPerformance();

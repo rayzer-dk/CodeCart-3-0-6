@@ -287,10 +287,15 @@ class ControllerExtensionDashboardCodeCartHealth extends Controller {
     }
     private function attentionLink($code,$l){if($code==='language_prefix_conflict')return $l['modules'];if(in_array($code,array('low_stock','pending_orders'),true))return $l[$code];if(in_array($code,array('queue_failed','cron_stale'),true))return $l['scheduler'];if(in_array($code,array('schema_version','database_legacy'),true))return $l['schema'];return $l['diagnostics'];}
     private function systemLink($code,$l){
-        if(in_array($code,array('database','innodb','utf8mb4','utf8mb4_columns','schema'),true))return $l['schema'];
-        if(in_array($code,array('php','disk'),true))return $l['runtime'];
-        if(in_array($code,array('cron','queue'),true))return $l['scheduler'];
-        if(in_array($code,array('cache','opcache','mail'),true))return $l['settings'];
+        if(in_array($code,array('database','innodb','utf8mb4','utf8mb4_columns','schema'),true))return $this->user->hasPermission('access','tool/codecart_core') ? $l['schema'] : '';
+        if(in_array($code,array('php','disk'),true))return $this->user->hasPermission('access','tool/codecart_core') ? $l['runtime'] : '';
+        if(in_array($code,array('cron','queue'),true))return $this->user->hasPermission('access','tool/scheduler') ? $l['scheduler'] : '';
+        if($code==='opcache')return $this->user->hasPermission('access','tool/codecart_core') ? $l['runtime'] : '';
+        if($code==='cache' || $code==='mail') {
+            if (!$this->user->hasPermission('access','setting/setting')) { return ''; }
+            $tab = $code==='cache' ? 'server' : 'mail';
+            return $this->url->link('setting/setting','user_token='.$this->session->data['user_token'].'&tab='.$tab,true) . ($code==='cache'?'#input-cache-engine':'#input-mail-engine');
+        }
         return '';
     }
     private function localizedStatusRows(array $rows,$prefix){

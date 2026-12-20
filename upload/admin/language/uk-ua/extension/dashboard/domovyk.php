@@ -58,7 +58,7 @@ $_['text_database'] = 'База даних';
 $_['text_php_gzip'] = 'PHP GZIP';
 $_['text_http_compression'] = 'HTTP-стиснення';
 $_['text_not_checked'] = 'Не перевірено';
-$_['text_run_diagnostics'] = 'Запустіть перевірку у діагностиці';
+$_['text_run_diagnostics'] = 'Перейти до перевірки швидкості вітрини';
 $_['text_cache_o1'] = 'Generation namespace, глобальне очищення O(1)';
 $_['text_cache_file_mode'] = 'Файловий кеш';
 $_['text_double_compression_warning'] = 'Сервер/CDN вже повертає стиснений HTTP-відповідь. Рекомендовано PHP GZIP = 0, щоб не витрачати CPU на повторне стиснення.';
@@ -68,6 +68,4 @@ $_['text_phpinfo_help'] = 'Переглянути конфігурацію WEB/F
 
 $_['text_phpinfo_download'] = 'Завантажити PHP Info';
 
-$_['text_check_compression'] = 'Перевірити стиснення';
 $_['text_compression_off'] = 'Без стиснення';
-$_['text_compression_failed'] = 'Не вдалося перевірити HTTP-стиснення.';

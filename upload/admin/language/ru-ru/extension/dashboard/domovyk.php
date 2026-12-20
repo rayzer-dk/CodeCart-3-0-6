@@ -58,7 +58,7 @@ $_['text_database'] = 'База данных';
 $_['text_php_gzip'] = 'PHP GZIP';
 $_['text_http_compression'] = 'HTTP-сжатие';
 $_['text_not_checked'] = 'Не проверено';
-$_['text_run_diagnostics'] = 'Запустите проверку в диагностике';
+$_['text_run_diagnostics'] = 'Перейти к проверке скорости витрины';
 $_['text_cache_o1'] = 'Generation namespace, глобальная очистка O(1)';
 $_['text_cache_file_mode'] = 'Файловый кеш';
 $_['text_double_compression_warning'] = 'Сервер/CDN уже возвращает сжатый HTTP-ответ. Рекомендуется PHP GZIP = 0, чтобы не тратить CPU на повторное сжатие.';
@@ -66,6 +66,4 @@ $_['text_phpinfo'] = 'PHP Info';
 $_['text_phpinfo_help'] = 'Просмотреть конфигурацию WEB/FPM PHP для текущего магазина.';
 $_['text_phpinfo_download'] = 'Скачать PHP Info';
 
-$_['text_check_compression'] = 'Проверить сжатие';
 $_['text_compression_off'] = 'Без сжатия';
-$_['text_compression_failed'] = 'Не удалось проверить HTTP-сжатие.';

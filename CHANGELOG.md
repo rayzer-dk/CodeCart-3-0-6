@@ -2,7 +2,7 @@
 
 - Exclude only the intentional BlackBox ASCII hash keys from the dashboard Unicode column count. Keep real charset mismatches visible. No database changes.
 - Restore blue dashboard statistic tiles, white stock counts without outline, and unify native table action icons including Cron and Queue.
-- Add direct HTTP compression check to Domovyk and show an explicit uncompressed result.
+- Link Domovyk health cards directly to the relevant diagnostics or setting; HTTP compression opens the storefront speed check and shows an explicit uncompressed result.
 
 # CodeCart 3.0.6.1 — Build 2.7.2
 

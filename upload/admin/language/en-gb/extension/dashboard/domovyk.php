@@ -6,7 +6,7 @@ $_['text_database'] = 'Database';
 $_['text_php_gzip'] = 'PHP GZIP';
 $_['text_http_compression'] = 'HTTP compression';
 $_['text_not_checked'] = 'Not checked';
-$_['text_run_diagnostics'] = 'Run the storefront check in diagnostics';
+$_['text_run_diagnostics'] = 'Open storefront speed check';
 $_['text_cache_o1'] = 'Generation namespace, global clear O(1)';
 $_['text_cache_file_mode'] = 'File cache';
 $_['text_double_compression_warning'] = 'The server/CDN already returns a compressed HTTP response. Keep PHP GZIP at 0 to avoid wasting CPU on duplicate compression.';
@@ -16,6 +16,4 @@ $_['text_phpinfo_help'] = 'View the WEB/FPM PHP configuration used by this store
 
 $_['text_phpinfo_download'] = 'Download PHP Info';
 
-$_['text_check_compression'] = 'Check compression';
 $_['text_compression_off'] = 'Not compressed';
-$_['text_compression_failed'] = 'Could not check HTTP compression.';
