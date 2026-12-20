@@ -1,3 +1,7 @@
+# CodeCart 3.0.6.1 — Build 2.7.2
+
+- Update the locked Twig runtime from 3.31.1 to 3.32.0. Keep support for PHP 8.2–8.6 and leave the core schema version unchanged.
+
 # CodeCart 3.0.6.1 — Build 2.7.1
 
 - Align character counters within single-line and multiline fields, including independently inserted SEO indicators. Preserve normal field height.
