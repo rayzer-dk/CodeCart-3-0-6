@@ -95,3 +95,28 @@ test('referrer policy explanations follow the selected protocol token',async({pa
     await expect(page.locator('#referrer-policy-description')).toHaveText(read('text_referrer_'+policy.replaceAll('-','_')+'_help'));
   }
 });
+
+// Extensions can inject their own icon sizes directly into the header.
+test('header dropdown glyphs use the native 17px size without resizing badges or menu content', async ({page}) => {
+  await page.setContent('<header id="header"><ul class="nav navbar-nav navbar-right">' +
+    '<li class="dropdown hidden-xs hidden-sm"><a class="dropdown-toggle"><span class="label label-success pull-left">38</span><i id="chat" class="fa fa-comments-o" style="font-size:24px">●</i></a><ul class="dropdown-menu"><li><a href="#"><i id="nested" class="fa" style="font-size:12px">●</i>Menu</a></li></ul></li>' +
+    '<li id="smsfly-quick-access" class="dropdown"><a class="dropdown-toggle smsfly-quick-icon"><i id="sms" class="fa fa-rocket fa-lg">●</i></a></li>' +
+    '<li class="ccp-modification-refresh-menu"><a href="#"><i id="native" class="fa fa-refresh">●</i></a></li>' +
+    '<li class="dropdown ccp-admin-profile"><a class="dropdown-toggle"><i id="profile" class="fa" style="font-size:23px">●</i></a></li>' +
+    '</ul></header><main><i id="outside" class="fa" style="font-size:24px">●</i></main>');
+  for(const name of ['bootstrap.css','stylesheet.css','codecart-admin-dark.css','codecart-main-ui.css']) await page.addStyleTag({path:path.join(view,name)});
+  // Match SMS-Fly's original stylesheet, loaded after the core styles.
+  await page.addStyleTag({content:'#smsfly-quick-access > .smsfly-quick-icon .fa-rocket{font-size:19px;line-height:20px}'});
+  for(const dark of [false,true]) {
+    await page.evaluate(d=>document.documentElement.classList.toggle('ccp-admin-dark',d),dark);
+    for(const id of ['chat','sms','native']) {
+      await expect(page.locator('#'+id)).toHaveCSS('font-size','17px');
+      await expect(page.locator('#'+id)).toHaveCSS('width','19px');
+    }
+    await expect(page.locator('#nested')).toHaveCSS('font-size','12px');
+    await expect(page.locator('#profile')).toHaveCSS('font-size','23px');
+    await expect(page.locator('#outside')).toHaveCSS('font-size','24px');
+    await expect(page.locator('#header .label')).toHaveText('38');
+  }
+});
+
