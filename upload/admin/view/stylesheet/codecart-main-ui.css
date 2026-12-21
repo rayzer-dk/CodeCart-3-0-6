@@ -674,3 +674,14 @@ html:not(.ccp-admin-dark) #tab-security .text-muted {color:#526477}
 #content .ccp-order-cart-tabs > li > a { white-space:normal; overflow-wrap:anywhere; }
 .ccp-order-form-product { display:flex; align-items:center; gap:8px; }
 .ccp-order-form-product > div { min-width:0; }
+
+/* The core field min-height is 34px even for Bootstrap small controls.
+   Match only joined single-line inputs/selects, including dynamic layout rows. */
+:where(#content) .input-group:where(.input-group-sm, :has(> .form-control.input-sm)):where(:has(> :is(input:not([type="hidden"]), select:not([multiple])).form-control)) > .input-group-btn > .btn {
+  box-sizing: border-box;
+  height: 34px;
+  min-height: 34px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  line-height: 20px;
+}

@@ -6,16 +6,18 @@
   </div></div>
   <div class="container-fluid">
     {% if error_warning %}<div class="alert alert-danger" role="alert">{{ error_warning|e }}</div>{% endif %}
-    <form method="get" action="index.php" class="form-inline">
+    <form method="get" action="index.php" class="form-inline ccp-inline-form">
       <input type="hidden" name="route" value="report/seo_diagnostics">
       <input type="hidden" name="user_token" value="{{ user_token|e }}">
-      <label for="seo-store">{{ text_store|e }}</label>
-      <select id="seo-store" name="store_id" class="form-control">
-        {% for id, store in stores %}<option value="{{ id }}" {% if id == store_id %}selected{% endif %}>{{ store.name|e }}</option>{% endfor %}
-      </select>
+      <div class="ccp-inline-field">
+        <label for="seo-store">{{ text_store|e }}</label>
+        <select id="seo-store" name="store_id" class="form-control">
+          {% for id, store in stores %}<option value="{{ id }}" {% if id == store_id %}selected{% endif %}>{{ store.name|e }}</option>{% endfor %}
+        </select>
+      </div>
       <button class="btn btn-primary">{{ button_select|e }}</button>
-      <small>{{ base|e }}</small>
     </form>
+    <p class="help-block">{{ base|e }}</p>
     <p>{{ text_help|e }}</p>
     <div class="row">
       <div class="col-md-6"><div class="panel panel-default">
