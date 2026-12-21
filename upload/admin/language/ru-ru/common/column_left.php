@@ -160,3 +160,4 @@ $_['text_shipping'] = 'Адрес доставки';
 $_['text_sticker'] = 'Промостикеры';
 $_['text_tools'] = 'Инструменты';
 $_['text_total'] = 'Учитывать в заказе';
+$_['text_seo_diagnostics'] = 'SEO-диагностика';

@@ -144,6 +144,9 @@ jobs:
           npm install --no-audit --no-fund --package-lock=false
           npx playwright install --with-deps chromium firefox webkit
 
+      - name: Verify native GA4 consent and ecommerce in isolated browser
+        run: node tests/ga4_browser_smoke.cjs
+
       - name: Verify dashboard metric tile dimensions
         run: node tests/dashboard_metric_tiles_smoke.cjs
 

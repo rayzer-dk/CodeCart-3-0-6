@@ -29,6 +29,26 @@
             <button type="button" class="close" data-dismiss="alert">&times;</button>
           </div>
           <div class="form-group">
+            <label class="col-sm-2 control-label" for="input-mode">{{ entry_mode }}</label>
+            <div class="col-sm-10">
+              <select name="analytics_google_mode" id="input-mode" class="form-control">
+                <option value="legacy"{% if analytics_google_mode == 'legacy' %} selected="selected"{% endif %}>{{ text_legacy_mode }}</option>
+                <option value="native"{% if analytics_google_mode == 'native' %} selected="selected"{% endif %}>{{ text_native_mode }}</option>
+              </select>
+              <p class="help-block">{{ help_mode }}</p>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-2 control-label" for="input-measurement-id">{{ entry_measurement_id }}</label>
+            <div class="col-sm-10">
+              <input type="text" name="analytics_google_measurement_id" value="{{ analytics_google_measurement_id|e('html_attr') }}" placeholder="G-XXXXXXXXXX" id="input-measurement-id" class="form-control" maxlength="24"/>
+              <p class="help-block">{{ help_measurement_id }}</p>
+              {% if error_measurement_id %}
+              <div class="text-danger">{{ error_measurement_id }}</div>
+              {% endif %}
+            </div>
+          </div>
+          <div class="form-group">
             <label class="col-sm-2 control-label" for="input-code">{{ entry_code }}</label>
             <div class="col-sm-10">
               <textarea name="analytics_google_code" rows="5" placeholder="{{ entry_code }}" id="input-code" class="form-control">{{ analytics_google_code }}</textarea>

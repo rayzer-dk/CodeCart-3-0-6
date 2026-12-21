@@ -1,0 +1,72 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header"><div class="container-fluid">
+    <div class="pull-right">
+      {% if can_modify %}<button type="submit" form="form-vitals" class="btn btn-primary" title="{{ button_save|e }}"><i class="fa fa-save"></i> {{ button_save|e }}</button>{% endif %}
+      <a href="{{ cancel|replace({'&amp;':'&'})|e }}" class="btn btn-default" title="{{ button_cancel|e }}"><i class="fa fa-reply"></i></a>
+    </div>
+    <h1>{{ heading_title|e }}</h1>
+  </div></div>
+  <div class="container-fluid">
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error|e }}</div>{% endif %}
+    {% if success %}<div class="alert alert-success" role="status">{{ success|e }}</div>{% endif %}
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-tachometer"></i> {{ text_store|e }}: {{ store_name|e }}</h3></div>
+      <div class="panel-body">
+        {% if stores|length > 1 %}
+          <ul class="nav nav-pills" aria-label="{{ text_store|e }}">
+            {% for store in stores %}<li{% if store.active %} class="active"{% endif %}><a href="{{ store.href|replace({'&amp;':'&'})|e }}">{{ store.name|e }}</a></li>{% endfor %}
+          </ul><hr/>
+        {% endif %}
+        <p>{{ text_help|e }}</p>
+        <form method="post" action="{{ action|replace({'&amp;':'&'})|e }}" id="form-vitals" class="form-horizontal">
+          <div class="form-group">
+            <label for="input-rum" class="col-sm-3 control-label">{{ entry_rum|e }}</label>
+            <div class="col-sm-9">
+              <select name="rum" id="input-rum" class="form-control"{% if not can_modify %} disabled{% endif %}>
+                <option value="0"{% if not rum %} selected{% endif %}>{{ text_disabled|e }}</option>
+                <option value="1"{% if rum %} selected{% endif %}>{{ text_enabled|e }}</option>
+              </select>
+              <p class="help-block">{{ text_consent_notice|e }}{% if consent_settings %} <a href="{{ consent_settings|replace({'&amp;':'&'})|e }}">{{ text_consent_settings|e }}</a>{% endif %}</p>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="input-crawl" class="col-sm-3 control-label">{{ entry_crawl|e }}</label>
+            <div class="col-sm-9">
+              <select name="crawl" id="input-crawl" class="form-control"{% if not can_modify %} disabled{% endif %}>
+                <option value="0"{% if not crawl_enabled %} selected{% endif %}>{{ text_disabled|e }}</option>
+                <option value="1"{% if crawl_enabled %} selected{% endif %}>{{ text_enabled|e }}</option>
+              </select>
+              <p class="help-block">{{ text_crawl_help|e }}{% if filter_settings %} <a href="{{ filter_settings|replace({'&amp;':'&'})|e }}">{{ text_filter_settings|e }}</a>{% endif %}</p>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">{{ text_report|e }} ({{ text_period|e }})</h3></div>
+      <div class="panel-body">
+        <p>{{ text_rum_help|e }} {{ text_approx|e }} {{ text_low_sample|e }}</p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover">
+            <thead><tr><th>{{ text_scope|e }}</th><th>LCP</th><th>INP</th><th>CLS</th></tr></thead>
+            <tbody>{% for row in rows %}<tr><th scope="row">{{ row.name|e }}</th>{% for metric in row.metrics %}
+              <td>{% if metric.count %}{{ metric.upper|e }} {{ metric.unit|e }}<br/><small{% if metric.small %} class="text-warning"{% endif %}>{{ text_sample_count|e }}: {{ metric.count }}</small>{% else %}<span class="text-muted">{{ text_no_data|e }}</span>{% endif %}</td>
+            {% endfor %}</tr>{% else %}<tr><td colspan="4">{{ text_empty|e }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">{{ text_crawl|e }} ({{ text_period|e }})</h3></div>
+      <div class="panel-body">
+        <p>{{ text_crawl_help|e }}</p>
+        <div class="table-responsive"><table class="table table-bordered table-hover">
+          <thead><tr><th>{{ text_scope|e }}</th><th>{{ text_sample_count|e }}</th></tr></thead>
+          <tbody>{% if crawl_total %}{% for row in crawl_rows %}<tr><th scope="row">{{ row.name|e }}</th><td>{{ row.count }}</td></tr>{% endfor %}{% else %}<tr><td colspan="2">{{ text_no_data|e }}</td></tr>{% endif %}</tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</div>
+{{ footer }}

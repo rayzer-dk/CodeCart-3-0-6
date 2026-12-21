@@ -24,21 +24,28 @@ final class CookieConsent {
             $base['marketing'] = true;
             return $base;
         }
-        $raw = isset($this->request->cookie[self::COOKIE]) ? (string)$this->request->cookie[self::COOKIE] : '';
-        if ($raw === '') { return $base; }
-        $decoded = json_decode(rawurldecode($raw), true);
-        if (!is_array($decoded) || (int)($decoded['v'] ?? 0) !== self::VERSION) { return $base; }
-        $base['analytics'] = !empty($decoded['a']);
-        $base['marketing'] = !empty($decoded['m']);
+        $decoded = $this->decision();
+        if ($decoded === null) { return $base; }
+        $base['analytics'] = $decoded['a'] === 1 || $decoded['a'] === true;
+        $base['marketing'] = $decoded['m'] === 1 || $decoded['m'] === true;
         return $base;
     }
 
     public function hasDecision(): bool {
         if (!$this->enabled()) { return true; }
-        $raw = isset($this->request->cookie[self::COOKIE]) ? (string)$this->request->cookie[self::COOKIE] : '';
-        if ($raw === '') { return false; }
-        $decoded = json_decode(rawurldecode($raw), true);
-        return is_array($decoded) && (int)($decoded['v'] ?? 0) === self::VERSION;
+        return $this->decision() !== null;
+    }
+
+    private function decision(): ?array {
+        $raw = $this->request->cookie[self::COOKIE] ?? '';
+        if (!is_string($raw) || $raw === '' || strlen($raw) > 1024) { return null; }
+        // PHP decodes cookie percent escapes; Request::clean then encodes quotes.
+        // Restore only the bounded consent JSON structure, never arbitrary output.
+        $decoded = json_decode(html_entity_decode(rawurldecode($raw), ENT_QUOTES, 'UTF-8'), true);
+        if (!is_array($decoded) || ($decoded['v'] ?? null) !== self::VERSION
+            || !in_array($decoded['a'] ?? null, [0,1,false,true], true)
+            || !in_array($decoded['m'] ?? null, [0,1,false,true], true)) { return null; }
+        return $decoded;
     }
 
     public function allowed(string $category): bool {

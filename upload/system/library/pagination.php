@@ -33,7 +33,7 @@ class Pagination {
 		if ($this->page < 1) {
 			$page = 1;
 		} else {
-			$page = $this->page;
+			$page = (int)$this->page;
 		}
 
 		if (!(int)$this->limit) {
@@ -43,20 +43,19 @@ class Pagination {
 		}
 
 		$num_links = $this->num_links;
-		$num_pages = ceil($total / $limit);
+		$num_pages = (int)ceil($total / $limit);
+		// Keep all desktop links intact; mark a compact, three-number mobile window.
+		$mobile_start = max(1, min($page - 1, $num_pages - 2));
+		$mobile_end = min($num_pages, $mobile_start + 2);
 
 		$this->url = str_replace('%7Bpage%7D', '{page}', $this->url);
 
-		$output = '<ul class="pagination">';
+		$output = '<ul class="pagination ccp-pagination">';
 
 		if ($page > 1) {
-			$output .= '<li><a href="' . str_replace(array('&amp;page={page}', '?page={page}', '&page={page}'), '', $this->url) . '">' . $this->text_first . '</a></li>';
+			$output .= '<li class="ccp-page-edge ccp-page-first' . ($mobile_start === 1 ? ' ccp-page-extra' : '') . '"><a href="' . $this->pageUrl(1) . '">' . $this->text_first . '</a></li>';
 			
-			if ($page - 1 === 1) {
-				$output .= '<li><a href="' . str_replace(array('&amp;page={page}', '?page={page}', '&page={page}'), '', $this->url) . '">' . $this->text_prev . '</a></li>';
-			} else {
-				$output .= '<li><a href="' . str_replace('{page}', $page - 1, $this->url) . '">' . $this->text_prev . '</a></li>';
-			}
+			$output .= '<li class="ccp-page-edge ccp-page-prev"><a href="' . $this->pageUrl($page - 1) . '">' . $this->text_prev . '</a></li>';
 		}
 
 		if ($num_pages > 1) {
@@ -78,22 +77,19 @@ class Pagination {
 				}
 			}
 
-			for ($i = $start; $i <= $end; $i++) {
+			for ($i = (int)$start; $i <= $end; $i++) {
+				$mobile_class = ($i < $mobile_start || $i > $mobile_end) ? ' ccp-page-extra' : '';
 				if ($page == $i) {
-					$output .= '<li class="active"><span>' . $i . '</span></li>';
+					$output .= '<li class="active ccp-page-number"><span aria-current="page">' . $i . '</span></li>';
 				} else {
-					if ($i === 1) {
-						$output .= '<li><a href="' . str_replace(array('&amp;page={page}', '?page={page}', '&page={page}'), '', $this->url) . '">' . $i . '</a></li>';
-					} else {
-						$output .= '<li><a href="' . str_replace('{page}', $i, $this->url) . '">' . $i . '</a></li>';
-					}
+					$output .= '<li class="ccp-page-number' . $mobile_class . '"><a href="' . $this->pageUrl($i) . '">' . $i . '</a></li>';
 				}
 			}
 		}
 
 		if ($page < $num_pages) {
-			$output .= '<li><a href="' . str_replace('{page}', $page + 1, $this->url) . '">' . $this->text_next . '</a></li>';
-			$output .= '<li><a href="' . str_replace('{page}', $num_pages, $this->url) . '">' . $this->text_last . '</a></li>';
+			$output .= '<li class="ccp-page-edge ccp-page-next"><a href="' . $this->pageUrl($page + 1) . '">' . $this->text_next . '</a></li>';
+			$output .= '<li class="ccp-page-edge ccp-page-last' . ($mobile_end === $num_pages ? ' ccp-page-extra' : '') . '"><a href="' . $this->pageUrl($num_pages) . '">' . $this->text_last . '</a></li>';
 		}
 
 		$output .= '</ul>';
@@ -103,5 +99,15 @@ class Pagination {
 		} else {
 			return '';
 		}
+	}
+
+	private function pageUrl(int $page): string {
+		if ($page !== 1) {
+			return str_replace('{page}', (string)$page, $this->url);
+		}
+		// If the placeholder was the first query parameter, retain '?' for
+		// following filters/sort values rather than leaving a bare ampersand.
+		$url = str_replace(array('?page={page}&amp;', '?page={page}&'), '?', $this->url);
+		return str_replace(array('&amp;page={page}', '?page={page}', '&page={page}'), '', $url);
 	}
 }

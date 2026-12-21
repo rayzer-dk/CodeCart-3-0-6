@@ -24,12 +24,13 @@ test('all native inline forms opt in to spacing and wrap without overlap',async(
   expect(count).toBeGreaterThanOrEqual(3);
   const schema=form(read('tool/codecart_core.twig'),/name="explain"/);
   const history=form(read('tool/scheduler.twig'),/id="history-task"/);
-  await page.setContent('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><div id="content">'+schema+history+'</div>');
+  const seo=form(read('report/seo_diagnostics.twig'),/id="seo-store"/);
+  await page.setContent('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><div id="content">'+schema+history+seo+'</div>');
   for(const name of ['bootstrap.css','stylesheet.css','codecart-admin-dark.css','codecart-main-ui.css']){
     await page.addStyleTag({path:path.join(view,'stylesheet',name)});
   }
   const fields=page.locator('.ccp-inline-field');
-  await expect(fields).toHaveCount(3);
+  await expect(fields).toHaveCount(4);
   for(const width of [1280,768,390,320]){
     await page.setViewportSize({width,height:800});
     for(const field of await fields.all()){

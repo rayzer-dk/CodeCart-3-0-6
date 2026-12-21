@@ -2,7 +2,7 @@
 <modification>
   <name>UniShop2 Compatibility PRO</name>
   <code>unishop2_compatibility_pro_100</code>
-  <version>1.1.6</version>
+  <version>1.1.7</version>
   <author>CodeCart PRO</author>
   <link>https://codecartpro.com</link>
   <file path="catalog/controller/extension/module/uni_new_data.php">
@@ -73,6 +73,18 @@
 &lt;link rel="alternate" hreflang="{{ alternate.hreflang|e('html') }}" href="{{ alternate.href|e('html') }}"&gt;
 {% endfor %}
 {% endif %}</add>
+    </operation>
+    <operation error="skip">
+      <search><![CDATA[</head>]]></search>
+      <add position="before"><![CDATA[<style>
+@media (max-width:767px){
+.article-module .article-module__description{padding:10px;min-width:0}
+.article-module .article-module__category-date-viewed,.news-module .news-thumb__category-date-viewed{flex-wrap:wrap;gap:4px 8px;line-height:1.3}
+.article-module .article-module__date,.article-module .article-module__viewed,.news-module .news-thumb__date,.news-module .news-thumb__viewed{margin:0}
+.article-module .article-module__rating{flex-basis:100%}
+.article-module .article-module__name,.news-module .news-thumb__name{overflow-wrap:anywhere;line-height:1.35}
+}
+</style>]]></add>
     </operation>
   </file>
   <file path="catalog/view/theme/unishop2/template/common/language.twig">
@@ -490,6 +502,33 @@
 				$special = ($price !== false && $has_special)
 					? $this->currency->format($this->tax->calculate($result['special'], $result['tax_class_id'], $this->config->get('config_tax')), $currency)
 					: false;${1}$has_special ? $result['special'] : $result['price']${2}'special_value'	=> $has_special ? $this->tax->calculate($result['special'], $result['tax_class_id'], $this->config->get('config_tax'))*$this->currency->getValue($currency) : 0,]]></add>
+    </operation>
+  </file>
+  <!-- Use the validated native mobile column setting where available; legacy theme defaults to two. -->
+  <file path="catalog/view/theme/unishop2/template/extension/module/blog_latest.twig|catalog/view/theme/unishop2/template/extension/module/blog_featured.twig|catalog/view/theme/unishop2/template/extension/module/featured_article.twig">
+    <operation error="skip">
+      <search><![CDATA[items: {0:{items:1},700:{items:3},1050:{items:4},1400:{items:5}},]]></search>
+      <add position="replace"><![CDATA[items: {0:{items:{{ columns_mobile is defined and columns_mobile == 1 ? 1 : 2 }}},700:{items:3},1050:{items:4},1400:{items:5}},]]></add>
+    </operation>
+    <operation error="skip">
+      <search><![CDATA[type:'{{ type_view is defined ? type_view : 'carousel' }}',]]></search>
+      <add position="replace"><![CDATA[type:'{{ display_mode|default(type_view|default('carousel')) == 'grid' ? 'grid' : 'carousel' }}',]]></add>
+    </operation>
+    <operation error="skip">
+      <search><![CDATA[width="{{ img_width }}" height="{{ img_height }}"]]></search>
+      <add position="replace"><![CDATA[width="{{ img_width|default(image_width|default(200)) }}" height="{{ img_height|default(image_height|default(200)) }}"]]></add>
+    </operation>
+  </file>
+  <file path="catalog/view/theme/unishop2/template/blog/article.twig|catalog/view/theme/unishop2/template/information/uni_news_story.twig|catalog/view/theme/unishop2/template/extension/module/uni_news_related.twig">
+    <operation error="skip">
+      <search><![CDATA[items: {0:{items:1},700:{items:3},1050:{items:4},1400:{items:5}}]]></search>
+      <add position="replace"><![CDATA[items: {0:{items:2},700:{items:3},1050:{items:4},1400:{items:5}}]]></add>
+    </operation>
+  </file>
+  <file path="catalog/view/theme/unishop2/template/extension/module/carousel.twig">
+    <operation error="skip">
+      <search><![CDATA[responsive: {0:{items:1},580:{items:3},720:{items:6},1050:{items:8}},]]></search>
+      <add position="replace"><![CDATA[responsive: {0:{items:{{ columns_mobile is defined and columns_mobile in [1,2,3] ? columns_mobile : 2 }}},580:{items:3},720:{items:6},1050:{items:8}},]]></add>
     </operation>
   </file>
 </modification>
