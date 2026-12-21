@@ -90,16 +90,18 @@ final class WebVitals {
         $flags=['requests'=>1];
         if (isset($query['sort']) || isset($query['order']) || isset($query['limit'])) { $flags['presentation']=1; }
         if (isset($query['page']) && is_scalar($query['page']) && (int)$query['page']>1) { $flags['pagination']=1; }
-        if (!isset($query['filter']) || $query['filter']==='') { return $flags; }
-        $flags['filtered']=1;
-        if (!is_string($query['filter']) || strlen($query['filter'])>1024 || !preg_match('/^[0-9]+(?:,[0-9]+)*$/D',$query['filter'])) {
-            $flags['invalid_filter']=1;
-            return $flags;
+        if (isset($query['filter']) && $query['filter']!=='') {
+            $flags['filtered']=1;
+            if (!is_string($query['filter']) || strlen($query['filter'])>1024 || !preg_match('/^[0-9]+(?:,[0-9]+)*$/D',$query['filter'])) {
+                $flags['invalid_filter']=1;
+                return $flags;
+            }
+            $normalized=$policy->normalizeFilter($query['filter']);
+            if ($normalized==='') { $flags['invalid_filter']=1; return $flags; }
+            if ($normalized!==$query['filter']) { $flags['noncanonical']=1; }
+            if (strpos($normalized,',')!==false) { $flags['multi_filter']=1; }
         }
-        $normalized=$policy->normalizeFilter($query['filter']);
-        if ($normalized==='') { $flags['invalid_filter']=1; return $flags; }
-        if ($normalized!==$query['filter']) { $flags['noncanonical']=1; }
-        if (strpos($normalized,',')!==false) { $flags['multi_filter']=1; }
+        // Native SEO policy applies to presentation variants even without filter IDs.
         $decision=$policy->category($category,$query);
         if (empty($decision['managed'])) { $flags['legacy']=1; }
         else {

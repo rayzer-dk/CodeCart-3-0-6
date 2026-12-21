@@ -601,16 +601,16 @@
         "system/library/template/twig.php": "b43b309502bd5d414c6a9552c42812609a5aae2a1b250aaf493ececd51548748",
         "system/library/url.php": "7ac07e1f50b49a4bb7745f8361eaaffe119a7e89ee9a50eeb01678f83191ba94",
         "system/startup.php": "ca4d6eda40000d2c401a6d8e125e88fa5536a046d6e4119279b089df3e0df8fc",
-        "system/library/codecart/src/WebVitals.php": "01286cf3b0c3b583612620a54585a3accf7b1d90f4702aeb9ee7d1528f2dba2b",
+        "system/library/codecart/src/WebVitals.php": "2e3111e7d726eba8fe0e47111d6e66a68dd3927ac0c4e171357f6650d0eea0eb",
         "catalog/controller/extension/analytics/codecart_vitals.php": "ca087bc90a3261c36c4b3e36c3ce578f50c32ea8151ce3dc88c3fa6a6f3d88a0",
         "catalog/view/javascript/codecart/web-vitals/collector.js": "17787c9cf22cc18d09e3987ee546e4b4bc31b8b7e06a47b900b0b5b4b415d401",
         "catalog/view/javascript/codecart/web-vitals/v5.1.0/web-vitals.iife.js": "8890ec954757ea8e4801f49958afb76e2b8837c47fec5b16598fc20cbd49c220",
         "catalog/view/javascript/codecart/web-vitals/v5.1.0/LICENSE": "bfdeded4040e05da31ca9b6239dc83bd23fa26ac8db87342a7ca4363f68916ff",
         "admin/controller/extension/analytics/codecart_vitals.php": "43fe8a09aa07b9bd514ca6603e0038bc6f5fa65a28bcfac9e30f0b19225450d9",
         "admin/view/template/extension/analytics/codecart_vitals.twig": "c93fc8faa46f127fb522aa7bda8edc61c01e63f60555ac2d2076c92233846af5",
-        "admin/language/en-gb/extension/analytics/codecart_vitals.php": "1553f3b1abbaa2387df2730cf0bccd87150fc58ef18f6db052c1010cc3934030",
-        "admin/language/ru-ru/extension/analytics/codecart_vitals.php": "3c57e33290421ac8f6db3b7f80311f039669fa940930128076b7a7fcfce0e3bb",
-        "admin/language/uk-ua/extension/analytics/codecart_vitals.php": "1e277f16c097301f6e668722eb86c54420b4997cc20b2edfbf96285a54bae8bc"
+        "admin/language/en-gb/extension/analytics/codecart_vitals.php": "fa6a7a1d5e910d3a72bf497ec648270324c4dbe1a9596a3ec96e3743ed7bd13b",
+        "admin/language/ru-ru/extension/analytics/codecart_vitals.php": "b4620ec3c5c2bf7180a80c5e0b2fb9573ff6ebbc8c8b31bfa898dffad2b7d90a",
+        "admin/language/uk-ua/extension/analytics/codecart_vitals.php": "466c4438fdebb7c0966aebf1d6d983e202587e281801391f966f3d981d31ba5b"
     },
     "version": "3.0.6.1",
     "package_build": "2.7.4"

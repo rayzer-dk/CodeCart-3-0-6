@@ -67,6 +67,14 @@ $flags=WebVitals::crawlFlags(['route'=>'product/category','path'=>'10_20','filte
 verify(isset($flags['allowlisted'],$flags['multi_filter'],$flags['noncanonical'],$flags['pagination']) && !isset($flags['noindex']),'Recognize legitimate allowlisted facet');
 $flags=WebVitals::crawlFlags(['route'=>'product/category','path'=>'20','filter'=>'99','sort'=>'name'],$policy);
 verify(isset($flags['noindex'],$flags['presentation']) && !isset($flags['allowlisted']),'Other filters remain noindex');
+$flags=WebVitals::crawlFlags(['route'=>'product/category','path'=>'20','sort'=>'name'],$policy);
+verify(isset($flags['noindex'],$flags['presentation']) && !isset($flags['filtered']),'Presentation-only variants follow native noindex policy');
+$flags=WebVitals::crawlFlags(['route'=>'product/category','path'=>'20'],$policy);
+verify(!isset($flags['noindex']) && !isset($flags['presentation']) && !isset($flags['filtered']),'Ordinary category remains indexable');
+$config->data['config_seo_presentation_noindex']=0;
+$flags=WebVitals::crawlFlags(['route'=>'product/category','path'=>'20','limit'=>'20'],$policy);
+verify(isset($flags['presentation']) && !isset($flags['noindex']),'Configured presentation indexing remains unchanged');
+$config->data['config_seo_presentation_noindex']=1;
 $flags=WebVitals::crawlFlags(['route'=>'product/category','path'=>'20','filter'=>['private']],$policy);
 verify(isset($flags['invalid_filter']),'Reject invalid filter input without exception');
 verify(WebVitals::crawlFlags(['route'=>'account/account','path'=>'20'],$policy)===[],'No account diagnostics');
