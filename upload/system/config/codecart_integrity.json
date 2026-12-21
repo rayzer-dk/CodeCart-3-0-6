@@ -498,7 +498,7 @@
         "system/library/codecart/src/CompatibilityFramework.php": "81e991998bfcc67c61f8db6e9a957ba9ae77c8bc77c037b2861b4d67f3526845",
         "system/library/codecart/src/CompatibilityLayer.php": "4908cecd6e7bf5f393528d35ce0b12fb1fc268f191d195da9ec52555008bfe53",
         "system/library/codecart/src/ContextualLinking.php": "db8321dd9dbfc0e5d71d5cafed4109f1f259712b16864f26a721fa49594f2341",
-        "system/library/codecart/src/CookieConsent.php": "81db1e1118ac48ae31af3f15d46c90a3da8dbc3bc66c5d1996a922bcea7b524e",
+        "system/library/codecart/src/CookieConsent.php": "5beda5fe6adf31805c16de1d042f1f4319a53a2692674c6142b02e1f157695eb",
         "system/library/codecart/src/CoreContracts.php": "c3ff271ec05080bb273570b12c9e598ee267099d0102f97112d052bfe4154f20",
         "system/library/codecart/src/CronExpression.php": "d549d5a63ae636c3b950b5855160acaed07ba7e98dc459044a169b6536d22c35",
         "system/library/codecart/src/DashboardHealth.php": "58a6087b947ddd115df2ef97eb882eb05f19945f643c4a76100fe61ec491d42a",

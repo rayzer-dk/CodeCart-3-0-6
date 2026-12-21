@@ -30,8 +30,22 @@ checkGa4(Ga4Ecommerce::measurementId($r->get('config')) === 'G-TEST12345', 'Vali
 checkGa4(!Ga4Ecommerce::consented($r), 'No cookie means no consent');
 $r->get('request')->cookie['CCPCONSENT'] = rawurlencode(json_encode(['v'=>1,'a'=>1,'m'=>0]));
 checkGa4(Ga4Ecommerce::consented($r), 'Grant analytics consent');
+// PHP decodes cookie percent escapes before OpenCart Request cleans the input.
+require_once __DIR__ . '/../upload/system/library/request.php';
+$_COOKIE = ['CCPCONSENT'=>json_encode(['v'=>1,'a'=>1,'m'=>0,'t'=>123])];
+$r->set('request', new Request());
+checkGa4(Ga4Ecommerce::consented($r), 'Actual PHP/OpenCart Request cookie must preserve consent');
+checkGa4((new CodeCart\Core\CookieConsent($r))->hasDecision(), 'Request-cleaned cookie counts as a decision');
 $r->get('request')->cookie['CCPCONSENT'] = rawurlencode(json_encode(['v'=>1,'a'=>0,'m'=>1]));
 checkGa4(!Ga4Ecommerce::consented($r), 'Marketing alone is not consent');
+foreach (['invalid', json_encode(['v'=>1,'a'=>'false','m'=>0]), json_encode(['v'=>2,'a'=>1,'m'=>1]), ['a'=>1]] as $bad) {
+    $r->get('request')->cookie['CCPCONSENT'] = $bad;
+    checkGa4(!Ga4Ecommerce::consented($r) && !(new CodeCart\Core\CookieConsent($r))->hasDecision(), 'Malformed consent fails closed');
+}
+$_COOKIE = ['CCPCONSENT'=>json_encode(['v'=>1,'a'=>0,'m'=>0])];
+$r->set('request',new Request());
+checkGa4(!Ga4Ecommerce::consented($r) && (new CodeCart\Core\CookieConsent($r))->hasDecision(), 'Actual cleaned revoke cookie');
+
 $r->get('config')->settings['config_cookie_consent_status'] = 0;
 checkGa4(Ga4Ecommerce::measurementId($r->get('config')) === '', 'Native tracking must fail closed without consent mechanism');
 $r->get('config')->settings['config_cookie_consent_status'] = 1;
