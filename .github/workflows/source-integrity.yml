@@ -33,6 +33,10 @@ jobs:
           php tests/catalog_quality_smoke.php
           php tests/blog_landing_locale_smoke.php
           php tests/product_condition_smoke.php
+      - name: Field Web Vitals and crawl diagnostics
+        run: |
+          php tests/web_vitals_crawl_smoke.php
+          node tests/web_vitals_collector_smoke.cjs
       - name: Audit all changed tracked source files
         shell: bash
         env:
