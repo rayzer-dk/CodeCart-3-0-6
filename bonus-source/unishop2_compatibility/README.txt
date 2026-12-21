@@ -1,4 +1,4 @@
-UniShop2 Compatibility PRO 1.1.6
+UniShop2 Compatibility PRO 1.1.7
 CodeCart PRO 3.0.6.1, builds 2.6.6 and later. Target theme for search integration: UniShop2 3.7.0.0.
 
 Install this package in Extensions > Installer. Keep only one modification with code unishop2_compatibility_pro_100. If the installer reports a duplicate, remove the previous modification entry after saving its ZIP. Refresh modifications and clear theme, Twig and page caches. Restore the previous ZIP and refresh again to roll back. No theme files, settings or database records need manual editing.
@@ -31,3 +31,5 @@ Version 1.1.0 follows 1.0.9. One digit per version component; the OCMOD code is 
 1.1.5: full-search description preference reads actual UniShop2 configuration only on that theme. Correct modern and legacy sitemap integration keeps the native vendor alternate loop on installs without the CodeCart SEO Policy instead of suppressing it. CodeCart-only search, SEO, schema and Relation Layer integrations are not available in ocStore. Vendor ZIP, licensing and files are not included or changed.
 
 1.1.6: Fixes Undefined variable $special in the related products block of UniShop2 3.7.0.0 checkout. Ordinary and promotional prices stay separate, including zero-price promotions; hidden guest prices remain hidden. A single optional OCMOD operation matches the exact faulty code block; already-fixed or changed vendor code is left alone. All previous rules retained. Refresh modifications and clear theme/page caches. No original vendor files are overwritten. If the warning persists, inspect the modification log and exact installed source.
+
+1.1.7: Mobile article modules now honor the native one/two-column choice (two by default). Related articles and news use two cards on phones, and the standard logo carousel honors its native mobile column count. Article metadata wraps in compact mobile cards. Desktop breakpoints, theme sidebar behavior, full-width banners and long reviews stay unchanged. Optional OCMOD rules do not overwrite original template files. Refresh modifications and clear theme/page caches.
