@@ -144,10 +144,19 @@ final class ProductVariants {
                     $axes=self::parseIds($data['axes'],5);
                     $labels=self::labels($members,$axes,$data['rows']);
                 } catch (\InvalidArgumentException $e) { continue; }
-                foreach (array_intersect($batch,$members) as $product) {
+                // Merchant metadata must be valid for every member, not only the current item.
+                // Keep the existing storefront labels even when a group cannot be advertised.
+                $merchantValid=MerchantData::validXmlText($data['name']) && trim($data['name'])!=='';
+                $memberOptions=[];
+                foreach ($members as $product) {
                     $options=[];
                     foreach ($axes as $axis) { $options[]=$data['options'][$product][$axis]; }
-                    $result[$product]=['id'=>'cc-'.$store.'-'.$family,'name'=>$data['name'],'members'=>$members,'schema_members'=>array_keys($data['schema_members'] ?? []),'labels'=>$labels,'options'=>$options];
+                    $memberOptions[$product]=$options;
+                    $merchantValid=$merchantValid && MerchantData::validOptions($options);
+                }
+                foreach (array_intersect($batch,$members) as $product) {
+                    $options=$memberOptions[$product];
+                    $result[$product]=['id'=>'cc-'.$store.'-'.$family,'name'=>$data['name'],'members'=>$members,'schema_members'=>array_keys($data['schema_members'] ?? []),'labels'=>$labels,'options'=>$options,'merchant_valid'=>$merchantValid];
                 }
             }
         }

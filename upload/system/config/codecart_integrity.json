@@ -260,7 +260,7 @@
         "catalog/controller/cron/order_mail.php": "2c7940a0a7f005094b3f5c1379b976d2f7f3c355b54bebf84953ba9cacfadeba",
         "catalog/controller/cron/queue_worker.php": "8165aa080f3e6927c149c49b81ba7e5e03b78c50ffc9ca69f714e113d52e89da",
         "catalog/controller/extension/captcha/basic.php": "8010f5cce5c612bec0d7fef3429e624bf7d7603bc7bbcf98633fb044874298d5",
-        "catalog/controller/extension/feed/google_base.php": "22afcc622eaf7b0f64863018d43c8592d6bd592b60d010bd8ed44ac88840413d",
+        "catalog/controller/extension/feed/google_base.php": "a4b9eadfa761633550a0b4845ffd9190475179e30ca86a6fd8166555aa30cd00",
         "catalog/controller/extension/feed/google_sitemap.php": "5a5f602f91dc6fa5732c7d2b170ccad85f91cf5a6e4729abf91c19a0c8cba373",
         "catalog/controller/extension/module/bestseller.php": "bacce0c3ea847cf2e493379ab9f58b977f1ca0dd3ecb5c1b7f8ed403f33243cd",
         "catalog/controller/extension/module/carousel.php": "08135d000e40879976569d4b3991e328b22b15fbbe72506f1ed6354f97adcd05",
@@ -539,7 +539,7 @@
         "system/library/codecart/src/OrderReadState.php": "b2e3ee98e4248a22cf5055d9e14f792c97d1215c1deeb0c68f6f7c16e7168cc4",
         "system/library/codecart/src/Preflight.php": "a8b4423269d5bd53a315465f350274bca4da46162fe5c098222397f0dbf7e5a2",
         "system/library/codecart/src/ProductCondition.php": "44d40fd36174e210ed9a52791f6cb4ca44596e796042a471e40c3ed6b9df66d0",
-        "system/library/codecart/src/ProductVariants.php": "0204ffc2826e75820f42ea5d7486b1fd913fdafb446aa1586c555049ac6a569e",
+        "system/library/codecart/src/ProductVariants.php": "198432850a4884b9407895546e7a90cf27002fd654d729934d47f73574268488",
         "system/library/codecart/src/PurchaseBlocks.php": "6db89cb44e4ff0e17fd3221c1be07e8bed8862438fc6faa100aefb7d860a331c",
         "system/library/codecart/src/Queue.php": "2755fb51048d74f758fd513aecff8b794fc2e4078c865a81c0f56758bfa7ac23",
         "system/library/codecart/src/RegisteredCartConsent.php": "bab77367a0101e20ab06c578a5b6c33d8068e215df7014234668f7e4c50dce78",
@@ -601,7 +601,7 @@
         "system/library/template/twig.php": "b43b309502bd5d414c6a9552c42812609a5aae2a1b250aaf493ececd51548748",
         "system/library/url.php": "7ac07e1f50b49a4bb7745f8361eaaffe119a7e89ee9a50eeb01678f83191ba94",
         "system/startup.php": "ca4d6eda40000d2c401a6d8e125e88fa5536a046d6e4119279b089df3e0df8fc",
-        "system/library/codecart/src/MerchantData.php": "bbd0f408f6f03cdaa18a5b65d734ff9865b4e59d2316556b96f2dcfc65ce0426"
+        "system/library/codecart/src/MerchantData.php": "51a0b9a9bea6181e4c89a9a63dd5946cf867f4680e8d1626186c0d7fe6e5eb94"
     },
     "version": "3.0.6.1",
     "package_build": "2.7.4"

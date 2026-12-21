@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/../upload/system/library/codecart/src/ProductVariants.php';
+require_once __DIR__.'/../upload/system/library/codecart/src/MerchantData.php';
 use CodeCart\Core\ProductVariants;
 define('DB_PREFIX','oc_');
 $db = new class {
@@ -28,6 +29,10 @@ expectGroup(str_contains($db->queries[0],'ps.store_id=2') && str_contains($db->q
 expectGroup($groups[1]['id']==='cc-2-7' && $groups[2]['id']===$groups[1]['id'],'Stable shared ID');
 expectGroup($groups[1]['options']===[['name'=>'Size','value'=>'Small']] && $groups[2]['options']===[['name'=>'Size','value'=>'Large']],'Actual distinct options');
 expectGroup($groups[1]['labels']===[1=>'Size: Small',2=>'Size: Large'],'Preserve labels');
+expectGroup($groups[1]['merchant_valid'] && $groups[2]['merchant_valid'],'All member metadata valid');
+$db->rows[1]['text']="Large\x0BBlue";
+$bad=$variants->visibleGroups([1]);
+expectGroup(isset($bad[1]['labels']) && !$bad[1]['merchant_valid'],'Unsafe other member prevents incomplete Merchant group, preserves labels');
 $db->rows[1]['text']='small';
 expectGroup($variants->visibleGroups([1,2])===[],'Duplicate values suppressed');
 echo "PASS batched variant groups\n";

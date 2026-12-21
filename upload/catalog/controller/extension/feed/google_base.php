@@ -174,7 +174,7 @@ class ControllerExtensionFeedGoogleBase extends Controller {
                 if ($gtin !== '') $write('<g:gtin>' . $this->xml($gtin) . '</g:gtin>' . PHP_EOL);
                 if ($mpn !== '') $write('<g:mpn>' . $this->cdata($mpn) . '</g:mpn>' . PHP_EOL);
                 $group = $variant_groups[(int)$product['product_id']] ?? [];
-                if ($group && \CodeCart\Core\MerchantData::validOptions($group['options'])) {
+                if ($group && ($group['merchant_valid'] ?? false)) {
                     $write('<g:item_group_id>' . $this->xml($group['id']) . '</g:item_group_id>' . PHP_EOL);
                     $write('<g:item_group_title>' . $this->cdata(utf8_substr($group['name'],0,150)) . '</g:item_group_title>' . PHP_EOL);
                     foreach ($group['options'] as $option) {

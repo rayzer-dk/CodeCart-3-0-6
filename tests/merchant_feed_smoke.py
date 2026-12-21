@@ -30,4 +30,8 @@ with tempfile.TemporaryDirectory() as d:
     assert ET.fromstring(second).findtext('./channel/title') == 'Shop 1'
     assert 'cc-1-7' in second and 'cc-0-7' not in second
     assert (path / 'generation.log').read_text().splitlines() == ['generate','generate']
+    bad = ET.fromstring(fetch(2)).findall('./channel/item')
+    assert len(bad) == 2 and all(i.find('g:item_group_id', ns) is None for i in bad)
+    special = ET.fromstring(fetch(3)).findall('./channel/item')
+    assert special[1].findtext('g:variant_option/g:value', namespaces=ns) == 'Large]]>Blue'
 print('PASS real feed action: identifiers, prices, variants, cache, store separation')

@@ -53,10 +53,16 @@ final class MerchantData {
         return '';
     }
 
+    // XML 1.0 character range; reject invalid source values rather than corrupt the feed.
+    public static function validXmlText(string $value): bool {
+        return preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]*\z/u', $value) === 1;
+    }
+
     public static function validOptions(array $options): bool {
         if (!$options || count($options)>5) { return false; }
         $seen=[];
         foreach ($options as $option) {
+            if (!self::validXmlText($option['name']) || !self::validXmlText($option['value'])) { return false; }
             $name=mb_strtolower(trim($option['name']),'UTF-8');
             $axis=self::standardAxis($name);
             $key=$axis!==''?$axis:$name;
@@ -68,7 +74,7 @@ final class MerchantData {
 
     public static function variantSchema(array $group, int $product, array $urls): array {
         $urls = array_intersect_key($urls, array_fill_keys($group['schema_members'] ?? $group['members'],true));
-        if (count($urls)<2 || empty($urls[$product]) || !self::validOptions($group['options'])) { return []; }
+        if (count($urls)<2 || empty($urls[$product]) || !($group['merchant_valid'] ?? true) || !self::validXmlText($group['name']) || !self::validOptions($group['options'])) { return []; }
         $current = $urls[$product];
         $properties = ['inProductGroupWithID'=>$group['id']];
         $axes = [];

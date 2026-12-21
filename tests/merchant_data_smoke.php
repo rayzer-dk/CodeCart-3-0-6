@@ -29,6 +29,9 @@ checkMerchant(method_exists(MerchantData::class,'fresh'),'Missing bounded feed f
 checkMerchant(MerchantData::fresh(1000,1299) && !MerchantData::fresh(1000,1300) && !MerchantData::fresh(1000,999),'Five minute cache and clock skew guard');
 checkMerchant(MerchantData::validOptions([['name'=>'Size','value'=>'Small']]),'Valid variant axis');
 checkMerchant(!MerchantData::validOptions([['name'=>'Color','value'=>'Red'],['name'=>'Colour','value'=>'Blue']]),'Duplicate standard axis rejected');
+checkMerchant(!MerchantData::validOptions([['name'=>'Size','value'=>"Red\x0BBlue"]]),'Reject forbidden XML controls');
+checkMerchant(!MerchantData::validOptions([['name'=>"Si\x0Cze",'value'=>'Small']]),'Reject forbidden XML name chars');
+checkMerchant(!MerchantData::validXmlText("\u{FFFE}") && MerchantData::validXmlText("Large]]>Blue"),'Reject invalid XML code point but accept CDATA delimiter for escaping');
 echo "PASS refresh policy\n";
 checkMerchant(method_exists(MerchantData::class,'offerPrices'),'Missing consistent price selection');
 checkMerchant(MerchantData::offerPrices(100,null,80)===[100.0,80.0],'Normal discounted sale');

@@ -26,10 +26,11 @@ namespace {
         public function get($key){return $this->values[$key]??null;}
         public function set($key,$value){$this->values[$key]=$value;}
     };
-    $db = new class {
+    $db = new class($store) {
+        public function __construct(private int $store) {}
         public function query($sql){
             $rows=[];
-            foreach([1=>'Small',2=>'Large'] as $id=>$text) $rows[]=['family_id'=>7,'family_name'=>'Pump','axes'=>'9','product_id'=>$id,'attribute_id'=>9,'name'=>'Size','text'=>$text];
+            foreach([1=>'Small',2=>($this->store===2 ? "Red\x0BBlue" : ($this->store===3 ? 'Large]]>Blue' : 'Large'))] as $id=>$text) $rows[]=['family_id'=>7,'family_name'=>'Pump','axes'=>'9','product_id'=>$id,'attribute_id'=>9,'name'=>'Size','text'=>$text];
             return (object)['rows'=>$rows];
         }
     };
