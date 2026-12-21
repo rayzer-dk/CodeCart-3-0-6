@@ -24,7 +24,13 @@ jobs:
       - name: Verify regression fixtures
         run: php tools/quality/source_guard_test.php
       - name: Schema.org JSON-LD regression
-        run: php tools/structured-data-check.php
+        run: |
+          php tools/structured-data-check.php
+          php tests/merchant_data_smoke.php
+          php tests/merchant_variant_groups_smoke.php
+          php tests/merchant_diagnostics_smoke.php
+          python3 tests/merchant_feed_smoke.py
+          python3 tests/merchant_consistency_smoke.py
       - name: Search matching and SQL regression
         run: |
           php tests/smart_search_smoke.php

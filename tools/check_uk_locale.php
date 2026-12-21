@@ -20,12 +20,19 @@ $needles = array(
     'Показати','Прибрати','Редагувати','Згорнути','Розгорнути','У кошику','Змінити тему','Відділення','Повідомити','Замовити','Поставити запитання',
     'Умови доставки','Інструкція','Важлива інформація','Таблиця розмірів','Жіночі розміри','Чоловічі розміри'
 );
-// Exact external BlackBox protocol recognition expressions, not localized UI strings.
- // A changed expression must be reviewed again; the rest of the client is still scanned.
-$protocolPatternLines = array(
+// Exact multilingual matching data, not localized UI strings.
+// A changed line must be reviewed again; the rest of each file is scanned.
+$matchingDataLines = array(
     'system/library/codecart/blackbox_client.php' => array(
         '1740937b8179d59f2f0e63b69ed4331bdbb327a956bb55f8a00df106142d7b0e',
         '14ad7948fa7e0018ae3518eac7ca925a521cc8c857f577f5c336298b0df50fa1'
+    ),
+    // Merchant attribute aliases used only for matching standard variant axes.
+    'system/library/codecart/src/MerchantData.php' => array(
+        '634e25cc908f998df9f2f4e557e01fab48af552784fbe898b4e9745eaa0cd67d',
+        '1b44d5f3c2dc28c77eb036ee2d7983bce1b7c959d5144607fb77d30e3a92cadf',
+        'ad1eb590eabb7876f00bdd5f29bce02013044843ec26e57d946418eae1d68df1',
+        'ead758def220265875f905f4a9d4883b7525bcf40713de42aefe72ee89487289'
     )
 );
 $violations = array();
@@ -48,7 +55,7 @@ foreach ($it as $file) {
         if (!$hit) {
             foreach ($needles as $needle) { if (strpos($line, $needle) !== false) { $hit = true; break; } }
         }
-        if ($hit && isset($protocolPatternLines[$path]) && in_array(hash('sha256', trim($line)), $protocolPatternLines[$path], true)) continue;
+        if ($hit && isset($matchingDataLines[$path]) && in_array(hash('sha256', trim($line)), $matchingDataLines[$path], true)) continue;
         if ($hit) $violations[] = $path . ':' . ($lineNo + 1) . ':' . trim($line);
     }
 }

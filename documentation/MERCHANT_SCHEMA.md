@@ -39,3 +39,18 @@ Run `php tools/structured-data-check.php` locally or see the "CodeCart source in
 Documentation: https://developers.google.com/search/docs/appearance/structured-data/shipping-policy and https://developers.google.com/search/docs/appearance/structured-data/return-policy
 
 **Back up site files and database before deploying any update.**
+
+## Native Merchant XML feed
+
+The built-in feed validates the check digit of GTIN-8/12/13/14. It does not claim `identifier_exists=no` merely because an identifier is missing. Use the existing Merchant feed Diagnostics panel to identify missing or invalid values; correct catalogue records with manufacturer-supplied codes. The feed and built-in Product offer use the same GTIN validation.
+
+The feed uses a store/language/currency-specific completed XML file for up to five minutes. Requests share a non-blocking generation lock; a cold concurrent request or generation failure receives HTTP 503 with Retry-After rather than an unrelated or indefinitely stale file. Generation remains on demand, not a recurrent full-catalog job. Public prices are based on the configured default customer group and store tax location, not the querying shopper's personal addresses. Check that the selected currency and applicable tax-inclusive price agree with the landing page and Merchant Center. Use the consistency audit below to compare page/JSON-LD/feed data. Scheduled regeneration is separate work; do not assume configuring the XML feed proves the storefront price is visible or identical.
+
+### Read-only consistency audit
+
+Download the native Merchant XML file for the chosen store/language/currency. Use the bounded audit on a staging store or locally captured HTML:
+
+    python3 tools/merchant_consistency.py --feed merchant.xml --site https://staging.example.test --limit 20
+    python3 tools/merchant_consistency.py --feed merchant.xml --html-dir snapshots --limit 20
+
+The second command reads `<product-id>.html` files. The first accepts only the explicitly selected HTTPS origin, refuses cross-origin redirects, checks robots.txt, and pauses between requests. The JSON report checks the actual named product's canonical, JSON-LD offer price (including sale price), currency, availability, GTIN, and group ID. The native templates' primary price text is compared when it can be read unambiguously; a different template, hidden offer or JavaScript-only value is reported as unverified. It does not claim that a sample represents every product or that static HTML proves the post-interaction purchase price. It reports issues and does not change settings or catalogue records.

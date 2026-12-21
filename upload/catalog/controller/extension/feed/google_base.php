@@ -4,6 +4,7 @@ class ControllerExtensionFeedGoogleBase extends Controller {
 
     public function index() {
         require_once(DIR_SYSTEM . 'library/codecart/src/ProductCondition.php');
+        require_once(DIR_SYSTEM . 'library/codecart/src/MerchantData.php');
         if (!$this->config->get('feed_google_base_status')) {
             $this->response->setStatusCode(404);
             return;
@@ -11,7 +12,7 @@ class ControllerExtensionFeedGoogleBase extends Controller {
 
         $this->load->model('localisation/language');
         $languages = $this->model_localisation_language->getLanguages();
-        $language_code = isset($this->request->get['lang']) ? (string)$this->request->get['lang'] : (string)$this->config->get('feed_google_base_language');
+        $language_code = isset($this->request->get['lang']) && is_string($this->request->get['lang']) ? $this->request->get['lang'] : (string)$this->config->get('feed_google_base_language');
         if ($language_code === '' || !isset($languages[$language_code]) || empty($languages[$language_code]['status'])) {
             $language_code = (string)$this->config->get('config_language');
         }
@@ -34,21 +35,48 @@ class ControllerExtensionFeedGoogleBase extends Controller {
         $currency_value = $this->currency->getValue($currency_code);
         $decimal_place = max(0, (int)$this->currency->getDecimalPlace($currency_code));
 
-        $this->load->model('extension/feed/google_base');
-        $this->load->model('catalog/product');
-        $this->load->model('tool/image');
-
         $feedDir = rtrim(DIR_STORAGE, '/\\') . '/cache/codecart/feeds/';
         if (!is_dir($feedDir) && !@mkdir($feedDir, 0775, true) && !is_dir($feedDir)) {
             $this->response->setStatusCode(500);
             return;
         }
-        $safeLanguage = preg_replace('/[^a-z0-9_-]/i', '_', $language_code);
-        $safeCurrency = preg_replace('/[^A-Z0-9_-]/', '_', $currency_code);
-        $target = $feedDir . 'google-merchant-' . $safeLanguage . '-' . $safeCurrency . '.xml';
+        $store_id = (int)$this->config->get('config_store_id');
+        $target = $feedDir . \CodeCart\Core\MerchantData::feedName($store_id, $language_code, $currency_code);
+        if ($this->freshFile($target)) { $this->streamFile($target); return; }
+        $lock = @fopen($target . '.lock', 'c');
+        if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
+            if (is_resource($lock)) { fclose($lock); }
+            $this->response->addHeader('Retry-After: 60');
+            $this->response->setStatusCode(503);
+            return;
+        }
+        if ($this->freshFile($target)) {
+            fclose($lock);
+            $this->streamFile($target);
+            return;
+        }
+        // A public feed must not inherit logged-in customer prices or checkout addresses.
+        $this->load->model('setting/setting');
+        $group_id = $this->model_setting_setting->getSettingValue('config_customer_group_id', $store_id);
+        if ($group_id === null && $store_id !== 0) { $group_id = $this->model_setting_setting->getSettingValue('config_customer_group_id', 0); }
+        if ((int)$group_id < 1) {
+            fclose($lock);
+            $this->response->setStatusCode(500);
+            return;
+        }
+        $this->config->set('config_customer_group_id', (int)$group_id);
+        $feedTax = new \Cart\Tax($this->registry);
+        $country = (int)$this->config->get('config_country_id');
+        $zone = (int)$this->config->get('config_zone_id');
+        if ($this->config->get('config_tax_default') === 'shipping') { $feedTax->setShippingAddress($country, $zone); }
+        if ($this->config->get('config_tax_default') === 'payment') { $feedTax->setPaymentAddress($country, $zone); }
+        $feedTax->setStoreAddress($country,$zone);
+        $this->load->model('extension/feed/google_base');
+        $this->load->model('tool/image');
         $temp = $target . '.tmp.' . getmypid() . '.' . bin2hex(random_bytes(4));
         $handle = @fopen($temp, 'wb');
         if (!$handle) {
+            fclose($lock);
             $this->response->setStatusCode(500);
             return;
         }
@@ -78,6 +106,7 @@ class ControllerExtensionFeedGoogleBase extends Controller {
             $product_ids = array();
             foreach ($products as $batch_product) { $product_ids[] = (int)$batch_product['product_id']; }
             $additional_images = $this->model_extension_feed_google_base->getAdditionalImages($product_ids);
+            $variant_groups = (new \CodeCart\Core\ProductVariants($this->registry))->visibleGroups($product_ids);
             foreach ($products as $product) {
                 $image = trim((string)$product['image']);
                 if ($image === '') {
@@ -95,10 +124,9 @@ class ControllerExtensionFeedGoogleBase extends Controller {
 
                 $product_url = $this->url->link('product/product', 'product_id=' . (int)$product['product_id'], true);
                 $image_url = $this->model_tool_image->resize($image, 1000, 1000);
-                $normal_price = (float)$product['discount'] > 0 ? (float)$product['discount'] : (float)$product['price'];
-                $sale_price = (float)$product['special'];
-                $normal_price = (float)$this->currency->format($this->tax->calculate($normal_price, (int)$product['tax_class_id']), $currency_code, $currency_value, false);
-                if ($sale_price > 0) $sale_price = (float)$this->currency->format($this->tax->calculate($sale_price, (int)$product['tax_class_id']), $currency_code, $currency_value, false);
+                [$normal_price, $sale_price] = \CodeCart\Core\MerchantData::offerPrices($product['price'],$product['discount'],$product['special']);
+                $normal_price = (float)$this->currency->format($feedTax->calculate($normal_price, (int)$product['tax_class_id']), $currency_code, $currency_value, false);
+                if ($sale_price > 0) $sale_price = (float)$this->currency->format($feedTax->calculate($sale_price, (int)$product['tax_class_id']), $currency_code, $currency_value, false);
 
                 $gtin = $this->gtin($product);
                 $brand = $this->plain($product['manufacturer']);
@@ -145,7 +173,16 @@ class ControllerExtensionFeedGoogleBase extends Controller {
                 if ($brand !== '') $write('<g:brand>' . $this->cdata($brand) . '</g:brand>' . PHP_EOL);
                 if ($gtin !== '') $write('<g:gtin>' . $this->xml($gtin) . '</g:gtin>' . PHP_EOL);
                 if ($mpn !== '') $write('<g:mpn>' . $this->cdata($mpn) . '</g:mpn>' . PHP_EOL);
-                if ($gtin === '' && $mpn === '') $write('<g:identifier_exists>no</g:identifier_exists>' . PHP_EOL);
+                $group = $variant_groups[(int)$product['product_id']] ?? [];
+                if ($group && ($group['merchant_valid'] ?? false)) {
+                    $write('<g:item_group_id>' . $this->xml($group['id']) . '</g:item_group_id>' . PHP_EOL);
+                    $write('<g:item_group_title>' . $this->cdata(utf8_substr($group['name'],0,150)) . '</g:item_group_title>' . PHP_EOL);
+                    foreach ($group['options'] as $option) {
+                        $write('<g:variant_option><g:name>' . $this->cdata($option['name']) . '</g:name><g:value>' . $this->cdata($option['value']) . '</g:value></g:variant_option>' . PHP_EOL);
+                        $axis = \CodeCart\Core\MerchantData::standardAxis($option['name']);
+                        if ($axis !== '') { $write('<g:' . $axis . '>' . $this->cdata($option['value']) . '</g:' . $axis . '>' . PHP_EOL); }
+                    }
+                }
                 if ($google_category !== '') $write('<g:google_product_category>' . $this->xml($google_category) . '</g:google_product_category>' . PHP_EOL);
                 if ($product_type !== '') $write('<g:product_type>' . $this->cdata($product_type) . '</g:product_type>' . PHP_EOL);
                 $write('</item>' . PHP_EOL);
@@ -167,32 +204,33 @@ class ControllerExtensionFeedGoogleBase extends Controller {
             if (is_resource($handle)) { fclose($handle); }
             @unlink($temp);
             $this->log->write('Google Merchant feed generation failed: ' . $e->getMessage());
-            if (!is_file($target)) {
-                $this->response->setStatusCode(500);
-                return;
-            }
+            fclose($lock);
+            $this->response->addHeader('Retry-After: 60');
+            $this->response->setStatusCode(503);
+            return;
         }
-
-        $this->response->addHeader('Content-Type: application/xml; charset=UTF-8');
-        $this->response->addHeader('X-Content-Type-Options: nosniff');
-        $this->response->addHeader('Content-Length: ' . filesize($target));
+        fclose($lock);
         $this->streamFile($target);
     }
 
+    /** @phpstan-impure File modification time may change while acquiring the feed lock. */
+    private function freshFile(string $file): bool {
+        clearstatcache(true, $file);
+        return is_file($file) && is_readable($file) && \CodeCart\Core\MerchantData::fresh((int)filemtime($file),time());
+    }
+
     private function streamFile($file) {
-        if (!is_file($file) || !is_readable($file)) {
-            $this->response->setStatusCode(500);
+        $handle = @fopen($file, 'rb');
+        if (!$handle) {
+            $this->response->setStatusCode(503);
             return;
         }
+        $stat = fstat($handle);
         if (!headers_sent()) {
             header('Content-Type: application/xml; charset=UTF-8');
             header('X-Content-Type-Options: nosniff');
-            header('Content-Length: ' . filesize($file));
-        }
-        $handle = fopen($file, 'rb');
-        if (!$handle) {
-            $this->response->setStatusCode(500);
-            return;
+            header('Cache-Control: no-cache');
+            if ($stat !== false) { header('Content-Length: ' . $stat['size']); }
         }
         while (!feof($handle)) {
             $chunk = fread($handle, 1048576);
@@ -219,11 +257,7 @@ class ControllerExtensionFeedGoogleBase extends Controller {
     }
 
     private function gtin(array $product) {
-        foreach (array('ean', 'upc', 'jan', 'isbn') as $key) {
-            $value = preg_replace('/[^0-9]/', '', (string)$product[$key]);
-            if (in_array(strlen($value), array(8, 12, 13, 14), true)) return $value;
-        }
-        return '';
+        return \CodeCart\Core\MerchantData::gtin($product);
     }
 
     private function xml($value) {

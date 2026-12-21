@@ -452,11 +452,15 @@ class ControllerProductProduct extends Controller {
 			}
 
 			$data['product_variants']=array();
+            $variantGroup = [];
+            $variantUrls = [];
 			if ($this->config->get('codecart_variants_status')) {
 				try {
-					$variantLabels=(new \CodeCart\Core\ProductVariants($this->registry))->visible((int)$product_id);
+					$variantGroup=(new \CodeCart\Core\ProductVariants($this->registry))->visibleGroups([(int)$product_id])[(int)$product_id] ?? [];
+                    $variantLabels=$variantGroup['labels'] ?? [];
 					foreach ($variantLabels as $variantId=>$label) {
-						$data['product_variants'][]=['label'=>$label,'active'=>$variantId===(int)$product_id,'href'=>$this->url->link('product/product','product_id='.$variantId)];
+						$variantUrls[$variantId]=$this->url->link('product/product','product_id='.$variantId);
+                        $data['product_variants'][]=['label'=>$label,'active'=>$variantId===(int)$product_id,'href'=>$variantUrls[$variantId]];
 					}
 					if ($data['product_variants']) {
 						$this->load->language('product/variants','variant_language');
@@ -688,7 +692,8 @@ class ControllerProductProduct extends Controller {
 			if ($this->config->get('config_codecart_structured_data_status')) {
 				$schema_url = $this->url->link('product/product', 'product_id=' . (int)$product_id);
 				$schema_currency = isset($this->session->data['currency']) ? (string)$this->session->data['currency'] : (string)$this->config->get('config_currency');
-				$schema_source_price = (!is_null($product_info['special']) && (float)$product_info['special'] >= 0) ? (float)$product_info['special'] : (float)$product_info['price'];
+				[$schema_normal, $schema_special] = \CodeCart\Core\MerchantData::offerPrices($product_info['price'],null,$product_info['special']);
+                $schema_source_price = $schema_special ?? $schema_normal;
 				$schema_tax_price = \CodeCart\Core\TaxDisplay::primaryValue($this->registry, $schema_source_price, (int)$product_info['tax_class_id'], $product_tax_display_mode);
 				$schema_price = $this->currency->format($schema_tax_price, $schema_currency, '', false);
 
@@ -748,14 +753,10 @@ class ControllerProductProduct extends Controller {
 					$product_schema['mpn'] = (string)$product_info['mpn'];
 				}
 
-				$gtin_candidates = array((string)$product_info['ean'], (string)$product_info['upc']);
-				foreach ($gtin_candidates as $gtin) {
-					$gtin = preg_replace('/\D+/', '', $gtin);
-					if (in_array(strlen($gtin), array(8, 12, 13, 14), true)) {
-						$product_schema['gtin' . strlen($gtin)] = $gtin;
-						break;
-					}
-				}
+                $gtin = \CodeCart\Core\MerchantData::gtin($product_info);
+                if ($gtin !== '') {
+                    $product_schema['gtin' . strlen($gtin)] = $gtin;
+                }
 
 				if ((int)$product_info['reviews'] > 0 && (float)$product_info['rating'] > 0) {
 					$product_schema['aggregateRating'] = array(
@@ -765,7 +766,14 @@ class ControllerProductProduct extends Controller {
 					);
 				}
 
-				$this->document->addStructuredData($product_schema, 'product');
+				if ($variantGroup && isset($product_schema['offers'])) {
+                    $variantSchema = \CodeCart\Core\MerchantData::variantSchema($variantGroup,(int)$product_id,$variantUrls);
+                    if ($variantSchema) {
+                        $product_schema = array_merge($product_schema,$variantSchema['product']);
+                        $this->document->addStructuredData($variantSchema['group'],'productgroup');
+                    }
+                }
+                $this->document->addStructuredData($product_schema, 'product');
 
 				$schema_breadcrumbs = array();
 				$schema_position = 1;
