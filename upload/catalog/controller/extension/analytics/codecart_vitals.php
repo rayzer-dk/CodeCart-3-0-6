@@ -28,7 +28,7 @@ class ControllerExtensionAnalyticsCodeCartVitals extends Controller {
             if ($scope==='' || random_int(1,100)>$vitals::SAMPLE_RATE) { return ''; }
             // Only fixed, public route labels are emitted, never the current URL or an identifier.
             return '<script src="catalog/view/javascript/codecart/web-vitals/v5.1.0/web-vitals.iife.js" defer></script>'
-                .'<script src="catalog/view/javascript/codecart/web-vitals/collector.js?v=1" data-cc-vitals-scope="'.htmlspecialchars($scope,ENT_QUOTES,'UTF-8').'" defer></script>';
+                .'<script src="catalog/view/javascript/codecart/web-vitals/collector.js?v=2" data-cc-vitals-scope="'.htmlspecialchars($scope,ENT_QUOTES,'UTF-8').'" defer></script>';
         } catch (\Throwable $ignored) { return ''; } // Analytics must not affect customer pages.
     }
 

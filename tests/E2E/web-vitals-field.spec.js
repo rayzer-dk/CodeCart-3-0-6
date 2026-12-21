@@ -33,7 +33,7 @@ test('pinned web-vitals reports browser observations with no URL or identifier',
         }
         if (request.method !== 'GET') { response.statusCode = 405; response.end(); return; }
         if (request.url.startsWith(assetPrefix)) {
-            const name = request.url.slice(assetPrefix.length);
+            const name = request.url.slice(assetPrefix.length).split('?')[0];
             if (!assets.includes(name)) { response.statusCode = 404; response.end(); return; }
             response.setHeader('Content-Type','application/javascript');
             response.end(fs.readFileSync(path.join(root,name),'utf8'));
@@ -57,7 +57,7 @@ new PerformanceObserver(list=>{if(list.getEntries().some(e=>!e.hadRecentInput &&
 new PerformanceObserver(list=>{if(list.getEntries().some(e=>e.interactionId && e.duration>=40)) observed.click=true;}).observe({type:'event',buffered:true,durationThreshold:16});
 </script>
 <script defer src="catalog/view/javascript/codecart/web-vitals/v5.1.0/web-vitals.iife.js"></script>
-<script defer src="catalog/view/javascript/codecart/web-vitals/collector.js" data-cc-vitals-scope="home"></script></head>
+<script defer src="catalog/view/javascript/codecart/web-vitals/collector.js?v=2" data-cc-vitals-scope="home"></script></head>
 <body><h1 style="font-size:36px">Field metric fixture</h1><p id="shift" style="font-size:23px;background:#dcecff;width:75%;height:90px">Layout shift content visible in the viewport</p>
 <button id="interaction" onclick="const end=performance.now()+120;while(performance.now()<end){};this.textContent='Done'">Measure trusted interaction</button></body></html>`);
     });
@@ -78,8 +78,8 @@ new PerformanceObserver(list=>{if(list.getEntries().some(e=>e.interactionId && e
         if (await page.evaluate(() => navigator.maxTouchPoints>0)) await page.locator('#interaction').tap();
         else await page.locator('#interaction').click();
         await page.waitForFunction(() => window.observed.click);
-        // Allow the library's queued idle processing to finish the observed interaction.
-        await page.evaluate(() => new Promise(resolve => window.requestIdleCallback ? window.requestIdleCallback(resolve,{timeout:1000}) : setTimeout(resolve,0)));
+        // Navigate immediately after the trusted interaction is observed. The library
+        // must be allowed to finalize pending INP on the hidden visibility event.
         await page.goto(origin+'/__cc-vitals-destination');
         await expect.poll(() => sent.length).toBe(1);
         expect(Object.keys(sent[0].body).sort()).toEqual(['metrics','scope']);
