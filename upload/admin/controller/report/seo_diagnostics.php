@@ -95,8 +95,8 @@ class ControllerReportSeoDiagnostics extends Controller {
                 } elseif ($operation==='crawl') {
                     $data['crawl']=\CodeCart\Core\SeoDiagnostics::crawl($this->readFile('crawl_file',3000000),$data['base']);
                 } elseif ($operation==='inspection') {
-                    $url=$input['inspection_url']??'';
-                    $data['inspection']=\CodeCart\Core\SeoDiagnostics::inspection($this->readFile('inspection_file'),is_string($url)?$url:'',$data['base']);
+                    $url=\CodeCart\Core\SeoDiagnostics::inspectionRequestUrl($input['inspection_url']??'');
+                    $data['inspection']=\CodeCart\Core\SeoDiagnostics::inspection($this->readFile('inspection_file'),$url,$data['base']);
                 } else { throw new \InvalidArgumentException('file'); }
             } catch (\InvalidArgumentException $e) {
                 $reason=$e->getMessage();

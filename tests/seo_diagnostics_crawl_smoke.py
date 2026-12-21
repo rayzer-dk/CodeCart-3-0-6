@@ -15,6 +15,19 @@ class CrawlMetadataTest(unittest.TestCase):
         self.assertEqual(p.canonical_declarations, ["/a", "/b"])
         self.assertEqual(p.alternates, [("en", "/a"), ("da", "/da")])
 
+    def test_homepage_without_sitemap_entry(self):
+        root = "https://shop.example/"
+        target = root + "a"
+        pages = {root: {"status": "ok", "canonical": root, "canonicals": [root, target],
+                        "alternates": [], "links": [target], "noindex": False},
+                 target: {"status": "ok", "canonical": target, "links": [], "noindex": False}}
+        report = audit.graph_report(root, {target}, pages, False)
+        self.assertEqual(report["sitemap_urls"], 1)
+        home = next(row for row in report["pages"] if row["url"] == root)
+        self.assertEqual(home["status"], "homepage")
+        self.assertEqual(home["observations"], ["multiple_canonicals"])
+        self.assertEqual(len(report["pages"]), 2)
+
     def test_sample(self):
         root = "https://shop.example/"
         a, b, c, d = (root + name for name in "abcd")

@@ -8,14 +8,18 @@ final class SeoDiagnostics {
     private const MAX_ROWS = 1000;
 
     private static function urlParts(string $url): ?array {
-        if (strlen($url) > 2048 || preg_match('/[\x00-\x20\x7f\\\\]/', $url) || str_contains($url, '#')) { return null; }
+        if (strlen($url) > 2048 || preg_match('/[\x00-\x20\x7f<>"\x60\\\\]/', $url) || str_contains($url, '#')) { return null; }
         $parts = parse_url($url);
         if (!is_array($parts) || !in_array(strtolower($parts['scheme'] ?? ''), ['http','https'], true) || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) { return null; }
         $parts['scheme'] = strtolower($parts['scheme']);
         $parts['host'] = strtolower($parts['host']);
         $parts['port'] = $parts['port'] ?? ($parts['scheme'] === 'https' ? 443 : 80);
         $parts['path'] = $parts['path'] ?? '/';
-        if (preg_match('#(?:^|/)(?:\.{1,2}|%2e(?:%2e)?)(?:/|$)#i', $parts['path']) || preg_match('/%2f|%5c/i', $parts['path'])) { return null; }
+        // Browsers normalize mixed escaped dot segments (e.g. %2e.) too.
+        // Reject ambiguous separators and traversal before comparing store paths.
+        if (preg_match('/%2f|%5c/i', $parts['path'])) { return null; }
+        $decodedPath = rawurldecode($parts['path']);
+        if (preg_match('#(?:^|/)\.{1,2}(?:/|$)#', $decodedPath) || preg_match('/[\x00-\x1f\x7f\\\\]|%2e|%2f|%5c/i', $decodedPath)) { return null; }
         return $parts;
     }
 
@@ -116,6 +120,12 @@ final class SeoDiagnostics {
             'missing_in_current'=>count(array_diff_key($before['rows'],$now['rows'])),
             'new_in_current'=>count(array_diff_key($now['rows'],$before['rows'])),
             'drops_total'=>count($drops),'drops'=>array_slice($drops,0,50)];
+    }
+
+    /** Invert only the HTML escaping performed once by OpenCart Request::clean(). */
+    public static function inspectionRequestUrl($input): string {
+        if (!is_string($input) || strlen($input)>12000) { return ''; }
+        return htmlspecialchars_decode($input, ENT_COMPAT);
     }
 
     /** URL Inspection API response does not echo the requested URL. Pair it explicitly with the selected URL. */

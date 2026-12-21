@@ -33,6 +33,10 @@ check(rejects(fn()=>SeoDiagnostics::compare($pages,$before,$from,$prior,$site),'
 check(rejects(fn()=>SeoDiagnostics::compare(str_replace($a,'https://other.example/a',$pages),$old,$from,$prior,$site),'store'),'wrong origin rejected');
 check(!SeoDiagnostics::belongs('https://store.example/shopper/a',$site) && !SeoDiagnostics::belongs('https://store.example/shop/../outside',$site) && !SeoDiagnostics::belongs('https://store.example/shop/%2e%2e/outside',$site) && !SeoDiagnostics::belongs('https://store.example/shop/%2Foutside',$site) && !SeoDiagnostics::belongs('https://store.example:444/shop/a',$site) && !SeoDiagnostics::belongs('https://store.example@evil.example/shop/a',$site) && !SeoDiagnostics::belongs('javascript:alert(1)',$site),'strict scoped store URLs');
 check(SeoDiagnostics::belongs('https://STORE.EXAMPLE:443/shop/a?cat=1',$site),'default port and case allowed');
+foreach (['%2e.','.%2E','%2e%2e','%252e%252e','%2F','%5C','%255c'] as $segment) {
+    check(!SeoDiagnostics::belongs($site.$segment.'/private',$site),'ambiguous path segment rejected: '.$segment);
+}
+check(SeoDiagnostics::belongs($site.'sku%2E1/canonical',$site),'ordinary encoded dot in a valid segment');
 $sample=['scope'=>'homepage_and_sampled_sitemap_pages','root'=>$site,'incomplete'=>true,'observations_version'=>1,'pages'=>[
     ['url'=>$a,'status'=>'possible_orphan','incoming_sample'=>0,'canonical'=>$a,'observations'=>['missing_hreflang_return']],
     ['url'=>$b,'status'=>'not_checked','incoming_sample'=>0,'canonical'=>'','observations'=>[]],
@@ -47,4 +51,12 @@ $inspection=SeoDiagnostics::inspection(json_encode($inspect),$a,$site);
 check($inspection['verdict']==='PASS' && $inspection['googleCanonical']===$a && $inspection['robotsTxtState']==='','actual API result, absent unknown');
 check(rejects(fn()=>SeoDiagnostics::inspection('{}',$a,$site),'inspection'),'no invented index verdict');
 check(rejects(fn()=>SeoDiagnostics::inspection(json_encode($inspect),'https://evil.example/a',$site),'inspection'),'inspection wrong store rejected');
+$rawQuery=$a.'?a=1&b=2';
+$cleanQuery=trim(htmlspecialchars($rawQuery,ENT_COMPAT,'UTF-8'));
+$query=SeoDiagnostics::inspectionRequestUrl($cleanQuery);
+check($query===$rawQuery && SeoDiagnostics::inspection(json_encode($inspect),$query,$site)['url']===$rawQuery,'OpenCart request ampersands decoded once');
+$literal=$a.'?note=&amp;next=2';
+check(SeoDiagnostics::inspectionRequestUrl(htmlspecialchars($literal,ENT_COMPAT,'UTF-8'))===$literal,'no second HTML decode');
+$xss=$a.'?q=<script>alert(1)</script>';
+check(rejects(fn()=>SeoDiagnostics::inspection(json_encode($inspect),SeoDiagnostics::inspectionRequestUrl(htmlspecialchars($xss,ENT_COMPAT,'UTF-8')),$site),'inspection'),'decoded dangerous raw URL rejected');
 echo "SEO diagnostics fixtures complete. No Google connection or live crawl.\n";

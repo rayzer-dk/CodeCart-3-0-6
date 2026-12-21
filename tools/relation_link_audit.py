@@ -230,7 +230,7 @@ def graph_report(root, targets, pages, incomplete):
         reachable.add(url)
         todo.extend(edges.get(url, set()) - reachable)
     rows = []
-    for url in sorted(targets):
+    for url in sorted(set(targets) | {root}):
         page = pages.get(url)
         if page is None:
             status = "not_checked"
