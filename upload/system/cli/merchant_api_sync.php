@@ -4,8 +4,9 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__).'/library/codecart/src/MerchantApiSync.php';
 use CodeCart\Core\MerchantApiSync;
 
-if (count($argv)!==3 || !in_array($argv[2],['preview','sync','status'],true)) {
-    fwrite(STDERR,"Usage: php system/cli/merchant_api_sync.php /absolute/private/config.json preview|sync|status\n");
+if (!(count($argv)===3 && in_array($argv[2],['preview','sync','status'],true)) &&
+    !(count($argv)===4 && $argv[2]==='acknowledge-absent')) {
+    fwrite(STDERR,"Usage: php system/cli/merchant_api_sync.php /absolute/private/config.json preview|sync|status|acknowledge-absent OFFER_ID\n");
     exit(2);
 }
 try {
@@ -21,7 +22,8 @@ try {
     $result=match ($argv[2]) {
         'preview'=>$sync->preview(),
         'status'=>$sync->status(),
-        'sync'=>$sync->run(time())
+        'sync'=>$sync->run(time()),
+        'acknowledge-absent'=>$sync->acknowledgeAbsent($argv[3])
     };
     echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES).PHP_EOL;
     exit(in_array($result['status'] ?? '',['retry','retry_wait'],true) || !empty($result['rejected_total']) || !empty($result['absent_from_new_snapshot']) ? 1 : 0);

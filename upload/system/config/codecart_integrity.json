@@ -601,8 +601,8 @@
         "system/library/template/twig.php": "b43b309502bd5d414c6a9552c42812609a5aae2a1b250aaf493ececd51548748",
         "system/library/url.php": "7ac07e1f50b49a4bb7745f8361eaaffe119a7e89ee9a50eeb01678f83191ba94",
         "system/startup.php": "ca4d6eda40000d2c401a6d8e125e88fa5536a046d6e4119279b089df3e0df8fc",
-        "system/library/codecart/src/MerchantApiSync.php": "439af99aeb2fe194e916424fc04d0f5651f71b0a7cdd7632c6d4f4112a187aa9",
-        "system/cli/merchant_api_sync.php": "2a0a7be0ee2c429d689fb402101856fe7aa14174f085e7777003d628328220b0"
+        "system/library/codecart/src/MerchantApiSync.php": "1527c246ac400c43f1e09e8a53e5149ac5ff89b17eb57f8bf616842f389a0ccd",
+        "system/cli/merchant_api_sync.php": "e27ec5fa643937d500a7121e7595ded6c9354985bac36099aa75acd7448261d5"
     },
     "version": "3.0.6.1",
     "package_build": "2.7.4"

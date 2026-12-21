@@ -100,6 +100,24 @@ try {
     touch($dir.'/feed.xml',$now+12);
     check($sync->run($now+607)['absent_from_new_snapshot']===1,'missing offer warning');
     check($sync->status()['absent_offer_ids_sample']===['2'],'missing offer ID is visible');
+    // A -> B -> C: a repeatedly absent offer remains unresolved on later snapshots.
+    touch($dir.'/feed.xml',$now+13);
+    check($sync->run($now+608)['absent_from_new_snapshot']===1,'unresolved absence survives another snapshot');
+    check($sync->status()['absent_offer_ids_sample']===['2'],'unresolved ID survives another snapshot');
+    check($sync->acknowledgeAbsent('2')['absent_from_new_snapshot']===0,'explicit local acknowledgment clears absence');
+    touch($dir.'/feed.xml',$now+14);
+    check($sync->run($now+609)['absent_from_new_snapshot']===0,'acknowledged absence remains cleared');
+    file_put_contents($dir.'/feed.xml',$makeXml('125.96 DKK'));
+    touch($dir.'/feed.xml',$now+15);
+    check($sync->run($now+610)['absent_from_new_snapshot']===0,'offer returns');
+    file_put_contents($dir.'/feed.xml',$makeXml('125.96 DKK','shop.example',null));
+    touch($dir.'/feed.xml',$now+16);
+    check($sync->run($now+611)['absent_from_new_snapshot']===1,'subsequent absence detected again');
+    file_put_contents($dir.'/feed.xml',$makeXml('125.96 DKK'));
+    touch($dir.'/feed.xml',$now+17);
+    check($sync->run($now+612)['absent_from_new_snapshot']===0,'reappearance resolves without acknowledgment');
+    rejected(static fn()=>MerchantApiSync::validateConfig(array_replace($raw,['feed_label'=>'DK_S7'])),'unsupported underscore rejected');
+
     check(count(array_filter($calls,static fn($call)=>str_contains($call[1],'productInputs:insert')))===$beforePosts,'conflict and removal never write');
     // Different store or language or currency has different scope state.
     $raw['store_id']=8;

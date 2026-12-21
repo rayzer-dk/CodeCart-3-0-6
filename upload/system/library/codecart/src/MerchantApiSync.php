@@ -45,7 +45,7 @@ final class MerchantApiSync {
             'account_id'=>'/^[1-9][0-9]{0,18}$/D',
             'data_source_id'=>'/^[1-9][0-9]{0,18}$/D',
             'content_language'=>'/^[a-z]{2}$/D',
-            'feed_label'=>'/^[A-Z0-9_-]{1,20}$/D',
+            'feed_label'=>'/^[A-Z0-9-]{1,20}$/D',
             'currency'=>'/^[A-Z]{3}$/D',
             'snapshot'=>'/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\.xml$/D',
             'service_account'=>'/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\.json$/D'
@@ -265,6 +265,70 @@ final class MerchantApiSync {
         return is_file($state) ? self::readJson($state) : ['status'=>'not_started','enabled'=>$this->config['enabled']];
     }
 
+    /** Return all unresolved absent offers, not just the preceding snapshot's warnings. */
+    private static function readAbsent(string $dir,array $state): array {
+        $name=$state['absent_file'] ?? '';
+        if (!is_string($name) || !preg_match('/^absent-[0-9a-f]{16}\.json$/D',$name)) {
+            if (empty($state['absent_from_new_snapshot'])) { return []; }
+            throw new \RuntimeException('Missing unresolved offer warning file.');
+        }
+        $file=$dir.'/'.$name;
+        if (!is_file($file) || is_link($file) || filesize($file)>3145728 || (fileperms($file)&0077)!==0) {
+            throw new \RuntimeException('Invalid unresolved offer warning file.');
+        }
+        $ids=json_decode((string)file_get_contents($file),true);
+        if (!is_array($ids) || !array_is_list($ids) || count($ids)>self::MAX_PRODUCTS) {
+            throw new \RuntimeException('Invalid unresolved offer warning list.');
+        }
+        $result=[];
+        foreach ($ids as $id) {
+            if (!is_string($id) || !preg_match('/^[1-9][0-9]{0,18}$/D',$id)) { throw new \RuntimeException('Invalid unresolved offer ID.'); }
+            $result[$id]=true;
+        }
+        return $result;
+    }
+
+    private static function saveAbsent(string $dir,array &$state,array $missing): void {
+        if (count($missing)>self::MAX_PRODUCTS) {
+            throw new \RuntimeException('Unresolved offer warning limit reached; review and acknowledge old IDs.');
+        }
+        $ids=array_map('strval',array_keys($missing));
+        $name='absent-'.bin2hex(random_bytes(8)).'.json';
+        self::writeJson($dir.'/'.$name,$ids);
+        $state['absent_file']=$name;
+        $state['absent_from_new_snapshot']=count($ids);
+        $state['absent_offer_ids_sample']=array_slice($ids,0,10);
+        // Keep the new warning list and its state pointer atomic as a pair.
+        self::writeJson($dir.'/state.json',$state);
+        foreach (glob($dir.'/absent-*.json') ?: [] as $old) { if ($old!==$dir.'/'.$name) { unlink($old); } }
+    }
+
+    private function acquireTargetLock() {
+        $lockPath=$this->directory.'/target-'.$this->target.'.lock';
+        if (is_link($lockPath)) { throw new \RuntimeException('Invalid Merchant target lock.'); }
+        $lock=fopen($lockPath,'c');
+        if ($lock===false) { throw new \RuntimeException('Cannot open Merchant target lock.'); }
+        chmod($lockPath,0600);
+        if (!flock($lock,LOCK_EX|LOCK_NB)) { fclose($lock); return false; }
+        return $lock;
+    }
+
+    /** Local acknowledgment of one reviewed offer. Never issues a network request. */
+    public function acknowledgeAbsent(string $id): array {
+        if (!preg_match('/^[1-9][0-9]{0,18}$/D',$id)) { throw new \RuntimeException('Invalid offer ID.'); }
+        $lock=$this->acquireTargetLock();
+        if ($lock===false) { throw new \RuntimeException('Merchant sync is running; retry acknowledgment later.'); }
+        try {
+            $dir=$this->stateDirectory();
+            $state=self::readJson($dir.'/state.json');
+            $missing=self::readAbsent($dir,$state);
+            if (!isset($missing[$id])) { throw new \RuntimeException('Offer ID is not in the unresolved warning list.'); }
+            unset($missing[$id]);
+            self::saveAbsent($dir,$state,$missing);
+            return ['status'=>'acknowledged','offer_id'=>$id,'absent_from_new_snapshot'=>$state['absent_from_new_snapshot']];
+        } finally { fclose($lock); }
+    }
+
     private function prepare(string $dir,array $info,int $now,?array $previous): array {
         // Queue creation completes before any network calls. Bad XML cannot produce a partial upload.
         $name='queue-'.bin2hex(random_bytes(8)).'.jsonl';
@@ -287,8 +351,10 @@ final class MerchantApiSync {
             fclose($handle); $handle=null;
             if (!chmod($temp,0600) || !rename($temp,$path)) { throw new \RuntimeException('Cannot publish queue.'); }
             $state=['queue'=>$name,'source_identity'=>$info['identity'],'snapshot_time'=>$info['mtime'],'created_at'=>$now,'offset'=>0,'processed'=>0,'products'=>$count,'sent_total'=>0,'rejected_total'=>0,'attempts'=>0,'retry_at'=>0,'status'=>'ready'];
-            // Report offers absent from the previous snapshot, never delete an external listing.
-            $missing=0; $sample=[];
+            // Carry forward unresolved offers until they reappear or are explicitly acknowledged.
+            // Report absent entries only; never delete a listing in Merchant Center.
+            $missing=$previous===null ? [] : self::readAbsent($dir,$previous);
+            $missing=array_diff_key($missing,$present);
             if ($previous!==null && preg_match('/^queue-[0-9a-f]{16}\.jsonl$/D',(string)$previous['queue'])) {
                 $prior=fopen($dir.'/'.$previous['queue'],'rb');
                 if ($prior===false) { throw new \RuntimeException('Cannot compare previous Merchant queue.'); }
@@ -296,13 +362,14 @@ final class MerchantApiSync {
                     while (($line=fgets($prior,262145))!==false) {
                         $item=json_decode($line,true);
                         if (!is_array($item) || !isset($item['offerId'])) { throw new \RuntimeException('Invalid prior Merchant item.'); }
-                        if (!isset($present[$item['offerId']])) { ++$missing; if (count($sample)<10) { $sample[]=$item['offerId']; } }
+                        if (!isset($present[$item['offerId']])) {
+                            $missing[$item['offerId']]=true;
+                            if (count($missing)>self::MAX_PRODUCTS) { throw new \RuntimeException('Unresolved offer warning limit reached; review and acknowledge old IDs.'); }
+                        }
                     }
                 } finally { fclose($prior); }
             }
-            $state['absent_from_new_snapshot']=$missing;
-            $state['absent_offer_ids_sample']=$sample;
-            self::writeJson($dir.'/state.json',$state);
+            self::saveAbsent($dir,$state,$missing);
             // Remove completed or abandoned queue files only after durable new state.
             foreach (glob($dir.'/queue-*.jsonl') ?: [] as $old) { if ($old!==$path) { unlink($old); } }
             return $state;
@@ -415,12 +482,8 @@ final class MerchantApiSync {
     public function run(int $now): array {
         if (!$this->config['enabled']) { return ['status'=>'disabled','sent'=>0]; }
         // Serialize by Merchant product identity even when a different local store uses the same account/label.
-        $lockPath=$this->directory.'/target-'.$this->target.'.lock';
-        if (is_link($lockPath)) { throw new \RuntimeException('Invalid Merchant target lock.'); }
-        $lock=fopen($lockPath,'c');
-        if ($lock===false) { throw new \RuntimeException('Cannot open Merchant target lock.'); }
-        chmod($lockPath,0600);
-        if (!flock($lock,LOCK_EX|LOCK_NB)) { fclose($lock); return ['status'=>'busy','sent'=>0]; }
+        $lock=$this->acquireTargetLock();
+        if ($lock===false) { return ['status'=>'busy','sent'=>0]; }
         try {
             $binding=$this->directory.'/target-'.$this->target.'.json';
             if (is_file($binding)) {
