@@ -23,7 +23,7 @@
     "symfony/polyfill-ctype": "1.37.0",
     "symfony/polyfill-mbstring": "1.44.1",
     "symfony/polyfill-php80": "1.43.0",
-    "twig/twig": "3.32.0"
+    "twig/twig": "3.32.1"
   },
   "config": {
     "vendor-dir": "upload/system/storage/vendor",

@@ -73,7 +73,7 @@
         },
         {
             "name": "twig/twig",
-            "version": "v3.32.0"
+            "version": "v3.32.1"
         }
     ]
 }
