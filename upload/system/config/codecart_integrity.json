@@ -70,7 +70,7 @@
         "admin/controller/tool/notification.php": "ed41d33c424cf948bd9a8a27c3c123801bd1f356201d313f76ab833590c1ee9c",
         "admin/controller/user/user.php": "8482a0d9a74cd84f518882a9c8c42a8657b3f9139419b0a8a0d4ecd5722ed854",
         "admin/controller/user/user_permission.php": "6680ffa3f3a361cbd77749c441bb496bb4b2b2e7c7e4698deee616da421f5299",
-        "admin/index.php": "bb728776ae05be63bd12b54419121206a45c4e47dc6628bd84d27cde33b8183e",
+        "admin/index.php": "ec200a84f9ddc6a05b76e0a634e57096561c20ba58ca1bf0cc80324afddb62ce",
         "admin/language/en-gb/catalog/public_document.php": "05160b1a8dde588ad3d5fd0b62ad8141283016ccc2c7c5c66aacdabf6b6069af",
         "admin/language/en-gb/common/column_left.php": "d946927bdbb0b6ba9ba870a0db81bff95fc949ed603c59f57fe68274f047aef5",
         "admin/language/en-gb/common/dashboard.php": "e043e6588bf17d6a088fb5c742fc797f66313c7af2c12dbb646a9a5a668b45a5",
@@ -458,11 +458,11 @@
         "catalog/view/theme/default/template/product/product.twig": "5bd3c3f9fd87dfad01b4db8a0bc92d91735ec05dae2afd5e84bc4435b62c92c0",
         "catalog/view/theme/default/template/product/search.twig": "fc75c1462619b18ae48b0379b34cbc3c1fc834a076e75e266b71458d8a86bb07",
         "catalog/view/theme/default/template/product/special.twig": "a82960e8a18d0ab6bd1e10f900dd022de0536c7b6783dcda0180bca4551d0ea3",
-        "cli.php": "f611b43eafcc316f60db35d05228710978208de7276d4c03188fa79efbe335d5",
+        "cli.php": "3b3103b39c4752ac1c45b9926065263e9fabf85b8fdf3e3dfa40548e8a5e81e3",
         "codecart-app-sw.js": "4aed176ffc45a2f2b742cef593586ea1ae84b40bb71cd4624ec2c63a79800f41",
         "codecart-sw.js": "bb93a2470e3ae31af38b9543a77c493d0803df5ef623b7fd386402e7b59d1364",
-        "cron.php": "d8e0f2b4c92ee41b7bf845bccb0def082b295b2921a305aea4af03786d31d492",
-        "index.php": "ab0993652e07001513b289f89b2457e685229bd45d192ffdbdda171030a5fdf8",
+        "cron.php": "85bcbbffef6d3cc6b1c49bc8622a56d34c28916ce7edf44bcf96110d414b6cc2",
+        "index.php": "118d1da33702e2ffd688f521899e526cfe6e044f08f1a51f4b1498acd4b7a4f7",
         "sitemap.xsl": "5ebb936721e658107ae30f9133e5ff73b1c39b7bb81717a78b358363adf8aa1f",
         "system/cli/merchant_api_sync.php": "e27ec5fa643937d500a7121e7595ded6c9354985bac36099aa75acd7448261d5",
         "system/config/catalog.php": "230c6f1da60a970cadaeda72f8f595ea203dc50e3f4bf1d7e9eccdd22bf031a4",
@@ -628,5 +628,5 @@
         "system/startup.php": "ca4d6eda40000d2c401a6d8e125e88fa5536a046d6e4119279b089df3e0df8fc"
     },
     "version": "3.0.6.1",
-    "package_build": "2.7.4"
+    "package_build": "2.7.5"
 }
