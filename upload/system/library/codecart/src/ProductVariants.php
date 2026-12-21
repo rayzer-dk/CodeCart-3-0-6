@@ -119,16 +119,42 @@ final class ProductVariants {
         } finally { $this->db->query("SELECT RELEASE_LOCK('cc_variant_families')"); }
     }
 
-    public function visible(int $product): array {
-        if (!$this->config->get('codecart_variants_status') || $product<1) { return []; }
+    public function visibleGroups(array $products): array {
+        if (!$this->config->get('codecart_variants_status')) { return []; }
+        $ids=array_values(array_unique(array_filter(array_map('intval',$products),static function($id){return $id>0;})));
+        if (!$ids) { return []; }
         $store=(int)$this->config->get('config_store_id'); $lang=(int)$this->config->get('config_language_id');
-        $q=$this->db->query("SELECT f.family_id,f.axes FROM ".DB_PREFIX."codecart_variant_member m JOIN ".DB_PREFIX."codecart_variant_family f ON f.family_id=m.family_id WHERE m.product_id=".$product." LIMIT 1");
-        if (!$q->num_rows) { return []; }
-        $axes=self::parseIds((string)$q->row['axes'],5);
-        $rows=$this->db->query("SELECT p.product_id FROM ".DB_PREFIX."codecart_variant_member m JOIN ".DB_PREFIX."product p ON p.product_id=m.product_id JOIN ".DB_PREFIX."product_to_store ps ON ps.product_id=p.product_id AND ps.store_id=".$store." JOIN ".DB_PREFIX."product_description pd ON pd.product_id=p.product_id AND pd.language_id=".$lang." WHERE m.family_id=".(int)$q->row['family_id']." AND p.status=1 AND p.date_available<=NOW() ORDER BY p.product_id LIMIT 50")->rows;
-        $ids=array_map('intval',array_column($rows,'product_id'));
-        if (count($ids)<2 || !in_array($product,$ids,true)) { return []; }
-        try { return self::labels($ids,$axes,$this->values($ids,$axes,$lang)); }
-        catch (\InvalidArgumentException $e) { return []; }
+        $result=[];
+        foreach (array_chunk($ids,50) as $batch) {
+            $rows=$this->db->query("SELECT f.family_id,f.name AS family_name,f.axes,p.product_id,p.noindex,pa.attribute_id,pa.text,ad.name FROM ".DB_PREFIX."codecart_variant_family f JOIN ".DB_PREFIX."codecart_variant_member m ON m.family_id=f.family_id JOIN ".DB_PREFIX."product p ON p.product_id=m.product_id JOIN ".DB_PREFIX."product_to_store ps ON ps.product_id=p.product_id AND ps.store_id=".$store." JOIN ".DB_PREFIX."product_description pd ON pd.product_id=p.product_id AND pd.language_id=".$lang." LEFT JOIN ".DB_PREFIX."product_attribute pa ON pa.product_id=p.product_id AND pa.language_id=".$lang." AND FIND_IN_SET(pa.attribute_id,f.axes)>0 LEFT JOIN ".DB_PREFIX."attribute_description ad ON ad.attribute_id=pa.attribute_id AND ad.language_id=pa.language_id WHERE p.status=1 AND p.date_available<=NOW() AND f.family_id IN (SELECT family_id FROM ".DB_PREFIX."codecart_variant_member WHERE product_id IN (".implode(',',$batch).")) ORDER BY f.family_id,p.product_id,pa.attribute_id")->rows;
+            $families=[];
+            foreach ($rows as $row) {
+                $family=(int)$row['family_id']; $product=(int)$row['product_id'];
+                $families[$family]['name']=(string)$row['family_name'];
+                $families[$family]['axes']=(string)$row['axes'];
+                $families[$family]['members'][$product]=true;
+                if (!$this->config->get('config_noindex_status') || (int)($row['noindex'] ?? 0)>0) { $families[$family]['schema_members'][$product]=true; }
+                $families[$family]['rows'][]=$row;
+                $families[$family]['options'][$product][(int)$row['attribute_id']]=['name'=>trim((string)$row['name']),'value'=>trim((string)$row['text'])];
+            }
+            foreach ($families as $family=>$data) {
+                $members=array_keys($data['members']);
+                if (count($members)<2 || count($members)>50) { continue; }
+                try {
+                    $axes=self::parseIds($data['axes'],5);
+                    $labels=self::labels($members,$axes,$data['rows']);
+                } catch (\InvalidArgumentException $e) { continue; }
+                foreach (array_intersect($batch,$members) as $product) {
+                    $options=[];
+                    foreach ($axes as $axis) { $options[]=$data['options'][$product][$axis]; }
+                    $result[$product]=['id'=>'cc-'.$store.'-'.$family,'name'=>$data['name'],'members'=>$members,'schema_members'=>array_keys($data['schema_members'] ?? []),'labels'=>$labels,'options'=>$options];
+                }
+            }
+        }
+        return $result;
+    }
+
+    public function visible(int $product): array {
+        return $this->visibleGroups([$product])[$product]['labels'] ?? [];
     }
 }

@@ -39,3 +39,9 @@ Run `php tools/structured-data-check.php` locally or see the "CodeCart source in
 Documentation: https://developers.google.com/search/docs/appearance/structured-data/shipping-policy and https://developers.google.com/search/docs/appearance/structured-data/return-policy
 
 **Back up site files and database before deploying any update.**
+
+## Native Merchant XML feed
+
+The built-in feed validates the check digit of GTIN-8/12/13/14. It does not claim `identifier_exists=no` merely because an identifier is missing. Use the existing Merchant feed Diagnostics panel to identify missing or invalid values; correct catalogue records with manufacturer-supplied codes. The feed and built-in Product offer use the same GTIN validation.
+
+The feed uses a store/language/currency-specific completed XML file for up to five minutes. Requests share a non-blocking generation lock; a cold concurrent request or generation failure receives HTTP 503 with Retry-After rather than an unrelated or indefinitely stale file. Generation remains on demand, not a recurrent full-catalog job. Public prices are based on the configured default customer group and store tax location, not the querying shopper's personal addresses. Check that the selected currency and applicable tax-inclusive price agree with the landing page and Merchant Center. An independent page/JSON-LD/feed comparison and scheduled regeneration are separate work; do not assume configuring the XML feed proves the storefront price is visible or identical.
