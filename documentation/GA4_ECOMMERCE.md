@@ -1,0 +1,21 @@
+# Native GA4 ecommerce
+
+Configure Extensions → Analytics → Google Analytics for each store. Leave the extension disabled when unused. Existing Tracking Code (legacy mode) keeps the present behavior. In Native GA4 ecommerce mode enter the property's Measurement ID (`G-...`), enable the CodeCart cookie consent feature, and switch the extension on. The legacy code field is preserved but not rendered in native mode. Disable any other GA/GTM ecommerce implementation on the same storefront; native mode also refuses to initialize when it detects an existing Google tag. Do not duplicate GA4 tracking through a theme or GTM.
+
+## Behavior
+
+- No Google Analytics script or event is sent before the visitor consents to analytics. Granting consent loads the tag once; refusal, withdrawal, and the consent reset stop native tracking. Advertising storage, advertising user data, personalization, and Google signals are disabled. The native script sends a page view with the query string stripped, and an origin-only referrer. Review enhanced measurement, automatic collection, and data retention in the GA4 property itself.
+- `view_item` uses the displayed product's actual base/special price before tax; `view_cart` and `begin_checkout` use the cart's actual products and selling currency. Tracking cannot reveal prices hidden from the visitor.
+- `add_to_cart` measures actual increased cart quantity after a successful native AJAX operation. Failed validations, unchanged quantities, duplicate responses and mere clicks do not emit it.
+- `purchase` uses the confirmed session-bound order, the recorded exchange rate and stored monetary rows, excluding tax and shipping from merchandise value. Native coupon/reward adjustments are distributed over product values; vouchers and account credit are payment instruments, not price cuts. For a shipping-inclusive coupon, the stored order totals do not identify the product versus shipping portions, so the reduction is apportioned as an order discount. Do not interpret that allocation as a payment-provider ledger.
+- An installation/store/order-specific transaction ID is stable across reloads. Purchase reloads are additionally suppressed for up to 90 days (100 recent records) in consent-controlled browser storage. The server does not replay prior orders on refresh; checkout entry is suppressed for identical cart contents in the same browser session for 30 minutes. Browser privacy settings, blockers, missed success-page visits and off-site callbacks can cause incomplete analytics.
+- The payload contains catalog item names and numeric product IDs, quantities, monetary fields, and a technical transaction ID. It omits free-form product options, user identity, contact and address data, private order comments, and coupon codes. No server API secret or new background request is introduced.
+- Native code targets the normal storefront header, product and cart controllers, and the resolved checkout page. A third-party checkout that bypasses these controllers or the normal success page needs its own tested adapter.
+
+## Refunds and validation
+
+Canceling an order or creating a return is not proof of money refunded. There is no universal confirmed refund record in the native platform. Automatic GA4 refund events are deliberately not sent. Use a provider-specific confirmed refund integration with the original transaction identifier and consent/attribution, then validate the exact refund amount, currency, and item quantities using the GA4 Measurement Protocol before enabling it. This prevents false refunds, wrong attribution, and duplicate partial refunds.
+
+Verify the GA4 property using its DebugView in a disposable staging store. Check both grant and refusal, successful and failed cart additions, alternate currency, order-level reductions, order success refresh, and an actual provider confirmation. The included automated tests use fixtures and intercept the external Google URL; no real Google events or account data are sent.
+
+Official references: [GA4 ecommerce events](https://developers.google.com/analytics/devguides/collection/ga4/ecommerce), [GA4 validation](https://developers.google.com/analytics/devguides/collection/ga4/validate-ecommerce).

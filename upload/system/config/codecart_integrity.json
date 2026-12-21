@@ -285,7 +285,7 @@
         "catalog/controller/mail/register.php": "534d4443fb0c4f1d9f246425ab02cf972b87842f7ce0ec9204bb63f2ddc4ba15",
         "catalog/controller/product/category.php": "589a4e5f60944b1c28c37f5b88f93c428af07c52286a0b225702de0c4950129a",
         "catalog/controller/product/manufacturer.php": "443c5e63691bfb91d05cafe19183ea0f16494fce37e403c986b62295648b7a67",
-        "catalog/controller/product/product.php": "f3280f27705e9c95055ff1c6b8fe86250decd7818843e0cb93772afb59488fc6",
+        "catalog/controller/product/product.php": "5e277620297407b43aa649dc3912aa3357228d02dc0bec25296d3b5e91c89253",
         "catalog/controller/product/search.php": "a418614c81fbd2c6155ea2c46b483a707dda4be680569a48d4362d1edaee593e",
         "catalog/controller/product/special.php": "5e19e0d00b5b27ec61d4ae26895e2b471b0c004ad0521da3cbd685bdc3961824",
         "catalog/controller/startup/codecart_compatibility.php": "985fee378f4aab1414506e65cc43c3b2f197f180bd88eac7df439306db4400f4",
@@ -420,7 +420,7 @@
         "catalog/view/theme/default/template/checkout/shipping_method.twig": "ea7beb31fbf92a8e5d8158c8bbd2e5b59420bd53c7dc44cfcbd8abf47fc4062a",
         "catalog/view/theme/default/template/common/cart.twig": "84102e428c380f99269c1a0225f7292f1d091b3d8c91edf69b97bbd10cbfb08d",
         "catalog/view/theme/default/template/common/codecart_form.twig": "e3f3175f0ee58c2946ec315a835639c51bcec2131b1e6d713172a89a544ce4c2",
-        "catalog/view/theme/default/template/common/cookie_consent.twig": "580c3f49de7ad654584097e0c132ef2664cfb8379df60722aac67e08f9434080",
+        "catalog/view/theme/default/template/common/cookie_consent.twig": "693b692f5e7e8acd15dd14a478f3be425138fa19bb9594d08786c8db8e3a5186",
         "catalog/view/theme/default/template/common/footer.twig": "85579c8eb1dae8fb91c61416a95e74e5e971d84907dff60453b3867546b8ca8f",
         "catalog/view/theme/default/template/common/header.twig": "7b0e0ce12b885fd80a3a12b8e7f31e21c632d26edbe175f7c0af49b2753bb28b",
         "catalog/view/theme/default/template/common/menu.twig": "0e76b2a60f0feee75acd36ea6be5162cd1ccf8a47801dde52511bebd7a380efe",
@@ -600,7 +600,8 @@
         "system/library/template.php": "24b41e46f1867061a4b3efe5d4f9624c505334a0705479e43ba2f541d1ea49bd",
         "system/library/template/twig.php": "b43b309502bd5d414c6a9552c42812609a5aae2a1b250aaf493ececd51548748",
         "system/library/url.php": "7ac07e1f50b49a4bb7745f8361eaaffe119a7e89ee9a50eeb01678f83191ba94",
-        "system/startup.php": "ca4d6eda40000d2c401a6d8e125e88fa5536a046d6e4119279b089df3e0df8fc"
+        "system/startup.php": "ca4d6eda40000d2c401a6d8e125e88fa5536a046d6e4119279b089df3e0df8fc",
+        "system/library/codecart/src/Ga4Ecommerce.php": "3feaa1196415e4683b8ea0ce1b923d5a04d126b2a3b8b74ed644b1fd0d40b135"
     },
     "version": "3.0.6.1",
     "package_build": "2.7.4"
