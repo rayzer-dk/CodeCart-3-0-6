@@ -1,0 +1,9 @@
+/* Keep the full set of crawlable links; compact the storefront presentation only. */
+@media(max-width:767px){
+ .pagination.ccp-pagination{display:flex!important;flex-wrap:nowrap!important;align-items:center;justify-content:center;gap:4px;max-width:100%;width:100%;margin:12px auto!important;padding:0!important;box-sizing:border-box;list-style:none}
+ .pagination.ccp-pagination>li{display:flex;flex:0 1 42px;min-width:0;margin:0!important;padding:0!important}
+ .pagination.ccp-pagination>li.ccp-page-extra{display:none!important}
+ .pagination.ccp-pagination>li.ccp-page-edge{flex-basis:36px}
+ .pagination.ccp-pagination>li>a,.pagination.ccp-pagination>li>span{display:flex!important;align-items:center;justify-content:center;width:100%!important;min-width:0!important;height:40px!important;margin:0!important;padding:0 2px!important;box-sizing:border-box;border-radius:var(--border-radius-1,var(--ccp-store-radius,8px))!important;font-size:clamp(10px,3.3vw,14px);line-height:1;white-space:nowrap;float:none!important}
+ .pagination.ccp-pagination>li>a:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+}
