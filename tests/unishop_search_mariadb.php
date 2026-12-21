@@ -17,7 +17,7 @@ $patch = static function (string $file, string $source) use ($apply, $adapter): 
     foreach ($adapter->getElementsByTagName('file') as $entry) {
         if ($entry->getAttribute('path') !== $file) { continue; }
         foreach ($entry->getElementsByTagName('operation') as $op) {
-            [$source, $found] = $apply($source, $op, 'unishop2_compatibility_pro_100', '1.1.7', $file);
+            [$source, $found] = $apply($source, $op, 'unishop2_compatibility_pro_100', '1.1.8', $file);
             check($found, 'Missing search adapter anchor in ' . $file);
             $count++;
         }

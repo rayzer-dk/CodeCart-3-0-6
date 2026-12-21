@@ -2,7 +2,7 @@
 declare(strict_types=1);
 $root = dirname(__DIR__);
 $xml = simplexml_load_file($root . '/bonus-source/unishop2_compatibility/install.xml');
-if (!$xml || (string)$xml->code !== 'unishop2_compatibility_pro_100' || (string)$xml->version !== '1.1.7') {
+if (!$xml || (string)$xml->code !== 'unishop2_compatibility_pro_100' || (string)$xml->version !== '1.1.8') {
     throw new RuntimeException('Compatibility modification identity changed');
 }
 require_once $root . '/upload/system/helper/codecart_patch_level.php';
@@ -28,6 +28,7 @@ $searchPositions = [
 ];
 $targets = array_map('count', $searchPositions) + [
     'catalog/controller/checkout/uni_checkout.php' => 1,
+    'catalog/view/theme/unishop2/template/checkout/uni_checkout.twig' => 1,
     'catalog/controller/tool/uni_tool.php' => 1,
     'catalog/controller/extension/module/uni_new_data.php' => 5,
     'catalog/model/extension/module/uni_new_data.php' => 9,
@@ -108,4 +109,4 @@ if (is_file($root . '/bonuses/Settings_Cleaner_Pro_v1.0.0.ocmod.zip') ||
     !is_file($root . '/bonuses/Settings_Cleaner_Pro_v1.1.0.ocmod.zip')) {
     throw new RuntimeException('Duplicate or missing cleaner archive');
 }
-echo "PASS: optional theme guards, 1.1.7 identity, target structure, native header syntax and unique settings cleaner bonus.\n";
+echo "PASS: optional theme guards, 1.1.8 identity, target structure, native header syntax and unique settings cleaner bonus.\n";

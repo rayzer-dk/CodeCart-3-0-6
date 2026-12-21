@@ -3,7 +3,7 @@ declare(strict_types=1);
 $root=dirname(__DIR__);
 $xml=simplexml_load_file($root.'/bonus-source/unishop2_compatibility/install.xml');
 function mobileCardCheck($ok,string $message):void { if (!$ok) throw new RuntimeException($message); }
-mobileCardCheck($xml!==false&&(string)$xml->version==='1.1.7','Compatibility version');
+mobileCardCheck($xml!==false&&(string)$xml->version==='1.1.8','Compatibility version');
 $prefix='catalog/view/theme/unishop2/template/';
 $moduleFiles=['extension/module/blog_latest.twig','extension/module/blog_featured.twig','extension/module/featured_article.twig'];
 $relatedFiles=['blog/article.twig','information/uni_news_story.twig','extension/module/uni_news_related.twig'];
@@ -68,3 +68,22 @@ $carousel=$twig->createTemplate((string)$entries['extension/module/carousel.twig
 foreach([1,2,3] as $n) mobileCardCheck(str_contains($carousel->render(['columns_mobile'=>$n]),'0:{items:'.$n.'}'),'Carousel explicit column count');
 mobileCardCheck(str_contains($carousel->render([]),'0:{items:2}'),'Carousel legacy default two');
 echo "PASS: article and related cards, native mobile settings, exact Twig rendering, desktop and legacy defaults.\n";
+
+// The checkout-only spacer is literal HTML, independent of custom styles.
+// The normal storefront Twig adapter uses autoescape=false.
+$checkoutOps=$xml->xpath('/modification/file[@path="catalog/view/theme/unishop2/template/checkout/uni_checkout.twig"]/operation');
+mobileCardCheck(count($checkoutOps)===1,'One scoped checkout breadcrumb operation');
+$op=$checkoutOps[0];
+mobileCardCheck((string)$op['error']==='skip'&&(string)$op->add['position']==='replace','Optional exact checkout operation');
+$checkoutTwig=new Twig\Environment(new Twig\Loader\ArrayLoader(),['cache'=>false,'autoescape'=>false]);
+$compiled=$checkoutTwig->createTemplate((string)$op->add);
+$icon='<i class="fa fa-home" aria-hidden="true"></i>';
+foreach([$icon.'Головна',$icon.'<span class="sr-only">Головна</span>',$icon,'Головна'] as $label) {
+    $data=['key'=>0,'breadcrumb'=>['href'=>'/','text'=>$label]];
+    $actual=$compiled->render($data);
+    $expected=$label===$icon||$label==='Головна'?$label:str_replace('</i>','</i>&nbsp;',$label);
+    mobileCardCheck($actual==='<li><a href="/">'.$expected.'</a></li>','First checkout crumb, with and without icon/text');
+    $data['key']=1;
+    mobileCardCheck($compiled->render($data)==='<li><a href="/">'.$label.'</a></li>','Subsequent checkout crumb unchanged');
+}
+echo "PASS: checkout home icon and label spacing; icon-only and subsequent breadcrumbs unchanged.\n";
