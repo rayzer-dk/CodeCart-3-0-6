@@ -53,7 +53,9 @@
     document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'hidden') flush();
     });
-    window.addEventListener('pagehide', flush);
+    // Chromium can fire pagehide while the document is still visible. The library
+    // finalizes pending INP on hidden visibilitychange, so an early pagehide send
+    // would discard genuine observations. A missing visibility event drops a sample.
     window.addEventListener('pageshow', function (event) {
         if (event.persisted && !stopped && consent()) { sent = false; metrics = {}; }
     });
