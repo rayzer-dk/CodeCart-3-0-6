@@ -119,4 +119,51 @@ $r->get('config')->settings['analytics_google_code'] = '&lt;script&gt;legacy();&
 $_COOKIE = ['CCPCONSENT'=>json_encode(['v'=>1,'a'=>1,'m'=>0])];
 $r->set('request',new Request());
 checkGa4($controller->index() === '<script>legacy();</script>', 'Existing legacy code preserved, no native tag');
+// Exercise actual checkout success controller, including its order-id lifecycle.
+require_once DIR_APPLICATION . 'controller/checkout/success.php';
+$r->get('config')->settings['analytics_google_mode'] = 'native';
+$r->set('session',(object)['data'=>['currency'=>'DKK','order_id'=>123]]);
+$r->set('customer',new class {
+    public function isLogged() { return false; }
+    public function getId() { return 0; }
+});
+$r->set('cart',new class { public function clear() {} });
+$r->set('currency',new class {
+    public function has($code) { return true; }
+    public function getDecimalPlace($code) { return 2; }
+});
+$r->set('load',new class {
+    public function language($route) {}
+    public function model($route) {}
+    public function controller($route) { return ''; }
+    public function view($route,$data) { return 'Rendered checkout success'; }
+});
+$r->set('language',new class { public function get($key) { return 'Message %s'; } });
+$r->set('document',new class {
+    public function setTitle($title) {}
+    public function setRobots($robots) {}
+});
+$r->set('url',new class { public function link($route,$query='',$secure=false) { return 'https://shop.example/' . $route; } });
+$r->set('response',new class {
+    public string $output = '';
+    public function setOutput($output) { $this->output=$output; }
+});
+$r->set('model_checkout_order',new class($order,$products,$totals) {
+    public int $calls=0;
+    public function __construct(public array $order,public array $products,public array $totals) { $this->order['customer_id']=0; }
+    public function getOrder($id) { $this->calls++; return $this->order; }
+    public function getOrderProducts($id) { return $this->products; }
+    public function getOrderTotals($id) { return $this->totals; }
+});
+$success = new ControllerCheckoutSuccess($r);
+$success->index();
+checkGa4($r->get('codecart_ga4_page_events')[0]['params']['transaction_id'] === $p['params']['transaction_id'], 'Actual success controller emits accepted session purchase');
+checkGa4(!isset($r->get('session')->data['order_id']), 'Success consumes session order');
+$r->set('codecart_ga4_page_events',null);
+$success->index();
+checkGa4($r->get('codecart_ga4_page_events') === null && $r->get('model_checkout_order')->calls === 1, 'Refresh does not query or re-emit purchase');
+$r->get('session')->data['order_id']=124;
+$r->get('model_checkout_order')->order['order_status_id']=7;
+$success->index();
+checkGa4($r->get('codecart_ga4_page_events') === null && $r->get('response')->output==='Rendered checkout success','Failed positive order status does not report purchase or break page');
 echo "PASS GA4 consent, native/legacy/OFF, cart delta, order money, transaction identity and PII.\n";
