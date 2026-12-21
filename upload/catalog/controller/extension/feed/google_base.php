@@ -213,6 +213,7 @@ class ControllerExtensionFeedGoogleBase extends Controller {
         $this->streamFile($target);
     }
 
+    /** @phpstan-impure File modification time may change while acquiring the feed lock. */
     private function freshFile(string $file): bool {
         clearstatcache(true, $file);
         return is_file($file) && is_readable($file) && \CodeCart\Core\MerchantData::fresh((int)filemtime($file),time());

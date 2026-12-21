@@ -260,7 +260,7 @@
         "catalog/controller/cron/order_mail.php": "2c7940a0a7f005094b3f5c1379b976d2f7f3c355b54bebf84953ba9cacfadeba",
         "catalog/controller/cron/queue_worker.php": "8165aa080f3e6927c149c49b81ba7e5e03b78c50ffc9ca69f714e113d52e89da",
         "catalog/controller/extension/captcha/basic.php": "8010f5cce5c612bec0d7fef3429e624bf7d7603bc7bbcf98633fb044874298d5",
-        "catalog/controller/extension/feed/google_base.php": "967a760b206f483a975047b9b3dbe5717b1d6f8ada6736316af3ceb18015b1a6",
+        "catalog/controller/extension/feed/google_base.php": "22afcc622eaf7b0f64863018d43c8592d6bd592b60d010bd8ed44ac88840413d",
         "catalog/controller/extension/feed/google_sitemap.php": "5a5f602f91dc6fa5732c7d2b170ccad85f91cf5a6e4729abf91c19a0c8cba373",
         "catalog/controller/extension/module/bestseller.php": "bacce0c3ea847cf2e493379ab9f58b977f1ca0dd3ecb5c1b7f8ed403f33243cd",
         "catalog/controller/extension/module/carousel.php": "08135d000e40879976569d4b3991e328b22b15fbbe72506f1ed6354f97adcd05",
