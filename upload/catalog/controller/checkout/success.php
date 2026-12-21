@@ -13,9 +13,9 @@ class ControllerCheckoutSuccess extends Controller {
                     $this->load->model('checkout/order');
                     $ga4_order_id = (int)$this->session->data['order_id'];
                     $ga4_order = $this->model_checkout_order->getOrder($ga4_order_id);
-                    if ($ga4_order && (int)$ga4_order['store_id'] === (int)$this->config->get('config_store_id') && (int)$ga4_order['order_status_id'] > 0 && ((int)$ga4_order['customer_id'] === 0 || (int)$ga4_order['customer_id'] === (int)$this->customer->getId())) {
+                    if ($ga4_order && (int)$ga4_order['store_id'] === (int)$this->config->get('config_store_id') && in_array((int)$ga4_order['order_status_id'], \CodeCart\Core\Ga4Ecommerce::acceptedStatuses($this->config), true) && ((int)$ga4_order['customer_id'] === 0 || (int)$ga4_order['customer_id'] === (int)$this->customer->getId())) {
                         $ga4_code = (string)$ga4_order['currency_code'];
-                        $ga4_event = \CodeCart\Core\Ga4Ecommerce::purchase($ga4_order, $this->model_checkout_order->getOrderProducts($ga4_order_id), $this->model_checkout_order->getOrderTotals($ga4_order_id), (int)$this->config->get('config_store_id'), $this->currency->has($ga4_code) ? (int)$this->currency->getDecimalPlace($ga4_code) : 2);
+                        $ga4_event = \CodeCart\Core\Ga4Ecommerce::purchase($ga4_order, $this->model_checkout_order->getOrderProducts($ga4_order_id), $this->model_checkout_order->getOrderTotals($ga4_order_id), (int)$this->config->get('config_store_id'), \CodeCart\Core\Ga4Ecommerce::acceptedStatuses($this->config), $this->currency->has($ga4_code) ? (int)$this->currency->getDecimalPlace($ga4_code) : 2);
                         if ($ga4_event) { $this->registry->set('codecart_ga4_page_events', [$ga4_event]); }
                     }
                 } catch (\Throwable $e) {

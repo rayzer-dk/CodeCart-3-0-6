@@ -109,6 +109,7 @@
             window.gtag('config', config.id, {send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:cleanLocation(),page_referrer:cleanReferrer(),page_title:window.location.pathname});
             var tag = document.createElement('script');
             tag.async = true;
+            tag.referrerPolicy = 'no-referrer';
             tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(config.id);
             document.head.appendChild(tag);
             loaded = true;

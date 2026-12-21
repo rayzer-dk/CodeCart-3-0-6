@@ -285,7 +285,7 @@
         "catalog/controller/mail/register.php": "534d4443fb0c4f1d9f246425ab02cf972b87842f7ce0ec9204bb63f2ddc4ba15",
         "catalog/controller/product/category.php": "589a4e5f60944b1c28c37f5b88f93c428af07c52286a0b225702de0c4950129a",
         "catalog/controller/product/manufacturer.php": "443c5e63691bfb91d05cafe19183ea0f16494fce37e403c986b62295648b7a67",
-        "catalog/controller/product/product.php": "5e277620297407b43aa649dc3912aa3357228d02dc0bec25296d3b5e91c89253",
+        "catalog/controller/product/product.php": "437198060e10f35421ef7483245fd97958cbecf77688ecead481b61e165132e3",
         "catalog/controller/product/search.php": "a418614c81fbd2c6155ea2c46b483a707dda4be680569a48d4362d1edaee593e",
         "catalog/controller/product/special.php": "5e19e0d00b5b27ec61d4ae26895e2b471b0c004ad0521da3cbd685bdc3961824",
         "catalog/controller/startup/codecart_compatibility.php": "985fee378f4aab1414506e65cc43c3b2f197f180bd88eac7df439306db4400f4",
@@ -601,7 +601,7 @@
         "system/library/template/twig.php": "b43b309502bd5d414c6a9552c42812609a5aae2a1b250aaf493ececd51548748",
         "system/library/url.php": "7ac07e1f50b49a4bb7745f8361eaaffe119a7e89ee9a50eeb01678f83191ba94",
         "system/startup.php": "ca4d6eda40000d2c401a6d8e125e88fa5536a046d6e4119279b089df3e0df8fc",
-        "system/library/codecart/src/Ga4Ecommerce.php": "3feaa1196415e4683b8ea0ce1b923d5a04d126b2a3b8b74ed644b1fd0d40b135"
+        "system/library/codecart/src/Ga4Ecommerce.php": "4777fa1b144d93f710306118d1a9bc674e094ab1e59a1cfa5a4d574078cbf0a5"
     },
     "version": "3.0.6.1",
     "package_build": "2.7.4"

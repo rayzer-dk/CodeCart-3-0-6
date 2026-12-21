@@ -10,6 +10,9 @@ final class Ga4Ecommerce {
         if (!$config->get('analytics_google_status') || $config->get('analytics_google_mode') !== 'native' || !$config->get('config_cookie_consent_status')) {
             return '';
         }
+        // Secondary shops inherit store 0 configuration unless explicitly overridden.
+        $owner = $config->get('analytics_google_native_store_id');
+        if (!is_scalar($owner) || !preg_match('/^[0-9]+$/D', (string)$owner) || (int)$owner !== (int)$config->get('config_store_id')) { return ''; }
         $id = trim((string)$config->get('analytics_google_measurement_id'));
         return self::validId($id) ? $id : '';
     }
@@ -71,8 +74,14 @@ final class Ga4Ecommerce {
         return ['event'=>$event,'params'=>['currency'=>$currency,'value'=>Money::decimal($value,$decimals),'items'=>$items]];
     }
 
-    public static function purchase(array $order, array $products, array $totals, int $storeId, int $decimals = 2): array {
-        if ((int)($order['store_id'] ?? -1) !== $storeId || (int)($order['order_id'] ?? 0) <= 0 || (int)($order['order_status_id'] ?? 0) <= 0) { return []; }
+    public static function acceptedStatuses($config): array {
+        $statuses = array_map('intval', array_merge((array)$config->get('config_processing_status'), (array)$config->get('config_complete_status')));
+        $fraud = (int)$config->get('config_fraud_status_id');
+        return array_values(array_unique(array_filter($statuses, static function (int $id) use ($fraud): bool { return $id > 0 && $id !== $fraud; })));
+    }
+
+    public static function purchase(array $order, array $products, array $totals, int $storeId, array $acceptedStatuses, int $decimals = 2): array {
+        if ((int)($order['store_id'] ?? -1) !== $storeId || (int)($order['order_id'] ?? 0) <= 0 || !in_array((int)($order['order_status_id'] ?? 0), $acceptedStatuses, true)) { return []; }
         $tax = $shipping = $discount = 0.0;
         foreach ($totals as $total) {
             $amount = (float)$total['value'];

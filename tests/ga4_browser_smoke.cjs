@@ -11,6 +11,7 @@ const jquery = fs.readFileSync(path.join(root, 'jquery/jquery-3.8.0.min.js'), 'u
     try {
         const context = await browser.newContext();
         let tagRequests = 0;
+        const tagReferrers = [];
         let mode = 'view';
         let store = 1;
         const event = (name, transaction, id) => ({
@@ -20,6 +21,7 @@ const jquery = fs.readFileSync(path.join(root, 'jquery/jquery-3.8.0.min.js'), 'u
             const url = new URL(route.request().url());
             if (url.hostname === 'www.googletagmanager.com' && url.pathname === '/gtag/js') {
                 tagRequests++;
+                tagReferrers.push(route.request().headers().referer);
                 return route.fulfill({contentType:'application/javascript',body:'/* external tag mocked */'});
             }
             if (url.hostname !== 'ga4.test') return route.abort();
@@ -49,6 +51,7 @@ const jquery = fs.readFileSync(path.join(root, 'jquery/jquery-3.8.0.min.js'), 'u
         // Wait for only the intercepted tag request, never a real network call.
         await page.waitForLoadState('networkidle');
         assert.equal(tagRequests,1);
+        assert.deepEqual(tagReferrers,[undefined]);
         assert.deepEqual((await getEvents()).map(x=>x[1]),['page_view','view_item']);
         assert.ok(!JSON.stringify(await getEvents()).includes('PRIVATE-'));
         await add('/failed-add');
