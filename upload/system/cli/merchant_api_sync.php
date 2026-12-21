@@ -1,0 +1,36 @@
+<?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+
+require_once dirname(__DIR__).'/library/codecart/src/MerchantApiSync.php';
+use CodeCart\Core\MerchantApiSync;
+
+if (count($argv)!==3 || !in_array($argv[2],['preview','sync','status'],true)) {
+    fwrite(STDERR,"Usage: php system/cli/merchant_api_sync.php /absolute/private/config.json preview|sync|status\n");
+    exit(2);
+}
+try {
+    $file=realpath($argv[1]);
+    $root=realpath(dirname(__DIR__,2));
+    if ($file===false || $root===false || !is_file($file) || is_link($argv[1]) || !is_readable($file) ||
+        str_starts_with($file,$root.DIRECTORY_SEPARATOR) || (fileperms($file)&0077)!==0 || filesize($file)>65536) {
+        throw new RuntimeException('Use a private (0600) config JSON file outside the web root.');
+    }
+    $config=json_decode((string)file_get_contents($file),true);
+    if (!is_array($config)) { throw new RuntimeException('Invalid config JSON.'); }
+    $sync=new MerchantApiSync($config,dirname($file));
+    $result=match ($argv[2]) {
+        'preview'=>$sync->preview(),
+        'status'=>$sync->status(),
+        'sync'=>$sync->run(time())
+    };
+    echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES).PHP_EOL;
+    exit(in_array($result['status'] ?? '',['retry','retry_wait'],true) || !empty($result['rejected_total']) || !empty($result['absent_from_new_snapshot']) ? 1 : 0);
+} catch (RuntimeException $e) {
+    // All application-generated exceptions are sanitized and contain no provider payloads.
+    fwrite(STDERR,'Merchant API: '.$e->getMessage().PHP_EOL);
+    exit(1);
+} catch (Throwable $e) {
+    fwrite(STDERR,"Merchant API: unexpected local failure.\n");
+    exit(1);
+}
+

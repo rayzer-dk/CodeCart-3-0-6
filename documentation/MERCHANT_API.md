@@ -1,0 +1,100 @@
+# Optional Google Merchant API v1 publisher
+
+The ordinary native XML feed remains unchanged. This optional server-side CLI consumes a locally exported XML snapshot from that feed, using exactly its public price, currency, availability and product IDs. It does not retrieve customer, order or payment details.
+
+## Requirements and activation (English)
+
+* The CLI is disabled until an administrator creates private configuration and explicitly sets enabled to true. No storefront requests, events, database schema, background jobs or automatic Google calls are added by installation.
+* PHP 8.2 or newer with cURL, OpenSSL, XMLReader, SimpleXML and mbstring; valid TLS certificates; a local filesystem with working flock and atomic rename.
+* In Google Cloud, enable Merchant API and register the developer project for Merchant Center. Create a service account, grant it the appropriate Merchant Center access and download its own JSON key. Never send this key in chat, in Git or through a URL.
+* In Merchant Center, configure an **online primary API data source**, with a dedicated combination of content language and feed label. This implementation deliberately requires explicit matching values on the data source. Use a unique feed label for each store/currency and intended target market. Do not simultaneously publish the same catalog through both API and file sources for the same destination; make any migration separately in Merchant Center.
+* The CLI verifies the source via GET and checks an existing processed product's primary source before inserting a changed product. It refuses to move products from another source. Google processing is asynchronous, so exclusive ownership of the chosen label/source remains essential; a GET returning 404 is not a guarantee against a concurrent publisher.
+* Keep all configurations for the same Merchant account in one private directory (mode 0700, outside the web root and any web-server aliases). Each configuration, JSON key and exported snapshot must be 0600. A durable local binding prevents reuse of an account/language/label for another store, source or currency within this directory.
+
+Example config file `/home/shop/merchant-private/store7-en-dkk.json` (replace all example values with your own; copy the actual service-account key into the same private directory):
+
+```json
+{
+  "enabled": false,
+  "store_id": 7,
+  "store_url": "https://shop.example/shop/",
+  "account_id": "123456789",
+  "data_source_id": "987654321",
+  "content_language": "en",
+  "feed_label": "DK-S7",
+  "currency": "DKK",
+  "snapshot": "store7-en-dkk.xml",
+  "service_account": "store7-service-account.json",
+  "batch_size": 10,
+  "max_snapshot_age_seconds": 3600
+}
+```
+
+Export the **actual public feed URL** shown in the store's native Google Base settings. Confirm language and currency in the feed before publishing. Replace the local snapshot atomically only after a successful download. The example is illustrative, not a live site:
+
+```sh
+umask 077
+cd /home/shop/merchant-private
+tmp=$(mktemp ./merchant-feed.XXXXXX)
+if curl --fail --silent --show-error --proto '=https' --connect-timeout 10 --max-time 120 \
+  'https://shop.example/shop/google-merchant-en-gb.xml' -o "$tmp"; then
+  chmod 600 "$tmp" && mv -f "$tmp" store7-en-dkk.xml
+else
+  rm -f "$tmp"
+fi
+```
+
+Alternatively copy the already-generated native XML snapshot to a temporary file and atomically rename it. Do not export the feed for a different storefront. The CLI validates storefront origin/path and currency for every offer. Each snapshot is limited to 50 MiB, 100,000 products and 128 KiB per XML product; malformed, duplicate or wrong-store/currency entries block the entire queue.
+
+From the installed storefront directory:
+
+```sh
+php system/cli/merchant_api_sync.php /home/shop/merchant-private/store7-en-dkk.json preview
+php system/cli/merchant_api_sync.php /home/shop/merchant-private/store7-en-dkk.json status
+```
+
+Preview validates the input with **no** calls to Google and no state changes. Once happy with the preview, enable the config explicitly and run:
+
+```sh
+php system/cli/merchant_api_sync.php /home/shop/merchant-private/store7-en-dkk.json sync
+```
+
+A successful input response means the update was accepted for processing, **not** that the product is approved or live. View its final status in Merchant Center. No Google account or live products are touched during CodeCart tests.
+
+If you choose automation, schedule fresh exports at a suitable cadence (e.g. every 30 minutes), then invoke the sync command every five minutes using your hosting control panel or operating-system cron. Do not enable the built-in ordinary XML scheduler in Merchant Center for the same target catalog. For large initial catalogs, configure a suitable batch and snapshot age: the default is 10 writes per run, maximum 50; snapshots expire after an hour by default (maximum 24 hours). A stable snapshot is completed before taking a newer one, unless it has expired; avoid refreshing snapshots faster than the initial queue can be processed. Remove the cron job or set enabled to false to stop immediately.
+
+### Operational behavior
+
+* Queue and per-offer fingerprints survive process restarts in the private directory. Separate state is bound to the exact store, source, language, currency and label. Keep the directory when updating CodeCart; back it up separately from public web assets.
+* Identical accepted payloads are skipped for 25 days, then refreshed from a fresh snapshot. Each retry uses the same product identity and data source; there is no duplicate append. Per run there are limited product writes and at most 1,000 scanned queue records, with a wall-time guard. HTTP 429 and server/transport errors persist an exponential retry delay and respect Retry-After (capped at 24 hours). Credential and response bodies are never printed.
+* HTTP 400 rejections and 409 ownership conflicts are counted, the last rejected offer ID/status is recorded, and the same rejected payload is not retried for 24 hours. Use Merchant Center and corrected snapshots for product-specific fixes. Empty snapshots never replace an active queue.
+* `status` reports progress, accepted count, rejected count, retry time and a sample of IDs absent from the newest snapshot compared to the prior queue. Nonzero CLI exit status flags retry/rejected/absent items. A removed product or an invalid item is **not automatically deleted or zeroed** in Merchant Center. Review absent-product warnings and deactivate/remove those entries in Merchant Center as appropriate, otherwise previously submitted listings may remain until Google expires them. Do not represent this initial publisher as automatic removal or processed status reconciliation.
+* No account, source, advertising campaign or billing settings are created, updated or deleted by this CLI.
+
+Official documentation: [API authentication](https://developers.google.com/merchant/api/guides/quickstart/authentication), [ProductInput insert](https://developers.google.com/merchant/api/reference/rest/products_v1/accounts.productInputs/insert), [source types](https://developers.google.com/merchant/api/reference/rest/datasources_v1/accounts.dataSources), [processed product](https://developers.google.com/merchant/api/reference/rest/products_v1/accounts.products), [ProductAttributes](https://developers.google.com/merchant/api/reference/rest/products_v1/ProductAttributes).
+
+## Русский
+
+Прямое обновление каталога через Google Merchant API v1 необязательно. Обычный XML продолжает работать. Интеграция выключена по умолчанию и не добавляет запросов на витрину. Это серверный CLI, не дополнительное расширение и не новый пункт админки.
+
+1. В Google Cloud включи Merchant API, зарегистрируй проект разработчика и создай служебный аккаунт. Добавь его в Merchant Center с необходимыми правами.
+2. Создай отдельный основной источник типа API с фиксированными языком и меткой фида. Используй уникальную метку для магазина/валюты; не публикуй один каталог параллельно через два источника для одной цели.
+3. Создай закрытую папку вне веб-каталога (0700), а файлы конфигурации, ключа и XML сохрани с правами 0600. Пример JSON выше. Не размещай ключ в репозитории и не передавай его через URL.
+4. Выгрузи свежий штатный XML-фид, проверь язык и валюту, запусти команду preview из примера. Она ничего не отправляет в Google.
+5. Если проверка прошла, установи enabled=true и запусти sync. Команда status показывает прогресс. Для автоматической работы настроить внешнее расписание выгрузки XML и выполнения sync не чаще одного раза в пять минут.
+6. Повторно отправляются только изменённые или давно не обновлявшиеся товары. Сбой сохраняет очередь, а 429 откладывает следующую попытку. Перед записью проверяется, что товар не принадлежит другому основному источнику. Это не отменяет обязательного выбора отдельного источника.
+
+Важно: при удалении товара из фида CLI показывает предупреждение, но не удаляет товар из Merchant Center автоматически. Проверь отсутствующие предложения и статус обработки в Merchant Center. Успешная отправка не означает одобрение товара. Остановить интеграцию можно через enabled=false или удаление задания cron, не затрагивая обычный XML. Реальная авторизация и обновление товаров требуют твоего аккаунта; автоматические тесты используют фиктивные данные.
+
+## Українська
+
+Пряме оновлення каталогу через Google Merchant API v1 є необов'язковим. Звичайний XML-фід залишається доступним. Інтеграція вимкнена за замовчуванням і не додає запитів на вітрину. Це серверна CLI-команда, а не новий модуль чи пункт меню.
+
+1. У Google Cloud увімкни Merchant API, зареєструй проєкт розробника, створи службовий обліковий запис та надай йому необхідний доступ у Merchant Center.
+2. Створи окреме основне джерело типу API з фіксованими мовою й міткою фіда. Використовуй власну мітку для кожного магазину/валюти та не публікуй той самий каталог паралельно через два джерела для однієї цілі.
+3. Створи приватний каталог поза вебкоренем (0700), конфігурацію, ключ та XML збережи з правами 0600. Приклад JSON вище. Не розміщуй ключ у репозиторії й не передавай його через URL.
+4. Експортуй актуальний штатний XML-фід, перевір мову і валюту, виконай preview. Ця команда нічого не надсилає до Google.
+5. Після перевірки встанови enabled=true та виконай sync. Команда status показує стан черги. Для автоматизації налаштуй окремі завдання експорту XML і sync не частіше одного разу на п'ять хвилин.
+6. Незмінені товари пропускаються до планового повторного оновлення. Помилки зберігають позицію черги, відповідь 429 відкладає наступну спробу. Перед записом перевіряється належність товару до основного джерела.
+
+Важливо: якщо товар відсутній у новому фіді, CLI попередить про це, але не видалятиме пропозицію в Merchant Center автоматично. Перевір відсутні пропозиції та статус обробки в Merchant Center. Успішне надсилання не означає схвалення товару. Для зупинки встанови enabled=false або вимкни cron; звичайний XML-фід не зміниться. Реальна авторизація потребує твого облікового запису; автоматичні тести використовують імітацію відповідей.
