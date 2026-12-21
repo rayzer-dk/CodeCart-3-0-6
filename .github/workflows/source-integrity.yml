@@ -30,6 +30,7 @@ jobs:
           php tests/merchant_variant_groups_smoke.php
           php tests/merchant_diagnostics_smoke.php
           python3 tests/merchant_feed_smoke.py
+          python3 tests/merchant_consistency_smoke.py
       - name: Search matching and SQL regression
         run: |
           php tests/smart_search_smoke.php
