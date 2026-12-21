@@ -450,7 +450,7 @@ html.ccp-admin-dark #content[class*="ccp-main-ui-"] {
 
 /* Keep healthy stock green with plain white digits. */
 #content .ccp-qpf-quantity-value > .label.label-success {
-  background-color:var(--ccp-status-success,#50B64D);
+  background-color:var(--ccp-status-success,#3B8438);
   color:#fff;
   text-shadow:none;
 }
@@ -591,7 +591,7 @@ html.ccp-admin-dark #content {
 #content {
   --ccp-status-primary:#285bd4;
   --ccp-status-info:#007f91;
-  --ccp-status-success:#50B64D;
+  --ccp-status-success:#3B8438;
   --ccp-status-warning:#cf3034;
   --ccp-status-danger:#cf3034;
   --ccp-status-default:#6e737a;

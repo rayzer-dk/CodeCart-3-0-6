@@ -74,7 +74,7 @@ export function measureGeometry(ids) {
         };
         const stockOk=badges.every(el=>{
           const style=getComputedStyle(el);
-          const stockGreen='rgb(0, 132, 61)';
+          const stockGreen='rgb(59, 132, 56)';
           return style.backgroundColor===stockGreen && style.color==='rgb(255, 255, 255)' && style.textShadow==='none' && contrast(style.color,stockGreen)>=4.5;
         });
         add(id,views.length>0&&views.length===edits.length&&views.every(el=>exact(el,green))&&edits.every(el=>exact(el,blue))&&stockOk,
