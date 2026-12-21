@@ -330,7 +330,29 @@ class ControllerCheckoutCart extends Controller {
 			}
 
 			if (!$json) {
+                // Compare persisted cart quantities, never merely a click or requested quantity.
+                $ga4_before = null;
+                if ($quantity > 0 && ($this->customer->isLogged() || !$this->config->get('config_customer_price')) && \CodeCart\Core\Ga4Ecommerce::consented($this->registry)) {
+                    try {
+                        $ga4_before = array_column($this->cart->getProducts(), 'quantity', 'cart_id');
+                    } catch (\Throwable $e) {
+                        $this->log->write('GA4 cart snapshot unavailable.');
+                    }
+                }
 				$this->cart->add($this->request->post['product_id'], $quantity, $option, $recurring_id);
+                if ($ga4_before !== null) {
+                    try {
+                        $ga4_rows = \CodeCart\Core\Ga4Ecommerce::addedProducts($ga4_before, $this->cart->getProducts(), $product_id);
+                        $ga4_event = \CodeCart\Core\Ga4Ecommerce::cartEvent($this->registry, 'add_to_cart', $ga4_rows);
+                        if ($ga4_event) {
+                            $ga4_event['id'] = bin2hex(random_bytes(16));
+                            $json['codecart_ga4'] = $ga4_event;
+                        }
+                    } catch (\Throwable $e) {
+                        $this->log->write('GA4 cart event unavailable.');
+                    }
+                }
+
 
 				$json['success'] = sprintf($this->language->get('text_success'), $this->url->link('product/product', 'product_id=' . $this->request->post['product_id']), htmlspecialchars((string)$product_info['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false), $this->url->link('checkout/cart'));
 

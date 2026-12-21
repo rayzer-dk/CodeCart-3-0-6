@@ -166,3 +166,4 @@ $_['text_seopult'] = 'SeoPult';
 $_['text_seopult_help'] = 'SeoPult instructions';
 $_['text_blogun'] = 'Blogun';
 $_['text_blogun_help'] = 'Blogun instructions';
+$_['text_seo_diagnostics'] = 'SEO diagnostics';

@@ -1,0 +1,118 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header"><div class="container-fluid">
+    <h1>{{ heading_title|e }}</h1>
+    <ul class="breadcrumb">{% for crumb in breadcrumbs %}<li><a href="{{ crumb.href|e }}">{{ crumb.text|e }}</a></li>{% endfor %}</ul>
+  </div></div>
+  <div class="container-fluid">
+    {% if error_warning %}<div class="alert alert-danger" role="alert">{{ error_warning|e }}</div>{% endif %}
+    <form method="get" action="index.php" class="form-inline">
+      <input type="hidden" name="route" value="report/seo_diagnostics">
+      <input type="hidden" name="user_token" value="{{ user_token|e }}">
+      <label for="seo-store">{{ text_store|e }}</label>
+      <select id="seo-store" name="store_id" class="form-control">
+        {% for id, store in stores %}<option value="{{ id }}" {% if id == store_id %}selected{% endif %}>{{ store.name|e }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-primary">{{ button_select|e }}</button>
+      <small>{{ base|e }}</small>
+    </form>
+    <p>{{ text_help|e }}</p>
+    <div class="row">
+      <div class="col-md-6"><div class="panel panel-default">
+        <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-check-circle"></i> {{ text_quality|e }}</h3></div>
+        <div class="panel-body"><p>{{ text_quality_hint|e }}</p>
+        {% for label in ['text_products','text_categories','text_manufacturers','text_information','text_articles','text_blog_categories'] %}
+          {% if links[label] is defined %}<a class="btn btn-default btn-sm" href="{{ links[label]|e }}">{{ attribute(_context,label)|e }}</a>{% endif %}
+        {% endfor %}
+        </div></div></div>
+      <div class="col-md-6"><div class="panel panel-default">
+        <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-link"></i> {{ text_settings|e }}</h3></div>
+        <div class="panel-body">
+        {% for label in ['text_seo_urls','text_lost_urls','text_relations','text_sitemap','text_merchant','text_vitals'] %}
+          {% if links[label] is defined %}<a class="btn btn-default btn-sm" href="{{ links[label]|e }}">{{ attribute(_context,label)|e }}</a>{% endif %}
+        {% endfor %}
+        </div></div></div>
+    </div>
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-chart-line"></i> {{ text_search_console|e }}</h3></div>
+      <div class="panel-body">
+        <p>{{ text_gsc_help|e }}</p>
+        <p class="text-muted">{{ text_manual|e }}</p>
+        <a class="btn btn-default btn-sm" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">{{ text_open_gsc|e }} <i class="fa fa-external-link"></i></a>
+        <form action="{{ action|e }}" method="post" enctype="multipart/form-data">
+          <input type="hidden" name="store_id" value="{{ store_id }}"><input type="hidden" name="operation" value="compare">
+          <div class="row">
+            {% for period in ['current','previous'] %}<div class="col-sm-6">
+              <h4>{{ attribute(_context,'text_' ~ period)|e }}</h4>
+              <div class="row">
+                <div class="col-sm-6 form-group"><label for="{{ period }}-start">{{ text_start|e }}</label><input id="{{ period }}-start" type="date" name="{{ period }}_start" value="{{ attribute(_context, period ~ '_start')|e }}" required class="form-control"></div>
+                <div class="col-sm-6 form-group"><label for="{{ period }}-end">{{ text_end|e }}</label><input id="{{ period }}-end" type="date" name="{{ period }}_end" value="{{ attribute(_context, period ~ '_end')|e }}" required class="form-control"></div>
+              </div>
+              <div class="form-group"><label for="{{ period }}-file">{{ text_file|e }}</label><input id="{{ period }}-file" name="{{ period }}_file" type="file" accept=".csv,text/csv" class="form-control" required></div>
+            </div>{% endfor %}
+          </div>
+          <div class="checkbox"><label><input name="confirm_scope" value="1" type="checkbox" required> {{ text_scope|e }}</label></div>
+          <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> {{ button_compare|e }}</button>
+        </form>
+        {% if result %}
+        <hr><p><strong>{{ result.kind == 'chart' ? text_chart|e : text_pages|e }}</strong></p>
+        <div class="table-responsive"><table class="table table-bordered">
+          <thead><tr><th scope="col">{{ text_status|e }}</th><th scope="col">{{ text_previous|e }}<br>{{ result.previous_range[0]|e }} – {{ result.previous_range[1]|e }}</th><th scope="col">{{ text_current|e }}<br>{{ result.current_range[0]|e }} – {{ result.current_range[1]|e }}</th><th scope="col">{{ text_change|e }}</th></tr></thead>
+          <tbody><tr><th>{{ text_clicks|e }}</th><td>{{ result.previous.clicks }}</td><td>{{ result.current.clicks }}</td><td>{{ result.click_delta }}</td></tr>
+          <tr><th>{{ text_impressions|e }}</th><td>{{ result.previous.impressions }}</td><td>{{ result.current.impressions }}</td><td>{{ result.impression_delta }}</td></tr>
+          <tr><th>{{ text_rows|e }}</th><td>{{ result.previous_rows }}</td><td>{{ result.current_rows }}</td><td></td></tr></tbody>
+        </table></div>
+        {% if result.kind == 'pages' %}
+          <p>{{ text_unknown_rows|e }}: {{ result.missing_in_current }}<br>{{ text_new_rows|e }}: {{ result.new_in_current }}</p>
+          <h4>{{ text_page_losses|e }} ({{ result.drops_total }})</h4>
+          <div class="table-responsive"><table class="table table-bordered">
+            <thead><tr><th>{{ text_url|e }}</th><th>{{ text_previous|e }}: {{ text_clicks|e }}</th><th>{{ text_current|e }}: {{ text_clicks|e }}</th><th>{{ text_clicks|e }}: {{ text_change|e }}</th><th>{{ text_impressions|e }}: {{ text_change|e }}</th></tr></thead>
+            <tbody>{% for row in result.drops %}<tr><td class="text-break"><a href="{{ row.url|e }}" target="_blank" rel="noopener noreferrer">{{ row.url|e }}</a></td><td>{{ row.previous_clicks }}</td><td>{{ row.clicks }}</td><td>{{ row.click_delta }}</td><td>{{ row.impression_delta }}</td></tr>{% else %}<tr><td colspan="5">{{ text_no_losses|e }}</td></tr>{% endfor %}</tbody>
+          </table></div>
+        {% endif %}{% endif %}
+      </div>
+    </div>
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-sitemap"></i> {{ text_crawl|e }}</h3></div>
+      <div class="panel-body">
+        <p>{{ text_crawl_help|e }}</p>
+        <form action="{{ action|e }}" method="post" enctype="multipart/form-data">
+          <input type="hidden" name="store_id" value="{{ store_id }}"><input type="hidden" name="operation" value="crawl">
+          <div class="form-group"><input name="crawl_file" aria-label="{{ text_crawl|e }}" type="file" accept=".json,application/json" class="form-control" required></div>
+          <div class="checkbox"><label><input name="confirm_scope" type="checkbox" value="1" required> {{ text_scope|e }}</label></div>
+          <button class="btn btn-primary">{{ button_crawl|e }}</button>
+        </form>
+        {% if crawl %}
+        <hr><p>{{ text_sample|e }}{% if crawl.sample_incomplete %} <strong>{{ text_partial|e }}</strong>{% endif %}</p>
+        {% if not crawl.has_observations %}<p>{{ text_observations_old|e }}</p>{% endif %}
+        <dl class="dl-horizontal"><dt>{{ text_sample_rows|e }}</dt><dd>{{ crawl.pages }}</dd><dt>{{ text_unchecked|e }}</dt><dd>{{ crawl.counts.unchecked }}</dd><dt>{{ text_uncanonical|e }}</dt><dd>{{ crawl.counts.noncanonical }}</dd><dt>{{ text_noindex|e }}</dt><dd>{{ crawl.counts.noindex }}</dd><dt>{{ text_orphan|e }}</dt><dd>{{ crawl.counts.possible_orphan }}</dd><dt>{{ text_conflicts|e }}</dt><dd>{% if crawl.has_observations %}{{ crawl.counts.observations }}{% else %}{{ text_unknown|e }}{% endif %}</dd></dl>
+        <div class="table-responsive"><table class="table table-bordered">
+          <thead><tr><th>{{ text_url|e }}</th><th>{{ text_status|e }}</th><th>{{ text_incoming|e }}</th><th>{{ text_canonical|e }}</th><th>{{ text_observations|e }}</th></tr></thead>
+          <tbody>{% for row in crawl.rows %}<tr><td class="text-break"><a href="{{ row.url|e }}" target="_blank" rel="noopener noreferrer">{{ row.url|e }}</a></td><td>{{ attribute(_context,'status_' ~ row.status)|e }}</td><td>{{ row.incoming }}</td><td class="text-break">{{ row.canonical|e }}</td><td>{% for issue in row.observations %}<div>{{ attribute(_context,'issue_' ~ issue)|e }}</div>{% endfor %}</td></tr>{% else %}<tr><td colspan="5">{{ text_unknown|e }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-search"></i> {{ text_inspection|e }}</h3></div>
+      <div class="panel-body">
+        <p>{{ text_inspection_help|e }}</p>
+        <form action="{{ action|e }}" method="post" enctype="multipart/form-data">
+          <input type="hidden" name="store_id" value="{{ store_id }}"><input type="hidden" name="operation" value="inspection">
+          <div class="form-group"><label for="inspection-url">{{ text_inspection_url|e }}</label><input id="inspection-url" name="inspection_url" type="url" maxlength="2048" class="form-control" required></div>
+          <div class="form-group"><input name="inspection_file" type="file" aria-label="{{ text_inspection|e }}" accept=".json,application/json" class="form-control" required></div>
+          <div class="checkbox"><label><input name="confirm_scope" type="checkbox" value="1" required> {{ text_scope|e }}</label></div>
+          <button class="btn btn-primary">{{ button_inspection|e }}</button>
+        </form>
+        {% if inspection %}
+        <hr><div class="table-responsive"><table class="table table-bordered">
+          <tbody>
+            {% for key, label in {'url':'text_url','verdict':'text_verdict','coverageState':'text_coverage','robotsTxtState':'text_robots','indexingState':'text_indexing','pageFetchState':'text_fetch','lastCrawlTime':'text_last_crawl','googleCanonical':'text_google_canonical','userCanonical':'text_user_canonical'} %}
+              <tr><th>{{ attribute(_context,label)|e }}</th><td class="text-break">{{ inspection[key] ? inspection[key]|e : text_unknown|e }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table></div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>{{ footer }}

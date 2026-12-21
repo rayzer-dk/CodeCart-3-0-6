@@ -166,3 +166,4 @@ $_['text_lost_urls'] = 'Втрачені адреси (404)';
 
 $_['text_public_document'] = 'Публічні документи';
 $_['text_search_query'] = 'Пошукові запити';
+$_['text_seo_diagnostics'] = 'SEO-діагностика';
