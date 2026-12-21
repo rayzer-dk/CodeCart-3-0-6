@@ -33,6 +33,10 @@ jobs:
           php tests/catalog_quality_smoke.php
           php tests/blog_landing_locale_smoke.php
           php tests/product_condition_smoke.php
+          php tests/seo_diagnostics_smoke.php
+          php tests/seo_diagnostics_controller_smoke.php
+          python3 tests/seo_diagnostics_crawl_smoke.py
+          python3 tests/relation_link_audit_smoke.py
       - name: Audit all changed tracked source files
         shell: bash
         env:

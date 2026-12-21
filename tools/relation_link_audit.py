@@ -8,6 +8,7 @@ rejected. Results describe the sampled graph, not Google's index.
 import argparse
 from collections import Counter, deque
 import csv
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -59,6 +60,8 @@ class Page(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.links = []
         self.canonical = None
+        self.canonical_declarations = []
+        self.alternates = []
         self.base = None
         self.noindex = False
         self.nofollow = False
@@ -70,9 +73,14 @@ class Page(HTMLParser):
                 self.links.append(a["href"])
         elif tag == "base" and a.get("href") and self.base is None:
             self.base = a["href"]
-        elif tag == "link" and "canonical" in (a.get("rel") or "").lower().split() and a.get("href"):
-            if self.canonical is None:
-                self.canonical = a["href"]
+        elif tag == "link" and a.get("href"):
+            rel = (a.get("rel") or "").lower().split()
+            if "canonical" in rel:
+                self.canonical_declarations.append(a["href"])
+                if self.canonical is None:
+                    self.canonical = a["href"]
+            if "alternate" in rel and a.get("hreflang"):
+                self.alternates.append((a["hreflang"].strip().lower(), a["href"]))
         elif tag == "meta" and (a.get("name") or "").lower() in ("robots", "googlebot"):
             directives = (a.get("content") or "").lower().replace(",", " ").split()
             self.noindex |= "noindex" in directives or "none" in directives
@@ -177,6 +185,34 @@ def load_sitemaps(fetcher, first, root, max_urls):
     return urls, issues, truncated
 
 
+def seo_observations(url, page, pages):
+    """HTML-only hints: never infer a conflict from an unfetched target."""
+    if page.get("status") != "ok":
+        return []
+    hints = set()
+    declarations = set(page.get("canonicals", []))
+    alternates = page.get("alternates", [])
+    if len(declarations) > 1:
+        hints.add("multiple_canonicals")
+    grouped = {}
+    for language, target in alternates:
+        grouped.setdefault(language, set()).add(target)
+    if any(len(values) > 1 for values in grouped.values()):
+        hints.add("duplicate_hreflang")
+    alternate_urls = {target for _, target in alternates}
+    if alternates and url not in alternate_urls:
+        hints.add("missing_hreflang_self")
+    for target in alternate_urls - {url}:
+        other = pages.get(target)
+        if not other or other.get("status") != "ok":
+            continue
+        if url not in {href for _, href in other.get("alternates", [])}:
+            hints.add("missing_hreflang_return")
+        if other.get("canonicals") and target not in set(other["canonicals"]):
+            hints.add("canonical_hreflang_conflict")
+    return sorted(hints)
+
+
 def graph_report(root, targets, pages, incomplete):
     # A self-link never counts as an incoming link.
     incoming = Counter()
@@ -215,8 +251,11 @@ def graph_report(root, targets, pages, incomplete):
         rows.append({"url": url, "status": status, "incoming_sample": incoming[url],
                      "reachable_in_sample": url in reachable,
                      "canonical": (page or {}).get("canonical", ""),
-                     "detail": (page or {}).get("detail", "")})
-    return {"scope": "homepage_and_sampled_sitemap_pages", "incomplete": incomplete,
+                     "detail": (page or {}).get("detail", ""),
+                     "observations": seo_observations(url, page or {}, pages)})
+    return {"scope": "homepage_and_sampled_sitemap_pages", "root": root,
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "observations_version": 1, "incomplete": incomplete,
             "sitemap_urls": len(targets), "checked_pages": len(pages),
             "counts": dict(Counter(row["status"] for row in rows)), "pages": rows}
 
@@ -256,8 +295,13 @@ def audit(args):
                     target = normalize(href, base)
                     if target and origin(target) == origin(root):
                         links.add(target)
+            canonicals = sorted({target for value in parser.canonical_declarations
+                                 if (target := normalize(value, base))})
+            alternates = sorted({(lang, target) for lang, value in parser.alternates
+                                 if (target := normalize(value, base))})
             pages[url] = {"status": "redirect" if final != url else "ok",
                           "canonical": canonical, "links": sorted(links),
+                          "canonicals": canonicals, "alternates": alternates,
                           "noindex": noindex, "detail": ""}
         except (HTTPError, URLError, OSError, ValueError, LookupError) as exc:
             incomplete = True
@@ -285,11 +329,11 @@ def main():
     with args.output.with_suffix(".json").open("w", encoding="utf-8") as file:
         json.dump(report, file, ensure_ascii=False, indent=2)
     with args.output.with_suffix(".csv").open("w", encoding="utf-8-sig", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=["url", "status", "incoming_sample", "reachable_in_sample", "canonical", "detail"])
+        writer = csv.DictWriter(file, fieldnames=["url", "status", "incoming_sample", "reachable_in_sample", "canonical", "detail", "observations"])
         writer.writeheader()
         for row in report["pages"]:
             # Prevent spreadsheet formula interpretation of untrusted text.
-            writer.writerow({key: "'" + value if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")) else value for key, value in row.items()})
+            writer.writerow({key: "'" + value if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")) else ", ".join(value) if key == "observations" else value for key, value in row.items()})
     print(json.dumps({key: value for key, value in report.items() if key != "pages"}, ensure_ascii=False, indent=2))
 
 
