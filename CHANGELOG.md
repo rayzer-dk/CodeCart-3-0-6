@@ -1,3 +1,13 @@
+# CodeCart 3.0.6.1 — Build 2.7.5
+
+- Align Merchant Center feed and product structured data: validate GTIN, handle offer price and stock consistently, and publish verified product variant groups. Add bounded caching and feed/page consistency diagnostics.
+- Add opt-in native GA4 ecommerce events with explicit consent, per-store configuration and transaction deduplication; retain the existing analytics mode.
+- Add native SEO diagnostics for imported Search Console reports, URL inspection results and bounded internal-link audits. No automatic external account connection.
+- Add opt-in sampled Web Vitals and crawl diagnostics with bounded local aggregates; avoid retaining raw visitor URLs or identifiers.
+- Add an optional Merchant API v1 CLI publisher with dry-run, dedicated data source checks, durable queue and retry handling. Automatic external deletion is not performed.
+- Compact mobile pagination, keep joined input buttons aligned, and bundle optional third-party theme compatibility adapter 1.1.7 for configured mobile article card counts. Preserve existing desktop navigation and original theme files.
+- Update Twig to 3.32.1 and synchronize the dependency inventory and integrity manifest. Core schema version remains 3.0.6.1.
+
 # CodeCart 3.0.6.1 — Build 2.7.4
 
 - Equalize dashboard metric cards and normalize extension icons in the admin header; preserve counters and dropdown content.
