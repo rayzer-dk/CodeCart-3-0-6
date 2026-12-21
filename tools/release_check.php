@@ -284,6 +284,7 @@ $gates = [
     ['tests/search_stats_repair_smoke.php'],
     ['tests/optional_theme_compat_smoke.php'],
     ['tests/unishop_related_price_ocmod_smoke.php'],
+    ['tests/unishop_mobile_cards_smoke.php'],
     ['tests/cart_headers_schema_smoke.php'],
     ['tests/catalog_quality_smoke.php'],
     ['tests/catalog_transfer_xlsx_preflight_smoke.php'],
