@@ -3,7 +3,7 @@
 - Restore requested red and green status badges with white stock digits in admin.
 - Resolve extension-list status from the verified setting used by each legacy extension, without changing its stored configuration or checkout adapters.
 - Extend category list controls for enabled status, main menu placement and columns, including nested categories; preserve ordering and indexing controls. Localize concurrent-edit warnings.
-- Bundle optional UniShop2 compatibility adapter 1.1.8: space the checkout breadcrumb icon, scope menu layout fixes and correct category-wall checkbox geometry without replacing original theme files.
+- Bundle optional third-party theme compatibility adapter 1.1.8: space the checkout breadcrumb icon, scope menu layout fixes and correct category-wall checkbox geometry without replacing original theme files.
 - Rebuild admin CSS and keep source integrity synchronized. Core schema version remains 3.0.6.1.
 
 # CodeCart 3.0.6.1 — Build 2.7.5
