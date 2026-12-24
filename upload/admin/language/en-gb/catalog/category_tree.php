@@ -11,6 +11,7 @@ $_['tree_save'] = 'Save';
 $_['tree_cancel'] = 'Cancel';
 $_['tree_drag_help'] = 'Drag';
 $_['tree_error'] = 'Could not save. Check permissions and try again.';
+$_['tree_stale_template'] = 'Outdated category template. Refresh modifications and clear the template cache.';
 $_['tree_loading'] = 'Saving…';
 $_['tree_limited'] = 'Only the first 10,000 categories are shown. Use the regular edit form for the rest.';
 $_['tree_root_option'] = 'No parent (root)';

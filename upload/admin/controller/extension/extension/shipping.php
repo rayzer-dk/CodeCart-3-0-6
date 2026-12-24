@@ -108,7 +108,7 @@ class ControllerExtensionExtensionShipping extends Controller {
 				$data['extensions'][] = array(
 					'code'      => $extension,
 					'name'       => $this->language->get('extension')->get('heading_title'),
-					'status'     => $this->config->get('shipping_' . $extension . '_status') ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
+					'status'     => $this->model_setting_extension->getDisplayStatus('shipping', $extension) ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
 					'sort_order' => $this->config->get('shipping_' . $extension . '_sort_order'),
 					'install'    => $this->url->link('extension/extension/shipping/install', 'user_token=' . $this->session->data['user_token'] . '&extension=' . $extension, true),
 					'uninstall'  => $this->url->link('extension/extension/shipping/uninstall', 'user_token=' . $this->session->data['user_token'] . '&extension=' . $extension, true),

@@ -596,7 +596,7 @@ class ModelCatalogCategory extends Model {
 	}
 
 	public function getAdminCategoryTreeRows() {
-		$query = $this->db->query("SELECT c.category_id, c.parent_id, c.sort_order, c.noindex, cd.name FROM " . DB_PREFIX . "category c LEFT JOIN " . DB_PREFIX . "category_description cd ON (c.category_id = cd.category_id) WHERE cd.language_id = '" . (int)$this->config->get('config_language_id') . "' ORDER BY c.parent_id, c.sort_order, cd.name");
+		$query = $this->db->query("SELECT c.category_id, c.parent_id, c.sort_order, c.noindex, c.status, c.`top`, c.`column`, cd.name FROM " . DB_PREFIX . "category c LEFT JOIN " . DB_PREFIX . "category_description cd ON (c.category_id = cd.category_id) WHERE cd.language_id = '" . (int)$this->config->get('config_language_id') . "' ORDER BY c.parent_id, c.sort_order, cd.name");
 		$by_parent = array();
 		foreach ($query->rows as $row) {
 			$parent_id = (int)$row['parent_id'];

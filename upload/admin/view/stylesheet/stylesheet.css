@@ -1738,7 +1738,9 @@ a { color: var(--ccp-admin-accent); }
 .btn { font-weight: 600; box-shadow: none; }
 .btn-primary { background-color: var(--ccp-admin-accent); border-color: var(--ccp-admin-accent); background-image: none; }
 .btn-primary:hover, .btn-primary:focus, .btn-primary:active, .btn-primary.active { filter: brightness(.92); background-color: var(--ccp-admin-accent); border-color: var(--ccp-admin-accent); }
-.form-control { border-color: #d7dee8; box-shadow: none; min-height: 34px; }
+.form-control { border-color: #d7dee8; box-shadow: none; }
+.form-control:where(:not([type="checkbox"]):not([type="radio"])) { min-height: 34px; }
+input[type="checkbox"].form-control, input[type="radio"].form-control { min-height: 0; padding: 0; box-shadow: none; }
 .form-control:focus { border-color: var(--ccp-admin-accent); box-shadow: 0 0 0 2px rgba(11, 111, 211, .12); }
 .panel { border-color: var(--ccp-admin-border); box-shadow: 0 1px 2px rgba(16, 24, 40, .04); overflow: visible; }
 .panel-default > .panel-heading { background: #fff; border-color: var(--ccp-admin-border); padding-top: 13px; padding-bottom: 13px; }
@@ -2055,7 +2057,7 @@ html.ccp-admin-dark hr{border-top-color:#354252!important}
 
 /* CodeCart PRO form-control geometry fix: prevent descenders clipping and center labels. */
 /* Use Bootstrap/native control geometry by default. Avoid overriding third-party module fields globally. */
-#content.ccp-native-form-controls .form-control:not(textarea):not(.input-sm):not(.input-lg){height:38px;min-height:38px;line-height:22px;padding-top:7px;padding-bottom:7px}
+#content.ccp-native-form-controls .form-control:not(textarea):not(.input-sm):not(.input-lg):where(:not([type="checkbox"]):not([type="radio"])){height:38px;min-height:38px;line-height:22px;padding-top:7px;padding-bottom:7px}
 #content.ccp-native-form-controls select.form-control:not(.input-sm):not(.input-lg){height:38px;min-height:38px;line-height:normal;padding-top:6px;padding-bottom:6px}
 /* CodeCart PRO canonical default-theme editor viewport guard. */
 #content.ccp-theme-admin{box-sizing:border-box!important;min-width:0!important;overflow-x:hidden!important}

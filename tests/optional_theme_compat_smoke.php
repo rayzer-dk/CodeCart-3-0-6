@@ -2,7 +2,7 @@
 declare(strict_types=1);
 $root = dirname(__DIR__);
 $xml = simplexml_load_file($root . '/bonus-source/unishop2_compatibility/install.xml');
-if (!$xml || (string)$xml->code !== 'unishop2_compatibility_pro_100' || (string)$xml->version !== '1.1.7') {
+if (!$xml || (string)$xml->code !== 'unishop2_compatibility_pro_100' || (string)$xml->version !== '1.2.0') {
     throw new RuntimeException('Compatibility modification identity changed');
 }
 require_once $root . '/upload/system/helper/codecart_patch_level.php';
@@ -26,8 +26,12 @@ $searchPositions = [
     'catalog/controller/product/search.php' => ['after'],
     'catalog/view/theme/unishop2/template/product/search.twig' => ['before', 'replace'],
 ];
+// Optional admin theme operations must also be covered, not silently ignored.
+$searchPositions['admin/view/template/extension/module/uni_settings.twig'] = ['after'];
+$searchPositions['admin/view/template/extension/module/uni_category_wall_v2.twig'] = ['replace'];
 $targets = array_map('count', $searchPositions) + [
     'catalog/controller/checkout/uni_checkout.php' => 1,
+    'catalog/view/theme/unishop2/template/checkout/uni_checkout.twig' => 1,
     'catalog/controller/tool/uni_tool.php' => 1,
     'catalog/controller/extension/module/uni_new_data.php' => 5,
     'catalog/model/extension/module/uni_new_data.php' => 9,
@@ -55,6 +59,26 @@ token_get_all('<?php ' . $updated, TOKEN_PARSE);
 if ($matches !== 1 || !str_contains($updated, 'catalog/view/javascript/bootstrap/js/bootstrap.min.js') ||
     str_contains($updated, (string)$scriptOperation->search)) {
     throw new RuntimeException('Unexpected Bootstrap replacement or repeated match');
+}
+$menuOperation = $xml->xpath('/modification/file[@path="admin/view/template/extension/module/uni_settings.twig"]/operation')[0];
+$menuTemplate = '{{ header }}<div id="unishop"><section id="tab-mainmenu"></section></div>';
+$menuUpdated = str_replace((string)$menuOperation->search, (string)$menuOperation->search . (string)$menuOperation->add, $menuTemplate, $menuMatches);
+if ($menuMatches !== 1 || substr_count($menuUpdated, 'id="ccp-unishop-mainmenu-layout"') !== 1 ||
+    !str_contains($menuUpdated, '#unishop #tab-mainmenu .bannerinmenu') ||
+    !str_contains($menuUpdated, '{{ header }}')) {
+    throw new RuntimeException('Unexpected main menu layout operation');
+}
+$wallOperation = $xml->xpath('/modification/file[@path="admin/view/template/extension/module/uni_category_wall_v2.twig"]/operation')[0];
+$wallFixture = '<input type="checkbox" name="cache" class="form-control" />'
+    . '<input type="checkbox" name="view_type" value="1" class="form-control">'
+    . '<input type="checkbox" name="unrelated" class="form-control">'
+    . '<input type="text" name="cache" class="form-control">';
+$wallUpdated = preg_replace((string)$wallOperation->search, (string)$wallOperation->add, $wallFixture, -1, $wallMatches);
+if ($wallMatches !== 2 || substr_count($wallUpdated, 'class="form-control"') !== 2 ||
+    !str_contains($wallUpdated, 'name="unrelated" class="form-control"') ||
+    !str_contains($wallUpdated, 'type="text" name="cache" class="form-control"') ||
+    preg_replace((string)$wallOperation->search, (string)$wallOperation->add, $wallUpdated) !== $wallUpdated) {
+    throw new RuntimeException('Unexpected category wall checkbox correction');
 }
 $seen = [];
 foreach ($xml->file as $file) {
@@ -108,4 +132,4 @@ if (is_file($root . '/bonuses/Settings_Cleaner_Pro_v1.0.0.ocmod.zip') ||
     !is_file($root . '/bonuses/Settings_Cleaner_Pro_v1.1.0.ocmod.zip')) {
     throw new RuntimeException('Duplicate or missing cleaner archive');
 }
-echo "PASS: optional theme guards, 1.1.7 identity, target structure, native header syntax and unique settings cleaner bonus.\n";
+echo "PASS: optional theme guards, 1.2.0 identity, target structure, native header syntax and unique settings cleaner bonus.\n";

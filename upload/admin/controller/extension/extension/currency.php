@@ -91,7 +91,7 @@ class ControllerExtensionExtensionCurrency extends Controller {
 				$data['extensions'][] = array(
 					'code'      => $extension,
 					'name'      => $this->language->get('extension')->get('heading_title'),
-					'status'    => $this->config->get('currency_' . $extension . '_status') ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
+					'status'    => $this->model_setting_extension->getDisplayStatus('currency', $extension) ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
 					'install'   => $this->url->link('extension/extension/currency/install', 'user_token=' . $this->session->data['user_token'] . '&extension=' . $extension, true),
 					'uninstall' => $this->url->link('extension/extension/currency/uninstall', 'user_token=' . $this->session->data['user_token'] . '&extension=' . $extension, true),
 					'installed' => in_array($extension, $extensions),

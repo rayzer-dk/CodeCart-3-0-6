@@ -17,7 +17,7 @@ for (const dark of [false,true]) test('classic blue dashboard cards and plain st
   }
   await tile.locator('.tile-footer a').focus();
   await expect(icon).toHaveCSS('opacity','1');
-  await expect(badge).toHaveCSS('background-color','rgb(0, 132, 61)');
+  await expect(badge).toHaveCSS('background-color','rgb(59, 132, 56)');
   await expect(badge).toHaveCSS('color','rgb(255, 255, 255)');
   await expect(badge).toHaveCSS('text-shadow','none');
 });
@@ -61,6 +61,9 @@ test('status labels stay filled and readable on tables, dashboard and extension 
   await page.addStyleTag({content:source.match(/<style>([\s\S]*?)<\/style>/)[1]});
   for(const dark of [false,true]){
     await page.evaluate(d=>document.documentElement.classList.toggle('ccp-admin-dark',d),dark);
+    await expect(page.locator('.codecart-scheduler-table .label-success')).toHaveCSS('background-color','rgb(59, 132, 56)');
+    await expect(page.locator('.codecart-scheduler-table .label-warning')).toHaveCSS('background-color','rgb(207, 48, 52)');
+    await expect(page.locator('.ccp-extension-status-on')).toHaveCSS('background-color','rgb(59, 132, 56)');
     const colors=await page.locator('.label,.ccp-extension-status').evaluateAll(elements=>elements.map(el=>{
       const s=getComputedStyle(el);
       const luminance=c=>c.match(/\d+/g).slice(0,3).map(v=>+v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);

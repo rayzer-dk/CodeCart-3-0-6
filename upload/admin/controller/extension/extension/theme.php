@@ -99,14 +99,15 @@ class ControllerExtensionExtensionTheme extends Controller {
 					
 				$store_data = array();
 				$primary_edit = $this->url->link('extension/theme/' . $extension, 'user_token=' . $this->session->data['user_token'] . '&store_id=0', true);
-				$primary_status = $this->config->get('theme_' . $extension . '_status') ? $this->language->get('text_enabled') : $this->language->get('text_disabled');
+				$primary_status = $this->model_setting_extension->getDisplayStatus('theme', $extension) ? $this->language->get('text_enabled') : $this->language->get('text_disabled');
 				
 				foreach ($stores as $store) {
+					$store_status = $this->model_setting_extension->getDisplayStatus('theme', $extension, $store['store_id']);
 					$store_data[] = array(
 						'name'   => $store['name'],
 						'edit'   => $this->url->link('extension/theme/' . $extension, 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $store['store_id'], true),
-						'status_enabled' => (bool)$this->model_setting_setting->getSettingValue('theme_' . $extension . '_status', $store['store_id']),
-						'status' => $this->model_setting_setting->getSettingValue('theme_' . $extension . '_status', $store['store_id']) ? $this->language->get('text_enabled') : $this->language->get('text_disabled')
+						'status_enabled' => (bool)$store_status,
+						'status' => $store_status ? $this->language->get('text_enabled') : $this->language->get('text_disabled')
 					);
 				}
 				

@@ -1,5 +1,36 @@
 <?php
 class ModelSettingExtension extends Model {	
+	/**
+	 * Read the status used by the extension itself for the admin listing.
+	 * An explicit zero must not be overridden by a different namespace.
+	 */
+	public function getDisplayStatus($type, $code, $store_id = 0): ?bool {
+		$key = $type . '_' . $code . '_status';
+
+		// Only verified legacy settings, used by the extension's own runtime.
+		// The hub's standard payment key is intentionally OFF because individual
+		// checkout payment adapters have separate statuses.
+		$legacy_keys = array(
+			'feed/codecart_sitemap_pro' => 'module_codecart_sitemap_pro_status',
+			'module/abandoned_cart_pro' => 'abandoned_cart_pro_status',
+			'module/autoseotitle' => 'autoseotitle_enable',
+			'module/extension_cleanup_pro' => 'extension_cleanup_pro_status',
+			'module/product_currency_input_pro' => 'product_currency_input_pro_status',
+			'module/smsfly' => 'sfconfig_status',
+			'payment/payment_pro_hub' => 'payment_pro_hub_status'
+		);
+		$key = $legacy_keys[$type . '/' . $code] ?? $key;
+
+		if ((int)$store_id === 0) {
+			$value = $this->config->get($key);
+		} else {
+			$this->load->model('setting/setting');
+			$value = $this->model_setting_setting->getSettingValue($key, $store_id);
+		}
+
+		return $value === null ? null : (bool)$value;
+	}
+
 	public function getInstalled($type) {
 		$extension_data = array();
 

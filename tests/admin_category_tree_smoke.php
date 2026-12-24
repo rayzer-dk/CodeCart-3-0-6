@@ -80,6 +80,51 @@ try {
         'Index toggle must reject concurrent updates');
 }
 
+
+// The list editor must only update the requested field, even on a child category.
+class TreeSettingFakeDb {
+    public $values = array('status' => 1, 'top' => 0, 'column' => 2);
+    public $queries = array();
+    public function query($sql) {
+        $this->queries[] = $sql;
+        if (preg_match('/UPDATE `oc_category` SET `(status|top|column)` = (-?\d+), date_modified = NOW\(\) WHERE category_id = 7 AND `\1` = (-?\d+)/', $sql, $m)) {
+            if ($this->values[$m[1]] === (int)$m[3]) $this->values[$m[1]] = (int)$m[2];
+            return (object)array('num_rows' => 0);
+        }
+        if (preg_match('/SELECT `(status|top|column)` FROM `oc_category` WHERE category_id = 7 LIMIT 1/', $sql, $m)) {
+            return (object)array('num_rows' => 1, 'row' => array($m[1] => $this->values[$m[1]]));
+        }
+        throw new RuntimeException('Unexpected category setting query.');
+    }
+}
+$settingsDb = new TreeSettingFakeDb();
+$settingsRegistry = new Registry();
+$settingsRegistry->set('db', $settingsDb);
+$settingsCache = new TreeFakeCache();
+$settingsRegistry->set('cache', $settingsCache);
+foreach (array(array('status', 0, 1), array('top', 1, 0), array('column', 6, 2)) as [$field, $new, $previous]) {
+    treeCheck(AdminCategoryTreeEditor::quickSetting($settingsRegistry, 7, $field, $new, $previous) === $new,
+        'Category setting failed: ' . $field);
+}
+treeCheck($settingsDb->values === array('status' => 0, 'top' => 1, 'column' => 6), 'Unexpected category state');
+treeCheck(count($settingsCache->purged) > 0, 'Category setting did not invalidate caches');
+try {
+    AdminCategoryTreeEditor::quickSetting($settingsRegistry, 7, 'column', 4, 2);
+    throw new RuntimeException('Stale column update was accepted.');
+} catch (RuntimeException $expected) {
+    treeCheck(strpos($expected->getMessage(), 'Refresh the page') !== false, 'Stale category setting not rejected');
+}
+treeCheck($settingsDb->values['column'] === 6, 'Stale update changed stored column count');
+foreach (array(array('name', 1, 0), array('status', 2, 0), array('top', 1, 2), array('column', 7, 6), array('column', 0, 6)) as [$field, $new, $previous]) {
+    $queryCount = count($settingsDb->queries);
+    try {
+        AdminCategoryTreeEditor::quickSetting($settingsRegistry, 7, $field, $new, $previous);
+        throw new RuntimeException('Invalid category setting was accepted.');
+    } catch (InvalidArgumentException $expected) {
+        treeCheck(count($settingsDb->queries) === $queryCount, 'Rejected setting executed a database query');
+    }
+}
+
 $root = dirname(__DIR__) . '/upload/';
 $service = file_get_contents($root . 'system/library/codecart/src/AdminCategoryTreeEditor.php');
 $script = file_get_contents($root . 'admin/view/javascript/codecart/category-tree.js');

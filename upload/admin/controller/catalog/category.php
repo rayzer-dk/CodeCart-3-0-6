@@ -198,7 +198,7 @@ class ControllerCatalogCategory extends Controller {
 		// The standard category table now renders the entire bounded hierarchy.
 		// There is no separate tree mode: drag targets remain available at every depth.
 		$this->load->language('catalog/category_tree');
-		foreach (array('tree_toggle','tree_list','tree_tree','tree_root','tree_move','tree_move_help','tree_search','tree_sort','tree_save','tree_cancel','tree_drag_help','tree_error','tree_loading','tree_limited','tree_root_option','tree_choose','tree_done','tree_expand','tree_expand_all','tree_collapse_all') as $key) {
+		foreach (array('tree_toggle','tree_list','tree_tree','tree_root','tree_move','tree_move_help','tree_search','tree_sort','tree_save','tree_cancel','tree_drag_help','tree_error','tree_stale_template','tree_loading','tree_limited','tree_root_option','tree_choose','tree_done','tree_expand','tree_expand_all','tree_collapse_all') as $key) {
 			$data[$key] = $this->language->get($key);
 		}
 
@@ -829,6 +829,9 @@ class ControllerCatalogCategory extends Controller {
 			$output[$result['category_id']] = array(
 				'category_id' => $result['category_id'],
 				'name'        => $name,
+				'status'      => (int)$result['status'],
+				'top'         => (int)$result['top'],
+				'column'      => (int)$result['column'],
 				'sort_order'  => $result['sort_order'],
 				'noindex'  	  => $result['noindex'],
 				'edit'        => $this->url->link('catalog/category/edit', 'user_token=' . $this->session->data['user_token'] . '&category_id=' . $result['category_id'], true),
@@ -858,7 +861,7 @@ class ControllerCatalogCategory extends Controller {
 
 
 	/**
-	 * Guarded JSON mutation: only hierarchy and sort_order may change.
+	 * Guarded JSON mutation: hierarchy and individual list settings.
 	 * Never invokes the destructive full category form update.
 	 */
 	public function treeEdit() {
@@ -872,7 +875,7 @@ class ControllerCatalogCategory extends Controller {
 		$raw = $this->request->post;
 		$action = isset($raw['action']) && is_string($raw['action']) ? $raw['action'] : '';
 		$idRaw = isset($raw['id']) && is_string($raw['id']) ? $raw['id'] : '';
-		if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !in_array($action, array('sort','move','reorder','index'), true) || !preg_match('/^[1-9][0-9]{0,9}$/D', $idRaw)) {
+		if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !in_array($action, array('sort','move','reorder','index','top','status','column'), true) || !preg_match('/^[1-9][0-9]{0,9}$/D', $idRaw)) {
 			$this->response->setStatusCode(400);
 			$out['error'] = $this->language->get('tree_error');
 		} elseif ($token === '' || $expected === '' || !hash_equals($expected, $token) || !$this->user->hasPermission('access', 'catalog/category') || !$this->user->hasPermission('modify', 'catalog/category')) {
@@ -885,7 +888,12 @@ class ControllerCatalogCategory extends Controller {
 			try {
 				require_once(DIR_SYSTEM . 'library/codecart/src/AdminCategoryTreeEditor.php');
 				$id = (int)$idRaw;
-				if ($action === 'index') {
+				if (in_array($action, array('status', 'top', 'column'), true)) {
+					$value = $number($raw['value'] ?? null);
+					$old = $number($raw['expected'] ?? null);
+					if ($value === null || $old === null) { throw new \InvalidArgumentException('Invalid category setting.'); }
+					$out['value'] = \CodeCart\Core\AdminCategoryTreeEditor::quickSetting($this->registry, $id, $action, $value, $old);
+				} elseif ($action === 'index') {
                     $valueRaw = $raw['value'] ?? null;
                     $expectedRaw = $raw['expected'] ?? null;
                     if (!is_string($valueRaw) || !in_array($valueRaw, array('0', '1'), true) ||

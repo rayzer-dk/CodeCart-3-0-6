@@ -3,7 +3,7 @@ declare(strict_types=1);
 $root=dirname(__DIR__);
 $xml=simplexml_load_file($root.'/bonus-source/unishop2_compatibility/install.xml');
 function mobileCardCheck($ok,string $message):void { if (!$ok) throw new RuntimeException($message); }
-mobileCardCheck($xml!==false&&(string)$xml->version==='1.1.7','Compatibility version');
+mobileCardCheck($xml!==false&&(string)$xml->version==='1.2.0','Compatibility version');
 $prefix='catalog/view/theme/unishop2/template/';
 $moduleFiles=['extension/module/blog_latest.twig','extension/module/blog_featured.twig','extension/module/featured_article.twig'];
 $relatedFiles=['blog/article.twig','information/uni_news_story.twig','extension/module/uni_news_related.twig'];
@@ -68,3 +68,31 @@ $carousel=$twig->createTemplate((string)$entries['extension/module/carousel.twig
 foreach([1,2,3] as $n) mobileCardCheck(str_contains($carousel->render(['columns_mobile'=>$n]),'0:{items:'.$n.'}'),'Carousel explicit column count');
 mobileCardCheck(str_contains($carousel->render([]),'0:{items:2}'),'Carousel legacy default two');
 echo "PASS: article and related cards, native mobile settings, exact Twig rendering, desktop and legacy defaults.\n";
+
+// The checkout-only spacer is literal HTML, independent of custom styles.
+// The normal storefront Twig adapter uses autoescape=false.
+$checkoutOps=$xml->xpath('/modification/file[@path="catalog/view/theme/unishop2/template/checkout/uni_checkout.twig"]/operation');
+mobileCardCheck(count($checkoutOps)===1,'One scoped checkout breadcrumb operation');
+$op=$checkoutOps[0];
+mobileCardCheck((string)$op['error']==='skip'&&(string)$op->add['position']==='replace','Optional exact checkout operation');
+$checkoutTwig=new Twig\Environment(new Twig\Loader\ArrayLoader(),['cache'=>false,'autoescape'=>false]);
+$compiled=$checkoutTwig->createTemplate((string)$op->add);
+$icon='<i class="fa fa-home" aria-hidden="true"></i>';
+foreach([$icon.'Головна',$icon.'<span class="sr-only">Головна</span>',$icon,'Головна'] as $label) {
+    $data=['key'=>0,'breadcrumb'=>['href'=>'/','text'=>$label]];
+    $actual=$compiled->render($data);
+    $expected=$label===$icon||$label==='Головна'?$label:str_replace('</i>','</i>&nbsp;',$label);
+    mobileCardCheck($actual==='<li><a href="/">'.$expected.'</a></li>','First checkout crumb, with and without icon/text');
+    $data['key']=1;
+    mobileCardCheck($compiled->render($data)==='<li><a href="/">'.$label.'</a></li>','Subsequent checkout crumb unchanged');
+}
+echo "PASS: checkout home icon and label spacing; icon-only and subsequent breadcrumbs unchanged.\n";
+
+// Category Wall v2 uses native checkbox geometry, not the height of text fields.
+$wallOps=$xml->xpath('/modification/file[@path="admin/view/template/extension/module/uni_category_wall_v2.twig"]/operation');
+mobileCardCheck(count($wallOps)===1,'One scoped Category Wall checkbox repair');
+$wallOp=$wallOps[0];
+$wallInput='<input type="checkbox" name="cache" value="1" class="form-control" /><input type="checkbox" name="view_type" value="1" class="form-control" /><input type="text" name="cache" class="form-control" /><input type="checkbox" name="other" class="form-control" />';
+$wallOutput=preg_replace((string)$wallOp->search,(string)$wallOp->add,$wallInput,-1,$wallCount);
+mobileCardCheck($wallCount===2&&substr_count($wallOutput,'class="form-control"')===2,'Only the two known checkbox classes removed');
+mobileCardCheck(preg_replace((string)$wallOp->search,(string)$wallOp->add,$wallOutput,-1,$wallCount)===$wallOutput&&$wallCount===0,'Repeated application does not modify additional controls');

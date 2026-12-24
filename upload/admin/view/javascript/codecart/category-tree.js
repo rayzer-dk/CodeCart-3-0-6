@@ -73,6 +73,44 @@
       });
     });
 
+    var table = host.querySelector('#form-category .cc-category-list-drag');
+    if (table) {
+      // A stale OCMOD copy of the root-only template emits two placeholder cells.
+      if (table.querySelector('[data-setting="status"]') &&
+          Array.from(table.querySelectorAll('tr[data-cc-tree-id]')).some(function (row) {
+            return !row.querySelector('[data-setting="top"]') || !row.querySelector('[data-setting="column"]');
+          })) {
+        notify(config.dataset.ccTreeStale || 'Outdated category template. Refresh modifications and clear the template cache.', false);
+      }
+      table.querySelectorAll('[data-setting]').forEach(function (control) {
+        control.disabled = false;
+      });
+      table.addEventListener('change', function (event) {
+        var control = event.target;
+        if (!control.matches('[data-setting]')) { return; }
+        var toggle = control.type === 'checkbox';
+        var previous = control.dataset.expected;
+        var next = toggle ? (control.checked ? '1' : '0') : control.value;
+        if (previous === next) { return; }
+        function display(value) {
+          if (toggle) { control.checked = value === '1'; }
+          else { control.value = value; }
+        }
+        if (busy) { display(previous); notify(defaultError, false); return; }
+        control.disabled = true;
+        request({action:control.dataset.setting, id:control.closest('tr').dataset.ccTreeId, value:next, expected:previous})
+          .then(function (result) {
+            control.dataset.expected = String(result.value);
+            display(control.dataset.expected);
+            if (window.CodeCartAdminMotion) { window.CodeCartAdminMotion.flashRow(control); }
+          }, function (error) {
+            display(previous);
+            notify(error.message || defaultError, false);
+          })
+          .finally(function () { control.disabled = false; });
+      });
+    }
+
     var inputs = host.querySelectorAll('.cc-category-sort[data-cc-sort-id]');
     Array.prototype.forEach.call(host.querySelectorAll('.cc-category-sort-pencil'), function (button) {
       button.addEventListener('click', function () {
