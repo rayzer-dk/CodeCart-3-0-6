@@ -26,6 +26,9 @@ $searchPositions = [
     'catalog/controller/product/search.php' => ['after'],
     'catalog/view/theme/unishop2/template/product/search.twig' => ['before', 'replace'],
 ];
+// Optional admin theme operations must also be covered, not silently ignored.
+$searchPositions['admin/view/template/extension/module/uni_settings.twig'] = ['after'];
+$searchPositions['admin/view/template/extension/module/uni_category_wall_v2.twig'] = ['replace'];
 $targets = array_map('count', $searchPositions) + [
     'catalog/controller/checkout/uni_checkout.php' => 1,
     'catalog/view/theme/unishop2/template/checkout/uni_checkout.twig' => 1,
@@ -56,6 +59,26 @@ token_get_all('<?php ' . $updated, TOKEN_PARSE);
 if ($matches !== 1 || !str_contains($updated, 'catalog/view/javascript/bootstrap/js/bootstrap.min.js') ||
     str_contains($updated, (string)$scriptOperation->search)) {
     throw new RuntimeException('Unexpected Bootstrap replacement or repeated match');
+}
+$menuOperation = $xml->xpath('/modification/file[@path="admin/view/template/extension/module/uni_settings.twig"]/operation')[0];
+$menuTemplate = '{{ header }}<div id="unishop"><section id="tab-mainmenu"></section></div>';
+$menuUpdated = str_replace((string)$menuOperation->search, (string)$menuOperation->search . (string)$menuOperation->add, $menuTemplate, $menuMatches);
+if ($menuMatches !== 1 || substr_count($menuUpdated, 'id="ccp-unishop-mainmenu-layout"') !== 1 ||
+    !str_contains($menuUpdated, '#unishop #tab-mainmenu .bannerinmenu') ||
+    !str_contains($menuUpdated, '{{ header }}')) {
+    throw new RuntimeException('Unexpected main menu layout operation');
+}
+$wallOperation = $xml->xpath('/modification/file[@path="admin/view/template/extension/module/uni_category_wall_v2.twig"]/operation')[0];
+$wallFixture = '<input type="checkbox" name="cache" class="form-control" />'
+    . '<input type="checkbox" name="view_type" value="1" class="form-control">'
+    . '<input type="checkbox" name="unrelated" class="form-control">'
+    . '<input type="text" name="cache" class="form-control">';
+$wallUpdated = preg_replace((string)$wallOperation->search, (string)$wallOperation->add, $wallFixture, -1, $wallMatches);
+if ($wallMatches !== 2 || substr_count($wallUpdated, 'class="form-control"') !== 2 ||
+    !str_contains($wallUpdated, 'name="unrelated" class="form-control"') ||
+    !str_contains($wallUpdated, 'type="text" name="cache" class="form-control"') ||
+    preg_replace((string)$wallOperation->search, (string)$wallOperation->add, $wallUpdated) !== $wallUpdated) {
+    throw new RuntimeException('Unexpected category wall checkbox correction');
 }
 $seen = [];
 foreach ($xml->file as $file) {

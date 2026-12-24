@@ -80,12 +80,7 @@
           Array.from(table.querySelectorAll('tr[data-cc-tree-id]')).some(function (row) {
             return !row.querySelector('[data-setting="top"]') || !row.querySelector('[data-setting="column"]');
           })) {
-        var warnings = {
-          uk: 'Завантажено старий шаблон категорій. Оновіть кеш модифікаторів і шаблонів.',
-          ru: 'Загружен старый шаблон категорий. Обновите кеш модификаторов и шаблонов.',
-          en: 'Outdated category template. Refresh modifications and clear the template cache.'
-        };
-        notify(warnings[document.documentElement.lang.slice(0, 2)] || warnings.en, false);
+        notify(config.dataset.ccTreeStale || 'Outdated category template. Refresh modifications and clear the template cache.', false);
       }
       table.querySelectorAll('[data-setting]').forEach(function (control) {
         control.disabled = false;

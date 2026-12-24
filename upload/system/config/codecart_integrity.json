@@ -3,7 +3,7 @@
     "files": {
         ".htaccess": "daf0885edbfcf95f9a91d6fd1bc6cdec43cb9944bf2f90dfbc12f301925313d7",
         "admin/controller/blog/setting.php": "cf09877f4b55c2a01961aa09b6cec408b04dc6ce2a692197812467bac9b7edb9",
-        "admin/controller/catalog/category.php": "e1572f291328f0fad2f61c120f432c45cff6c6a031082e835f3c4353fc9ffc85",
+        "admin/controller/catalog/category.php": "98cc180d402a6c06e6a887d7e0c65cb30284fd0c670e01ea3817bbde457e35b4",
         "admin/controller/catalog/product.php": "c8e224451c39327c6fd17351f7fbd11f9022094d08dac7a2aa1cdf72c1386ca9",
         "admin/controller/catalog/public_document.php": "feb5f16afb77793b6a4e4349d92d271a4306911b8b8fe6e44de33b1bc39967ac",
         "admin/controller/common/column_left.php": "f8d2f08bfb579d50ea28c8e915a700b6d7c6df9cd1b215ea017a7ddef90e25f0",
