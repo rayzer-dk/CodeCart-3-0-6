@@ -153,7 +153,7 @@
         "admin/model/report/lost_url.php": "15cbe303c4f4d62362ca875a6e1ec76f10a4ed26898f9fe178f60f54e0c294ab",
         "admin/model/sale/abandoned_cart.php": "ab3d8ac9a1dfa334e3a03c0543f6f752c00ce4edef66ca4c91c59814e8a26643",
         "admin/model/sale/blackbox.php": "049ba7689c2c7fa618326bdb23db20fb8920b1ad97d9ddc818a456971db530fc",
-        "admin/model/setting/extension.php": "d91830f61dfed08ab484fe9deaf5841379f47b730ae16e78ef95104cd0ba4778",
+        "admin/model/setting/extension.php": "4e69528941dbd59368e514f54a03c9ac329bac374ca6312640143603e40a95c2",
         "admin/model/setting/setting.php": "79552c0d9b9d78582e17a4671cc68845050949af5c0dbe9b8dc47976ae559972",
         "admin/model/user/user.php": "1ac770b397b1a547d0a651be9a29312615130fff938ec50af0a2bb76428b0ead",
         "admin/model/user/user_group.php": "dc993ecefc523a14d66431705ae15907a5db8637129882684f1eab8d01f099bd",

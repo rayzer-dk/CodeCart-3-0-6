@@ -96,6 +96,34 @@ try {
     check($model->getDisplayStatus('payment', 'example') === false, 'Standard payment explicit zero preserved');
     $config->set('payment_example_status', '1');
     check($model->getDisplayStatus('payment', 'example') === true, 'Standard payment enabled preserved');
+    $legacy = [
+        ['module', 'abandoned_cart_pro', 'abandoned_cart_pro_status'],
+        ['module', 'autoseotitle', 'autoseotitle_enable'],
+        ['module', 'extension_cleanup_pro', 'extension_cleanup_pro_status'],
+        ['module', 'product_currency_input_pro', 'product_currency_input_pro_status'],
+        ['module', 'smsfly', 'sfconfig_status'],
+        ['payment', 'payment_pro_hub', 'payment_pro_hub_status'],
+    ];
+    foreach ($legacy as [$type, $code, $key]) {
+        $standard = $type . '_' . $code . '_status';
+        $config->set($standard, '0');
+        $config->set($key, '1');
+        check($model->getDisplayStatus($type, $code) === true, $code . ': enabled from real setting');
+        check($config->get($standard) === '0', $code . ': native runtime key unchanged');
+        $config->set($standard, '1');
+        $config->set($key, '0');
+        check($model->getDisplayStatus($type, $code) === false, $code . ': stale native key cannot override disabled setting');
+        $config->set($key, null);
+        check($model->getDisplayStatus($type, $code) === null, $code . ': absent authoritative setting distinct from OFF');
+    }
+    $config->set('module_codecart_sitemap_pro_status', '1');
+    check($model->getDisplayStatus('module', 'codecart_sitemap_pro') === true, 'Ordinary module route is independent from feed mapping');
+    $config->set('payment_stripe_status', '0');
+    $config->set('payment_pro_hub_status', '1');
+    check($model->getDisplayStatus('payment', 'stripe') === false, 'Payment hub does not enable individual payment adapters');
+    $config->set('shipping_smsfly_status', '0');
+    $config->set('sfconfig_status', '1');
+    check($model->getDisplayStatus('shipping', 'smsfly') === false, 'SMSfly alias limited to module namespace');
     check($settings->reads === 0, 'Primary store status resolved without database queries');
     $settings->values[2] = ['theme_example_status' => '0'];
     $settings->values[3] = ['theme_example_status' => '1'];
