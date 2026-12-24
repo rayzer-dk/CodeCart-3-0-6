@@ -2,7 +2,7 @@
 <modification>
   <name>UniShop2 Compatibility PRO</name>
   <code>unishop2_compatibility_pro_100</code>
-  <version>1.1.9</version>
+  <version>1.2.0</version>
   <author>CodeCart PRO</author>
   <link>https://codecartpro.com</link>
   <file path="catalog/controller/extension/module/uni_new_data.php">
@@ -554,6 +554,12 @@ header :is(.header-cart__total-items,.header-wishlist__total-items,.header-compa
 #unishop #tab-mainmenu .bannerinmenu > li {flex:0 1 auto;min-width:0;max-width:100%}
 #unishop #tab-mainmenu .bannerinmenu > li > a {white-space:normal;overflow-wrap:anywhere}
 </style>]]></add>
+    </operation>
+  </file>
+  <file path="admin/view/template/extension/module/uni_category_wall_v2.twig">
+    <operation error="skip">
+      <search regex="true"><![CDATA[~(<input\b[^>]*\btype="checkbox"[^>]*\bname="(?:cache|view_type)"[^>]*?)\s+class="form-control"(?=\s*/?>)~i]]></search>
+      <add position="replace"><![CDATA[$1]]></add>
     </operation>
   </file>
 </modification>

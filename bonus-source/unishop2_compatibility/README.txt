@@ -1,4 +1,4 @@
-UniShop2 Compatibility PRO 1.1.9
+UniShop2 Compatibility PRO 1.2.0
 CodeCart PRO 3.0.6.1, builds 2.6.6 and later. Target theme for search integration: UniShop2 3.7.0.0.
 
 Install this package in Extensions > Installer. Keep only one modification with code unishop2_compatibility_pro_100. If the installer reports a duplicate, remove the previous modification entry after saving its ZIP. Refresh modifications and clear theme, Twig and page caches. Restore the previous ZIP and refresh again to roll back. No theme files, settings or database records need manual editing.
@@ -37,3 +37,5 @@ Version 1.1.0 follows 1.0.9. One digit per version component; the OCMOD code is 
 1.1.8: Preserve a real nonbreaking space between the checkout home icon and an existing breadcrumb label. Only the first linked breadcrumb in the known UniShop2 checkout template is affected. Other pages and icon-only breadcrumbs retain their original markup.
 
 1.1.9: Main menu category tabs wrap without stretching the parent settings panel; header badge uses explicit line-height and tabular digits, preserving the original color, dimensions, and position. Refresh modifications and clear theme, Twig, and merged asset caches.
+
+1.2.0: Remove the erroneous form-control class from the two UniShop2 Category Wall v2 checkboxes. No other checkbox or theme file is changed.
