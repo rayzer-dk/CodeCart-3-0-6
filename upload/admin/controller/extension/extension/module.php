@@ -171,11 +171,12 @@ class ControllerExtensionExtensionModule extends Controller {
 						'delete'    => $this->url->link('extension/extension/module/delete', 'user_token=' . $this->session->data['user_token'] . '&module_id=' . $module['module_id'], true)
 					);
 					}
+					$display_status = $this->model_setting_extension->getDisplayStatus('module', $extension);
 					$data['extensions'][] = array(
 					'code'      => $extension,
 					'name'      => $this->language->get('extension')->get('heading_title'),
-					'status_enabled' => (bool)$this->config->get('module_' . $extension . '_status'),
-					'status'    => $this->config->get('module_' . $extension . '_status') ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
+					'status_enabled' => (bool)$display_status,
+					'status'    => $display_status ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
 					'module'    => $module_data,
 					'install'   => $this->url->link('extension/extension/module/install', 'user_token=' . $this->session->data['user_token'] . '&extension=' . $extension, true),
 					'uninstall' => $this->url->link('extension/extension/module/uninstall', 'user_token=' . $this->session->data['user_token'] . '&extension=' . $extension, true),

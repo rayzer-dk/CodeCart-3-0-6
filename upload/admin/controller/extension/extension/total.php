@@ -91,7 +91,7 @@ class ControllerExtensionExtensionTotal extends Controller {
 				$data['extensions'][] = array(
 					'code'      => $extension,
 					'name'       => $this->language->get('extension')->get('heading_title'),
-					'status'     => $this->config->get('total_' . $extension . '_status') ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
+					'status'     => $this->model_setting_extension->getDisplayStatus('total', $extension) ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
 					'sort_order' => $this->config->get('total_' . $extension . '_sort_order'),
 					'install'    => $this->url->link('extension/extension/total/install', 'user_token=' . $this->session->data['user_token'] . '&extension=' . $extension, true),
 					'uninstall'  => $this->url->link('extension/extension/total/uninstall', 'user_token=' . $this->session->data['user_token'] . '&extension=' . $extension, true),

@@ -1,5 +1,28 @@
 <?php
 class ModelSettingExtension extends Model {	
+	/**
+	 * Read the status used by the extension itself for the admin listing.
+	 * An explicit zero must not be overridden by a different namespace.
+	 */
+	public function getDisplayStatus($type, $code, $store_id = 0): ?bool {
+		$key = $type . '_' . $code . '_status';
+
+		// Sitemap PRO 4.3.x exposes a feed route but uses the module setting
+		// in both its admin controller and catalog generation controller.
+		if ($type === 'feed' && $code === 'codecart_sitemap_pro') {
+			$key = 'module_codecart_sitemap_pro_status';
+		}
+
+		if ((int)$store_id === 0) {
+			$value = $this->config->get($key);
+		} else {
+			$this->load->model('setting/setting');
+			$value = $this->model_setting_setting->getSettingValue($key, $store_id);
+		}
+
+		return $value === null ? null : (bool)$value;
+	}
+
 	public function getInstalled($type) {
 		$extension_data = array();
 

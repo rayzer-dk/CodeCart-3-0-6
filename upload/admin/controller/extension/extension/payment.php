@@ -120,7 +120,7 @@ class ControllerExtensionExtensionPayment extends Controller {
 					'code'      => $extension,
 					'name'       => $this->language->get('extension')->get('heading_title'),
 					'link'       => $link,
-					'status'     => $this->config->get('payment_' . $extension . '_status') ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
+					'status'     => $this->model_setting_extension->getDisplayStatus('payment', $extension) ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
 					'sort_order' => $this->config->get('payment_' . $extension . '_sort_order'),
 					'install'    => $this->url->link('extension/extension/payment/install', 'user_token=' . $this->session->data['user_token'] . '&extension=' . $extension, true),
 					'uninstall'  => $this->url->link('extension/extension/payment/uninstall', 'user_token=' . $this->session->data['user_token'] . '&extension=' . $extension, true),
