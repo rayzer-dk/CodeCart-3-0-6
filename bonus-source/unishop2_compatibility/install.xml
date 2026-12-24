@@ -2,7 +2,7 @@
 <modification>
   <name>UniShop2 Compatibility PRO</name>
   <code>unishop2_compatibility_pro_100</code>
-  <version>1.1.8</version>
+  <version>1.1.9</version>
   <author>CodeCart PRO</author>
   <link>https://codecartpro.com</link>
   <file path="catalog/controller/extension/module/uni_new_data.php">
@@ -83,6 +83,11 @@
 .article-module .article-module__date,.article-module .article-module__viewed,.news-module .news-thumb__date,.news-module .news-thumb__viewed{margin:0}
 .article-module .article-module__rating{flex-basis:100%}
 .article-module .article-module__name,.news-module .news-thumb__name{overflow-wrap:anywhere;line-height:1.35}
+}
+/* Keep the counter independent of inherited page line-height. */
+header :is(.header-cart__total-items,.header-wishlist__total-items,.header-compare__total-items) {
+  box-sizing:border-box;line-height:1;text-align:center;font-variant-numeric:tabular-nums;
+  border-radius:999px;
 }
 </style>]]></add>
     </operation>
@@ -536,6 +541,19 @@
     <operation error="skip">
       <search><![CDATA[<li><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>]]></search>
       <add position="replace"><![CDATA[<li><a href="{{ breadcrumb.href }}">{% if key == 0 and '</i>' in breadcrumb.text and breadcrumb.text|striptags|trim is not empty %}{{ breadcrumb.text|replace({'</i>': '</i>&nbsp;'}) }}{% else %}{{ breadcrumb.text }}{% endif %}</a></li>]]></add>
+    </operation>
+  </file>
+  <file path="admin/view/template/extension/module/uni_settings.twig">
+    <operation error="skip">
+      <search><![CDATA[{{ header }}]]></search>
+      <add position="after"><![CDATA[<style id="ccp-unishop-mainmenu-layout">
+/* Only the main-menu section may need shrinking when its category tabs are numerous. */
+#unishop > .tab-content-new {min-width:0}
+#unishop #tab-mainmenu .row-flex > [class*="col-"] {min-width:0;max-width:100%}
+#unishop #tab-mainmenu .bannerinmenu {display:flex;flex-wrap:wrap;white-space:normal;overflow:visible;max-width:100%}
+#unishop #tab-mainmenu .bannerinmenu > li {flex:0 1 auto;min-width:0;max-width:100%}
+#unishop #tab-mainmenu .bannerinmenu > li > a {white-space:normal;overflow-wrap:anywhere}
+</style>]]></add>
     </operation>
   </file>
 </modification>

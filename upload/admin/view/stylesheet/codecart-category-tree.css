@@ -172,3 +172,11 @@
 html.cc-tree-js .cc-category-list-drag:not(.cc-tree-ready) .cc-tree-list-row[data-cc-tree-depth]:not([data-cc-tree-depth="0"]) {
   display: none !important;
 }
+
+#form-category .cc-menu-columns {
+  width: 58px; height: 32px; padding: 3px 6px; border: 1px solid #c6d1de;
+  border-radius: 6px; background-color: #fff; color: #23384e; text-align: center;
+}
+#form-category .cc-menu-columns:focus-visible { outline: 2px solid #086bd3; }
+#form-category .cc-menu-columns:disabled { opacity: .55; cursor: wait; }
+#form-category .cc-category-list-drag td.left { overflow-wrap: anywhere; white-space: normal; }

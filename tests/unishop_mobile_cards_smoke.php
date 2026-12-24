@@ -3,7 +3,7 @@ declare(strict_types=1);
 $root=dirname(__DIR__);
 $xml=simplexml_load_file($root.'/bonus-source/unishop2_compatibility/install.xml');
 function mobileCardCheck($ok,string $message):void { if (!$ok) throw new RuntimeException($message); }
-mobileCardCheck($xml!==false&&(string)$xml->version==='1.1.8','Compatibility version');
+mobileCardCheck($xml!==false&&(string)$xml->version==='1.1.9','Compatibility version');
 $prefix='catalog/view/theme/unishop2/template/';
 $moduleFiles=['extension/module/blog_latest.twig','extension/module/blog_featured.twig','extension/module/featured_article.twig'];
 $relatedFiles=['blog/article.twig','information/uni_news_story.twig','extension/module/uni_news_related.twig'];

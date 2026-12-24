@@ -65,6 +65,27 @@ final class AdminCategoryTreeEditor {
         return $value;
     }
 
+    public static function quickSetting($registry, int $id, string $field, int $value, int $expected): int {
+        if ($id <= 0 || !in_array($field, ['status', 'top', 'column'], true)) {
+            throw new \InvalidArgumentException('Invalid category setting.');
+        }
+        // Keep the original stored column count for conflict detection, even on legacy rows.
+        if ($field === 'column' ? ($value < 1 || $value > 6) :
+            (!in_array($value, [0, 1], true) || !in_array($expected, [0, 1], true))) {
+            throw new \InvalidArgumentException('Invalid category value.');
+        }
+        $db = $registry->get('db');
+        $table = '`' . DB_PREFIX . 'category`';
+        $where = "category_id = " . $id;
+        $db->query("UPDATE $table SET `$field` = $value, date_modified = NOW() WHERE $where AND `$field` = $expected");
+        $result = $db->query("SELECT `$field` FROM $table WHERE $where LIMIT 1");
+        if (!$result->num_rows || (int)$result->row[$field] !== $value) {
+            throw new \RuntimeException('Category changed or unavailable. Refresh the page.');
+        }
+        self::clearCaches($registry, 'catalog');
+        return $value;
+    }
+
     public static function move($registry, string $type, int $id, int $newParent): bool {
         [$entity, $closure, $key] = self::names($type);
         if ($closure === null) {
