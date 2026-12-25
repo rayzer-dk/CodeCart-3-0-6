@@ -27,3 +27,4 @@ $_['entry_measurement_id'] = 'GA4 Measurement ID';
 $_['help_measurement_id'] = 'Native mode works only with CodeCart cookie consent enabled and analytics permission granted. It measures confirmed orders, not payment settlement.';
 $_['error_measurement_id'] = 'Enter a valid GA4 Measurement ID (G-...).';
 $_['error_mode'] = 'Select a valid integration mode.';
+$_['error_native_unavailable'] = 'Native GA4 files are missing. Complete the Core update before enabling this mode.';

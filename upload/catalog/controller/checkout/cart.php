@@ -332,12 +332,12 @@ class ControllerCheckoutCart extends Controller {
 			if (!$json) {
                 // Compare persisted cart quantities, never merely a click or requested quantity.
                 $ga4_before = null;
-                if ($quantity > 0 && ($this->customer->isLogged() || !$this->config->get('config_customer_price')) && \CodeCart\Core\Ga4Ecommerce::consented($this->registry)) {
-                    try {
+                try {
+                    if ($quantity > 0 && ($this->customer->isLogged() || !$this->config->get('config_customer_price')) && class_exists(\CodeCart\Core\Ga4Ecommerce::class) && \CodeCart\Core\Ga4Ecommerce::consented($this->registry)) {
                         $ga4_before = array_column($this->cart->getProducts(), 'quantity', 'cart_id');
-                    } catch (\Throwable $e) {
-                        $this->log->write('GA4 cart snapshot unavailable.');
                     }
+                } catch (\Throwable $e) {
+                    $this->log->write('GA4 cart snapshot unavailable.');
                 }
 				$this->cart->add($this->request->post['product_id'], $quantity, $option, $recurring_id);
                 if ($ga4_before !== null) {

@@ -810,8 +810,8 @@ class ControllerProductProduct extends Controller {
 			$data['content_bottom'] = $this->load->controller('common/content_bottom');
 			$data['internal_links'] = \CodeCart\Core\InternalLinking::excludeRendered($this->registry,$data['internal_links'],$data['products']);
 			$data['footer'] = $this->load->controller('common/footer');
-			if (\CodeCart\Core\Ga4Ecommerce::measurementId($this->config) !== '' && ($this->customer->isLogged() || !$this->config->get('config_customer_price'))) {
-                try {
+			try {
+                if (class_exists(\CodeCart\Core\Ga4Ecommerce::class) && \CodeCart\Core\Ga4Ecommerce::measurementId($this->config) !== '' && ($this->customer->isLogged() || !$this->config->get('config_customer_price'))) {
                     $ga4_product = $product_info;
                     $ga4_product['quantity'] = 1;
                     if ($product_info['special'] !== null && $product_info['special'] !== '' && (float)$product_info['special'] >= 0) {
@@ -819,9 +819,9 @@ class ControllerProductProduct extends Controller {
                     }
                     $ga4_event = \CodeCart\Core\Ga4Ecommerce::cartEvent($this->registry, 'view_item', [$ga4_product]);
                     if ($ga4_event) { $this->registry->set('codecart_ga4_page_events', [$ga4_event]); }
-                } catch (\Throwable $e) {
-                    $this->log->write('GA4 product event unavailable.');
                 }
+            } catch (\Throwable $e) {
+                $this->log->write('GA4 product event unavailable.');
             }
 			$data['header'] = $this->load->controller('common/header');
 			// Suppress the matching theme fallback only if this exact node was emitted.

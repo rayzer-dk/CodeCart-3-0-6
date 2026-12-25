@@ -3,7 +3,13 @@ class ControllerExtensionAnalyticsGoogle extends Controller {
     public function index() {
         if (!$this->config->get('analytics_google_status')) { return ''; }
         if ($this->config->get('analytics_google_mode') === 'native') {
-            $id = \CodeCart\Core\Ga4Ecommerce::measurementId($this->config);
+            try {
+                if (!class_exists(\CodeCart\Core\Ga4Ecommerce::class) || !is_file(DIR_APPLICATION . 'view/javascript/codecart/analytics/ga4-ecommerce.js')) { return ''; }
+                $id = \CodeCart\Core\Ga4Ecommerce::measurementId($this->config);
+            } catch (\Throwable $e) {
+                $this->log->write('GA4 initialization unavailable.');
+                return '';
+            }
             if ($id === '') { return ''; }
             $events = $this->registry->get('codecart_ga4_page_events') ?: [];
             $route = (string)($this->request->get['route'] ?? '');
