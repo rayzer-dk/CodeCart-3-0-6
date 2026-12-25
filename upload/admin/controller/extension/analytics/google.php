@@ -92,7 +92,9 @@ class ControllerExtensionAnalyticsGoogle extends Controller {
         if (!empty($this->request->post['analytics_google_status'])) {
             if ($mode === 'native') {
                 $id = $this->request->post['analytics_google_measurement_id'] ?? '';
-                if (!is_string($id) || !\CodeCart\Core\Ga4Ecommerce::validId(trim($id))) {
+                if (!class_exists(\CodeCart\Core\Ga4Ecommerce::class) || !is_file(DIR_CATALOG . 'view/javascript/codecart/analytics/ga4-ecommerce.js')) {
+                    $this->error['warning'] = $this->language->get('error_native_unavailable');
+                } elseif (!is_string($id) || !\CodeCart\Core\Ga4Ecommerce::validId(trim($id))) {
                     $this->error['measurement_id'] = $this->language->get('error_measurement_id');
                 }
             } elseif (empty($this->request->post['analytics_google_code'])) {

@@ -8,8 +8,8 @@ class ControllerCheckoutSuccess extends Controller {
 
 		if (isset($this->session->data['order_id'])) {
             // Only a confirmed order bound to this session can be measured.
-            if (\CodeCart\Core\Ga4Ecommerce::consented($this->registry)) {
-                try {
+            try {
+                if (class_exists(\CodeCart\Core\Ga4Ecommerce::class) && \CodeCart\Core\Ga4Ecommerce::consented($this->registry)) {
                     $this->load->model('checkout/order');
                     $ga4_order_id = (int)$this->session->data['order_id'];
                     $ga4_order = $this->model_checkout_order->getOrder($ga4_order_id);
@@ -18,10 +18,10 @@ class ControllerCheckoutSuccess extends Controller {
                         $ga4_event = \CodeCart\Core\Ga4Ecommerce::purchase($ga4_order, $this->model_checkout_order->getOrderProducts($ga4_order_id), $this->model_checkout_order->getOrderTotals($ga4_order_id), (int)$this->config->get('config_store_id'), \CodeCart\Core\Ga4Ecommerce::acceptedStatuses($this->config), $this->currency->has($ga4_code) ? (int)$this->currency->getDecimalPlace($ga4_code) : 2);
                         if ($ga4_event) { $this->registry->set('codecart_ga4_page_events', [$ga4_event]); }
                     }
-                } catch (\Throwable $e) {
-                    // Optional analytics must not interrupt the successful checkout.
-                    $this->log->write('GA4 purchase event unavailable.');
                 }
+            } catch (\Throwable $e) {
+                // Optional analytics must not interrupt the successful checkout.
+                $this->log->write('GA4 purchase event unavailable.');
             }
 
 			$this->session->data['last_order_id'] = $this->session->data['order_id'];

@@ -1,32 +1,51 @@
-<div class="table-responsive">
-  <table class="table table-bordered">
+<div data-history-fragment="1">
+<div data-history-page="{{ page }}" data-history-sort="{{ sort }}" data-history-order="{{ order }}" data-history-archived-count="{{ archived_count }}" class="table-responsive">
+  <table class="table table-bordered cc-history-table">
+    <colgroup><col class="cc-history-filename" /><col class="cc-history-date" /><col class="cc-history-status" /><col class="cc-history-actions" /></colgroup>
     <thead>
       <tr>
-        <th>{{ column_filename }}</th>
-        <th>{{ column_date_added }}</th>
+        <th aria-sort="{% if sort == 'filename' %}{{ order == 'ASC' ? 'ascending' : 'descending' }}{% else %}none{% endif %}">
+          <a href="{{ sort_links.filename.href|e('html_attr') }}" data-history-sort-key="filename" data-history-sort-order="{{ sort_links.filename.order }}">{{ column_filename }} <i class="fa {% if sort == 'filename' %}fa-sort-{{ order == 'ASC' ? 'asc' : 'desc' }}{% else %}fa-sort{% endif %}" aria-hidden="true"></i></a>
+        </th>
+        <th aria-sort="{% if sort == 'date_added' %}{{ order == 'ASC' ? 'ascending' : 'descending' }}{% else %}none{% endif %}">
+          <a href="{{ sort_links.date_added.href|e('html_attr') }}" data-history-sort-key="date_added" data-history-sort-order="{{ sort_links.date_added.order }}">{{ column_date_added }} <i class="fa {% if sort == 'date_added' %}fa-sort-{{ order == 'ASC' ? 'asc' : 'desc' }}{% else %}fa-sort{% endif %}" aria-hidden="true"></i></a>
+        </th>
+        <th aria-sort="{% if sort == 'status' %}{{ order == 'ASC' ? 'ascending' : 'descending' }}{% else %}none{% endif %}">
+          <a href="{{ sort_links.status.href|e('html_attr') }}" data-history-sort-key="status" data-history-sort-order="{{ sort_links.status.order }}">{{ column_status }} <i class="fa {% if sort == 'status' %}fa-sort-{{ order == 'ASC' ? 'asc' : 'desc' }}{% else %}fa-sort{% endif %}" aria-hidden="true"></i></a>
+        </th>
         <th class="text-right">{{ column_action }}</th>
       </tr>
     </thead>
     <tbody>
-    
     {% if histories %}
     {% for history in histories %}
     <tr>
-      <td>{{ history.filename }}</td>
+      <td style="overflow-wrap:anywhere;">{{ history.filename|e }}</td>
       <td>{{ history.date_added }}</td>
-      <td class="text-right"><button type="button" value="{{ history.extension_install_id }}" data-loading="{{ text_loading }}" data-toggle="tooltip" title="{{ button_uninstall }}" class="btn btn-danger ccp-icon-action"><i class="fa fa-trash-o"></i></button></td>
+      <td><span class="label label-{{ history.status_kind }}">{{ history.status|e }}</span>{% if history.reason %}<span class="cc-history-hint text-muted" tabindex="0" role="img" title="{{ history.reason|e('html_attr') }}" aria-label="{{ history.reason|e('html_attr') }}"><i class="fa fa-question-circle" aria-hidden="true"></i></span>{% endif %}</td>
+      <td class="text-right">
+        {% if history.modifications_href %}<a class="btn btn-default ccp-icon-action" href="{{ history.modifications_href|e('html_attr') }}" title="{{ help_history_active_shared|e('html_attr') }}" aria-label="{{ help_history_active_shared|e('html_attr') }}"><i class="fa fa-puzzle-piece" aria-hidden="true"></i></a>{% endif %}
+        {% if history.archived %}
+        <button type="button" value="{{ history.extension_install_id }}" data-operation="restore" data-loading-text="{{ text_loading }}" data-toggle="tooltip" title="{{ button_history_restore|e }}" aria-label="{{ button_history_restore|e }}" class="btn btn-default ccp-icon-action cc-install-action"><i class="fa fa-undo"></i></button>
+        {% elseif history.can_archive %}
+        <button type="button" value="{{ history.extension_install_id }}" data-operation="archive" data-loading-text="{{ text_loading }}" data-toggle="tooltip" title="{{ button_history_archive|e }}" aria-label="{{ button_history_archive|e }}" class="btn btn-default ccp-icon-action cc-install-action"><i class="fa fa-archive"></i></button>
+        {% endif %}
+        {% if history.can_remove_record %}
+        <button type="button" value="{{ history.extension_install_id }}" data-operation="remove" data-loading-text="{{ text_loading }}" data-toggle="tooltip" title="{{ button_history_remove|e }}" aria-label="{{ button_history_remove|e }}" class="btn btn-danger ccp-icon-action cc-install-action"><i class="fa fa-trash-o"></i></button>
+        {% elseif history.can_uninstall %}
+        <button type="button" value="{{ history.extension_install_id }}" data-operation="uninstall" data-loading-text="{{ text_loading }}" data-toggle="tooltip" title="{{ button_uninstall|e }}" aria-label="{{ button_uninstall|e }}" class="btn btn-danger ccp-icon-action cc-install-action"><i class="fa fa-trash-o"></i></button>
+        {% endif %}
+      </td>
     </tr>
     {% endfor %}
     {% else %}
-    <tr>
-      <td colspan="3" class="text-center">{{ text_no_results }}</td>
-    </tr>
+    <tr><td colspan="4" class="text-center">{{ text_no_results }}</td></tr>
     {% endif %}
     </tbody>
-    
   </table>
 </div>
 <div class="row">
   <div class="col-sm-6 text-left">{{ pagination }}</div>
   <div class="col-sm-6 text-right">{{ results }}</div>
+</div>
 </div>

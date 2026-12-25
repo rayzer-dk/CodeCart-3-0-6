@@ -395,7 +395,7 @@ final class ExtensionInstallJournal {
         return $lock;
     }
 
-    public function getSuccessorInstallIds($installId) {
+    public function getSuccessorLinks() {
         $links = array();
         foreach (glob($this->root . '*/journal.json') ?: array() as $file) {
             $id = (int)basename(dirname($file));
@@ -404,6 +404,11 @@ final class ExtensionInstallJournal {
             $owner = (int)($previous['extension_install_id'] ?? 0);
             if ($owner > 0) { $links[$owner][] = $id; }
         }
+        return $links;
+    }
+
+    public function getSuccessorInstallIds($installId, ?array $links = null) {
+        if ($links === null) { $links = $this->getSuccessorLinks(); }
         $seen = array((int)$installId => true);
         $queue = array((int)$installId);
         $ids = array();

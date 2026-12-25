@@ -156,3 +156,8 @@ $_['text_codecart_workbox_library_missing'] = 'Local Workbox libraries are missi
 // Installable storefront progressive web app (separate from Workbox caching).
 $_['entry_codecart_pwa'] = 'Install store as app (PWA)';
 $_['help_codecart_pwa'] = 'Enables a web app manifest and store icons for installing on Android, iPhone, Windows and macOS. HTTPS is required. Independent of Workbox caching: prices, stock and checkout remain server-controlled and online. OFF by default.';
+
+$_['text_home_meta_localized'] = 'Home SEO by language';
+$_['help_home_meta_localized'] = 'A blank field inherits the default language value.';
+
+$_['help_store_localized'] = 'An empty field in another language inherits the default language value.';

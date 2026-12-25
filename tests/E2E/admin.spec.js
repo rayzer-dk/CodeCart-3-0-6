@@ -57,3 +57,47 @@ test('processing an approval keeps the applied filter and page', async ({ page }
   await page.locator('#customer-approval .btn-success').click();
   await expect.poll(() => requests).toEqual([['affiliate', null], ['affiliate', '2'], ['affiliate', '2']]);
 });
+
+test('localized store settings have valid, keyboard-operable language tablists', async ({page}) => {
+  await login(page);
+  const admin=new URL(page.url());
+  await page.addInitScript({path:require.resolve('axe-core')});
+  for (const route of ['setting/setting','setting/store/add']) {
+    admin.searchParams.set('route',route);
+    await page.goto(admin.href);
+    for (const [section,group] of [['general','home-meta-language'],['store','store-info-language'],['image','store-logo-language']]) {
+      await page.locator('a[href="#tab-'+section+'"]').click();
+      const list=page.locator('#'+group);
+      await expect(list).toBeVisible();
+      const tabs=list.getByRole('tab');
+      const count=await tabs.count();
+      expect(count).toBeGreaterThanOrEqual(1);
+      const verify=async()=>{
+        await expect(list.locator('[aria-selected="true"]')).toHaveCount(1);
+        for (const tab of await tabs.all()) {
+          const selected=(await tab.getAttribute('aria-selected'))==='true';
+          await expect(tab).toHaveAttribute('tabindex',selected?'0':'-1');
+          const pane=page.locator('#'+await tab.getAttribute('aria-controls'));
+          await expect(pane).toHaveAttribute('aria-labelledby',await tab.getAttribute('id'));
+          if(selected) await expect(pane).toBeVisible();
+          else await expect(pane).toBeHidden();
+        }
+        const violations=await page.evaluate(async(id)=>{
+          const report=await window.axe.run(document.getElementById(id),{runOnly:{type:'rule',values:['aria-required-children','aria-required-parent','listitem','aria-allowed-attr']}});
+          return report.violations.flatMap(v=>v.nodes.map(n=>v.id+': '+n.target.join(' ')));
+        },group);
+        expect(violations).toEqual([]);
+      };
+      await verify();
+      if(count>1){
+        await list.locator('[aria-selected="true"]').press('ArrowRight');
+        await verify();
+        await tabs.last().click();
+        await expect(tabs.last()).toHaveAttribute('aria-selected','true');
+        await tabs.last().press('Home');
+        await expect(tabs.first()).toHaveAttribute('aria-selected','true');
+        await verify();
+      }
+    }
+  }
+});

@@ -14,6 +14,14 @@ class ControllerSettingSetting extends Controller {
 		$h1_settings = $use_codecart_titles ? $this->model_setting_setting->getSetting('theme_codecart', 0) : $theme_default;
 		$h1 = \CodeCart\Core\StorefrontH1Colors::fromSettings($h1_settings, $h1_prefix, $this->request->post);
 
+        if ($this->request->server['REQUEST_METHOD'] == 'POST') {
+            $this->load->model('localisation/language');
+            $languages = $this->model_localisation_language->getLanguages();
+            $this->request->post = \CodeCart\Core\HomeSeo::prepareTabPost($this->request->post, $languages, (string)$this->config->get('config_language'), $this->config->get('config_home_meta_localized'));
+            $store_info = $this->model_setting_setting->getSetting('config', 0);
+            $this->request->post = \CodeCart\Core\StoreLocale::preparePost($this->request->post, $languages, (string)$this->config->get('config_language'), $store_info, $this->config->get('config_store_localized'), DIR_IMAGE);
+        }
+
 		if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validate()) {
 			// Keep the legacy config_editor key for extension compatibility; the native loader has a separate selector.
 			$this->request->post['config_editor'] = 'summernote';
@@ -170,6 +178,8 @@ class ControllerSettingSetting extends Controller {
 			}
 			$paginationMode=$this->request->post['config_seo_pagination_mode']??$this->config->get('config_seo_pagination_mode');
             $this->request->post['config_seo_pagination_mode']=in_array($paginationMode,array('404','301','legacy'),true)?$paginationMode:'404';
+            $this->load->model('localisation/language');
+            $this->request->post['config_home_meta_localized'] = \CodeCart\Core\HomeSeo::sanitize($this->request->post['config_home_meta_localized'] ?? null, $this->config->get('config_home_meta_localized'), array_column($this->model_localisation_language->getLanguages(), 'language_id'));
             $this->model_setting_setting->editSetting('config', $this->request->post);
 
 			// codecart_* values intentionally use a shared code namespace. Persist them one-by-one: editSetting()
@@ -368,6 +378,8 @@ class ControllerSettingSetting extends Controller {
 		$data['action'] = $this->url->link('setting/setting', 'user_token=' . $this->session->data['user_token'], true);
 		$allowed_tabs = array('general','store','local','option','image','mail','appearance','server','seopro');
 		$data['active_tab'] = isset($this->request->post['active_tab']) && in_array((string)$this->request->post['active_tab'], $allowed_tabs, true) ? (string)$this->request->post['active_tab'] : (isset($this->request->get['tab']) && in_array((string)$this->request->get['tab'], $allowed_tabs, true) ? (string)$this->request->get['tab'] : 'general');
+		if (!empty($this->error['meta_title'])) { $data['active_tab'] = 'general'; }
+		elseif (!empty($this->error['name']) || !empty($this->error['owner']) || !empty($this->error['address'])) { $data['active_tab'] = 'store'; }
 
 		$data['cancel'] = $this->url->link('setting/store', 'user_token=' . $this->session->data['user_token'], true);
 
@@ -642,6 +654,15 @@ class ControllerSettingSetting extends Controller {
 		$this->load->model('localisation/language');
 
 		$data['languages'] = $this->model_localisation_language->getLanguages();
+		$data['home_meta_default_id'] = \CodeCart\Core\HomeSeo::defaultLanguageId($data['languages'], (string)$data['config_language']);
+		$data['config_home_meta_localized'] = \CodeCart\Core\HomeSeo::formRows($this->request->post['config_home_meta_localized'] ?? null, $this->config->get('config_home_meta_localized'), $data['languages'], (string)$data['config_language'], $data);
+		foreach ($data['config_home_meta_localized'] as &$row) {
+			foreach ($row as &$value) { $value = html_entity_decode($value, ENT_QUOTES, 'UTF-8'); }
+			unset($value);
+		}
+		unset($row);
+		$data['text_home_meta_localized'] = $this->language->get('text_home_meta_localized');
+		$data['help_home_meta_localized'] = $this->language->get('help_home_meta_localized');
 
 		if (isset($this->request->post['config_admin_language'])) {
 			$data['config_admin_language'] = $this->request->post['config_admin_language'];
@@ -1160,6 +1181,17 @@ class ControllerSettingSetting extends Controller {
 		} else {
 			$data['logo'] = $this->model_tool_image->resize('no_image.webp', 100, 100);
 		}
+
+        $data['config_store_localized'] = \CodeCart\Core\StoreLocale::formRows($this->request->post['config_store_localized'] ?? $this->config->get('config_store_localized'), $data['languages'], (string)$data['config_language'], $data, DIR_IMAGE);
+        foreach ($data['config_store_localized'] as &$row) {
+            $logo_path = $row['logo'] ?? '';
+            $row['logo_thumb'] = $logo_path !== '' ? ($this->model_tool_image->resize($logo_path, 100, 100) ?: $data['placeholder']) : $data['placeholder'];
+            foreach (array('name','owner','address','open','comment') as $field) {
+                if (isset($row[$field])) { $row[$field] = html_entity_decode($row[$field], ENT_QUOTES, 'UTF-8'); }
+            }
+        }
+        unset($row);
+        $data['help_store_localized'] = $this->language->get('help_store_localized');
 
 		// PWA icon is independent of the browser favicon. Empty means use config_icon.
 		$pwaIcon = $this->normalizeCodecartPwaIcon(isset($this->request->post['config_codecart_pwa_icon'])

@@ -30,9 +30,10 @@
       </div>
       <div class="panel-body">
         <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form-store" class="form-horizontal">
+          {% set store_tab_error = not error_meta_title and not error_url and (error_name or error_owner or error_address or error_email or error_telephone) %}
           <ul class="nav nav-tabs">
-            <li class="active"><a href="#tab-general" data-toggle="tab">{{ tab_general }}</a></li>
-            <li><a href="#tab-store" data-toggle="tab">{{ tab_store }}</a></li>
+            <li{% if not store_tab_error %} class="active"{% endif %}><a href="#tab-general" data-toggle="tab">{{ tab_general }}</a></li>
+            <li{% if store_tab_error %} class="active"{% endif %}><a href="#tab-store" data-toggle="tab">{{ tab_store }}</a></li>
             <li><a href="#tab-local" data-toggle="tab">{{ tab_local }}</a></li>
             <li><a href="#tab-option" data-toggle="tab">{{ tab_option }}</a></li>
             <li><a href="#tab-image" data-toggle="tab">{{ tab_image }}</a></li>
@@ -40,7 +41,7 @@
             <li><a href="#tab-merchant-schema" data-toggle="tab"><i class="fa fa-truck"></i> {{ merchant_schema_text.merchant_schema_title }}</a></li>
           </ul>
           <div class="tab-content">
-            <div class="tab-pane active" id="tab-general">
+            <div class="tab-pane{% if not store_tab_error %} active{% endif %}" id="tab-general">
               <div class="form-group required">
                 <label class="col-sm-2 control-label" for="input-url"><span data-toggle="tooltip" data-html="true" title="{{ help_url|escape('html') }}">{{ entry_url }}</span></label>
                 <div class="col-sm-10">
@@ -56,6 +57,42 @@
                   <input type="text" name="config_ssl" value="{{ config_ssl }}" placeholder="{{ entry_ssl }}" id="input-ssl" class="form-control" />
                 </div>
               </div>
+              {% if home_meta_default_id %}
+              <input type="hidden" name="home_meta_tabs" value="1" />
+              <ul class="nav nav-tabs" id="home-meta-language" role="tablist" aria-label="{{ tab_general|e('html_attr') }}">
+                {% for language in languages %}
+                <li role="presentation"{% if language.language_id == home_meta_default_id %} class="active"{% endif %}><a id="home-meta-language-tab-{{ language.language_id }}" href="#home-meta-language-{{ language.language_id }}" data-toggle="tab" role="tab" aria-controls="home-meta-language-{{ language.language_id }}" aria-selected="{{ language.language_id == home_meta_default_id ? 'true' : 'false' }}" tabindex="{{ language.language_id == home_meta_default_id ? '0' : '-1' }}"><img src="language/{{ language.code|e }}/{{ language.code|e }}.png" title="{{ language.name|e }}" alt="" /> {{ language.name|e }}</a></li>
+                {% endfor %}
+              </ul>
+              <div class="tab-content">
+                {% for language in languages %}
+                  {% set is_default = language.language_id == home_meta_default_id %}
+                  {% set suffix = is_default ? '' : '-' ~ language.language_id %}
+                  {% set localized = config_home_meta_localized[language.language_id]|default({}) %}
+                  <div class="tab-pane{% if is_default %} active{% endif %}" id="home-meta-language-{{ language.language_id }}" role="tabpanel" aria-labelledby="home-meta-language-tab-{{ language.language_id }}">
+                    <div class="form-group{% if is_default %} required{% endif %}">
+                      <label class="col-sm-2 control-label" for="input-meta-title{{ suffix }}">{% if is_default %}{{ entry_meta_title }}{% else %}<span data-toggle="tooltip" title="{{ help_home_meta_localized|e }}">{{ entry_meta_title }}</span>{% endif %}</label>
+                      <div class="col-sm-10">
+                        <input type="text" name="config_home_meta_localized[{{ language.language_id }}][meta_title]" value="{{ localized.meta_title|default('')|e }}" placeholder="{{ entry_meta_title }}" id="input-meta-title{{ suffix }}" maxlength="255" class="form-control" />
+                        {% if is_default and error_meta_title %}<div class="text-danger">{{ error_meta_title }}</div>{% endif %}
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label class="col-sm-2 control-label" for="input-meta-description{{ suffix }}">{{ entry_meta_description }}</label>
+                      <div class="col-sm-10">
+                        <textarea name="config_home_meta_localized[{{ language.language_id }}][meta_description]" rows="5" maxlength="1000" placeholder="{{ entry_meta_description }}" id="input-meta-description{{ suffix }}" class="form-control">{{ localized.meta_description|default('')|e }}</textarea>
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label class="col-sm-2 control-label" for="input-meta-keyword{{ suffix }}">{{ entry_meta_keyword }}</label>
+                      <div class="col-sm-10">
+                        <textarea name="config_home_meta_localized[{{ language.language_id }}][meta_keyword]" rows="5" maxlength="4000" placeholder="{{ entry_meta_keyword }}" id="input-meta-keyword{{ suffix }}" class="form-control">{{ localized.meta_keyword|default('')|e }}</textarea>
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+              {% else %}
               <div class="form-group required">
                 <label class="col-sm-2 control-label" for="input-meta-title">{{ entry_meta_title }}</label>
                 <div class="col-sm-10">
@@ -77,6 +114,7 @@
                   <textarea name="config_meta_keyword" rows="5" placeholder="{{ entry_meta_keyword }}" id="input-meta-keyword" class="form-control">{{ config_meta_keyword }}</textarea>
                 </div>
               </div>
+              {% endif %}
               <div class="form-group">
                 <label class="col-sm-2 control-label" for="input-theme">{{ entry_theme }}</label>
                 <div class="col-sm-10">
@@ -107,7 +145,60 @@
                 </div>
               </div>
             </div>
-            <div class="tab-pane" id="tab-store">
+            <div class="tab-pane{% if store_tab_error %} active{% endif %}" id="tab-store">
+              {% if home_meta_default_id %}
+              <input type="hidden" name="store_locale_tabs" value="1" />
+              <ul class="nav nav-tabs" id="store-info-language" role="tablist" aria-label="{{ tab_store|e('html_attr') }}">
+                {% for language in languages %}
+                <li role="presentation"{% if language.language_id == home_meta_default_id %} class="active"{% endif %}><a id="store-info-language-tab-{{ language.language_id }}" href="#store-info-language-{{ language.language_id }}" data-toggle="tab" role="tab" aria-controls="store-info-language-{{ language.language_id }}" aria-selected="{{ language.language_id == home_meta_default_id ? 'true' : 'false' }}" tabindex="{{ language.language_id == home_meta_default_id ? '0' : '-1' }}"><img src="language/{{ language.code|e }}/{{ language.code|e }}.png" title="{{ language.name|e }}" alt="" /> {{ language.name|e }}</a></li>
+                {% endfor %}
+              </ul>
+              <div class="tab-content">
+                {% for language in languages %}
+                  {% set is_default = language.language_id == home_meta_default_id %}
+                  {% set suffix = is_default ? '' : '-' ~ language.language_id %}
+                  {% set localized = config_store_localized[language.language_id]|default({}) %}
+                  <div class="tab-pane{% if is_default %} active{% endif %}" id="store-info-language-{{ language.language_id }}" role="tabpanel" aria-labelledby="store-info-language-tab-{{ language.language_id }}">
+                    <div class="form-group{% if is_default %} required{% endif %}">
+                      <label class="col-sm-2 control-label" for="input-name{{ suffix }}">{{ entry_name }}</label>
+                      <div class="col-sm-10">
+                        <input type="text" name="config_store_localized[{{ language.language_id }}][name]" placeholder="{{ entry_name }}" id="input-name{{ suffix }}" maxlength="64" class="form-control" value="{{ localized.name|default('')|e }}" />
+                        {% if is_default and error_name %}<div class="text-danger">{{ error_name }}</div>{% endif %}
+                      </div>
+                    </div>
+                    <div class="form-group{% if is_default %} required{% endif %}">
+                      <label class="col-sm-2 control-label" for="input-owner{{ suffix }}">{{ entry_owner }}</label>
+                      <div class="col-sm-10">
+                        <input type="text" name="config_store_localized[{{ language.language_id }}][owner]" placeholder="{{ entry_owner }}" id="input-owner{{ suffix }}" maxlength="64" class="form-control" value="{{ localized.owner|default('')|e }}" />
+                        {% if is_default and error_owner %}<div class="text-danger">{{ error_owner }}</div>{% endif %}
+                      </div>
+                    </div>
+                    <div class="form-group{% if is_default %} required{% endif %}">
+                      <label class="col-sm-2 control-label" for="input-address{{ suffix }}">{{ entry_address }}</label>
+                      <div class="col-sm-10">
+                        <textarea name="config_store_localized[{{ language.language_id }}][address]" placeholder="{{ entry_address }}" id="input-address{{ suffix }}" maxlength="256" class="form-control" rows="3">{{ localized.address|default('')|e }}</textarea>
+                        {% if is_default and error_address %}<div class="text-danger">{{ error_address }}</div>{% endif %}
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label class="col-sm-2 control-label" for="input-open{{ suffix }}"><span data-toggle="tooltip" title="{{ help_open|e }}">{{ entry_open }}</span></label>
+                      <div class="col-sm-10">
+                        <textarea name="config_store_localized[{{ language.language_id }}][open]" placeholder="{{ entry_open }}" id="input-open{{ suffix }}" maxlength="2000" class="form-control" rows="3">{{ localized.open|default('')|e }}</textarea>
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label class="col-sm-2 control-label" for="input-comment{{ suffix }}"><span data-toggle="tooltip" title="{{ help_comment|e }}">{{ entry_comment }}</span></label>
+                      <div class="col-sm-10">
+                        <textarea name="config_store_localized[{{ language.language_id }}][comment]" placeholder="{{ entry_comment }}" id="input-comment{{ suffix }}" maxlength="4000" class="form-control" rows="3">{{ localized.comment|default('')|e }}</textarea>
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+              <div class="form-group">
+                <div class="col-sm-offset-2 col-sm-10"><p class="help-block">{{ help_store_localized }}</p></div>
+              </div>
+              {% else %}
               <div class="form-group required">
                 <label class="col-sm-2 control-label" for="input-name">{{ entry_name }}</label>
                 <div class="col-sm-10">
@@ -135,6 +226,19 @@
                   {% endif %}
                 </div>
               </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-open"><span data-toggle="tooltip" title="{{ help_open }}">{{ entry_open }}</span></label>
+                <div class="col-sm-10">
+                  <textarea name="config_open" rows="5" placeholder="{{ entry_open }}" id="input-open" class="form-control">{{ config_open }}</textarea>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-comment"><span data-toggle="tooltip" title="{{ help_comment }}">{{ entry_comment }}</span></label>
+                <div class="col-sm-10">
+                  <textarea name="config_comment" rows="5" placeholder="{{ entry_comment }}" id="input-comment" class="form-control">{{ config_comment }}</textarea>
+                </div>
+              </div>
+              {% endif %}
               <div class="form-group">
                 <label class="col-sm-2 control-label" for="input-geocode"><span data-toggle="tooltip" data-container="#tab-general" title="{{ help_geocode }}">{{ entry_geocode }}</span></label>
                 <div class="col-sm-10">
@@ -169,18 +273,6 @@
                 <label class="col-sm-2 control-label" for="input-image">{{ entry_image }}</label>
                 <div class="col-sm-10"><a href="" id="thumb-image" data-toggle="image" class="img-thumbnail"><img src="{{ thumb }}" alt="" title="" data-placeholder="{{ placeholder }}" /></a>
                   <input type="hidden" name="config_image" value="{{ config_image }}" id="input-image" />
-                </div>
-              </div>
-              <div class="form-group">
-                <label class="col-sm-2 control-label" for="input-open"><span data-toggle="tooltip" title="{{ help_open }}">{{ entry_open }}</span></label>
-                <div class="col-sm-10">
-                  <textarea name="config_open" rows="5" placeholder="{{ entry_open }}" id="input-open" class="form-control">{{ config_open }}</textarea>
-                </div>
-              </div>
-              <div class="form-group">
-                <label class="col-sm-2 control-label" for="input-comment"><span data-toggle="tooltip" title="{{ help_comment }}">{{ entry_comment }}</span></label>
-                <div class="col-sm-10">
-                  <textarea name="config_comment" rows="5" placeholder="{{ entry_comment }}" id="input-comment" class="form-control">{{ config_comment }}</textarea>
                 </div>
               </div>
               {% if locations %}
@@ -544,12 +636,35 @@
               </fieldset>
             </div>
             <div class="tab-pane" id="tab-image">
+              {% if home_meta_default_id %}
+              <ul class="nav nav-tabs" id="store-logo-language" role="tablist" aria-label="{{ tab_image|e('html_attr') }}">
+                {% for language in languages %}
+                <li role="presentation"{% if language.language_id == home_meta_default_id %} class="active"{% endif %}><a id="store-logo-language-tab-{{ language.language_id }}" href="#store-logo-language-{{ language.language_id }}" data-toggle="tab" role="tab" aria-controls="store-logo-language-{{ language.language_id }}" aria-selected="{{ language.language_id == home_meta_default_id ? 'true' : 'false' }}" tabindex="{{ language.language_id == home_meta_default_id ? '0' : '-1' }}"><img src="language/{{ language.code|e }}/{{ language.code|e }}.png" title="{{ language.name|e }}" alt="" /> {{ language.name|e }}</a></li>
+                {% endfor %}
+              </ul>
+              <div class="tab-content">
+                {% for language in languages %}
+                  {% set is_default = language.language_id == home_meta_default_id %}
+                  {% set suffix = is_default ? '' : '-' ~ language.language_id %}
+                  {% set localized = config_store_localized[language.language_id]|default({}) %}
+                  <div class="tab-pane{% if is_default %} active{% endif %}" id="store-logo-language-{{ language.language_id }}" role="tabpanel" aria-labelledby="store-logo-language-tab-{{ language.language_id }}">
+                    <div class="form-group">
+                      <label class="col-sm-2 control-label" for="input-logo{{ suffix }}">{% if is_default %}{{ entry_logo }}{% else %}<span data-toggle="tooltip" title="{{ help_store_localized|e }}">{{ entry_logo }}</span>{% endif %}</label>
+                      <div class="col-sm-10"><a href="" id="thumb-logo{{ suffix }}" data-toggle="image" class="img-thumbnail"><img src="{{ localized.logo_thumb|default(placeholder)|e }}" alt="" title="" data-placeholder="{{ placeholder|e }}" /></a>
+                        <input type="hidden" name="config_store_localized[{{ language.language_id }}][logo]" value="{{ localized.logo|default('')|e }}" id="input-logo{{ suffix }}" />
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+              {% else %}
               <div class="form-group">
                 <label class="col-sm-2 control-label" for="input-logo">{{ entry_logo }}</label>
                 <div class="col-sm-10"><a href="" id="thumb-logo" data-toggle="image" class="img-thumbnail"><img src="{{ logo }}" alt="" title="" data-placeholder="{{ placeholder }}" /></a>
                   <input type="hidden" name="config_logo" value="{{ config_logo }}" id="input-logo" />
                 </div>
               </div>
+              {% endif %}
               <div class="form-group">
                 <label class="col-sm-2 control-label" for="input-icon"><span data-toggle="tooltip" title="{{ help_icon }}">{{ entry_icon }}</span></label>
                 <div class="col-sm-10"><a href="" id="thumb-icon" data-toggle="image" class="img-thumbnail"><img src="{{ icon }}" alt="" title="" data-placeholder="{{ placeholder }}" /></a>

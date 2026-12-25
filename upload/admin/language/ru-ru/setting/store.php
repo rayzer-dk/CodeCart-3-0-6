@@ -145,3 +145,8 @@ $_['text_codecart_workbox_library_missing'] = 'Локальные библиот
 // Installable storefront progressive web app (separate from Workbox caching).
 $_['entry_codecart_pwa'] = 'Установка магазина как приложения (PWA)';
 $_['help_codecart_pwa'] = 'Добавляет манифест приложения и иконки магазина для установки на Android, iPhone, Windows и macOS. Требуется HTTPS. Работает независимо от кеширования Workbox: цены, остатки и заказы всегда обновляются с сервера. По умолчанию выключено.';
+
+$_['text_home_meta_localized'] = 'SEO главной по языкам';
+$_['help_home_meta_localized'] = 'Пустое поле использует значение языка по умолчанию.';
+
+$_['help_store_localized'] = 'Пустое поле другого языка использует значение языка по умолчанию.';
