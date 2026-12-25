@@ -629,3 +629,8 @@ $_['text_seo_pagination_404'] = '404 Not Found (recommended)';
 $_['text_seo_pagination_301'] = '301 to last existing page';
 $_['text_seo_pagination_legacy'] = 'Keep legacy response';
 $_['help_seo_pagination_mode'] = 'A valid empty first page remains available. Invalid page numbers are handled before fetching listing cards. Explicit page=1 is normalized to the first URL.';
+
+$_['text_home_meta_localized'] = 'Home SEO by language';
+$_['help_home_meta_localized'] = 'A blank field inherits the default language value.';
+
+$_['help_store_localized'] = 'An empty field in another language inherits the default language value.';

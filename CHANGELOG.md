@@ -1,3 +1,11 @@
+# CodeCart 3.0.6.1 — Build 2.7.7
+
+- Add fast, server-side search across installed extension history, stable sorting and pagination, and a compact responsive layout. Keep native form navigation available if asynchronous requests fail.
+- Archive superseded installation records without deleting their shared files or modification ownership; protect active extensions and preserve uninstall rollback safeguards.
+- Localize store identity, homepage SEO metadata and logo using native language tabs, with backward-compatible default-language settings.
+- Correct localized homepage canonical and hreflang targets; exclude empty or non-indexable manufacturer pages from the native sitemap.
+- Add targeted regression coverage and synchronize source integrity. Core schema version remains 3.0.6.1.
+
 # CodeCart 3.0.6.1 — Build 2.7.6
 
 - Restore requested red and green status badges with white stock digits in admin.

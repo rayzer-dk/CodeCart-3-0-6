@@ -60,7 +60,10 @@ class ControllerStartupStartup extends Controller {
 			'analytics_marketing_analytics_pro_status' => 0
 		) : array();
 
+		$this->config->set('config_home_meta_localized', array());
+		$this->config->set('config_store_localized', array());
 		foreach ($query->rows as $result) {
+			if (in_array($result['key'], array('config_home_meta_localized', 'config_store_localized'), true) && (int)$result['store_id'] !== $store_id) { continue; }
 			if (!$result['serialized']) {
 				$this->config->set($result['key'], $result['value']);
 			} else {
@@ -288,6 +291,9 @@ class ControllerStartupStartup extends Controller {
 		
 		// Set the config language_id
 		$this->config->set('config_language_id', $languages[$code]['language_id']);
+		if ($code !== (string)$this->config->get('config_language')) {
+			\CodeCart\Core\StoreLocale::apply($this->config, (int)$languages[$code]['language_id'], DIR_IMAGE);
+		}
 		$this->config->set('codecart_language_prefix_current', ($prefix_enabled && isset($language_prefixes[$code])) ? $language_prefixes[$code] : '');
 
 		// Customer

@@ -1,5 +1,40 @@
 {{ header }}{{ column_left }}
 <div id="content">
+<style>
+#content .cc-installer-controls {margin:0 0 16px;padding:0}
+#content .cc-installer-upload-row {display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+#content .cc-installer-upload-row .checkbox-inline {margin:0;padding-top:0}
+#content .cc-installer-hint {display:inline-flex;align-items:center;color:var(--ccp-admin-muted,#667085);cursor:help;margin-left:-12px}
+#content #installer-progress {margin-top:12px}
+#content #installer-progress[hidden] {display:none!important}
+#content #installer-progress .progress {height:12px;margin:0 0 6px}
+#content #progress-text:empty {display:none}
+#history .cc-history-hint {display:inline-block;margin-left:4px;cursor:help;vertical-align:middle}
+#installer-history-toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:12px 0 14px}
+#installer-history-toolbar .cc-history-search {display:flex;align-items:stretch;gap:6px;flex:0 1 58%;min-width:0}
+#installer-history-toolbar .cc-history-field {position:relative;flex:1;min-width:0}
+#installer-history-toolbar .cc-history-field input {width:100%;min-width:0;height:36px;border-radius:4px;padding-right:36px}
+#installer-history-toolbar .cc-history-search button {flex:0 0 36px;width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;font-size:15px;line-height:1}
+#installer-history-toolbar .cc-history-field #history-search-clear {position:absolute;top:1px;right:1px;width:34px;height:34px;background:transparent;border:0;box-shadow:none;color:inherit;font-size:14px}
+#installer-history-toolbar .cc-history-field #history-search-clear[hidden] {display:none!important}
+#installer-history-toolbar .checkbox-inline {margin:0;padding-top:0}
+#history-status:not(:empty) {margin:0 0 10px}
+#history {min-width:0;max-width:100%}
+#history .cc-history-table {width:100%;table-layout:fixed;margin-bottom:12px}
+#history .cc-history-date {width:19%}
+#history .cc-history-status {width:25%}
+#history .cc-history-actions {width:10%}
+#history .cc-history-table th,#history .cc-history-table td {min-width:0;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+#history .cc-history-table td .label {display:inline-block;max-width:100%;white-space:normal;line-height:1.35;text-align:left;overflow-wrap:anywhere}
+#history .cc-history-table td:last-child {white-space:normal;text-align:right}
+#history .cc-history-table td:last-child button {margin:2px 0 2px 3px}
+#history th a[data-history-sort-key] {display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none;max-width:100%;overflow-wrap:anywhere}
+#history th a[data-history-sort-key]:hover {text-decoration:underline}
+#history th a[data-history-sort-key] .fa {font-size:12px;opacity:.65;flex:none}
+#history th[aria-sort="ascending"] a .fa,#history th[aria-sort="descending"] a .fa {opacity:1}
+@media (max-width:1100px) { #history .cc-history-date {width:18%} #history .cc-history-status {width:28%} #history .cc-history-actions {width:14%} }
+@media (max-width:767px) { #installer-history-toolbar .cc-history-search {flex:1 1 100%} #history .cc-history-date {width:21%} #history .cc-history-status {width:27%} #history .cc-history-actions {width:19%} #history .cc-history-table th,#history .cc-history-table td {padding:6px 4px} #history th a[data-history-sort-key] {gap:3px} }
+</style>
 <div class="page-header">
   <div class="container-fluid">
     <div class="pull-right"><a href="index.php?route=marketplace/modification/refresh&user_token={{ user_token }}" class="btn btn-info" data-toggle="tooltip" title="{{ text_refresh_modifications }}"><i class="fa fa-refresh"></i></a></div>
@@ -18,41 +53,42 @@
     </div>
     <div class="panel-body">
       <form class="form-horizontal">
-        <fieldset>
-          <legend>{{ text_upload }}</legend>
-          <div class="form-group required">
-            <label class="col-sm-2 control-label" for="button-upload"><span data-toggle="tooltip" title="{{ help_upload }}">{{ entry_upload }}</span></label>
-            <div class="col-sm-10">
-              <button type="button" id="button-upload" data-loading-text="{{ text_loading }}" class="btn btn-primary"><i class="fa fa-upload"></i> {{ button_upload }}</button>
-            </div>
+        <fieldset class="cc-installer-controls">
+          <div class="cc-installer-upload-row">
+            <button type="button" id="button-upload" data-loading-text="{{ text_loading }}" title="{{ help_upload|e('html_attr') }}" class="btn btn-primary"><i class="fa fa-upload"></i> {{ button_upload }}</button>
+            <label class="checkbox-inline" for="codecart-auto-refresh"><input type="checkbox" id="codecart-auto-refresh" value="1"{% if auto_refresh_modifications %} checked="checked"{% endif %}> {{ text_auto_refresh_modifications }}</label>
+            <span class="cc-installer-hint" tabindex="0" role="img" aria-label="{{ help_auto_refresh_modifications|e('html_attr') }}" title="{{ help_auto_refresh_modifications|e('html_attr') }}"><i class="fa fa-question-circle" aria-hidden="true"></i></span>
+            <span id="codecart-auto-refresh-status" role="status"></span>
           </div>
-          <div class="form-group">
-            <label class="col-sm-2 control-label" for="codecart-auto-refresh">{{ text_auto_refresh_modifications }}</label>
-            <div class="col-sm-10">
-              <label class="checkbox-inline"><input type="checkbox" id="codecart-auto-refresh" value="1"{% if auto_refresh_modifications %} checked="checked"{% endif %}> {{ text_auto_refresh_modifications }}</label>
-              <p class="help-block">{{ help_auto_refresh_modifications }}</p>
-              <div id="codecart-auto-refresh-status"></div>
+          <div id="installer-progress" hidden>
+            <div class="progress" aria-label="{{ text_progress|e('html_attr') }}">
+              <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
             </div>
+            <div id="progress-text" role="status"></div>
           </div>
         </fieldset>
-        <br/>
-        <fieldset>
-          <legend>{{ text_progress }}</legend>
-          <div class="form-group">
-            <label class="col-sm-2 control-label">{{ entry_progress }}</label>
-            <div class="col-sm-10">
-              <div class="progress">
-                <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
-              </div>
-              <div id="progress-text"></div>
-            </div>
-          </div>
-        </fieldset>
-        <br/>
         <fieldset>
           <legend>{{ text_history }}</legend>
-          <div id="history"></div>
+          <div id="installer-history-toolbar">
+            <div class="cc-history-search">
+              <label for="history-filename" class="sr-only">{{ entry_history_search }}</label>
+              <div class="cc-history-field">
+                <input type="text" role="searchbox" id="history-filename" name="filter_filename" form="installer-history-search-form" class="form-control" maxlength="255" value="{{ history_filter|e('html_attr') }}" placeholder="{{ entry_history_search|e('html_attr') }}" autocomplete="off" />
+                <button type="button" id="history-search-clear" class="btn btn-default" title="{{ button_history_clear|e('html_attr') }}" aria-label="{{ button_history_clear|e('html_attr') }}"{% if not history_filter %} hidden{% endif %}><i class="fa fa-times" aria-hidden="true"></i></button>
+              </div>
+              <button type="submit" form="installer-history-search-form" id="history-search-submit" class="btn btn-primary" title="{{ button_history_search|e('html_attr') }}" aria-label="{{ button_history_search|e('html_attr') }}"><i class="fa fa-search" aria-hidden="true"></i></button>
+            </div>
+            <label class="checkbox-inline" title="{{ help_history_count|e('html_attr') }}"><input type="checkbox" id="history-include-archived" name="include_archived" form="installer-history-search-form" value="1"{% if history_include_archived %} checked{% endif %}{% if not history_archived_count and not history_include_archived %} disabled{% endif %} /> {{ text_history_include_archived }} (<span id="history-archived-count">{{ history_archived_count }}</span>)</label>
+          </div>
+          <div id="history-status" class="text-muted" role="status" aria-live="polite"></div>
+          <div id="history" aria-busy="false">{{ history_html|raw }}</div>
         </fieldset>
+      </form>
+      <form id="installer-history-search-form" method="get" action="index.php#installer-history-toolbar">
+        <input type="hidden" name="route" value="marketplace/installer" />
+        <input type="hidden" name="user_token" value="{{ user_token|e('html_attr') }}" />
+        <input type="hidden" name="sort" value="{{ history_sort|e('html_attr') }}" />
+        <input type="hidden" name="order" value="{{ history_order|e('html_attr') }}" />
       </form>
     </div>
   </div>
@@ -119,14 +155,129 @@ function codecartRefreshAfterExtensionChange(successMessage, targetSelector) {
     });
 }
 
-$('#history').delegate('.pagination a', 'click', function(e) {
-	e.preventDefault();
+var historyRequest = null;
+var historyRequestId = 0;
+var historyPage = {{ history_page }};
+var historyTimer = null;
+var historyAjaxUnavailable = false;
+var historySort = '{{ history_sort|escape('js') }}';
+var historyOrder = '{{ history_order|escape('js') }}';
+var historyToken = '{{ user_token|escape('js') }}';
 
-	$('#history').load(this.href);
+function historyAddress(page, partial) {
+    // Use the same controller page as the working initial server render.
+    // Keep the route literal like native CodeCart links.
+    var base = new URL('index.php', window.location.href).href;
+    return base + '?route=marketplace/installer&user_token=' + encodeURIComponent(historyToken)
+        + '&page=' + encodeURIComponent(String(page))
+        + '&filter_filename=' + encodeURIComponent($('#history-filename').val() || '')
+        + '&include_archived=' + ($('#history-include-archived').prop('checked') ? '1' : '0')
+        + '&sort=' + encodeURIComponent(historySort) + '&order=' + encodeURIComponent(historyOrder)
+        + (partial ? '&history_fragment=1' : '#installer-history-toolbar');
+}
+
+function cancelHistory() {
+    clearTimeout(historyTimer);
+    ++historyRequestId;
+    if (historyRequest) { historyRequest.abort(); historyRequest = null; }
+}
+
+function historyNavigate(page) {
+    cancelHistory();
+    window.location.assign(historyAddress(page, false));
+}
+
+function loadHistory(page) {
+    cancelHistory();
+    page = Math.max(1, parseInt(page, 10) || 1);
+    var requestId = historyRequestId;
+    $('#history').attr('aria-busy', 'true');
+    $('#history-status').removeClass('text-danger').text('{{ text_loading|escape('js') }}');
+    var url = historyAddress(page, true);
+    var request = new XMLHttpRequest();
+    historyRequest = request;
+    function finish(failed) {
+        if (requestId !== historyRequestId) { return; }
+        historyRequest = null;
+        $('#history').attr('aria-busy', 'false');
+        $('#history-status').text('');
+        if (failed) {
+            // Do not immediately launch a second expensive server request after a timeout.
+            // Explicit search/links fall back to ordinary navigation until reload.
+            historyAjaxUnavailable = true;
+            $('#history-status').addClass('text-danger').text('{{ error_history_load|escape('js') }}');
+        }
+    }
+    request.onload = function() {
+        if (requestId !== historyRequestId) { return; }
+        if (request.status !== 200 || !request.responseText) { finish(true); return; }
+        var doc;
+        try { doc = new DOMParser().parseFromString(request.responseText, 'text/html'); } catch (e) { finish(true); return; }
+        var result = doc.querySelector('[data-history-page]');
+        if (!result || result.getAttribute('data-history-sort') !== historySort || result.getAttribute('data-history-order') !== historyOrder) {
+            finish(true); return;
+        }
+        // Only insert the history container; a modifier may return a complete page.
+        var fragment = doc.querySelector('#history') || doc.querySelector('[data-history-fragment]');
+        if (!fragment) { finish(true); return; }
+        $('#history').html(fragment.innerHTML);
+        historyPage = Math.max(1, parseInt(result.getAttribute('data-history-page'), 10) || page);
+        var archivedCount = Math.max(0, parseInt(result.getAttribute('data-history-archived-count'), 10) || 0);
+        $('#history-archived-count').text(String(archivedCount));
+        var $archive = $('#history-include-archived');
+        $archive.prop('disabled', archivedCount === 0 && !$archive.prop('checked'));
+        historyAjaxUnavailable = false;
+        try { window.history.replaceState(null, '', historyAddress(historyPage, false)); } catch (e) {}
+        finish(false);
+    };
+    request.onerror = request.ontimeout = function() { finish(true); };
+    request.onabort = function() { if (requestId === historyRequestId) { finish(true); } };
+    try {
+        request.open('GET', url, true);
+        request.timeout = 12000;
+        request.send();
+    } catch (e) { finish(true); }
+}
+
+function updateHistoryClear() {
+    $('#history-search-clear').prop('hidden', !($('#history-filename').val() || '').length);
+}
+
+// Keep real URLs and the independent GET form as a fallback, but normally
+// update only the history fragment. No admin sidebar or assets are reloaded.
+$('#history').on('click', '.pagination a, [data-history-sort-key]', function(e) {
+    if (historyAjaxUnavailable || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (e.which && e.which !== 1)) { return; }
+    e.preventDefault();
+    var key = this.getAttribute('data-history-sort-key');
+    if (key) {
+        historySort = key;
+        historyOrder = this.getAttribute('data-history-sort-order');
+        $('#installer-history-search-form input[name="sort"]').val(historySort);
+        $('#installer-history-search-form input[name="order"]').val(historyOrder);
+        loadHistory(1);
+    } else {
+        var match = this.href.match(/[?&]page=(\d+)/);
+        loadHistory(match ? match[1] : 1);
+    }
+});
+$('#history-filename').on('input search', function() {
+    updateHistoryClear();
+    cancelHistory();
+    if (!historyAjaxUnavailable) { historyTimer = setTimeout(function() { loadHistory(1); }, 400); }
+});
+$('#installer-history-search-form').on('submit', function(e) {
+    cancelHistory();
+    if (!historyAjaxUnavailable) { e.preventDefault(); loadHistory(1); }
+});
+$('#history-search-clear').on('click', function() {
+    $('#history-filename').val('').focus();
+    updateHistoryClear();
+    if (historyAjaxUnavailable) { historyNavigate(1); } else { loadHistory(1); }
+});
+$('#history-include-archived').on('change', function() {
+    if (historyAjaxUnavailable) { historyNavigate(1); } else { loadHistory(1); }
 });
 
-$('#history').load('index.php?route=marketplace/installer/history&user_token={{ user_token }}');
-  
 $('#button-upload').on('click', function() {
 	$('#form-upload').remove();
 
@@ -143,6 +294,7 @@ $('#button-upload').on('click', function() {
 			clearInterval(timer);
 
 			// Reset everything
+            $('#installer-progress').prop('hidden', false);
 			$('.alert-dismissible').remove();
 			$('#progress-bar').css('width', '0%');
 			$('#progress-bar').removeClass('progress-bar-danger progress-bar-success');
@@ -224,7 +376,7 @@ function next(url, i) {
 			if (json['success']) {
 				$('#progress-bar').addClass('progress-bar-success');
                 codecartRefreshAfterExtensionChange(json['success'], '#progress-text');
-				$('#history').load('index.php?route=marketplace/installer/history&user_token={{ user_token }}');
+				loadHistory(historyPage);
 			}
 			
 			if (json['text']) {
@@ -241,47 +393,53 @@ function next(url, i) {
 	});
 }
 
-// Uninstall
-$('#history').on('click', '.btn-danger', function(e) {
-	e.preventDefault();
+// History-only actions never request an OCMOD rebuild.
+$('#history').on('click', '.cc-install-action', function(e) {
+    e.preventDefault();
+    var element = this;
+    var operation = $(element).attr('data-operation');
+    var id = parseInt($(element).val(), 10);
+    if (!id || !operation) { return; }
+    var messages = {
+        archive: '{{ text_history_confirm_archive|escape('js') }}',
+        remove: '{{ text_history_confirm_remove|escape('js') }}',
+        uninstall: '{{ text_history_confirm_uninstall|escape('js') }}'
+    };
+    if (messages[operation] && !window.confirm(messages[operation])) { return; }
+    var isUninstall = operation === 'uninstall';
+    var url = 'index.php?route=marketplace/install/' + (isUninstall ? 'uninstall' : 'historyRecord') + '&user_token={{ user_token }}';
+    if (isUninstall) { url += '&extension_install_id=' + id; }
 
-	var element = this;
-
-	$.ajax({
-		url: 'index.php?route=marketplace/install/uninstall&user_token={{ user_token }}&extension_install_id=' + $(this).attr('value'),
-		dataType: 'json',
-		beforeSend: function() {
-			$(element).button('loading');
-		},
-		complete: function() {
-			$(element).button('reset');
-		},
-		success: function(json) {
-			$('.alert-dismissible').remove();
-			
-			if (json['error']) {
-				var $failure = $('<div class="alert alert-danger alert-dismissible"><i class="fa fa-exclamation-circle"></i> <span class="cc-uninstall-error"></span> <button type="button" class="close" data-dismiss="alert">&times;</button></div>');
-				$failure.find('.cc-uninstall-error').text(json['error']);
-				if (json['detail']) { $failure.append($('<div style="margin-top:8px;overflow-wrap:anywhere;"></div>').text(json['detail'])); }
-				$('#content > .container-fluid').prepend($failure);
-			}
-
-			if (json['warning']) {
-				$('#content > .container-fluid').prepend('<div class="alert alert-warning alert-dismissible"><i class="fa fa-exclamation-triangle"></i> ' + json['warning'] + ' <button type="button" class="close" data-dismiss="alert">&times;</button></div>');
-			}
-
-			if (json['success']) {
+    $.ajax({
+        url: url,
+        type: 'post',
+        data: {extension_install_id: id, operation: operation},
+        dataType: 'json',
+        beforeSend: function() { $(element).button('loading'); },
+        complete: function() { $(element).button('reset'); },
+        success: function(json) {
+            $('.alert-dismissible').remove();
+            if (json.error) {
+                var $failure = $('<div class="alert alert-danger alert-dismissible"><i class="fa fa-exclamation-circle"></i> <span class="cc-uninstall-error"></span> <button type="button" class="close" data-dismiss="alert">&times;</button></div>');
+                $failure.find('.cc-uninstall-error').text(json.error);
+                if (json.detail) { $failure.append($('<div style="margin-top:8px;overflow-wrap:anywhere;"></div>').text(json.detail)); }
+                $('#content > .container-fluid').prepend($failure);
+            }
+            if (json.warning) {
+                var $warning = $('<div class="alert alert-warning alert-dismissible"><i class="fa fa-exclamation-triangle"></i> <span></span> <button type="button" class="close" data-dismiss="alert">&times;</button></div>');
+                $warning.find('span').text(json.warning);
+                $('#content > .container-fluid').prepend($warning);
+            }
+            if (json.success) {
                 var $notice = $('<div class="alert alert-success alert-dismissible"><i class="fa fa-check-circle"></i> <span class="cc-install-change-result"></span> <button type="button" class="close" data-dismiss="alert">&times;</button></div>');
                 $('#content > .container-fluid').prepend($notice);
-                codecartRefreshAfterExtensionChange(json['success'], $notice.find('.cc-install-change-result'));
-
-				$('#history').load('index.php?route=marketplace/installer/history&user_token={{ user_token }}');
-			}
-		},
-		error: function(xhr, ajaxOptions, thrownError) {
-			CodeCartAdmin.ajaxError(xhr, thrownError);
-		}
-	});
+                if (isUninstall && !json.history_only) { codecartRefreshAfterExtensionChange(json.success, $notice.find('.cc-install-change-result')); }
+                else { $notice.find('.cc-install-change-result').text(json.success); }
+                loadHistory(historyPage);
+            }
+        },
+        error: function(xhr, ajaxOptions, thrownError) { CodeCartAdmin.ajaxError(xhr, thrownError); }
+    });
 });
 //--></script></div>
 {{ footer }} 

@@ -449,6 +449,7 @@ class ControllerCommonHeader extends Controller {
         $available=$policy->availableAlternateLanguages($route,$params,array_column($active,'language_id'));
         if (!in_array($saved_language_id,$available,true)) { return array(); }
         $query=$params?http_build_query($params,'','&'):'';
+        $homeUrls=$route==='common/home'?\CodeCart\Core\HomeSeo::folderUrls($this->config,$active,$secure):array();
         $candidates=array();
         try {
             foreach ($active as $code=>$language) {
@@ -463,7 +464,7 @@ class ControllerCommonHeader extends Controller {
                     $gallery=$this->registry->get('model_extension_module_uni_gallery');
                     if (empty($params['gallery_id']) || !$gallery || !$gallery->getGallery((int)$params['gallery_id'])) { continue; }
                 }
-                $href=$id===$saved_language_id?html_entity_decode((string)$canonical_url,ENT_QUOTES,'UTF-8'):html_entity_decode((string)$this->url->link($route,$query,$secure),ENT_QUOTES,'UTF-8');
+                $href=$id===$saved_language_id?html_entity_decode((string)$canonical_url,ENT_QUOTES,'UTF-8'):($homeUrls[$id]??html_entity_decode((string)$this->url->link($route,$query,$secure),ENT_QUOTES,'UTF-8'));
                 if ($href!=='') { $candidates[$code]=array('codes'=>$codes,'href'=>$href); }
             }
         } catch (\Throwable $e) { return array(); }
