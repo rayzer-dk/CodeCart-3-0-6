@@ -367,3 +367,37 @@ $(function(){
 	if(anchor){anchor.addEventListener('click',function(e){e.preventDefault();toggle();});}
 });
 })(window.jQuery,window,document);
+
+/* Accessible language tab state for the three localized store settings groups. */
+(function($){'use strict';
+$(function(){
+ var groups='#home-meta-language,#store-info-language,#store-logo-language';
+ $(groups).each(function(){
+  var $group=$(this),$tabs=$group.children('li').children('[role="tab"]');
+  if(!$tabs.length)return;
+  function sync(){
+   $tabs.each(function(){
+    var active=$(this).parent().hasClass('active');
+    this.setAttribute('aria-selected',active?'true':'false');
+    this.setAttribute('tabindex',active?'0':'-1');
+    // Bootstrap 3 toggles aria-expanded; tabs express selection via aria-selected.
+    this.removeAttribute('aria-expanded');
+   });
+  }
+  $tabs.on('shown.bs.tab',sync).on('keydown',function(event){
+   var index=$tabs.index(this),next;
+   switch(event.key){
+    case 'ArrowLeft':next=(index+$tabs.length-1)%$tabs.length;break;
+    case 'ArrowRight':next=(index+1)%$tabs.length;break;
+    case 'Home':next=0;break;
+    case 'End':next=$tabs.length-1;break;
+    case ' ':next=index;break;
+    default:return;
+   }
+   event.preventDefault();
+   $tabs.eq(next).trigger('focus').tab('show');
+  });
+  sync();
+ });
+});
+})(jQuery);

@@ -46,9 +46,9 @@
             <div class="tab-pane active" id="tab-general">
               {% if home_meta_default_id %}
               <input type="hidden" name="home_meta_tabs" value="1" />
-              <ul class="nav nav-tabs" id="home-meta-language" role="tablist">
+              <ul class="nav nav-tabs" id="home-meta-language" role="tablist" aria-label="{{ tab_general|e('html_attr') }}">
                 {% for language in languages %}
-                <li{% if language.language_id == home_meta_default_id %} class="active"{% endif %}><a href="#home-meta-language-{{ language.language_id }}" data-toggle="tab" role="tab" aria-controls="home-meta-language-{{ language.language_id }}"><img src="language/{{ language.code|e }}/{{ language.code|e }}.png" title="{{ language.name|e }}" alt="" /> {{ language.name|e }}</a></li>
+                <li role="presentation"{% if language.language_id == home_meta_default_id %} class="active"{% endif %}><a id="home-meta-language-tab-{{ language.language_id }}" href="#home-meta-language-{{ language.language_id }}" data-toggle="tab" role="tab" aria-controls="home-meta-language-{{ language.language_id }}" aria-selected="{{ language.language_id == home_meta_default_id ? 'true' : 'false' }}" tabindex="{{ language.language_id == home_meta_default_id ? '0' : '-1' }}"><img src="language/{{ language.code|e }}/{{ language.code|e }}.png" title="{{ language.name|e }}" alt="" /> {{ language.name|e }}</a></li>
                 {% endfor %}
               </ul>
               <div class="tab-content">
@@ -56,7 +56,7 @@
                   {% set is_default = language.language_id == home_meta_default_id %}
                   {% set suffix = is_default ? '' : '-' ~ language.language_id %}
                   {% set localized = config_home_meta_localized[language.language_id]|default({}) %}
-                  <div class="tab-pane{% if is_default %} active{% endif %}" id="home-meta-language-{{ language.language_id }}" role="tabpanel">
+                  <div class="tab-pane{% if is_default %} active{% endif %}" id="home-meta-language-{{ language.language_id }}" role="tabpanel" aria-labelledby="home-meta-language-tab-{{ language.language_id }}">
                     <div class="form-group{% if is_default %} required{% endif %}">
                       <label class="col-sm-2 control-label" for="input-meta-title{{ suffix }}">{% if is_default %}{{ entry_meta_title }}{% else %}<span data-toggle="tooltip" title="{{ help_home_meta_localized|e }}">{{ entry_meta_title }}</span>{% endif %}</label>
                       <div class="col-sm-10">
@@ -134,9 +134,9 @@
             <div class="tab-pane" id="tab-store">
               {% if home_meta_default_id %}
               <input type="hidden" name="store_locale_tabs" value="1" />
-              <ul class="nav nav-tabs" id="store-info-language" role="tablist">
+              <ul class="nav nav-tabs" id="store-info-language" role="tablist" aria-label="{{ tab_store|e('html_attr') }}">
                 {% for language in languages %}
-                <li{% if language.language_id == home_meta_default_id %} class="active"{% endif %}><a href="#store-info-language-{{ language.language_id }}" data-toggle="tab" role="tab" aria-controls="store-info-language-{{ language.language_id }}"><img src="language/{{ language.code|e }}/{{ language.code|e }}.png" title="{{ language.name|e }}" alt="" /> {{ language.name|e }}</a></li>
+                <li role="presentation"{% if language.language_id == home_meta_default_id %} class="active"{% endif %}><a id="store-info-language-tab-{{ language.language_id }}" href="#store-info-language-{{ language.language_id }}" data-toggle="tab" role="tab" aria-controls="store-info-language-{{ language.language_id }}" aria-selected="{{ language.language_id == home_meta_default_id ? 'true' : 'false' }}" tabindex="{{ language.language_id == home_meta_default_id ? '0' : '-1' }}"><img src="language/{{ language.code|e }}/{{ language.code|e }}.png" title="{{ language.name|e }}" alt="" /> {{ language.name|e }}</a></li>
                 {% endfor %}
               </ul>
               <div class="tab-content">
@@ -144,7 +144,7 @@
                   {% set is_default = language.language_id == home_meta_default_id %}
                   {% set suffix = is_default ? '' : '-' ~ language.language_id %}
                   {% set localized = config_store_localized[language.language_id]|default({}) %}
-                  <div class="tab-pane{% if is_default %} active{% endif %}" id="store-info-language-{{ language.language_id }}" role="tabpanel">
+                  <div class="tab-pane{% if is_default %} active{% endif %}" id="store-info-language-{{ language.language_id }}" role="tabpanel" aria-labelledby="store-info-language-tab-{{ language.language_id }}">
                     <div class="form-group{% if is_default %} required{% endif %}">
                       <label class="col-sm-2 control-label" for="input-name{{ suffix }}">{{ entry_name }}</label>
                       <div class="col-sm-10">
@@ -1322,9 +1322,9 @@
             </div>
             <div class="tab-pane" id="tab-image">
               {% if home_meta_default_id %}
-              <ul class="nav nav-tabs" id="store-logo-language" role="tablist">
+              <ul class="nav nav-tabs" id="store-logo-language" role="tablist" aria-label="{{ tab_image|e('html_attr') }}">
                 {% for language in languages %}
-                <li{% if language.language_id == home_meta_default_id %} class="active"{% endif %}><a href="#store-logo-language-{{ language.language_id }}" data-toggle="tab" role="tab" aria-controls="store-logo-language-{{ language.language_id }}"><img src="language/{{ language.code|e }}/{{ language.code|e }}.png" title="{{ language.name|e }}" alt="" /> {{ language.name|e }}</a></li>
+                <li role="presentation"{% if language.language_id == home_meta_default_id %} class="active"{% endif %}><a id="store-logo-language-tab-{{ language.language_id }}" href="#store-logo-language-{{ language.language_id }}" data-toggle="tab" role="tab" aria-controls="store-logo-language-{{ language.language_id }}" aria-selected="{{ language.language_id == home_meta_default_id ? 'true' : 'false' }}" tabindex="{{ language.language_id == home_meta_default_id ? '0' : '-1' }}"><img src="language/{{ language.code|e }}/{{ language.code|e }}.png" title="{{ language.name|e }}" alt="" /> {{ language.name|e }}</a></li>
                 {% endfor %}
               </ul>
               <div class="tab-content">
@@ -1332,7 +1332,7 @@
                   {% set is_default = language.language_id == home_meta_default_id %}
                   {% set suffix = is_default ? '' : '-' ~ language.language_id %}
                   {% set localized = config_store_localized[language.language_id]|default({}) %}
-                  <div class="tab-pane{% if is_default %} active{% endif %}" id="store-logo-language-{{ language.language_id }}" role="tabpanel">
+                  <div class="tab-pane{% if is_default %} active{% endif %}" id="store-logo-language-{{ language.language_id }}" role="tabpanel" aria-labelledby="store-logo-language-tab-{{ language.language_id }}">
                     <div class="form-group">
                       <label class="col-sm-2 control-label" for="input-logo{{ suffix }}">{% if is_default %}{{ entry_logo }}{% else %}<span data-toggle="tooltip" title="{{ help_store_localized|e }}">{{ entry_logo }}</span>{% endif %}</label>
                       <div class="col-sm-10"><a href="" id="thumb-logo{{ suffix }}" data-toggle="image" class="img-thumbnail"><img src="{{ localized.logo_thumb|default(placeholder)|e }}" alt="" title="" data-placeholder="{{ placeholder|e }}" /></a>
