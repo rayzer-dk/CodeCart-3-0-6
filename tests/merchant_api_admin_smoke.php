@@ -22,9 +22,9 @@ try {
     $controller->user=new class { public bool $modify=true; function hasPermission($type,$route){return $route==='extension/feed/google_base' && ($type==='access' || $this->modify);} };
     $controller->config=new class { function get($key){return ['config_name'=>'<Shop>','config_language'=>'uk-ua','config_currency'=>'UAH'][$key]??null;} };
     $controller->model_setting_store=new class { function getStores(){return [['store_id'=>1,'name'=>'Second','ssl'=>'https://second.example/','url'=>'https://second.example/']];} };
-    $controller->model_setting_setting=new class { function getSetting($code,$store){return $code==='feed_google_base'?['feed_google_base_status'=>1,'feed_google_base_currency'=>'UAH']:['config_currency'=>'UAH'];} };
-    $controller->model_localisation_language=new class { function getLanguages(){return ['uk-ua'=>['name'=>'Українська','status'=>1],'en-gb'=>['name'=>'English','status'=>1]];} };
-    $controller->model_localisation_currency=new class { function getCurrencies(){return ['UAH'=>['status'=>1]];} };
+    $controller->model_setting_setting=new class { function getSetting($code,$store){return $code==='feed_google_base'?['feed_google_base_status'=>1,'feed_google_base_currency'=>$store===1?'EUR':'UAH']:['config_currency'=>'UAH'];} };
+    $controller->model_localisation_language=new class { function getLanguages(){return ['uk-ua'=>['name'=>'Українська','status'=>1,'url_prefix'=>''],'en-gb'=>['name'=>'English','status'=>1,'url_prefix'=>'en']];} };
+    $controller->model_localisation_currency=new class { function getCurrencies(){return ['UAH'=>['status'=>1],'EUR'=>['status'=>1]];} };
     $controller->session=(object)['data'=>['user_token'=>'test-token']];
     $controller->url=new class { function link($route,$args,$secure){return 'index.php?route='.$route.'&amp;'.str_replace('&','&amp;',$args);} };
     $controller->request=(object)['server'=>['REQUEST_METHOD'=>'GET','DOCUMENT_ROOT'=>$fixture.'/public'],'get'=>[],'post'=>[],'files'=>[]];
@@ -43,6 +43,8 @@ try {
     };
     $controller->index();
     check(str_contains($controller->response->output,'&lt;Shop&gt;'),'store name escaped');
+    check(str_contains($controller->response->output,'https://shop.example/index.php?route=extension/feed/google_base&amp;lang=uk-ua'),'native XML link available before API configuration');
+    check(substr_count($controller->response->output,'class="ccp-admin-help-icon"')===4 && !str_contains($controller->response->output,'fa-question-circle'),'consistent native field help icons');
     check(!is_dir($fixture.'/private/merchant-api'),'GET creates no storage');
     check(str_contains($controller->response->output,'value="preview" class="btn btn-default" disabled'),'preview disabled until saved');
     $controller->request->server['REQUEST_METHOD']='POST';
@@ -66,6 +68,8 @@ try {
     $controller->request->get=['store_id'=>'1','locale'=>'en-gb'];
     $controller->index();
     check(!$controller->load->data['configured'],'separate store/language config');
+    check($controller->load->data['currency_mismatch'] && $controller->load->data['currency']==='EUR' && $controller->load->data['store_currency']==='UAH','warn when native currency differs from landing-page default');
+    check($controller->load->data['language_prefix']==='/en/' && str_contains($controller->response->output,'https://second.example/index.php?route=extension/feed/google_base&amp;lang=en-gb'),'selected native prefix and isolated storefront XML');
     $controller->request->get=[];
     foreach (['en-gb','ru-ru','uk-ua'] as $locale) {
         $controller->load->locale=$locale;

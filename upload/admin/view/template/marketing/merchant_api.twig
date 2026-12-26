@@ -10,6 +10,7 @@
   <div class="container-fluid">
     {% if error %}<div class="alert alert-danger" role="alert">{{ error|e }}</div>{% endif %}
     {% if message %}<div class="alert alert-success" role="status">{{ message|e }}</div>{% endif %}
+    {% if currency_mismatch %}<div class="alert alert-warning">{{ t.text_currency_mismatch|e }} ({{ currency|e }} / {{ store_currency|e }})</div>{% endif %}
     {% if not feed_enabled %}<div class="alert alert-warning">{{ t.error_feed|e }} <a href="{{ native_feed }}">{{ t.text_native_feed|e }}</a></div>{% endif %}
     <form method="get" action="index.php" class="panel panel-default">
       <input type="hidden" name="route" value="marketing/merchant_api"><input type="hidden" name="user_token" value="{{ user_token|e('html_attr') }}">
@@ -28,20 +29,23 @@
               <fieldset {% if not can_modify %}disabled{% endif %}>
               <div class="row">
                 <div class="col-sm-6 form-group"><label for="merchant-account">{{ t.entry_account|e }}</label><input id="merchant-account" class="form-control" name="account_id" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19" required value="{{ profile.account_id|e('html_attr') }}"></div>
-                <div class="col-sm-6 form-group"><label for="merchant-source">{{ t.entry_source|e }} <span data-toggle="tooltip" title="{{ t.help_source|e('html_attr') }}"><i class="fa fa-question-circle" aria-hidden="true"></i></span></label><input id="merchant-source" class="form-control" name="data_source_id" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19" required value="{{ profile.data_source_id|e('html_attr') }}"></div>
+                <div class="col-sm-6 form-group"><label for="merchant-source">{{ t.entry_source|e }} <button type="button" class="ccp-admin-help-icon" data-toggle="tooltip" title="{{ t.help_source|e('html_attr') }}" aria-label="{{ t.help_source|e('html_attr') }}"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button></label><input id="merchant-source" class="form-control" name="data_source_id" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19" required value="{{ profile.data_source_id|e('html_attr') }}"></div>
               </div>
               <div class="row">
                 <div class="col-sm-6 form-group"><label for="merchant-label">{{ t.entry_label|e }}</label><input id="merchant-label" type="text" class="form-control" name="feed_label" pattern="[A-Z0-9-]{1,20}" maxlength="20" required value="{{ profile.feed_label|e('html_attr') }}"></div>
-                <div class="col-sm-6 form-group"><label for="merchant-currency">{{ t.entry_currency|e }}</label><input id="merchant-currency" type="text" class="form-control" readonly value="{{ currency|e('html_attr') }}"></div>
+                <div class="col-sm-6 form-group"><label for="merchant-currency">{{ t.entry_currency|e }} <button type="button" class="ccp-admin-help-icon" data-toggle="tooltip" title="{{ t.help_currency|e('html_attr') }}" aria-label="{{ t.help_currency|e('html_attr') }}"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button></label><input id="merchant-currency" type="text" class="form-control" readonly value="{{ currency|e('html_attr') }}"></div>
               </div>
-              <div class="form-group"><label for="merchant-url">{{ t.entry_url|e }}</label><input type="text" readonly id="merchant-url" class="form-control" value="{{ store_url|e('html_attr') }}"></div>
-              <div class="form-group"><label for="merchant-old-source">{{ t.entry_migration|e }} <span data-toggle="tooltip" title="{{ t.help_migration|e('html_attr') }}"><i class="fa fa-question-circle" aria-hidden="true"></i></span></label>
+              <div class="row">
+                <div class="col-sm-8 form-group"><label for="merchant-url">{{ t.entry_url|e }}</label><input type="text" readonly id="merchant-url" class="form-control" value="{{ store_url|e('html_attr') }}"></div>
+                <div class="col-sm-4 form-group"><label for="merchant-prefix">{{ t.entry_prefix|e }}</label><input type="text" readonly id="merchant-prefix" class="form-control" value="{{ language_prefix|e('html_attr') }}"></div>
+              </div>
+              {% if feed_enabled and feed_url %}<p class="small"><a id="merchant-native-xml" href="{{ feed_url|e }}" target="_blank" rel="noopener noreferrer"><i class="fa fa-external-link" aria-hidden="true"></i> {{ t.text_open_xml|e }}</a></p>{% endif %}
+              <div class="form-group"><label for="merchant-old-source">{{ t.entry_migration|e }} <button type="button" class="ccp-admin-help-icon" data-toggle="tooltip" title="{{ t.help_migration|e('html_attr') }}" aria-label="{{ t.help_migration|e('html_attr') }}"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button></label>
                 <input id="merchant-old-source" type="text" inputmode="numeric" name="migration_source_id" class="form-control" pattern="[1-9][0-9]{0,18}" maxlength="19" value="{{ profile.migration_source_id|default('')|e('html_attr') }}">
               </div>
-              <div class="form-group"><label for="merchant-key">{{ t.entry_key|e }}</label>
+              <div class="form-group"><label for="merchant-key">{{ t.entry_key|e }} <button type="button" class="ccp-admin-help-icon" data-toggle="tooltip" title="{{ t.help_key|e('html_attr') }}" aria-label="{{ t.help_key|e('html_attr') }}"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button></label>
                 <span class="label {{ report.key_ready ? 'label-success' : 'label-default' }}">{{ (report.key_ready ? t.text_key_present : t.text_key_missing)|e }}</span>
                 <input type="file" id="merchant-key" name="service_account_key" class="form-control" accept=".json,application/json">
-                <small class="help-block">{{ t.help_key|e }}</small>
               </div>
               <div class="row">
                 <div class="col-sm-6 form-group"><label for="merchant-batch">{{ t.entry_batch|e }}</label><select id="merchant-batch" name="batch_size" class="form-control">{% for n in [10,20,30,40,50] %}<option value="{{ n }}" {% if profile.batch_size == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>

@@ -19,7 +19,8 @@ class ControllerMarketingMerchantApi extends Controller {
             $stores[(int)$store['store_id']]=['name'=>$store['name'],'url'=>$store['ssl']?:$store['url']];
         }
         $languages=[];
-        foreach ($this->model_localisation_language->getLanguages() as $code=>$lang) {
+        $languageSettings=$this->model_localisation_language->getLanguages();
+        foreach ($languageSettings as $code=>$lang) {
             if (!empty($lang['status']) && preg_match('/^[a-z]{2}(?:-[a-z0-9]{2,8})?$/D',$code)) { $languages[$code]=$lang['name']; }
         }
         $storeValue=$this->request->get['store_id'] ?? '0';
@@ -35,15 +36,22 @@ class ControllerMarketingMerchantApi extends Controller {
         $currencies=$this->model_localisation_currency->getCurrencies();
         if (empty($currencies[$currency]['status'])) { $currency=(string)($storeSettings['config_currency'] ?? $this->config->get('config_currency')); }
         $url=rtrim($stores[$store]['url'],'/').'/';
+        $langdir=$this->model_setting_setting->getSetting('langdir',$store);
+        $externalPrefix=(bool)($langdir['langdir_status'] ?? $this->config->get('langdir_status'));
+        $prefix=strtolower(trim((string)($languageSettings[$locale]['url_prefix'] ?? ''),"/ "));
+        $languagePrefix=$externalPrefix?$t['text_prefix_external']:(preg_match('/^[a-z0-9][a-z0-9-]{0,31}$/D',$prefix)?'/'.$prefix.'/':$t['text_prefix_none']);
+        $feedUrl=(filter_var($url,FILTER_VALIDATE_URL) && parse_url($url,PHP_URL_SCHEME)==='https')?$url.'index.php?route=extension/feed/google_base&lang='.rawurlencode($locale):'';
+        $storeCurrency=strtoupper((string)($storeSettings['config_currency'] ?? $this->config->get('config_currency')));
+
         $token=(string)$this->session->data['user_token'];
         $query='user_token='.rawurlencode($token).'&store_id='.$store.'&locale='.rawurlencode($locale);
         $data=['t'=>$t,'stores'=>$stores,'languages'=>$languages,'store_id'=>$store,'locale'=>$locale,'currency'=>$currency,
-            'store_url'=>$url,'feed_enabled'=>$feedEnabled,'can_modify'=>$this->user->hasPermission('modify',self::PERMISSION),
+            'store_url'=>$url,'language_prefix'=>$languagePrefix,'store_currency'=>$storeCurrency,'currency_mismatch'=>$currency!==$storeCurrency,'feed_enabled'=>$feedEnabled,'can_modify'=>$this->user->hasPermission('modify',self::PERMISSION),
             'action'=>$this->url->link('marketing/merchant_api',$query,true),'user_token'=>$token,
             'back'=>$this->url->link('marketplace/extension','user_token='.$token.'&type=feed',true),
             'native_feed'=>$this->url->link('extension/feed/google_base','user_token='.$token,true),
             'message'=>'','error'=>'','profile'=>['account_id'=>'','data_source_id'=>'','feed_label'=>'','batch_size'=>50,'enabled'=>false],
-            'report'=>['status'=>'not_configured'],'cron'=>'','feed_url'=>'','configured'=>false];
+            'report'=>['status'=>'not_configured'],'cron'=>'','feed_url'=>$feedUrl,'configured'=>false];
         if (empty($this->session->data['merchant_api_csrf'])) { $this->session->data['merchant_api_csrf']=bin2hex(random_bytes(24)); }
         $data['csrf']=$this->session->data['merchant_api_csrf'];
         $flashKey='merchant_api_'.$store.'_'.$locale;
@@ -108,7 +116,6 @@ class ControllerMarketingMerchantApi extends Controller {
                 $data['configured']=true;
                 $data['profile']=$config;
                 $data['report']=$profile->report();
-                $data['feed_url']=$profile->feedUrl($config);
                 $data['cron']='php '.escapeshellarg($root.'/system/cli/merchant_api_sync.php').' '.escapeshellarg($profile->configPath()).' tick';
             }
         } catch (RuntimeException $e) {
