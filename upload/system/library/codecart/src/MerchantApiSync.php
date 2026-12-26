@@ -78,7 +78,7 @@ final class MerchantApiSync {
             throw new \RuntimeException('store_url must be the canonical HTTPS store root.');
         }
         $config['store_url'] = rtrim($url,'/').'/';
-        foreach (['batch_size'=>[1,50,10],'max_snapshot_age_seconds'=>[300,86400,3600]] as $key=>$range) {
+        foreach (['batch_size'=>[1,200,50],'max_snapshot_age_seconds'=>[300,86400,3600]] as $key=>$range) {
             $value = $raw[$key] ?? $range[2];
             if (!is_int($value) || $value < $range[0] || $value > $range[1]) {
                 throw new \RuntimeException('Invalid '.$key.'.');

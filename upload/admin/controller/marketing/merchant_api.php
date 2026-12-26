@@ -96,9 +96,13 @@ class ControllerMarketingMerchantApi extends Controller {
                         $key=file_get_contents($upload['tmp_name']);
                         if (!is_string($key)) { throw new RuntimeException($t['error_key']); }
                     }
+                    $batch=$post['batch_size'] ?? '50';
+                    if (!is_string($batch) || !ctype_digit($batch) || strlen($batch)>3 || (int)$batch<1 || (int)$batch>200) {
+                        throw new RuntimeException($t['error_batch']);
+                    }
                     $profile->save(['enabled'=>$enabled,'account_id'=>$post['account_id'] ?? '',
                         'data_source_id'=>$post['data_source_id'] ?? '', 'feed_label'=>$post['feed_label'] ?? '',
-                        'store_url'=>$url,'currency'=>$currency,'migration_source_id'=>$post['migration_source_id'] ?? '', 'batch_size'=>(int)($post['batch_size'] ?? 0),
+                        'store_url'=>$url,'currency'=>$currency,'migration_source_id'=>$post['migration_source_id'] ?? '', 'batch_size'=>(int)$batch,
                         'confirmed'=>($post['confirm_source'] ?? '')==='1'],$key);
                     $data['message']=$t['text_saved'];
                 } elseif ($operation==='preview' || $operation==='connection' || $operation==='sync') {

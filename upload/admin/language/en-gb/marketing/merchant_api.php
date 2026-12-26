@@ -93,3 +93,6 @@ $_['text_currency_auto'] = 'Inherited from native XML';
 $_['text_prefix_auto'] = 'Automatically from the selected language. No manual entry needed.';
 $_['text_cron_pending'] = 'Save and enable the profile first. The command is already available for setup.';
 $_['entry_crontab'] = 'Full crontab entry';
+
+$_['help_batch'] = 'Maximum offers per batch. If the time limit is reached, the next batch resumes at the next offer.';
+$_['error_batch'] = 'Choose a batch size between 1 and 200.';

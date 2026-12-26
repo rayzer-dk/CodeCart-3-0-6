@@ -55,7 +55,7 @@
                 <small class="help-block"><a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener noreferrer">{{ t.link_key|e }} <i class="fa fa-external-link" aria-hidden="true"></i></a></small>
               </div>
               <div class="row">
-                <div class="col-sm-6 form-group"><label for="merchant-batch">{{ t.entry_batch|e }}</label><select id="merchant-batch" name="batch_size" class="form-control">{% for n in [10,20,30,40,50] %}<option value="{{ n }}" {% if profile.batch_size == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+                <div class="col-sm-6 form-group"><label for="merchant-batch">{{ t.entry_batch|e }}</label><select id="merchant-batch" name="batch_size" class="form-control">{% for n in [10,20,30,40,50,100,200] %}<option value="{{ n }}" {% if profile.batch_size == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select><small class="help-block">{{ t.help_batch|e }}</small></div>
 
               </div>
               {% if not profile.enabled %}<label class="ccp-merchant-confirm"><input type="checkbox" name="confirm_source" value="1">{{ t.text_confirm|e }}</label>{% endif %}

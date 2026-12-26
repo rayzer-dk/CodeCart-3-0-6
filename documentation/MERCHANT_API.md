@@ -37,7 +37,7 @@ Example config file `/home/shop/merchant-private/store7-en-dkk.json` (replace al
   "currency": "DKK",
   "snapshot": "store7-en-dkk.xml",
   "service_account": "store7-service-account.json",
-  "batch_size": 10,
+  "batch_size": 50,
   "max_snapshot_age_seconds": 3600
 }
 ```
@@ -73,7 +73,7 @@ php system/cli/merchant_api_sync.php /home/shop/merchant-private/store7-en-dkk.j
 
 A successful input response means the update was accepted for processing, **not** that the product is approved or live. View its final status in Merchant Center. No Google account or live products are touched during CodeCart tests.
 
-If you choose automation, schedule fresh exports at a suitable cadence (e.g. every 30 minutes), then invoke the sync command every five minutes using your hosting control panel or operating-system cron. Do not enable the built-in ordinary XML scheduler in Merchant Center for the same target catalog. For large initial catalogs, configure a suitable batch and snapshot age: the default is 10 writes per run, maximum 50; snapshots expire after an hour by default (maximum 24 hours). A stable snapshot is completed before taking a newer one, unless it has expired; avoid refreshing snapshots faster than the initial queue can be processed. Remove the cron job or set enabled to false to stop immediately.
+If you choose automation, schedule fresh exports at a suitable cadence (e.g. every 30 minutes), then invoke the sync command every five minutes using your hosting control panel or operating-system cron. Do not enable the built-in ordinary XML scheduler in Merchant Center for the same target catalog. For large initial catalogs, configure a suitable batch and snapshot age: the default is 50 attempted offers per batch, maximum 200 (45-second batch guard retained); snapshots expire after an hour by default (maximum 24 hours). A stable snapshot is completed before taking a newer one, unless it has expired; avoid refreshing snapshots faster than the initial queue can be processed. Remove the cron job or set enabled to false to stop immediately.
 
 ### Operational behavior
 

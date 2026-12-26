@@ -72,6 +72,11 @@ try {
     $controller->request->post=array_replace($post,['csrf'=>'bad']);
     $controller->index();
     check(!is_dir($fixture.'/private/merchant-api'),'CSRF denied');
+    foreach (['201','100x',['200']] as $invalidBatch) {
+        $controller->request->post=array_replace($post,['batch_size'=>$invalidBatch]);
+        $controller->index();
+        check(!is_dir($fixture.'/private/merchant-api'),'invalid batch rejected before profile write');
+    }
     $controller->request->post=$post;
     $controller->user->modify=false;
     $controller->index();
@@ -82,6 +87,21 @@ try {
     $controller->request->server['REQUEST_METHOD']='GET';
     $controller->index();
     check($controller->load->data['configured'] && $controller->load->data['profile']['account_id']==='123','valid save persisted');
+    check($controller->load->data['profile']['batch_size']===50,'default batch saved');
+    foreach (['100','200'] as $limit) {
+        $controller->request->server['REQUEST_METHOD']='POST';
+        $controller->request->post=array_replace($post,['batch_size'=>$limit]);
+        $controller->index();
+        $controller->request->server['REQUEST_METHOD']='GET';
+        $controller->index();
+        check($controller->load->data['profile']['batch_size']===(int)$limit,'batch persisted '.$limit);
+    }
+    $controller->request->server['REQUEST_METHOD']='POST';
+    $controller->request->post=$post;
+    $controller->index();
+    $controller->request->server['REQUEST_METHOD']='GET';
+    $controller->index();
+
     check(str_contains($controller->response->output,'0 */12 * * *'),'cron rendered');
     check(str_contains($controller->response->output,'value="sync" class="btn btn-success" disabled'),'disabled profile cannot send');
     $controller->request->server['REQUEST_METHOD']='GET';

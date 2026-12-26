@@ -40,6 +40,13 @@ try {
     chmod($dir.'/feed.xml',0600);
     $raw = ['enabled'=>false,'store_id'=>7,'store_url'=>'https://shop.example/shop/','account_id'=>'123','data_source_id'=>'456','content_language'=>'en','feed_label'=>'DK-S7','currency'=>'DKK','snapshot'=>'feed.xml','service_account'=>'key.json','batch_size'=>1,'max_snapshot_age_seconds'=>3600];
     $config = MerchantApiSync::validateConfig($raw);
+    $withoutBatch=$raw; unset($withoutBatch['batch_size']);
+    check(MerchantApiSync::validateConfig($withoutBatch)['batch_size']===50,'default batch is 50');
+    foreach ([50,100,200] as $limit) {
+        check(MerchantApiSync::validateConfig(array_replace($raw,['batch_size'=>$limit]))['batch_size']===$limit,'config accepts '.$limit);
+    }
+    rejected(fn()=>MerchantApiSync::validateConfig(array_replace($raw,['batch_size'=>201])),'reject above 200');
+
     $calls = [];
     $retry = false;
     $existingSource = false;
@@ -137,5 +144,31 @@ try {
     rejected(static fn()=>$sync->preview(),'duplicate id rejected');
     file_put_contents($dir.'/feed.xml','<!DOCTYPE rss SYSTEM "file:///etc/passwd">'.$makeXml());
     rejected(static fn()=>$sync->preview(),'DOCTYPE rejected');
+    // Actual queue counts for larger settings, with a fully isolated fixture and mock Google transport.
+    $batchDir=$dir.'/larger-batches'; mkdir($batchDir,0700);
+    $fixture=$makeXml();
+    $itemStart=strpos($fixture,'<item>'); $itemEnd=strpos($fixture,'</item>')+7;
+    $template=substr($fixture,$itemStart,$itemEnd-$itemStart);
+    $items='';
+    for ($i=1;$i<=325;$i++) {
+        $items.=str_replace(['<g:id>1</g:id>','Product 1','/shop/p1'],['<g:id>'.$i.'</g:id>','Product '.$i,'/shop/p'.$i],$template);
+    }
+    file_put_contents($batchDir.'/feed.xml',substr($fixture,0,$itemStart).$items.'</channel></rss>'); chmod($batchDir.'/feed.xml',0600);
+    file_put_contents($batchDir.'/key.json',file_get_contents($dir.'/key.json')); chmod($batchDir.'/key.json',0600);
+    $batchConfig=array_replace($config,['enabled'=>true,'batch_size'=>100]);
+    $seen=[];
+    $mock=static function($method,$url,$headers,$body) use (&$seen): array {
+        if (str_contains($url,'oauth2.googleapis.com')) $payload=['access_token'=>'mock'];
+        elseif (str_contains($url,'datasources/v1')) $payload=['name'=>'accounts/123/dataSources/456','input'=>'API','primaryProductDataSource'=>['feedLabel'=>'DK-S7','contentLanguage'=>'en']];
+        elseif ($method==='GET') return ['status'=>404,'body'=>'{}','retry_after'=>0];
+        else { $item=json_decode($body,true); $seen[]=$item['offerId']; $payload=['offerId'=>$item['offerId'],'feedLabel'=>'DK-S7','contentLanguage'=>'en']; }
+        return ['status'=>200,'body'=>json_encode($payload),'retry_after'=>0];
+    };
+    $first=(new MerchantApiSync($batchConfig,$batchDir,$mock))->run(time());
+    check($first['sent']===100 && $first['processed']===100,'100-product batch limit');
+    $second=(new MerchantApiSync(array_replace($batchConfig,['batch_size'=>200]),$batchDir,$mock))->run(time());
+    check($second['sent']===200 && $second['processed']===300,'200-product batch and durable resume');
+    $last=(new MerchantApiSync(array_replace($batchConfig,['batch_size'=>200]),$batchDir,$mock))->run(time());
+    check($last['status']==='complete' && $last['sent']===25 && count(array_unique($seen))===325 && count($seen)===325,'325 total unique sends, no duplicate');
     echo "PASS: Merchant API mapping, scope, OFF/dry-run, JWT, source validation, bounded sync, dedup, restart, backoff, ownership conflicts, removed offer warnings, stale snapshots and XML rejection.\n";
 } finally { removeTree($dir); }
