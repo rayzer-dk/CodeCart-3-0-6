@@ -89,7 +89,7 @@ class ControllerMarketingMerchantApi extends Controller {
                     $result=match ($operation) {
                         'preview'=>$profile->preview(),
                         'connection'=>$profile->checkConnection(),
-                        'sync'=>$profile->tick()
+                        'sync'=>$profile->tick(null,null,true)
                     };
                     $data['message']=$t['state_'.$result['status']] ?? $t['text_finished'];
                     if (isset($result['products'])) { $data['message'].=' · '.$t['text_products'].': '.(int)$result['products']; }

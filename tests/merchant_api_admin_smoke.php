@@ -60,7 +60,7 @@ try {
     $controller->request->server['REQUEST_METHOD']='GET';
     $controller->index();
     check($controller->load->data['configured'] && $controller->load->data['profile']['account_id']==='123','valid save persisted');
-    check(str_contains($controller->response->output,'*/5 * * * *'),'cron rendered');
+    check(str_contains($controller->response->output,'0 */12 * * *'),'cron rendered');
     check(str_contains($controller->response->output,'value="sync" class="btn btn-success" disabled'),'disabled profile cannot send');
     $controller->request->server['REQUEST_METHOD']='GET';
     $controller->request->get=['store_id'=>'1','locale'=>'en-gb'];

@@ -25,7 +25,7 @@ try {
         }
         $profile=new CodeCart\Core\MerchantApiProfile(dirname($file),$config['store_id'],$config['locale']);
         if ($profile->configPath()!==$file) { throw new RuntimeException('Invalid managed profile path.'); }
-        $result=$profile->tick();
+        $result=$profile->tick(null,null,false,true);
     } else {
         $sync=new MerchantApiSync($config,dirname($file));
         $result=match ($argv[2]) {

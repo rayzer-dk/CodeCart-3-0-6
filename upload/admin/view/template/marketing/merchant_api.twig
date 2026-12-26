@@ -66,6 +66,7 @@
           {% if report.worker_stale|default(false) %}<div class="alert alert-warning">{{ t.text_worker_stale|e }}</div>{% endif %}
           <dl class="small">
             <dt>{{ t.text_snapshot|e }}</dt><dd>{{ report.snapshot_time|default(0) ? report.snapshot_time|date('Y-m-d H:i:s') : '—' }}</dd>
+            <dt>{{ t.text_catalog|e }}</dt><dd>{{ report.catalog_time|default(0) ? report.catalog_time|date('Y-m-d H:i:s') : '—' }}</dd>
             <dt>{{ t.text_worker|e }}</dt><dd>{{ report.worker_time|default(0) ? report.worker_time|date('Y-m-d H:i:s') : '—' }} {% if report.worker_status|default('') %}· {{ (t['state_' ~ report.worker_status]|default(report.worker_status))|e }}{% endif %}</dd>
             {% if report.retry_at|default(0) %}<dt>{{ t.text_retry|e }}</dt><dd>{{ report.retry_at|date('Y-m-d H:i:s') }}</dd>{% endif %}
             {% if report.last_http_status|default(0) %}<dt>HTTP</dt><dd>{{ report.last_http_status }}</dd>{% endif %}
@@ -92,7 +93,7 @@
         </div></section>
         {% if cron %}
         <section class="panel panel-default"><div class="panel-heading"><h3 class="panel-title"><i class="fa fa-clock-o" aria-hidden="true"></i> CRON</h3></div><div class="panel-body">
-          <label for="merchant-schedule">{{ t.entry_schedule|e }}</label><input id="merchant-schedule" class="form-control" readonly value="*/5 * * * *">
+          <label for="merchant-schedule">{{ t.entry_schedule|e }}</label><input id="merchant-schedule" class="form-control" readonly value="0 */12 * * *">
           <label for="merchant-cron" style="margin-top:8px">{{ t.entry_command|e }}</label>
           <div class="input-group"><input id="merchant-cron" type="text" class="form-control" readonly value="{{ cron|e('html_attr') }}"><span class="input-group-btn"><button id="merchant-copy" type="button" class="btn btn-default" title="{{ t.button_copy|e('html_attr') }}" aria-label="{{ t.button_copy|e('html_attr') }}"><i class="fa fa-copy"></i></button></span></div>
           <small class="help-block">{{ t.help_cron|e }}</small>

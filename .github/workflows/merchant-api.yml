@@ -8,6 +8,7 @@ on:
       - upload/admin/view/template/marketing/merchant_api.twig
       - upload/admin/language/**/marketing/merchant_api.php
       - upload/catalog/controller/extension/feed/google_base.php
+      - upload/catalog/model/extension/feed/google_base.php
       - upload/system/cli/merchant_api_sync.php
       - tests/merchant_api_*smoke.php
       - tests/merchant_feed_*
@@ -21,6 +22,7 @@ on:
       - upload/admin/view/template/marketing/merchant_api.twig
       - upload/admin/language/**/marketing/merchant_api.php
       - upload/catalog/controller/extension/feed/google_base.php
+      - upload/catalog/model/extension/feed/google_base.php
       - upload/system/cli/merchant_api_sync.php
       - tests/merchant_api_*smoke.php
       - tests/merchant_feed_*

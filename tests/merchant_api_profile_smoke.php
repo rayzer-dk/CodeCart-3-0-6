@@ -79,6 +79,50 @@ try {
     $other=new MerchantApiProfile($private,1,'ru-ru');
     ok($other->read()===null,'store/language isolation');
     ok($profile->keyReady(),'ordinary saves retain key');
+    // A scheduled run drains multiple bounded batches; inventory is separate from the daily full catalogue.
+    $schedule=new MerchantApiProfile($private,2,'uk-ua');
+    $schedule->save(array_replace($input,['batch_size'=>50,'data_source_id'=>'3','feed_label'=>'UA2']),$key);
+    $full=$xml();
+    $itemTemplate=substr($full,strpos($full,'<item>'),strpos($full,'</item>')-strpos($full,'<item>')+7);
+    $extra='';
+    for ($id=6;$id<=129;$id++) $extra.=str_replace(['<g:id>5</g:id>','<title>Pump</title>'],['<g:id>'.$id.'</g:id>','<title>Pump '.$id.'</title>'],$itemTemplate);
+    $full=str_replace('</channel>',$extra.'</channel>',$full);
+    $inventory='<?xml version="1.0"?><rss xmlns:g="http://base.google.com/ns/1.0"><channel><language>uk-ua</language><inventory>1</inventory><item><g:id>5</g:id><g:availability>out_of_stock</g:availability><g:price>93 UAH</g:price></item></channel></rss>';
+    $extra='';
+    for ($id=6;$id<=130;$id++) $extra.='<item><g:id>'.$id.'</g:id><g:availability>in_stock</g:availability><g:price>100.25 UAH</g:price></item>';
+    $inventory=str_replace('</channel>',$extra.'</channel>',$inventory);
+    $calls=[]; $published=[];
+    $downloadSchedule=static function($url,$handle) use (&$calls,&$full,&$inventory): void {
+        $isInventory=str_ends_with($url,'&inventory=1'); $calls[]=$isInventory?'inventory':'catalog';
+        fwrite($handle,$isInventory?$inventory:$full);
+    };
+    $transportSchedule=static function($method,$url,$headers,$body) use (&$published): array {
+        if (str_contains($url,'oauth2.googleapis.com')) { $payload=['access_token'=>'mock']; }
+        elseif (str_contains($url,'datasources/v1')) { $payload=['name'=>'accounts/1/dataSources/3','input'=>'API','primaryProductDataSource'=>['feedLabel'=>'UA2','contentLanguage'=>'uk']]; }
+        elseif ($method==='GET') { return ['status'=>404,'body'=>'{}','retry_after'=>0]; }
+        else { $item=json_decode($body,true); $published[]=$item; $payload=['offerId'=>$item['offerId'],'feedLabel'=>'UA2','contentLanguage'=>'uk']; }
+        return ['status'=>200,'body'=>json_encode($payload),'retry_after'=>0];
+    };
+    $schedule->preview($downloadSchedule);
+    $schedule->save(array_replace($input,['batch_size'=>50,'data_source_id'=>'3','feed_label'=>'UA2','enabled'=>true,'confirmed'=>true]));
+    $result=$schedule->tick($downloadSchedule,$transportSchedule,false,true);
+    ok($result['status']==='complete' && $result['sent']===125 && count($published)===125,'125 offers drain through three batches in one scheduled run');
+    $schedule->tick($downloadSchedule,$transportSchedule,false,true);
+    ok($calls===['catalog'] && count($published)===125,'idle runs make no new feed requests');
+    touch($private.'/'.$schedule->snapshotName(),time()-43201);
+    $result=$schedule->tick($downloadSchedule,$transportSchedule,false,true);
+    ok($calls===['catalog','inventory'] && $result['sent']===1 && count($published)===126,'12h refresh only inventory, updates only changed existing ID');
+    ok($published[125]['offerId']==='5' && $published[125]['productAttributes']['title']==='Pump' && $published[125]['productAttributes']['availability']==='OUT_OF_STOCK' && $published[125]['productAttributes']['price']['amountMicros']==='93000000','inventory merge retains catalogue attributes');
+    $savedSnapshot=file_get_contents($private.'/'.$schedule->snapshotName());
+    $inventory=str_replace('93 UAH','93 EUR',$inventory);
+    touch($private.'/'.$schedule->snapshotName(),time()-43201);
+    rejects(fn()=>$schedule->tick($downloadSchedule,$transportSchedule,false,true),'wrong inventory currency refused');
+    ok(file_get_contents($private.'/'.$schedule->snapshotName())===$savedSnapshot && count($published)===126,'bad inventory leaves last valid snapshot and sends nothing');
+    $catalogMarker=$private.'/s2-uk-ua-catalog.json';
+    file_put_contents($catalogMarker,json_encode(['time'=>time()-86401])); chmod($catalogMarker,0600);
+    $full=str_replace('Pump</title>','New title</title>',$full);
+    $result=$schedule->tick($downloadSchedule,$transportSchedule,false,true);
+    ok(end($calls)==='catalog' && $result['sent']===1 && end($published)['productAttributes']['title']==='New title','24h full catalogue uses fresh metadata');
     $migrationDir=$dir.'/migration';
     mkdir($migrationDir,0700);
     file_put_contents($migrationDir.'/key.json',$key); chmod($migrationDir.'/key.json',0600);

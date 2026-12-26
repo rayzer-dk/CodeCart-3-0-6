@@ -39,4 +39,14 @@ with tempfile.TemporaryDirectory() as d:
     assert fractional[0].findtext('g:availability', namespaces=ns) == 'out_of_stock'
     special = ET.fromstring(fetch(3)).findall('./channel/item')
     assert special[1].findtext('g:variant_option/g:value', namespaces=ns) == 'Large]]>Blue'
+    inventory = ET.fromstring(subprocess.check_output([php,str(root / 'merchant_feed_fixture.php'),d,'0','inventory'],text=True))
+    assert inventory.findtext('./channel/inventory') == '1'
+    inv_items = inventory.findall('./channel/item')
+    assert len(inv_items) == len(items)
+    for full, inv in zip(items, inv_items):
+        assert inv.findtext('g:id',namespaces=ns) == full.findtext('g:id',namespaces=ns)
+        for field in ('price','sale_price','availability'):
+            assert inv.findtext('g:'+field,namespaces=ns) == full.findtext('g:'+field,namespaces=ns)
+        assert inv.find('g:image_link',ns) is None and inv.find('description') is None
+    assert fetch(0) == first
 print('PASS real feed action: identifiers, prices, variants, cache, store separation')

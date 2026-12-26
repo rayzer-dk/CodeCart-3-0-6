@@ -559,7 +559,7 @@ final class MerchantApiSync {
         return 200;
     }
 
-    public function run(int $now): array {
+    public function run(int $now,bool $preferCurrentSnapshot=false): array {
         if (!$this->config['enabled']) { return ['status'=>'disabled','sent'=>0]; }
         // Serialize by Merchant product identity even when a different local store uses the same account/label.
         $lock=$this->acquireTargetLock();
@@ -582,9 +582,9 @@ final class MerchantApiSync {
             if ($info['mtime']>$now+300 || $now-$info['mtime']>$this->config['max_snapshot_age_seconds']) {
                 throw new \RuntimeException('Snapshot is stale; export a fresh native Merchant XML feed.');
             }
-            // Complete a stable snapshot before accepting a new one, unless the old snapshot has become stale.
+            // Standalone CLI completes a stable queue; managed profiles use the current scheduled snapshot.
             if ($state===null || $now-$state['snapshot_time']>$this->config['max_snapshot_age_seconds']
-                || ($state['processed']===$state['products'] && $state['source_identity']!==$info['identity'])) {
+                || (($preferCurrentSnapshot || $state['processed']===$state['products']) && $state['source_identity']!==$info['identity'])) {
                 $state=$this->prepare($dir,$info,$now,$state);
             }
             if ($state['processed']===$state['products']) {
