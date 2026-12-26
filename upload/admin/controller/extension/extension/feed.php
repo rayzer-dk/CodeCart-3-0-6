@@ -90,10 +90,12 @@ class ControllerExtensionExtensionFeed extends Controller {
 				$extension = basename($file, '.php');
 
 				$this->load->language('extension/feed/' . $extension, 'extension');
+				$name = (string)$this->language->get('extension')->get('heading_title');
+				if (trim($name) === '' || $name === 'heading_title') { $name = $extension; }
 
 				$data['extensions'][] = array(
 					'code'      => $extension,
-					'name'      => $this->language->get('extension')->get('heading_title'),
+					'name'      => $name,
 					'status'    => $this->model_setting_extension->getDisplayStatus('feed', $extension) ? $this->language->get('text_enabled') : $this->language->get('text_disabled'),
 					'install'   => $this->url->link('extension/extension/feed/install', 'user_token=' . $this->session->data['user_token'] . '&extension=' . $extension, true),
 					'uninstall' => $this->url->link('extension/extension/feed/uninstall', 'user_token=' . $this->session->data['user_token'] . '&extension=' . $extension, true),

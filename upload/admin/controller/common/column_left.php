@@ -424,6 +424,9 @@ class ControllerCommonColumnLeft extends Controller {
 
 			// Marketing
 			$marketing = array();
+            if ($this->user->hasPermission('access','extension/feed/google_base')) {
+                $marketing[] = array('name'=>'Google Merchant','href'=>$this->url->link('extension/feed/google_base','user_token='.$this->session->data['user_token'],true),'children'=>array());
+            }
 
 			if ($this->user->hasPermission('access', 'marketing/marketing')) {
 				$marketing[] = array(

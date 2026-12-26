@@ -18,6 +18,7 @@ final class MerchantApiSync {
     private $transport;
     private ?string $token = null;
     private bool $sourceChecked = false;
+    private bool $migrationSourceChecked = false;
 
     public function __construct(array $config, string $directory, ?callable $transport = null) {
         $this->config = self::validateConfig($config);
@@ -55,13 +56,29 @@ final class MerchantApiSync {
             }
             $config[$key] = $raw[$key];
         }
+        $migration=$raw['migration_source_id'] ?? '';
+        if (!is_string($migration) || ($migration!=='' && (!preg_match('/^[1-9][0-9]{0,18}$/D',$migration) || $migration===$config['data_source_id']))) {
+            throw new \RuntimeException('Invalid old XML source ID.');
+        }
+        if ($migration!=='') {
+            $config['migration_source_id']=$migration;
+            $config['migration_confirmed']=($raw['migration_confirmed'] ?? false)===true;
+            if ($config['enabled'] && !$config['migration_confirmed']) { throw new \RuntimeException('Confirm that the original XML uploads have stopped before migration.'); }
+        }
+        if (isset($raw['snapshot_locale'])) {
+            if (!is_string($raw['snapshot_locale']) || !preg_match('/^[a-z]{2}(?:-[a-z0-9]{2,8})?$/D',$raw['snapshot_locale']) ||
+                substr($raw['snapshot_locale'],0,2)!==$config['content_language']) {
+                throw new \RuntimeException('Invalid snapshot language.');
+            }
+            $config['snapshot_locale']=$raw['snapshot_locale'];
+        }
         $url = $raw['store_url'] ?? '';
         if (!is_string($url) || !self::validUrl($url) || parse_url($url, PHP_URL_SCHEME) !== 'https'
             || parse_url($url, PHP_URL_QUERY) !== null) {
             throw new \RuntimeException('store_url must be the canonical HTTPS store root.');
         }
         $config['store_url'] = rtrim($url,'/').'/';
-        foreach (['batch_size'=>[1,50,10],'max_snapshot_age_seconds'=>[300,86400,3600]] as $key=>$range) {
+        foreach (['batch_size'=>[1,200,50],'max_snapshot_age_seconds'=>[300,86400,3600]] as $key=>$range) {
             $value = $raw[$key] ?? $range[2];
             if (!is_int($value) || $value < $range[0] || $value > $range[1]) {
                 throw new \RuntimeException('Invalid '.$key.'.');
@@ -127,6 +144,16 @@ final class MerchantApiSync {
             throw new \RuntimeException('Invalid product availability or condition.');
         }
         $attrs['availability']=$availability;
+        if (in_array($availability,['PREORDER','BACKORDER'],true)) {
+            $date=self::gText($item,'availability_date');
+            if (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/D',$date)) {
+                $parsed=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:sP',$date);
+                $errors=\DateTimeImmutable::getLastErrors();
+                if ($parsed!==false && ($errors===false || ($errors['warning_count']===0 && $errors['error_count']===0))) {
+                    $attrs['availabilityDate']=$parsed->format(DATE_RFC3339);
+                }
+            }
+        }
         $attrs['condition']=$condition;
         $attrs['price']=$this->price(self::gText($item,'price'));
         $sale=self::gText($item,'sale_price');
@@ -197,7 +224,7 @@ final class MerchantApiSync {
         $reader=new \XMLReader();
         $previous=libxml_use_internal_errors(true);
         libxml_clear_errors();
-        $count=0; $seen=[]; $rss=false; $channel=false;
+        $count=0; $seen=[]; $rss=false; $channel=false; $language=null;
         try {
             if (!$reader->open($before['path'],null,LIBXML_NONET)) { throw new \RuntimeException('Cannot open snapshot XML.'); }
             $reader->setParserProperty(\XMLReader::LOADDTD,false);
@@ -207,7 +234,14 @@ final class MerchantApiSync {
                 if ($reader->nodeType!==\XMLReader::ELEMENT) { continue; }
                 if ($reader->depth===0 && $reader->name==='rss') { $rss=true; }
                 if ($rss && $reader->depth===1 && $reader->name==='channel') { $channel=true; }
+                if ($channel && $reader->depth===2 && $reader->name==='language') {
+                    if ($language!==null) { throw new \RuntimeException('Duplicate snapshot language.'); }
+                    $language=strtolower(trim($reader->readString()));
+                }
                 if (!$channel || $reader->depth!==2 || $reader->name!=='item') { continue; }
+                if (isset($this->config['snapshot_locale']) && $language!==$this->config['snapshot_locale']) {
+                    throw new \RuntimeException('Snapshot language does not match the profile.');
+                }
                 $xml=$reader->readOuterXml();
                 if (strlen($xml)>131072) { throw new \RuntimeException('Oversized product record.'); }
                 $item=simplexml_load_string($xml,'SimpleXMLElement',LIBXML_NONET);
@@ -219,6 +253,7 @@ final class MerchantApiSync {
                 $seen[$payload['offerId']]=true;
                 $consume($payload);
             }
+            if (isset($this->config['snapshot_locale']) && $language!==$this->config['snapshot_locale']) { throw new \RuntimeException('Snapshot language does not match the profile.'); }
             if (!$channel || libxml_get_errors()) { throw new \RuntimeException('Invalid or incomplete snapshot XML.'); }
             if ($before['identity']!==$this->snapshotInfo()['identity']) { throw new \RuntimeException('Snapshot changed while reading; use an atomic file replacement.'); }
         } finally {
@@ -230,7 +265,17 @@ final class MerchantApiSync {
     }
 
     public function preview(): array {
-        return ['status'=>'preview','products'=>$this->eachItem(static function (array $payload): void {}),'store_id'=>$this->config['store_id']];
+        $missing=0; $sample=[];
+        $count=$this->eachItem(static function(array $payload) use (&$missing,&$sample): void {
+            if (count($sample)<5) { $sample[]=$payload['offerId']; }
+            if (self::missingAvailabilityDate($payload)) { ++$missing; }
+        });
+        return ['status'=>'preview','products'=>$count,'missing_availability_date'=>$missing,'offer_ids_sample'=>$sample,'store_id'=>$this->config['store_id']];
+    }
+
+    private static function missingAvailabilityDate(array $item): bool {
+        $attrs=$item['productAttributes'];
+        return in_array($attrs['availability'],['PREORDER','BACKORDER'],true) && empty($attrs['availabilityDate']);
     }
 
     private static function writeJson(string $path,array $data): void {
@@ -450,7 +495,37 @@ final class MerchantApiSync {
         $this->sourceChecked=true;
     }
 
+    private function verifyMigrationSource(): void {
+        if ($this->migrationSourceChecked) { return; }
+        $old=$this->config['migration_source_id'] ?? '';
+        if ($old==='') { throw new \RuntimeException('No migration source specified.'); }
+        $name='accounts/'.$this->config['account_id'].'/dataSources/'.$old;
+        $reply=$this->request('GET','https://merchantapi.googleapis.com/datasources/v1/'.$name,
+            ['Authorization: Bearer '.$this->accessToken()],'');
+        if ($reply['status']!==200) { throw new MerchantApiRetry('Cannot verify original XML data source.',$reply['status'],$reply['retry_after']); }
+        $data=json_decode($reply['body'],true);
+        $primary=$data['primaryProductDataSource'] ?? null;
+        if (($data['name'] ?? '')!==$name || ($data['input'] ?? '')!=='FILE' || !is_array($primary) ||
+            !empty($primary['legacyLocal']) || ($primary['feedLabel'] ?? '')!==$this->config['feed_label'] ||
+            ($primary['contentLanguage'] ?? '')!==$this->config['content_language']) {
+            throw new \RuntimeException('The old source must be a primary online FILE source with exactly the same language and feed label.');
+        }
+        $this->migrationSourceChecked=true;
+    }
+
+    public function checkConnection(): array {
+        $this->token=null;
+        $this->sourceChecked=false;
+        $this->migrationSourceChecked=false;
+        $this->verifySource();
+        if (!empty($this->config['migration_source_id'])) { $this->verifyMigrationSource(); }
+        return ['status'=>'source_verified'];
+    }
+
     private function publish(array $item): int {
+        // Google requires a real dispatch date for preorders/backorders.
+        // 422 here is a local validation outcome, not a Google HTTP reply.
+        if (self::missingAvailabilityDate($item)) { return 422; }
         $this->verifySource();
         // Insert can move offers between data sources. Check processed ownership first.
         $productId=self::b64url($item['contentLanguage'].'~'.$item['feedLabel'].'~'.$item['offerId']);
@@ -458,8 +533,13 @@ final class MerchantApiSync {
             ['Authorization: Bearer '.$this->accessToken()],'');
         if ($existing['status']===200) {
             $data=json_decode($existing['body'],true);
-            if (($data['dataSource'] ?? '')!==$this->sourceName()) {
-                return 409; // Never replace another primary source's product input.
+            $source=$data['dataSource'] ?? '';
+            if ($source!==$this->sourceName()) {
+                $old=$this->config['migration_source_id'] ?? '';
+                if ($old==='' || empty($this->config['migration_confirmed']) || $source!=='accounts/'.$this->config['account_id'].'/dataSources/'.$old) {
+                    return 409;
+                }
+                $this->verifyMigrationSource();
             }
             foreach (['offerId','contentLanguage','feedLabel'] as $field) {
                 if (($data[$field] ?? null)!==$item[$field]) { throw new MerchantApiRetry('Unconfirmed product lookup response.',0,0); }
@@ -479,7 +559,7 @@ final class MerchantApiSync {
         return 200;
     }
 
-    public function run(int $now): array {
+    public function run(int $now,bool $preferCurrentSnapshot=false): array {
         if (!$this->config['enabled']) { return ['status'=>'disabled','sent'=>0]; }
         // Serialize by Merchant product identity even when a different local store uses the same account/label.
         $lock=$this->acquireTargetLock();
@@ -502,9 +582,9 @@ final class MerchantApiSync {
             if ($info['mtime']>$now+300 || $now-$info['mtime']>$this->config['max_snapshot_age_seconds']) {
                 throw new \RuntimeException('Snapshot is stale; export a fresh native Merchant XML feed.');
             }
-            // Complete a stable snapshot before accepting a new one, unless the old snapshot has become stale.
+            // Standalone CLI completes a stable queue; managed profiles use the current scheduled snapshot.
             if ($state===null || $now-$state['snapshot_time']>$this->config['max_snapshot_age_seconds']
-                || ($state['processed']===$state['products'] && $state['source_identity']!==$info['identity'])) {
+                || (($preferCurrentSnapshot || $state['processed']===$state['products']) && $state['source_identity']!==$info['identity'])) {
                 $state=$this->prepare($dir,$info,$now,$state);
             }
             if ($state['processed']===$state['products']) {
@@ -527,7 +607,7 @@ final class MerchantApiSync {
         $limit=$this->config['batch_size'];
         // A no-change run skips up to 1000 records without API traffic. Limit network attempts and wall time.
         $started=microtime(true);
-        $this->token=null; $this->sourceChecked=false;
+        $this->token=null; $this->sourceChecked=false; $this->migrationSourceChecked=false;
         try {
             while ($state['processed']<$state['products'] && $attempted<$limit && $visited<1000 && microtime(true)-$started<45) {
                 ++$visited;
@@ -542,7 +622,8 @@ final class MerchantApiSync {
                 $previous=is_file($record)?self::readJson($record):[];
                 $same=($previous['hash'] ?? '')===$hash;
                 $updatedRecently=$same && ($previous['accepted_at'] ?? 0)>0 && $now-$previous['accepted_at']<self::REFRESH_SECONDS;
-                $rejectedRecently=$same && ($previous['rejected_at'] ?? 0)>0 && $now-$previous['rejected_at']<86400;
+                $rejectedRecently=$same && ($previous['rejected_at'] ?? 0)>0 && $now-$previous['rejected_at']<86400
+                    && ($previous['migration_source_id'] ?? '')===($this->config['migration_source_id'] ?? '');
                 $skip=$updatedRecently || $rejectedRecently;
                 if ($rejectedRecently) {
                     ++$state['rejected_total'];
@@ -566,7 +647,7 @@ final class MerchantApiSync {
                         self::writeJson($record,['hash'=>$hash,'accepted_at'=>$now]);
                         ++$sent; ++$state['sent_total'];
                     } else {
-                        self::writeJson($record,['hash'=>$hash,'rejected_at'=>$now,'http_status'=>$result]);
+                        self::writeJson($record,['hash'=>$hash,'rejected_at'=>$now,'http_status'=>$result,'migration_source_id'=>$this->config['migration_source_id'] ?? '']);
                         ++$state['rejected_total'];
                         $state['last_rejected_offer_id']=$item['offerId'];
                         $state['last_rejected_http_status']=$result;

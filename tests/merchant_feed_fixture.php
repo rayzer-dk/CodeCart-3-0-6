@@ -39,22 +39,23 @@ namespace {
     $feed->config=$config;
     $feed->response=new class {public function setStatusCode($code){echo 'HTTP '.$code;}public function addHeader($header){}};
     $feed->load=new class {public function model($path){}};
-    $feed->request=(object)['get'=>[]]; $feed->session=(object)['data'=>[]];
+    $feed->request=(object)['get'=>isset($argv[3])?['inventory'=>'1']:[]]; $feed->session=(object)['data'=>[]];
     $feed->currency=new class {public function has($code){return true;} public function getValue($code){return 1;} public function getDecimalPlace($code){return 2;} public function format($value,$code,$rate,$format){return $value;}};
     $feed->url=new class($store){private $store;public function __construct($store){$this->store=$store;}public function link($route,$args='',$secure=false){return 'https://shop'.$this->store.'.test/'.($args?:'home');}};
     $feed->log=new class {public function write($line){throw new \RuntimeException($line);}};
     $feed->model_localisation_language=new class {public function getLanguages(){return ['en-gb'=>['status'=>1,'language_id'=>3]];}};
     $feed->model_setting_setting=new class {public function getSettingValue($key,$store){return '1';}};
-    $feed->model_tool_image=new class {public function resize($image,$width,$height){return 'https://shop.test/image/'.$image;}};
+    $feed->model_tool_image=new class {public function resize($image,$width,$height){if (isset($GLOBALS['argv'][3])) throw new \RuntimeException('Inventory must not process images'); return 'https://shop.test/image/'.$image;}};
     $feed->model_extension_feed_google_base=new class($config){
         private $config;
         public function __construct($config){$this->config=$config;}
-        public function getMerchantProducts($start,$limit){
+        public function getMerchantProducts($start,$limit,$inventoryOnly=false){
+            if (isset($GLOBALS['argv'][3]) && !$inventoryOnly) throw new \RuntimeException('Inventory request must use the lean query');
             if ($this->config->get('config_customer_group_id')!==1) throw new \RuntimeException('Personal group leaked');
             if ($start) return [];
             file_put_contents(DIR_STORAGE.'generation.log','generate'.PHP_EOL,FILE_APPEND);
-            $base=['product_id'=>1,'image'=>'pump.jpg','name'=>'Pump Small','description'=>'Pump description','price'=>100,'discount'=>null,'special'=>80,'tax_class_id'=>1,'ean'=>'4006381333932','upc'=>'','jan'=>'','isbn'=>'','mpn'=>'','manufacturer'=>'Maker','category_id'=>0,'quantity'=>2,'condition'=>'new'];
-            return [$base,array_replace($base,['product_id'=>2,'name'=>'Pump Large','ean'=>'4006381333931','quantity'=>0])];
+            $base=['product_id'=>1,'image'=>'pump.jpg','name'=>'Pump Small','description'=>'Pump description','price'=>100,'discount'=>null,'special'=>80,'tax_class_id'=>1,'ean'=>'4006381333932','upc'=>'','jan'=>'','isbn'=>'','mpn'=>'','manufacturer'=>'Maker','category_id'=>0,'quantity'=>$this->config->get('config_store_id')===4?0.25:2,'condition'=>'used'];
+            return [$base,array_replace($base,['product_id'=>2,'name'=>'Pump Large','ean'=>'4006381333931','quantity'=>0,'condition'=>'refurbished'])];
         }
         public function getAdditionalImages($ids){return [];}
         public function getGoogleProductCategoryId($id){return '';}
