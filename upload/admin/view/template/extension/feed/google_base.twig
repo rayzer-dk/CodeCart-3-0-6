@@ -44,7 +44,7 @@
             <label class="col-sm-2 control-label">{{ entry_language_feeds }}</label>
             <div class="col-sm-10">
               <div class="table-responsive"><table class="table table-bordered table-hover ccp-language-feeds"><thead><tr><th>{{ column_feed_language }}</th><th>{{ column_feed_url }}</th><th class="text-center" style="width:110px">{{ column_action }}</th></tr></thead><tbody>
-              {% for feed in language_feeds %}<tr><td><strong>{{ feed.name }}</strong><br><small class="text-muted">{{ feed.code }}</small></td><td><input type="text" id="feed-url-{{ loop.index }}" class="form-control" value="{{ feed.url }}" readonly><small class="text-muted">{{ text_fallback_url }}: {{ feed.fallback }}</small></td><td class="text-center"><button type="button" class="btn btn-default ccp-copy-feed" data-target="#feed-url-{{ loop.index }}" title="{{ button_copy }}"><i class="fa fa-copy"></i></button> <a href="{{ feed.url }}" class="btn btn-default" target="_blank" rel="noopener" title="{{ button_download }}"><i class="fa fa-external-link"></i></a></td></tr>{% endfor %}
+              {% for feed in language_feeds %}<tr><td><strong>{{ feed.name }}</strong><br><small class="text-muted">{{ feed.code }}</small></td><td><input type="text" id="feed-url-{{ loop.index }}" class="form-control" value="{{ feed.url }}" readonly><small class="text-muted">{{ text_fallback_url }}: {{ feed.fallback }}</small></td><td class="text-center"><div class="ccp-feed-actions"><button type="button" class="btn btn-default ccp-copy-feed" data-target="#feed-url-{{ loop.index }}" title="{{ button_copy }}"><i class="fa fa-copy"></i></button> <a href="{{ feed.url }}" class="btn btn-default" target="_blank" rel="noopener" title="{{ button_download }}"><i class="fa fa-external-link"></i></a></div></td></tr>{% endfor %}
               </tbody></table></div>
               <p class="help-block">{{ help_language_feeds }}</p>
             </div>
@@ -77,6 +77,7 @@
       </div>
     </div>
   </div>
+<style>.ccp-feed-actions{display:inline-flex;flex-wrap:nowrap;gap:4px;align-items:center;white-space:nowrap}.ccp-feed-actions>.btn{flex:0 0 auto;min-width:36px}</style>
 <script type="text/javascript"><!--
 {% if legacy_ready %}
 $('input[name=\'google_base_category\']').autocomplete({'source':function(request,response){$.ajax({url:'index.php?route=extension/feed/google_base/autocomplete&user_token={{ user_token }}&filter_name='+encodeURIComponent(request),dataType:'json',success:function(json){response($.map(json,function(item){return{label:item.name,value:item.google_base_category_id};}));}});},'select':function(item){$(this).val(item.label);$('input[name=\'google_base_category_id\']').val(item.value);}});

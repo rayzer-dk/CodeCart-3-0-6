@@ -38,15 +38,26 @@ class ControllerMarketingMerchantApi extends Controller {
         $url=rtrim($stores[$store]['url'],'/').'/';
         $langdir=$this->model_setting_setting->getSetting('langdir',$store);
         $externalPrefix=(bool)($langdir['langdir_status'] ?? $this->config->get('langdir_status'));
-        $prefix=strtolower(trim((string)($languageSettings[$locale]['url_prefix'] ?? ''),"/ "));
-        $languagePrefix=$externalPrefix?$t['text_prefix_external']:(preg_match('/^[a-z0-9][a-z0-9-]{0,31}$/D',$prefix)?'/'.$prefix.'/':$t['text_prefix_none']);
+        $languagePrefixes=[];
+        $defaultLocale=(string)($storeSettings['config_language'] ?? $this->config->get('config_language'));
+        $langdirOff=(bool)($langdir['langdir_off'] ?? $this->config->get('langdir_off'));
+        $langdirDirs=(array)($langdir['langdir_dir'] ?? $this->config->get('langdir_dir'));
+        foreach ($languages as $code => $name) {
+            $lang=$languageSettings[$code];
+            $candidate=$externalPrefix
+                ? (($langdirOff && $code===$defaultLocale) ? '' : ($langdirDirs[(int)($lang['language_id'] ?? 0)] ?? ''))
+                : ($lang['url_prefix'] ?? '');
+            $candidate=strtolower(trim(is_scalar($candidate)?(string)$candidate:'', " /"));
+            $languagePrefixes[$code]=preg_match('/^[a-z0-9][a-z0-9-]{0,31}$/D',$candidate)?'/'.$candidate.'/':$t['text_prefix_none'];
+        }
+        $languagePrefix=$languagePrefixes[$locale] ?? $t['text_prefix_none'];
         $feedUrl=(filter_var($url,FILTER_VALIDATE_URL) && parse_url($url,PHP_URL_SCHEME)==='https')?$url.'index.php?route=extension/feed/google_base&lang='.rawurlencode($locale):'';
         $storeCurrency=strtoupper((string)($storeSettings['config_currency'] ?? $this->config->get('config_currency')));
 
         $token=(string)$this->session->data['user_token'];
         $query='user_token='.rawurlencode($token).'&store_id='.$store.'&locale='.rawurlencode($locale);
         $data=['t'=>$t,'stores'=>$stores,'languages'=>$languages,'store_id'=>$store,'locale'=>$locale,'currency'=>$currency,
-            'store_url'=>$url,'language_prefix'=>$languagePrefix,'store_currency'=>$storeCurrency,'currency_mismatch'=>$currency!==$storeCurrency,'feed_enabled'=>$feedEnabled,'can_modify'=>$this->user->hasPermission('modify',self::PERMISSION),
+            'store_url'=>$url,'language_prefix'=>$languagePrefix,'language_prefixes'=>$languagePrefixes,'store_currency'=>$storeCurrency,'currency_mismatch'=>$currency!==$storeCurrency,'feed_enabled'=>$feedEnabled,'can_modify'=>$this->user->hasPermission('modify',self::PERMISSION),
             'action'=>$this->url->link('marketing/merchant_api',$query,true),'user_token'=>$token,
             'back'=>$this->url->link('marketplace/extension','user_token='.$token.'&type=feed',true),
             'native_feed'=>$this->url->link('extension/feed/google_base','user_token='.$token,true),
@@ -62,6 +73,7 @@ class ControllerMarketingMerchantApi extends Controller {
         try {
             $directory=\CodeCart\Core\MerchantApiProfile::directory(DIR_STORAGE,$root,(string)($this->request->server['DOCUMENT_ROOT'] ?? ''));
             $profile=new \CodeCart\Core\MerchantApiProfile($directory,$store,$locale);
+            $data['cron']='php '.escapeshellarg($root.'/system/cli/merchant_api_sync.php').' '.escapeshellarg($profile->configPath()).' tick';
             $config=$profile->read();
             if ($config!==null) { $data['profile']=$config; }
             if (($this->request->server['REQUEST_METHOD'] ?? '')==='POST') {
@@ -116,7 +128,6 @@ class ControllerMarketingMerchantApi extends Controller {
                 $data['configured']=true;
                 $data['profile']=$config;
                 $data['report']=$profile->report();
-                $data['cron']='php '.escapeshellarg($root.'/system/cli/merchant_api_sync.php').' '.escapeshellarg($profile->configPath()).' tick';
             }
         } catch (RuntimeException $e) {
             // Core Merchant API errors are sanitized; never return provider response or credential data.
@@ -124,7 +135,6 @@ class ControllerMarketingMerchantApi extends Controller {
             if (isset($profile) && ($config ?? null)!==null) {
                 $data['configured']=true;
                 $data['profile']=$config;
-                $data['cron']='php '.escapeshellarg($root.'/system/cli/merchant_api_sync.php').' '.escapeshellarg($profile->configPath()).' tick';
                 try { $data['report']=$profile->report(); } catch (RuntimeException $ignored) { $data['report']=['status'=>'error']; }
             }
         } catch (Throwable $e) {

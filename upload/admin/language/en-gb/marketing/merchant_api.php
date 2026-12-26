@@ -87,3 +87,9 @@ $_['link_sources'] = 'Manage data sources';
 $_['link_key'] = 'Create service account / JSON key';
 $_['link_registration'] = 'Developer registration';
 $_['entry_api_status'] = 'Merchant API status';
+
+$_['text_change_currency'] = 'Change in XML';
+$_['text_currency_auto'] = 'Inherited from native XML';
+$_['text_prefix_auto'] = 'Automatically from the selected language. No manual entry needed.';
+$_['text_cron_pending'] = 'Save and enable the profile first. The command is already available for setup.';
+$_['entry_crontab'] = 'Full crontab entry';

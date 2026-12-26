@@ -52,11 +52,20 @@ try {
     $nativeHtml = $native->render('extension/feed/google_base.twig',['action'=>'index.php?route=extension/feed/google_base','merchant_api_url'=>'index.php?route=marketing/merchant_api']);
     check(str_contains($nativeHtml,'href="index.php?route=marketing/merchant_api"') && str_contains($nativeHtml,'aria-current="page"'), 'native feed reciprocal API tab');
     check(!str_contains(file_get_contents(__DIR__.'/../upload/admin/controller/extension/extension/promotion.php'),'marketing/merchant_api'),'no global shortcut in other extension types');
+    $sitemapHtml=$native->render('extension/feed/google_sitemap.twig',['language_sitemaps'=>[['name'=>'English','prefix'=>'en','products'=>'https://shop.example/en/sitemap.xml','code'=>'en-gb']]]);
+    check(str_contains($sitemapHtml,'class="ccp-sitemap-actions"') && str_contains($sitemapHtml,'flex-wrap:nowrap'),'sitemap action pair kept together');
+    if (isset($argv[1])) file_put_contents($argv[1].'/sitemap.html',$sitemapHtml);
     check(!str_contains($nativeHtml,'id="category"') && !str_contains($nativeHtml,"\$('#category').load("),'absent legacy mapping has no automatic AJAX');
     $legacyHtml = $native->render('extension/feed/google_base.twig',['legacy_ready'=>true,'action'=>'index.php?route=extension/feed/google_base','merchant_api_url'=>'index.php?route=marketing/merchant_api']);
     check(str_contains($legacyHtml,'id="category"') && str_contains($legacyHtml,"\$('#category').load("),'existing legacy mapping preserved');
 
     check(!is_dir($fixture.'/private/merchant-api'),'GET creates no storage');
+    check(str_contains($controller->response->output,'id="merchant-cron-full"') && str_contains(html_entity_decode($controller->response->output, ENT_QUOTES | ENT_HTML5),'0 */12 * * * php '),'CRON command visible before first save');
+    check(str_contains($controller->response->output,'name="enabled" form="merchant-profile"') && strpos($controller->response->output,'id="merchant-enabled"') < strpos($controller->response->output,'id="merchant-account"'),'profile status at top linked to POST');
+    check(str_contains($controller->response->output,'placeholder="123456789"') && str_contains($controller->response->output,'placeholder="987654321"'),'visible ID examples');
+    check(str_contains($controller->response->output,'#input-currency') && str_contains($controller->response->output,'English (en-gb) · /en/'),'currency editing in XML and actual language prefixes');
+    if (isset($argv[1])) file_put_contents($argv[1].'/initial.html',$controller->response->output);
+
     check(str_contains($controller->response->output,'value="preview" class="btn btn-default" disabled'),'preview disabled until saved');
     $controller->request->server['REQUEST_METHOD']='POST';
     $post=['csrf'=>$controller->session->data['merchant_api_csrf'],'operation'=>'save','account_id'=>'123','data_source_id'=>'456','feed_label'=>'UA','batch_size'=>'50','enabled'=>'0'];
