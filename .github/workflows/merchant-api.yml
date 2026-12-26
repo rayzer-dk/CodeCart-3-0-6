@@ -54,5 +54,7 @@ jobs:
           php -l upload/system/library/codecart/src/MerchantApiProfile.php
           php tests/merchant_api_profile_smoke.php
           php tests/merchant_api_admin_smoke.php
+          php tests/merchant_api_legacy_tables_smoke.php
+          php tests/merchant_api_legacy_tables_smoke.php catalog
           python3 tests/merchant_feed_smoke.py
           php tests/product_condition_smoke.php

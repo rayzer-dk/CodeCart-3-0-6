@@ -5,6 +5,9 @@ class ModelExtensionFeedGoogleBase extends Model {
     private $legacyMappingAvailable = null;
 
     public function getCategories() {
+        if (!$this->hasLegacyMappingTable()) return array();
+        $taxonomy = $this->db->query("SELECT COUNT(*) AS total FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $this->db->escape(DB_PREFIX . "google_base_category") . "'");
+        if (empty($taxonomy->row['total'])) return array();
         $query = $this->db->query("SELECT google_base_category_id, (SELECT name FROM `" . DB_PREFIX . "google_base_category` gbc WHERE gbc.google_base_category_id = gbc2c.google_base_category_id) AS google_base_category, category_id, (SELECT name FROM `" . DB_PREFIX . "category_description` cd WHERE cd.category_id = gbc2c.category_id AND cd.language_id = '" . (int)$this->config->get('config_language_id') . "') AS category FROM `" . DB_PREFIX . "google_base_category_to_category` gbc2c ORDER BY google_base_category ASC");
         return $query->rows;
     }
@@ -74,8 +77,8 @@ class ModelExtensionFeedGoogleBase extends Model {
     private function hasLegacyMappingTable() {
         if ($this->legacyMappingAvailable !== null) return $this->legacyMappingAvailable;
         $table = DB_PREFIX . 'google_base_category_to_category';
-        $query = $this->db->query("SHOW TABLES LIKE '" . $this->db->escape($table) . "'");
-        $this->legacyMappingAvailable = (bool)$query->num_rows;
+        $query = $this->db->query("SELECT COUNT(*) AS total FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $this->db->escape($table) . "'");
+        $this->legacyMappingAvailable = !empty($query->row['total']);
         return $this->legacyMappingAvailable;
     }
 

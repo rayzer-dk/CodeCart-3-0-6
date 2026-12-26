@@ -60,6 +60,7 @@
           <hr />
           <div class="ccp-google-legacy-map">
             <h4><i class="fa fa-exchange"></i> {{ entry_google_category }}</h4>
+            {% if legacy_ready %}
             <div id="category"></div>
           <div class="form-group ccp-google-legacy-form">
             <label class="col-sm-2 control-label">{{ entry_google_category }}</label>
@@ -70,18 +71,21 @@
               <p class="help-block">{{ help_google_category }}</p>
             </div>
           </div>
+          {% else %}<p class="help-block">{{ text_legacy_missing }}</p>{% endif %}
           </div>
         </form>
       </div>
     </div>
   </div>
 <script type="text/javascript"><!--
+{% if legacy_ready %}
 $('input[name=\'google_base_category\']').autocomplete({'source':function(request,response){$.ajax({url:'index.php?route=extension/feed/google_base/autocomplete&user_token={{ user_token }}&filter_name='+encodeURIComponent(request),dataType:'json',success:function(json){response($.map(json,function(item){return{label:item.name,value:item.google_base_category_id};}));}});},'select':function(item){$(this).val(item.label);$('input[name=\'google_base_category_id\']').val(item.value);}});
 $('input[name=\'category\']').autocomplete({'source':function(request,response){$.ajax({url:'index.php?route=catalog/category/autocomplete&user_token={{ user_token }}&filter_name='+encodeURIComponent(request),dataType:'json',success:function(json){response($.map(json,function(item){return{label:item.name,value:item.category_id};}));}});},'select':function(item){$(this).val(item.label);$('input[name=\'category_id\']').val(item.value);}});
 $('#category').on('click','.pagination a',function(e){e.preventDefault();$('#category').load(this.href);});
 $('#category').load('index.php?route=extension/feed/google_base/category&user_token={{ user_token }}');
 $('#button-category-add').on('click',function(){var b=$(this);$.ajax({url:'index.php?route=extension/feed/google_base/addcategory&user_token={{ user_token }}',type:'post',dataType:'json',data:{google_base_category_id:$('input[name=\'google_base_category_id\']').val(),category_id:$('input[name=\'category_id\']').val()},beforeSend:function(){b.button('loading');},complete:function(){b.button('reset');},success:function(json){if(json.error){CodeCartAdmin.toast('danger', json.error);return;}$('#category').load('index.php?route=extension/feed/google_base/category&user_token={{ user_token }}');$('input[name=\'category\'],input[name=\'google_base_category\']').val('');$('input[name=\'category_id\'],input[name=\'google_base_category_id\']').val('');}});});
 $('#category').on('click','.btn-danger',function(){var node=this;$.ajax({url:'index.php?route=extension/feed/google_base/removecategory&user_token={{ user_token }}',type:'post',dataType:'json',data:{category_id:this.value},success:function(json){if(json.error){CodeCartAdmin.toast('danger', json.error);return;}$('#category').load('index.php?route=extension/feed/google_base/category&user_token={{ user_token }}');}});});
+{% endif %}
 $('#button-import').on('click',function(){$('#form-upload').remove();$('body').prepend('<form enctype="multipart/form-data" id="form-upload" style="display:none"><input type="file" name="file" accept=".txt,text/plain"></form>');$('#form-upload input[name=\'file\']').one('change',function(){var f=new FormData($('#form-upload')[0]);$.ajax({url:'index.php?route=extension/feed/google_base/import&user_token={{ user_token }}',type:'post',dataType:'json',data:f,cache:false,contentType:false,processData:false,success:function(json){if(json.error)CodeCartAdmin.toast('danger', json.error);else if(json.success)location.reload();}});}).trigger('click');});
 $('.ccp-copy-feed').on('click',function(){var el=document.querySelector($(this).data('target'));if(!el)return;var value=el.value||'';if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(value);}else{el.select();document.execCommand('copy');window.getSelection().removeAllRanges();}});
 $('#input-language').on('change',function(){var base='{{ data_feed|e('js') }}';var code=this.value;$('#input-data-feed').val(base.replace(/google-merchant-[^\\/]+\\.xml$/, 'google-merchant-'+code+'.xml'));});

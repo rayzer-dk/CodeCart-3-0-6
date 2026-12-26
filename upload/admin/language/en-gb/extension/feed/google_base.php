@@ -44,3 +44,4 @@ $_['entry_language_feeds'] = 'Feeds for all languages';
 $_['column_feed_language'] = 'Language';
 $_['column_feed_url'] = 'Feed URL';
 $_['help_language_feeds'] = 'For a multilingual store, use a separate Merchant Center data source for every active language. Ready URLs for all active languages are shown here.';
+$_['text_legacy_missing'] = 'Legacy taxonomy tables are not installed. Use Google Product Category IDs in the category editor. Import the official taxonomy only if legacy mappings are needed.';

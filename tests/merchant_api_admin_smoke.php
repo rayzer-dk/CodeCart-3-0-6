@@ -52,6 +52,10 @@ try {
     $nativeHtml = $native->render('extension/feed/google_base.twig',['action'=>'index.php?route=extension/feed/google_base','merchant_api_url'=>'index.php?route=marketing/merchant_api']);
     check(str_contains($nativeHtml,'href="index.php?route=marketing/merchant_api"') && str_contains($nativeHtml,'aria-current="page"'), 'native feed reciprocal API tab');
     check(!str_contains(file_get_contents(__DIR__.'/../upload/admin/controller/extension/extension/promotion.php'),'marketing/merchant_api'),'no global shortcut in other extension types');
+    check(!str_contains($nativeHtml,'id="category"') && !str_contains($nativeHtml,"\$('#category').load("),'absent legacy mapping has no automatic AJAX');
+    $legacyHtml = $native->render('extension/feed/google_base.twig',['legacy_ready'=>true,'action'=>'index.php?route=extension/feed/google_base','merchant_api_url'=>'index.php?route=marketing/merchant_api']);
+    check(str_contains($legacyHtml,'id="category"') && str_contains($legacyHtml,"\$('#category').load("),'existing legacy mapping preserved');
+
     check(!is_dir($fixture.'/private/merchant-api'),'GET creates no storage');
     check(str_contains($controller->response->output,'value="preview" class="btn btn-default" disabled'),'preview disabled until saved');
     $controller->request->server['REQUEST_METHOD']='POST';

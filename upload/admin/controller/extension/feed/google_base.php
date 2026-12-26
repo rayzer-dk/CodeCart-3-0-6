@@ -62,6 +62,8 @@ class ControllerExtensionFeedGoogleBase extends Controller {
 			);
 		}
 
+		$this->load->model('extension/feed/google_base');
+		$data['legacy_ready'] = $this->model_extension_feed_google_base->legacyReady();
 		$data['merchant_api_url'] = $this->url->link('marketing/merchant_api', 'user_token=' . $this->session->data['user_token'], true);
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');
@@ -184,9 +186,9 @@ class ControllerExtensionFeedGoogleBase extends Controller {
 		} elseif (!empty($this->request->post['google_base_category_id']) && !empty($this->request->post['category_id'])) {
 			$this->load->model('extension/feed/google_base');
 
-			$this->model_extension_feed_google_base->addCategory($this->request->post);
-
-			$json['success'] = $this->language->get('text_success');
+			if ($this->model_extension_feed_google_base->addCategory($this->request->post)) {
+                $json['success'] = $this->language->get('text_success');
+            } else { $json['error'] = $this->language->get('text_legacy_missing'); }
 		}
 
 		$this->response->addHeader('Content-Type: application/json');
@@ -203,9 +205,9 @@ class ControllerExtensionFeedGoogleBase extends Controller {
 		} else {
 			$this->load->model('extension/feed/google_base');
 
-			$this->model_extension_feed_google_base->deleteCategory($this->request->post['category_id']);
-
-			$json['success'] = $this->language->get('text_success');
+			if ($this->model_extension_feed_google_base->deleteCategory($this->request->post['category_id'])) {
+                $json['success'] = $this->language->get('text_success');
+            } else { $json['error'] = $this->language->get('text_legacy_missing'); }
 		}
 
 		$this->response->addHeader('Content-Type: application/json');
