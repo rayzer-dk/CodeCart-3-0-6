@@ -5,9 +5,13 @@
       {% if can_modify %}<button type="submit" form="merchant-profile" name="operation" value="save" class="btn btn-primary" title="{{ t.button_save|e('html_attr') }}" aria-label="{{ t.button_save|e('html_attr') }}"><i class="fa fa-save"></i></button>{% endif %}
       <a href="{{ back }}" class="btn btn-default" title="{{ t.button_back|e('html_attr') }}" aria-label="{{ t.button_back|e('html_attr') }}"><i class="fa fa-reply"></i></a>
     </div>
-    <h1>{{ t.heading_title|e }}</h1><ul class="breadcrumb"><li><a href="{{ back }}">{{ t.text_promotion|e }}</a></li><li>{{ t.heading_title|e }}</li></ul>
+    <h1>Google Merchant</h1><ul class="breadcrumb"><li><a href="{{ back }}">{{ t.text_promotion|e }}</a></li><li>{{ t.heading_title|e }}</li></ul>
   </div></div>
   <div class="container-fluid">
+    <ul class="nav nav-tabs" aria-label="Google Merchant">
+      <li><a href="{{ native_feed }}"><i class="fa fa-file-code-o" aria-hidden="true"></i> XML</a></li>
+      <li class="active"><a href="{{ action }}" aria-current="page"><i class="fa fa-refresh" aria-hidden="true"></i> Merchant API</a></li>
+    </ul>
     {% if error %}<div class="alert alert-danger" role="alert">{{ error|e }}</div>{% endif %}
     {% if message %}<div class="alert alert-success" role="status">{{ message|e }}</div>{% endif %}
     {% if currency_mismatch %}<div class="alert alert-warning">{{ t.text_currency_mismatch|e }} ({{ currency|e }} / {{ store_currency|e }})</div>{% endif %}
@@ -28,11 +32,11 @@
               <input type="hidden" name="csrf" value="{{ csrf|e('html_attr') }}">
               <fieldset {% if not can_modify %}disabled{% endif %}>
               <div class="row">
-                <div class="col-sm-6 form-group"><label for="merchant-account">{{ t.entry_account|e }}</label><input id="merchant-account" class="form-control" name="account_id" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19" required value="{{ profile.account_id|e('html_attr') }}"></div>
-                <div class="col-sm-6 form-group"><label for="merchant-source">{{ t.entry_source|e }} <button type="button" class="ccp-admin-help-icon" data-toggle="tooltip" title="{{ t.help_source|e('html_attr') }}" aria-label="{{ t.help_source|e('html_attr') }}"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button></label><input id="merchant-source" class="form-control" name="data_source_id" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19" required value="{{ profile.data_source_id|e('html_attr') }}"></div>
+                <div class="col-sm-6 form-group"><label for="merchant-account">{{ t.entry_account|e }}</label><input id="merchant-account" class="form-control" name="account_id" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19" required value="{{ profile.account_id|e('html_attr') }}"><small class="help-block">{{ t.help_account|e }} <a href="https://merchants.google.com/" target="_blank" rel="noopener noreferrer">Merchant Center <i class="fa fa-external-link" aria-hidden="true"></i></a></small></div>
+                <div class="col-sm-6 form-group"><label for="merchant-source">{{ t.entry_source|e }} <button type="button" class="ccp-admin-help-icon" data-toggle="tooltip" title="{{ t.help_source|e('html_attr') }}" aria-label="{{ t.help_source|e('html_attr') }}"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button></label><input id="merchant-source" class="form-control" name="data_source_id" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19" required value="{{ profile.data_source_id|e('html_attr') }}"><small class="help-block"><a href="https://support.google.com/merchants/answer/13982673" target="_blank" rel="noopener noreferrer">{{ t.link_sources|e }} <i class="fa fa-external-link" aria-hidden="true"></i></a></small></div>
               </div>
               <div class="row">
-                <div class="col-sm-6 form-group"><label for="merchant-label">{{ t.entry_label|e }}</label><input id="merchant-label" type="text" class="form-control" name="feed_label" pattern="[A-Z0-9-]{1,20}" maxlength="20" required value="{{ profile.feed_label|e('html_attr') }}"></div>
+                <div class="col-sm-6 form-group"><label for="merchant-label">{{ t.entry_label|e }}</label><input id="merchant-label" type="text" class="form-control" name="feed_label" pattern="[A-Z0-9-]{1,20}" maxlength="20" required value="{{ profile.feed_label|e('html_attr') }}" placeholder="UA"><small class="help-block">{{ t.help_label|e }} <a href="https://support.google.com/merchants/answer/14994087" target="_blank" rel="noopener noreferrer">{{ t.text_docs|e }}</a></small></div>
                 <div class="col-sm-6 form-group"><label for="merchant-currency">{{ t.entry_currency|e }} <button type="button" class="ccp-admin-help-icon" data-toggle="tooltip" title="{{ t.help_currency|e('html_attr') }}" aria-label="{{ t.help_currency|e('html_attr') }}"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button></label><input id="merchant-currency" type="text" class="form-control" readonly value="{{ currency|e('html_attr') }}"></div>
               </div>
               <div class="row">
@@ -46,15 +50,16 @@
               <div class="form-group"><label for="merchant-key">{{ t.entry_key|e }} <button type="button" class="ccp-admin-help-icon" data-toggle="tooltip" title="{{ t.help_key|e('html_attr') }}" aria-label="{{ t.help_key|e('html_attr') }}"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button></label>
                 <span class="label {{ report.key_ready ? 'label-success' : 'label-default' }}">{{ (report.key_ready ? t.text_key_present : t.text_key_missing)|e }}</span>
                 <input type="file" id="merchant-key" name="service_account_key" class="form-control" accept=".json,application/json">
+                <small class="help-block"><a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener noreferrer">{{ t.link_key|e }} <i class="fa fa-external-link" aria-hidden="true"></i></a></small>
               </div>
               <div class="row">
                 <div class="col-sm-6 form-group"><label for="merchant-batch">{{ t.entry_batch|e }}</label><select id="merchant-batch" name="batch_size" class="form-control">{% for n in [10,20,30,40,50] %}<option value="{{ n }}" {% if profile.batch_size == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
-                <div class="col-sm-6 form-group"><label for="merchant-enabled">{{ t.entry_status|e }}</label><select id="merchant-enabled" name="enabled" class="form-control"><option value="0" {% if not profile.enabled %}selected{% endif %}>{{ t.state_disabled|e }}</option><option value="1" {% if profile.enabled %}selected{% endif %}>{{ t.state_enabled|e }}</option></select></div>
+                <div class="col-sm-6 form-group"><label for="merchant-enabled">{{ t.entry_api_status|e }}</label><select id="merchant-enabled" name="enabled" class="form-control"><option value="0" {% if not profile.enabled %}selected{% endif %}>{{ t.state_disabled|e }}</option><option value="1" {% if profile.enabled %}selected{% endif %}>{{ t.state_enabled|e }}</option></select></div>
               </div>
               {% if not profile.enabled %}<label class="ccp-merchant-confirm"><input type="checkbox" name="confirm_source" value="1">{{ t.text_confirm|e }}</label>{% endif %}
               </fieldset>
             </form>
-            <details style="margin-top:16px"><summary>{{ t.text_setup|e }}</summary><ol style="padding-left:22px;margin-top:8px"><li>{{ t.help_setup1|e }}</li><li>{{ t.help_setup2|e }}</li><li>{{ t.help_setup3|e }}</li></ol><a href="https://developers.google.com/merchant/api/guides/data-sources/migrate-from-feeds" target="_blank" rel="noopener noreferrer">{{ t.text_docs|e }} <i class="fa fa-external-link" aria-hidden="true"></i></a></details>
+            <details class="ccp-merchant-setup" style="margin-top:16px" {% if not configured %}open{% endif %}><summary class="text-primary"><i class="fa fa-book" aria-hidden="true"></i> {{ t.text_setup|e }}</summary><ol style="padding-left:22px;margin-top:8px"><li>{{ t.help_setup1|e }} <a href="https://developers.google.com/merchant/api/guides/quickstart/overview" target="_blank" rel="noopener noreferrer">{{ t.text_docs|e }}</a> · <a href="https://developers.google.com/merchant/api/guides/quickstart/registration" target="_blank" rel="noopener noreferrer">{{ t.link_registration|e }}</a></li><li>{{ t.help_setup2|e }} <a href="https://support.google.com/merchants/answer/14990942" target="_blank" rel="noopener noreferrer">{{ t.link_sources|e }}</a></li><li>{{ t.help_setup3|e }}</li></ol><a href="https://developers.google.com/merchant/api/guides/data-sources/migrate-from-feeds" target="_blank" rel="noopener noreferrer">{{ t.text_docs|e }} <i class="fa fa-external-link" aria-hidden="true"></i></a></details>
           </div>
         </section>
       </div>
@@ -106,7 +111,7 @@
     </div>
   </div>
 </div>
-<style>.ccp-merchant-api .ccp-merchant-actions{display:flex;gap:6px;flex-wrap:wrap}.ccp-merchant-api .row>.form-group{padding-left:15px;padding-right:15px}.ccp-merchant-api .panel-body{min-width:0}.ccp-merchant-api .well{margin-bottom:12px}.ccp-merchant-api dd{margin-bottom:5px}.ccp-merchant-api .form-control{max-width:100%}.ccp-merchant-api .progress{height:12px}.ccp-merchant-api .ccp-merchant-title{display:flex;justify-content:space-between;align-items:center;gap:8px}.ccp-merchant-api .ccp-merchant-confirm{display:flex;align-items:flex-start;gap:8px;font-weight:400}.ccp-merchant-api .ccp-merchant-confirm input{flex:0 0 auto;margin-top:3px}.ccp-merchant-api #merchant-copy{min-width:36px;min-height:36px}.ccp-merchant-api #merchant-profile .form-group{padding-top:0;padding-bottom:0;margin-bottom:12px;border:0}</style>
+<style>.ccp-merchant-api .ccp-merchant-setup summary{cursor:pointer;text-decoration:underline;font-weight:600}.ccp-merchant-api .help-block{overflow-wrap:anywhere}.ccp-merchant-api .ccp-merchant-actions{display:flex;gap:6px;flex-wrap:wrap}.ccp-merchant-api .row>.form-group{padding-left:15px;padding-right:15px}.ccp-merchant-api .panel-body{min-width:0}.ccp-merchant-api .well{margin-bottom:12px}.ccp-merchant-api dd{margin-bottom:5px}.ccp-merchant-api .form-control{max-width:100%}.ccp-merchant-api .progress{height:12px}.ccp-merchant-api .ccp-merchant-title{display:flex;justify-content:space-between;align-items:center;gap:8px}.ccp-merchant-api .ccp-merchant-confirm{display:flex;align-items:flex-start;gap:8px;font-weight:400}.ccp-merchant-api .ccp-merchant-confirm input{flex:0 0 auto;margin-top:3px}.ccp-merchant-api #merchant-copy{min-width:36px;min-height:36px}.ccp-merchant-api #merchant-profile .form-group{padding-top:0;padding-bottom:0;margin-bottom:12px;border:0}</style>
 <script>
 document.getElementById('merchant-copy')?.addEventListener('click',function(){
   const input=document.getElementById('merchant-cron');

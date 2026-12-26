@@ -45,6 +45,13 @@ try {
     check(str_contains($controller->response->output,'&lt;Shop&gt;'),'store name escaped');
     check(str_contains($controller->response->output,'https://shop.example/index.php?route=extension/feed/google_base&amp;lang=uk-ua'),'native XML link available before API configuration');
     check(substr_count($controller->response->output,'class="ccp-admin-help-icon"')===4 && !str_contains($controller->response->output,'fa-question-circle'),'consistent native field help icons');
+    check(str_contains($controller->response->output,'aria-current="page">') && str_contains($controller->response->output,'route=extension/feed/google_base'), 'Google Merchant reciprocal XML tab');
+    check(str_contains($controller->response->output,'href="https://merchants.google.com/"') && str_contains($controller->response->output,'href="https://console.cloud.google.com/iam-admin/serviceaccounts"'), 'real Google setup links');
+    check(str_contains($controller->response->output,'placeholder="UA"') && preg_match('/<details class="ccp-merchant-setup"[^>]*open>/', $controller->response->output)===1,'unconfigured onboarding open and example label');
+    $native = new Twig\Environment(new Twig\Loader\FilesystemLoader(__DIR__.'/../upload/admin/view/template'),['autoescape'=>false,'strict_variables'=>false]);
+    $nativeHtml = $native->render('extension/feed/google_base.twig',['action'=>'index.php?route=extension/feed/google_base','merchant_api_url'=>'index.php?route=marketing/merchant_api']);
+    check(str_contains($nativeHtml,'href="index.php?route=marketing/merchant_api"') && str_contains($nativeHtml,'aria-current="page"'), 'native feed reciprocal API tab');
+    check(!str_contains(file_get_contents(__DIR__.'/../upload/admin/controller/extension/extension/promotion.php'),'marketing/merchant_api'),'no global shortcut in other extension types');
     check(!is_dir($fixture.'/private/merchant-api'),'GET creates no storage');
     check(str_contains($controller->response->output,'value="preview" class="btn btn-default" disabled'),'preview disabled until saved');
     $controller->request->server['REQUEST_METHOD']='POST';

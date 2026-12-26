@@ -13,6 +13,10 @@
   </div>
   <div class="container-fluid">
     {% if error_warning %}<div class="alert alert-danger alert-dismissible"><i class="fa fa-exclamation-circle"></i> {{ error_warning }}<button type="button" class="close" data-dismiss="alert">&times;</button></div>{% endif %}
+    <ul class="nav nav-tabs" aria-label="Google Merchant">
+      <li class="active"><a href="{{ action }}" aria-current="page"><i class="fa fa-file-code-o" aria-hidden="true"></i> XML</a></li>
+      <li><a href="{{ merchant_api_url }}"><i class="fa fa-refresh" aria-hidden="true"></i> Merchant API</a></li>
+    </ul>
     <div class="panel panel-default">
       <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-google"></i> {{ text_edit }}</h3></div>
       <div class="panel-body">
