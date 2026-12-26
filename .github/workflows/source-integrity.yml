@@ -44,6 +44,7 @@ jobs:
       - name: SEO diagnostics regression
         run: |
           php tests/seo_diagnostics_smoke.php
+          php tests/home_header_canonical_smoke.php
           php tests/seo_diagnostics_controller_smoke.php
           python3 tests/seo_diagnostics_crawl_smoke.py
           python3 tests/relation_link_audit_smoke.py

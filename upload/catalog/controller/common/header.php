@@ -53,6 +53,9 @@ class ControllerCommonHeader extends Controller {
 		$data['keywords_text'] = html_entity_decode((string)$data['keywords'], ENT_QUOTES, 'UTF-8');
 		$data['links'] = $this->document->getLinks();
 		$data['robots'] = $this->document->getRobots();
+		// Older SEO modifications can override the native homepage canonical in header data.
+		// Normalize it after link collection, only when configured language roots are distinct.
+		$data['links'] = $this->normalizeHomeCanonical($data['links'], $is_https);
 		$canonical_url = $this->getCanonicalUrl($data['links']);
 		$data['alternate_links'] = $this->buildAlternateLinks($canonical_url, $is_https);
 		// Browser-only static asset caching; absent libraries or HTTP keep the feature inert.
@@ -339,6 +342,28 @@ class ControllerCommonHeader extends Controller {
 		$data['menu'] = $this->load->controller('common/menu');
 
 		return $this->load->view('common/header', $data);
+	}
+
+	/** Keep home canonical and alternate self-URL consistent even with legacy header modifiers. */
+	private function normalizeHomeCanonical(array $links, $secure) {
+		$route = $this->request->get['route'] ?? 'common/home';
+		if ($route !== 'common/home' || $this->response->getStatusCode() >= 400) {
+			return $links;
+		}
+		$this->load->model('localisation/language');
+		$homes = \CodeCart\Core\HomeSeo::folderUrls($this->config, $this->model_localisation_language->getLanguages(), $secure);
+		$canonical = $homes[(int)$this->config->get('config_language_id')] ?? '';
+		if ($canonical === '') {
+			return $links;
+		}
+		// Preserve every noncanonical link and emit exactly one canonical.
+		foreach ($links as $key => $link) {
+			if (isset($link['rel']) && strcasecmp((string)$link['rel'], 'canonical') === 0) {
+				unset($links[$key]);
+			}
+		}
+		$links[] = array('href' => $canonical, 'rel' => 'canonical');
+		return $links;
 	}
 
 	private function getCanonicalUrl(array $links) {
