@@ -2,23 +2,35 @@ name: Merchant API v1 publisher regression
 on:
   pull_request:
     paths:
-      - upload/system/library/codecart/src/MerchantApiSync.php
+      - upload/system/library/codecart/src/MerchantApi*.php
+      - upload/admin/controller/marketing/merchant_api.php
+      - upload/admin/controller/extension/extension/promotion.php
+      - upload/admin/view/template/marketing/merchant_api.twig
+      - upload/admin/language/**/marketing/merchant_api.php
+      - upload/catalog/controller/extension/feed/google_base.php
       - upload/system/cli/merchant_api_sync.php
-      - tests/merchant_api_sync_smoke.php
+      - tests/merchant_api_*smoke.php
+      - tests/merchant_feed_*
       - .github/workflows/merchant-api.yml
   push:
     branches: [main]
     paths:
-      - upload/system/library/codecart/src/MerchantApiSync.php
+      - upload/system/library/codecart/src/MerchantApi*.php
+      - upload/admin/controller/marketing/merchant_api.php
+      - upload/admin/controller/extension/extension/promotion.php
+      - upload/admin/view/template/marketing/merchant_api.twig
+      - upload/admin/language/**/marketing/merchant_api.php
+      - upload/catalog/controller/extension/feed/google_base.php
       - upload/system/cli/merchant_api_sync.php
-      - tests/merchant_api_sync_smoke.php
+      - tests/merchant_api_*smoke.php
+      - tests/merchant_feed_*
       - .github/workflows/merchant-api.yml
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   merchant-api:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -30,8 +42,15 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: curl, openssl, xmlreader, simplexml, mbstring
           coverage: none
+      - name: Install locked Twig dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist
       - name: Merchant API mock regression
         run: |
           php -l upload/system/library/codecart/src/MerchantApiSync.php
           php -l upload/system/cli/merchant_api_sync.php
           php tests/merchant_api_sync_smoke.php
+          php -l upload/system/library/codecart/src/MerchantApiProfile.php
+          php tests/merchant_api_profile_smoke.php
+          php tests/merchant_api_admin_smoke.php
+          python3 tests/merchant_feed_smoke.py
+          php tests/product_condition_smoke.php

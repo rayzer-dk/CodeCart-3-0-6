@@ -53,8 +53,8 @@ namespace {
             if ($this->config->get('config_customer_group_id')!==1) throw new \RuntimeException('Personal group leaked');
             if ($start) return [];
             file_put_contents(DIR_STORAGE.'generation.log','generate'.PHP_EOL,FILE_APPEND);
-            $base=['product_id'=>1,'image'=>'pump.jpg','name'=>'Pump Small','description'=>'Pump description','price'=>100,'discount'=>null,'special'=>80,'tax_class_id'=>1,'ean'=>'4006381333932','upc'=>'','jan'=>'','isbn'=>'','mpn'=>'','manufacturer'=>'Maker','category_id'=>0,'quantity'=>2,'condition'=>'new'];
-            return [$base,array_replace($base,['product_id'=>2,'name'=>'Pump Large','ean'=>'4006381333931','quantity'=>0])];
+            $base=['product_id'=>1,'image'=>'pump.jpg','name'=>'Pump Small','description'=>'Pump description','price'=>100,'discount'=>null,'special'=>80,'tax_class_id'=>1,'ean'=>'4006381333932','upc'=>'','jan'=>'','isbn'=>'','mpn'=>'','manufacturer'=>'Maker','category_id'=>0,'quantity'=>$this->config->get('config_store_id')===4?0.25:2,'condition'=>'used'];
+            return [$base,array_replace($base,['product_id'=>2,'name'=>'Pump Large','ean'=>'4006381333931','quantity'=>0,'condition'=>'refurbished'])];
         }
         public function getAdditionalImages($ids){return [];}
         public function getGoogleProductCategoryId($id){return '';}

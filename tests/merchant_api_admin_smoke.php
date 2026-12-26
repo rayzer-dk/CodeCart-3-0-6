@@ -1,0 +1,78 @@
+<?php
+// Execute the real controller with a minimal store, permissions and Twig view.
+$vendor=getenv('CODECART_VENDOR') ?: __DIR__.'/../upload/system/storage/vendor/autoload.php';
+require_once $vendor;
+define('DIR_SYSTEM',__DIR__.'/../upload/system/');
+$fixture=sys_get_temp_dir().'/merchant-admin-'.bin2hex(random_bytes(6));
+mkdir($fixture,0700); mkdir($fixture.'/public',0700); mkdir($fixture.'/public/admin',0700); mkdir($fixture.'/private',0700);
+define('DIR_APPLICATION',$fixture.'/public/admin/');
+define('DIR_STORAGE',$fixture.'/private/');
+define('HTTP_CATALOG','https://shop.example/');
+define('HTTPS_CATALOG','https://shop.example/');
+require_once __DIR__.'/../upload/admin/controller/marketing/merchant_api.php';
+#[AllowDynamicProperties] class Controller {}
+function check(bool $ok,string $label): void { if (!$ok) { throw new RuntimeException('FAIL '.$label); } }
+function clearFixture(string $p): void {
+    foreach (glob($p.'/*') ?: [] as $child) { if (is_dir($child) && !is_link($child)) clearFixture($child); else unlink($child); }
+    rmdir($p);
+}
+try {
+    $controller=new ControllerMarketingMerchantApi();
+    $controller->document=new class { function setTitle($title) {} };
+    $controller->user=new class { public bool $modify=true; function hasPermission($type,$route){return $route==='extension/feed/google_base' && ($type==='access' || $this->modify);} };
+    $controller->config=new class { function get($key){return ['config_name'=>'<Shop>','config_language'=>'uk-ua','config_currency'=>'UAH'][$key]??null;} };
+    $controller->model_setting_store=new class { function getStores(){return [['store_id'=>1,'name'=>'Second','ssl'=>'https://second.example/','url'=>'https://second.example/']];} };
+    $controller->model_setting_setting=new class { function getSetting($code,$store){return $code==='feed_google_base'?['feed_google_base_status'=>1,'feed_google_base_currency'=>'UAH']:['config_currency'=>'UAH'];} };
+    $controller->model_localisation_language=new class { function getLanguages(){return ['uk-ua'=>['name'=>'Українська','status'=>1],'en-gb'=>['name'=>'English','status'=>1]];} };
+    $controller->model_localisation_currency=new class { function getCurrencies(){return ['UAH'=>['status'=>1]];} };
+    $controller->session=(object)['data'=>['user_token'=>'test-token']];
+    $controller->url=new class { function link($route,$args,$secure){return 'index.php?route='.$route.'&amp;'.str_replace('&','&amp;',$args);} };
+    $controller->request=(object)['server'=>['REQUEST_METHOD'=>'GET','DOCUMENT_ROOT'=>$fixture.'/public'],'get'=>[],'post'=>[],'files'=>[]];
+    $controller->response=new class { public string $output=''; public int $redirectStatus=0; function addHeader($h){} function setOutput($o){$this->output=$o;} function redirect($url,$status){$this->redirectStatus=$status;} };
+    $controller->load=new class {
+        public array $data=[];
+        public string $locale='uk-ua';
+        function model($name){}
+        function language($route){$_=[]; require __DIR__.'/../upload/admin/language/'.$this->locale.'/'.$route.'.php'; return $_;}
+        function controller($route){return '';}
+        function view($route,$data){
+            $this->data=$data;
+            $twig=new Twig\Environment(new Twig\Loader\FilesystemLoader(__DIR__.'/../upload/admin/view/template'),['autoescape'=>false,'strict_variables'=>false]);
+            return $twig->render($route.'.twig',$data);
+        }
+    };
+    $controller->index();
+    check(str_contains($controller->response->output,'&lt;Shop&gt;'),'store name escaped');
+    check(!is_dir($fixture.'/private/merchant-api'),'GET creates no storage');
+    check(str_contains($controller->response->output,'value="preview" class="btn btn-default" disabled'),'preview disabled until saved');
+    $controller->request->server['REQUEST_METHOD']='POST';
+    $post=['csrf'=>$controller->session->data['merchant_api_csrf'],'operation'=>'save','account_id'=>'123','data_source_id'=>'456','feed_label'=>'UA','batch_size'=>'50','enabled'=>'0'];
+    $controller->request->post=array_replace($post,['csrf'=>'bad']);
+    $controller->index();
+    check(!is_dir($fixture.'/private/merchant-api'),'CSRF denied');
+    $controller->request->post=$post;
+    $controller->user->modify=false;
+    $controller->index();
+    check(!is_dir($fixture.'/private/merchant-api'),'modify permission denied');
+    $controller->user->modify=true;
+    $controller->index();
+    check($controller->response->redirectStatus===303,'POST redirects to prevent replay');
+    $controller->request->server['REQUEST_METHOD']='GET';
+    $controller->index();
+    check($controller->load->data['configured'] && $controller->load->data['profile']['account_id']==='123','valid save persisted');
+    check(str_contains($controller->response->output,'*/5 * * * *'),'cron rendered');
+    check(str_contains($controller->response->output,'value="sync" class="btn btn-success" disabled'),'disabled profile cannot send');
+    $controller->request->server['REQUEST_METHOD']='GET';
+    $controller->request->get=['store_id'=>'1','locale'=>'en-gb'];
+    $controller->index();
+    check(!$controller->load->data['configured'],'separate store/language config');
+    $controller->request->get=[];
+    foreach (['en-gb','ru-ru','uk-ua'] as $locale) {
+        $controller->load->locale=$locale;
+        $controller->index();
+        check($controller->load->data['configured'],'profile reload '.$locale);
+        check(!str_contains($controller->response->output,'PRIVATE KEY'),'secret never rendered');
+        if (isset($argv[1])) file_put_contents($argv[1].'/'.$locale.'.html',$controller->response->output);
+    }
+    echo "PASS: real controller GET/POST, permissions, CSRF, save/reload, store isolation, cron and localized Twig.\n";
+} finally { clearFixture($fixture); }

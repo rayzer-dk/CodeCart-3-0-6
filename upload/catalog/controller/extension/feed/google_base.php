@@ -13,6 +13,10 @@ class ControllerExtensionFeedGoogleBase extends Controller {
         $this->load->model('localisation/language');
         $languages = $this->model_localisation_language->getLanguages();
         $language_code = isset($this->request->get['lang']) && is_string($this->request->get['lang']) ? $this->request->get['lang'] : (string)$this->config->get('feed_google_base_language');
+        if (isset($this->request->get['lang']) && (!is_string($this->request->get['lang']) || !isset($languages[$language_code]) || empty($languages[$language_code]['status']))) {
+            $this->response->setStatusCode(404);
+            return;
+        }
         if ($language_code === '' || !isset($languages[$language_code]) || empty($languages[$language_code]['status'])) {
             $language_code = (string)$this->config->get('config_language');
         }
@@ -95,6 +99,7 @@ class ControllerExtensionFeedGoogleBase extends Controller {
             $write('<?xml version="1.0" encoding="UTF-8"?>' . PHP_EOL);
             $write('<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">' . PHP_EOL);
             $write('<channel>' . PHP_EOL);
+            $write('<language>' . $this->xml($language_code) . '</language>' . PHP_EOL);
             $write('<title>' . $this->xml($this->config->get('config_name')) . '</title>' . PHP_EOL);
             $write('<link>' . $this->xml(html_entity_decode($this->url->link('common/home', '', true), ENT_QUOTES | ENT_HTML5, 'UTF-8')) . '</link>' . PHP_EOL);
             $write('<description>' . $this->xml($this->config->get('config_meta_description')) . '</description>' . PHP_EOL);
@@ -122,7 +127,7 @@ class ControllerExtensionFeedGoogleBase extends Controller {
                 if (utf8_strlen($description) > 5000) $description = utf8_substr($description, 0, 5000);
                 if ($title === '' || $description === '') continue;
 
-                $product_url = $this->url->link('product/product', 'product_id=' . (int)$product['product_id'], true);
+                $product_url = html_entity_decode($this->url->link('product/product', 'product_id=' . (int)$product['product_id'], true), ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 $image_url = $this->model_tool_image->resize($image, 1000, 1000);
                 [$normal_price, $sale_price] = \CodeCart\Core\MerchantData::offerPrices($product['price'],$product['discount'],$product['special']);
                 $normal_price = (float)$this->currency->format($feedTax->calculate($normal_price, (int)$product['tax_class_id']), $currency_code, $currency_value, false);

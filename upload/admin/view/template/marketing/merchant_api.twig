@@ -1,0 +1,113 @@
+{{ header }}{{ column_left }}
+<div id="content" class="ccp-merchant-api">
+  <div class="page-header"><div class="container-fluid">
+    <div class="pull-right">
+      {% if can_modify %}<button type="submit" form="merchant-profile" name="operation" value="save" class="btn btn-primary" title="{{ t.button_save|e('html_attr') }}" aria-label="{{ t.button_save|e('html_attr') }}"><i class="fa fa-save"></i></button>{% endif %}
+      <a href="{{ back }}" class="btn btn-default" title="{{ t.button_back|e('html_attr') }}" aria-label="{{ t.button_back|e('html_attr') }}"><i class="fa fa-reply"></i></a>
+    </div>
+    <h1>{{ t.heading_title|e }}</h1><ul class="breadcrumb"><li><a href="{{ back }}">{{ t.text_promotion|e }}</a></li><li>{{ t.heading_title|e }}</li></ul>
+  </div></div>
+  <div class="container-fluid">
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error|e }}</div>{% endif %}
+    {% if message %}<div class="alert alert-success" role="status">{{ message|e }}</div>{% endif %}
+    {% if not feed_enabled %}<div class="alert alert-warning">{{ t.error_feed|e }} <a href="{{ native_feed }}">{{ t.text_native_feed|e }}</a></div>{% endif %}
+    <form method="get" action="index.php" class="panel panel-default">
+      <input type="hidden" name="route" value="marketing/merchant_api"><input type="hidden" name="user_token" value="{{ user_token|e('html_attr') }}">
+      <div class="panel-body"><div class="row">
+        <div class="col-sm-5"><label for="merchant-store">{{ t.entry_store|e }}</label><select class="form-control" name="store_id" id="merchant-store">{% for id, store in stores %}<option value="{{ id }}" {% if id == store_id %}selected{% endif %}>{{ store.name|e }}</option>{% endfor %}</select></div>
+        <div class="col-sm-5"><label for="merchant-locale">{{ t.entry_language|e }}</label><select class="form-control" name="locale" id="merchant-locale">{% for code, name in languages %}<option value="{{ code|e('html_attr') }}" {% if code == locale %}selected{% endif %}>{{ name|e }} ({{ code|e }})</option>{% endfor %}</select></div>
+        <div class="col-sm-2"><label class="sr-only" for="merchant-select">{{ t.button_select|e }}</label><button class="btn btn-default btn-block" style="margin-top:24px" id="merchant-select" type="submit">{{ t.button_select|e }}</button></div>
+      </div></div>
+    </form>
+    <div class="row">
+      <div class="col-lg-7">
+        <section class="panel panel-default"><div class="panel-heading"><h3 class="panel-title ccp-merchant-title"><span><i class="fa fa-cog" aria-hidden="true"></i> {{ t.text_connection|e }}</span><span class="label {{ profile.enabled ? 'label-success' : 'label-default' }}">{{ (profile.enabled ? t.state_enabled : t.state_disabled)|e }}</span></h3></div>
+          <div class="panel-body">
+            <form id="merchant-profile" method="post" action="{{ action }}" enctype="multipart/form-data">
+              <input type="hidden" name="csrf" value="{{ csrf|e('html_attr') }}">
+              <fieldset {% if not can_modify %}disabled{% endif %}>
+              <div class="row">
+                <div class="col-sm-6 form-group"><label for="merchant-account">{{ t.entry_account|e }}</label><input id="merchant-account" class="form-control" name="account_id" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19" required value="{{ profile.account_id|e('html_attr') }}"></div>
+                <div class="col-sm-6 form-group"><label for="merchant-source">{{ t.entry_source|e }} <span data-toggle="tooltip" title="{{ t.help_source|e('html_attr') }}"><i class="fa fa-question-circle" aria-hidden="true"></i></span></label><input id="merchant-source" class="form-control" name="data_source_id" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19" required value="{{ profile.data_source_id|e('html_attr') }}"></div>
+              </div>
+              <div class="row">
+                <div class="col-sm-6 form-group"><label for="merchant-label">{{ t.entry_label|e }}</label><input id="merchant-label" type="text" class="form-control" name="feed_label" pattern="[A-Z0-9-]{1,20}" maxlength="20" required value="{{ profile.feed_label|e('html_attr') }}"></div>
+                <div class="col-sm-6 form-group"><label for="merchant-currency">{{ t.entry_currency|e }}</label><input id="merchant-currency" type="text" class="form-control" readonly value="{{ currency|e('html_attr') }}"></div>
+              </div>
+              <div class="form-group"><label for="merchant-url">{{ t.entry_url|e }}</label><input type="text" readonly id="merchant-url" class="form-control" value="{{ store_url|e('html_attr') }}"></div>
+              <div class="form-group"><label for="merchant-old-source">{{ t.entry_migration|e }} <span data-toggle="tooltip" title="{{ t.help_migration|e('html_attr') }}"><i class="fa fa-question-circle" aria-hidden="true"></i></span></label>
+                <input id="merchant-old-source" type="text" inputmode="numeric" name="migration_source_id" class="form-control" pattern="[1-9][0-9]{0,18}" maxlength="19" value="{{ profile.migration_source_id|default('')|e('html_attr') }}">
+              </div>
+              <div class="form-group"><label for="merchant-key">{{ t.entry_key|e }}</label>
+                <span class="label {{ report.key_ready ? 'label-success' : 'label-default' }}">{{ (report.key_ready ? t.text_key_present : t.text_key_missing)|e }}</span>
+                <input type="file" id="merchant-key" name="service_account_key" class="form-control" accept=".json,application/json">
+                <small class="help-block">{{ t.help_key|e }}</small>
+              </div>
+              <div class="row">
+                <div class="col-sm-6 form-group"><label for="merchant-batch">{{ t.entry_batch|e }}</label><select id="merchant-batch" name="batch_size" class="form-control">{% for n in [10,20,30,40,50] %}<option value="{{ n }}" {% if profile.batch_size == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+                <div class="col-sm-6 form-group"><label for="merchant-enabled">{{ t.entry_status|e }}</label><select id="merchant-enabled" name="enabled" class="form-control"><option value="0" {% if not profile.enabled %}selected{% endif %}>{{ t.state_disabled|e }}</option><option value="1" {% if profile.enabled %}selected{% endif %}>{{ t.state_enabled|e }}</option></select></div>
+              </div>
+              {% if not profile.enabled %}<label class="ccp-merchant-confirm"><input type="checkbox" name="confirm_source" value="1">{{ t.text_confirm|e }}</label>{% endif %}
+              </fieldset>
+            </form>
+            <details style="margin-top:16px"><summary>{{ t.text_setup|e }}</summary><ol style="padding-left:22px;margin-top:8px"><li>{{ t.help_setup1|e }}</li><li>{{ t.help_setup2|e }}</li><li>{{ t.help_setup3|e }}</li></ol><a href="https://developers.google.com/merchant/api/guides/data-sources/migrate-from-feeds" target="_blank" rel="noopener noreferrer">{{ t.text_docs|e }} <i class="fa fa-external-link" aria-hidden="true"></i></a></details>
+          </div>
+        </section>
+      </div>
+      <div class="col-lg-5">
+        <section class="panel panel-default"><div class="panel-heading"><h3 class="panel-title"><i class="fa fa-refresh" aria-hidden="true"></i> {{ t.text_sync|e }}</h3></div><div class="panel-body">
+          <div class="well well-sm">
+            <strong>{{ (t['state_' ~ report.status]|default(report.status))|e }}</strong>
+            <div class="progress" style="margin:8px 0;height:12px"><div class="progress-bar progress-bar-success" role="progressbar" aria-label="{{ t.text_progress|e('html_attr') }}" aria-valuemin="0" aria-valuemax="{{ report.products|default(0) > 0 ? report.products : 1 }}" aria-valuenow="{{ report.processed|default(0) }}" style="width:{{ report.products|default(0) > 0 ? (report.processed|default(0) / report.products * 100)|round : 0 }}%"></div></div>
+            <small>{{ t.text_progress|e }}: {{ report.processed|default(0) }} / {{ report.products|default(0) }}</small>
+          </div>
+          <div class="row text-center"><div class="col-xs-4"><strong class="text-success">{{ report.sent_total|default(0) }}</strong><br><small>{{ t.text_accepted|e }}</small></div><div class="col-xs-4"><strong class="text-danger">{{ report.rejected_total|default(0) }}</strong><br><small>{{ t.text_rejected|e }}</small></div><div class="col-xs-4"><strong class="text-warning">{{ report.absent_from_new_snapshot|default(0) }}</strong><br><small>{{ t.text_absent|e }}</small></div></div>
+          <hr>
+          {% if report.worker_stale|default(false) %}<div class="alert alert-warning">{{ t.text_worker_stale|e }}</div>{% endif %}
+          <dl class="small">
+            <dt>{{ t.text_snapshot|e }}</dt><dd>{{ report.snapshot_time|default(0) ? report.snapshot_time|date('Y-m-d H:i:s') : '—' }}</dd>
+            <dt>{{ t.text_worker|e }}</dt><dd>{{ report.worker_time|default(0) ? report.worker_time|date('Y-m-d H:i:s') : '—' }} {% if report.worker_status|default('') %}· {{ (t['state_' ~ report.worker_status]|default(report.worker_status))|e }}{% endif %}</dd>
+            {% if report.retry_at|default(0) %}<dt>{{ t.text_retry|e }}</dt><dd>{{ report.retry_at|date('Y-m-d H:i:s') }}</dd>{% endif %}
+            {% if report.last_http_status|default(0) %}<dt>HTTP</dt><dd>{{ report.last_http_status }}</dd>{% endif %}
+            {% if report.last_rejected_offer_id|default('') %}<dt>{{ t.text_last_rejected|e }}</dt><dd>{{ report.last_rejected_offer_id|e }} · {% if report.last_rejected_http_status == 422 %}{{ t.text_missing_date|e }}{% else %}HTTP {{ report.last_rejected_http_status }}{% endif %}</dd>{% endif %}
+            {% if report.absent_offer_ids_sample|default([]) %}<dt>{{ t.text_absent_ids|e }}</dt><dd style="overflow-wrap:anywhere">{{ report.absent_offer_ids_sample|join(', ')|e }}</dd>{% endif %}
+          </dl>
+          <form method="post" action="{{ action }}" class="ccp-merchant-actions">
+            <input type="hidden" name="csrf" value="{{ csrf|e('html_attr') }}">
+            <button type="submit" name="operation" value="preview" class="btn btn-default" {% if not configured or not can_modify or not feed_enabled %}disabled{% endif %}><i class="fa fa-check" aria-hidden="true"></i> {{ t.button_preview|e }}</button>
+            <button type="submit" name="operation" value="connection" class="btn btn-default" {% if not configured or not can_modify or not report.key_ready|default(false) %}disabled{% endif %}><i class="fa fa-plug" aria-hidden="true"></i> {{ t.button_connection|e }}</button>
+            <button type="submit" name="operation" value="sync" class="btn btn-success" {% if not profile.enabled or not can_modify or not feed_enabled %}disabled{% endif %}><i class="fa fa-refresh" aria-hidden="true"></i> {{ t.button_sync|e }}</button>
+          </form>
+          <p class="help-block">{{ t.help_result|e }}</p>
+          {% if report.absent_offer_ids_sample|default([]) and can_modify %}
+          <details><summary>{{ t.text_review_missing|e }}</summary>
+            <form method="post" action="{{ action }}" style="margin-top:8px">
+              <input type="hidden" name="csrf" value="{{ csrf|e('html_attr') }}">
+              <label for="merchant-missing-id">{{ t.text_absent_ids|e }}</label>
+              <select id="merchant-missing-id" name="offer_id" class="form-control">{% for id in report.absent_offer_ids_sample %}<option value="{{ id|e('html_attr') }}">{{ id|e }}</option>{% endfor %}</select>
+              <label class="ccp-merchant-confirm"><input type="checkbox" name="confirmed_review" value="1" required>{{ t.text_review_confirm|e }}</label>
+              <button type="submit" class="btn btn-default" name="operation" value="acknowledge">{{ t.button_acknowledge|e }}</button>
+            </form>
+          </details>{% endif %}
+        </div></section>
+        {% if cron %}
+        <section class="panel panel-default"><div class="panel-heading"><h3 class="panel-title"><i class="fa fa-clock-o" aria-hidden="true"></i> CRON</h3></div><div class="panel-body">
+          <label for="merchant-schedule">{{ t.entry_schedule|e }}</label><input id="merchant-schedule" class="form-control" readonly value="*/5 * * * *">
+          <label for="merchant-cron" style="margin-top:8px">{{ t.entry_command|e }}</label>
+          <div class="input-group"><input id="merchant-cron" type="text" class="form-control" readonly value="{{ cron|e('html_attr') }}"><span class="input-group-btn"><button id="merchant-copy" type="button" class="btn btn-default" title="{{ t.button_copy|e('html_attr') }}" aria-label="{{ t.button_copy|e('html_attr') }}"><i class="fa fa-copy"></i></button></span></div>
+          <small class="help-block">{{ t.help_cron|e }}</small>
+        </div></section>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+<style>.ccp-merchant-api .ccp-merchant-actions{display:flex;gap:6px;flex-wrap:wrap}.ccp-merchant-api .row>.form-group{padding-left:15px;padding-right:15px}.ccp-merchant-api .panel-body{min-width:0}.ccp-merchant-api .well{margin-bottom:12px}.ccp-merchant-api dd{margin-bottom:5px}.ccp-merchant-api .form-control{max-width:100%}.ccp-merchant-api .progress{height:12px}.ccp-merchant-api .ccp-merchant-title{display:flex;justify-content:space-between;align-items:center;gap:8px}.ccp-merchant-api .ccp-merchant-confirm{display:flex;align-items:flex-start;gap:8px;font-weight:400}.ccp-merchant-api .ccp-merchant-confirm input{flex:0 0 auto;margin-top:3px}.ccp-merchant-api #merchant-copy{min-width:36px;min-height:36px}.ccp-merchant-api #merchant-profile .form-group{padding-top:0;padding-bottom:0;margin-bottom:12px;border:0}</style>
+<script>
+document.getElementById('merchant-copy')?.addEventListener('click',function(){
+  const input=document.getElementById('merchant-cron');
+  input.select();
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(input.value).catch(()=>document.execCommand('copy'));}
+  else{document.execCommand('copy');}
+});
+</script>
+{{ footer }}
