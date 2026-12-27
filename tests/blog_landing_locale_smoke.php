@@ -6,6 +6,7 @@ class BlogLocaleConfigStub {
     private $values;
     public function __construct(array $values) { $this->values = $values; }
     public function get($key) { return array_key_exists($key, $this->values) ? $this->values[$key] : null; }
+    public function set($key, $value) { $this->values[$key] = $value; }
 }
 
 use CodeCart\Core\BlogLocaleSeo;
@@ -94,6 +95,68 @@ foreach (array('uk-ua', 'ru-ru', 'en-gb') as $language) {
     $content = file_get_contents($root . 'admin/language/' . $language . '/blog/setting.php');
     $check(strpos($content, 'help_blog_language_seo') !== false, $language . ' localized interface');
 }
+
+// Fresh installs include localized demo data. Existing shops keep their saved
+// settings because this seed is consumed only by the fresh-install model.
+require_once $root . 'system/library/codecart/src/HomeSeo.php';
+require_once $root . 'system/library/codecart/src/StoreLocale.php';
+$seed = file_get_contents($root . 'install/opencart.sql');
+preg_match('/INSERT INTO `oc_language`[^;]+;/s', $seed, $languageBlock);
+preg_match_all("/^\\((\\d+), '[^']+', '([a-z-]+)', .*?, 1\\)[,;]/m", $languageBlock[0] ?? '', $languageMatches, PREG_SET_ORDER);
+$languages = array_map(static function ($row) { return array('language_id' => (int)$row[1], 'code' => $row[2]); }, $languageMatches);
+$check(array_column($languages, 'code') === array('uk-ua', 'en-gb'), 'seed active languages');
+$seedRow = static function ($code, $key, $serialized) use ($seed, $check) {
+    $pattern = "/^\\(0, '" . preg_quote($code, '/') . "', '" . preg_quote($key, '/') . "', '((?:[^'\\\\]|\\\\.)*)', " . (int)$serialized . "\\),$/m";
+    $count = preg_match_all($pattern, $seed, $matches);
+    $check($count === 1, 'one seed setting: ' . $key);
+    if ($count !== 1) { return null; }
+    return $serialized ? json_decode($matches[1][0], true) : $matches[1][0];
+};
+$maps = array(
+    'config_home_meta_localized' => array('config', array('meta_title', 'meta_description', 'meta_keyword')),
+    'config_store_localized' => array('config', array('name', 'owner', 'address', 'open', 'comment', 'logo')),
+    'configblog_localized' => array('configblog', BlogLocaleSeo::fields())
+);
+$demo = array();
+foreach ($maps as $key => list($group, $fields)) {
+    $rows = $seedRow($group, $key, 1);
+    $check(is_array($rows) && array_keys($rows) === array_column($languages, 'language_id'), 'complete demo localization keys: ' . $key);
+    $demo[$key] = $rows;
+    foreach ($fields as $field) {
+        $legacyKey = $group . '_' . $field;
+        $demo[$legacyKey] = $seedRow($group, $legacyKey, 0);
+        $check(($rows[1][$field] ?? null) === $demo[$legacyKey], 'default scalar matches demo locale: ' . $legacyKey);
+        $check(isset($rows[1][$field], $rows[2][$field]), 'both demo locale fields: ' . $legacyKey);
+        if ($field !== 'meta_keyword') {
+            $check(trim((string)($rows[2][$field] ?? '')) !== '', 'nonempty English demo field: ' . $legacyKey);
+        }
+    }
+}
+$configDemo = new BlogLocaleConfigStub($demo);
+$homeEnglish = \CodeCart\Core\HomeSeo::meta($configDemo, 2);
+$check($homeEnglish['meta_title'] === $demo['config_home_meta_localized'][2]['meta_title'], 'English home title resolved');
+$check($homeEnglish['meta_description'] !== $demo['config_meta_description'], 'English home description distinct from Ukrainian');
+$check(\CodeCart\Core\HomeSeo::formRows(null, $demo['config_home_meta_localized'], $languages, 'uk-ua', $demo)[2]['meta_title'] === $homeEnglish['meta_title'], 'English general tab populated');
+$check(BlogLocaleSeo::resolve($configDemo, 2, 'name') === 'Blog', 'English blog title resolved');
+$check(BlogLocaleSeo::resolve($configDemo, 2, 'meta_description') === $demo['configblog_localized'][2]['meta_description'], 'English blog description resolved');
+$check(BlogLocaleSeo::resolve($configDemo, 2, 'meta_title') !== BlogLocaleSeo::resolve($configDemo, 2, 'html_h1'), 'English blog title distinct from H1');
+$check(strpos($demo['config_store_localized'][2]['address'], 'Kyiv') !== false, 'English demo address transliterated');
+// A fresh install copies this shipped image to catalog/logo.webp.
+$imageRoot = sys_get_temp_dir() . '/codecart-demo-locale-' . bin2hex(random_bytes(6));
+mkdir($imageRoot . '/catalog', 0700, true);
+copy($root . 'system/library/codecart/assets/default-logo.webp', $imageRoot . '/catalog/logo.webp');
+try {
+    $form = \CodeCart\Core\StoreLocale::formRows($demo['config_store_localized'], $languages, 'uk-ua', $demo, $imageRoot);
+    $check($form[2]['logo'] === 'catalog/logo.webp', 'English identity tab shows seeded logo');
+    \CodeCart\Core\StoreLocale::apply($configDemo, 2, $imageRoot);
+    $check($configDemo->get('config_open') === $demo['config_store_localized'][2]['open'], 'English demo hours applied');
+    $check($configDemo->get('config_address') === $demo['config_store_localized'][2]['address'], 'English demo address applied');
+} finally {
+    unlink($imageRoot . '/catalog/logo.webp');
+    rmdir($imageRoot . '/catalog');
+    rmdir($imageRoot);
+}
+
 if ($issues) {
     fwrite(STDERR, 'FAIL blog language SEO: ' . implode('; ', $issues) . "\n");
     exit(1);
