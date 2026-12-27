@@ -1,17 +1,23 @@
 (function () {
     'use strict';
+    if (!window.isSecureContext || window.top !== window || !(document.modelContext || window.toolManager)) return;
+    const fallback = [["Open the public product search results page for a product name or model.", "Refine the public catalog search by keyword, category and description.", "Filter the current public product category using its available filter values.", "Product name or model.", "Category to search within.", "Include subcategories.", "Also search product descriptions."], ["Open search results in the public product catalog.", "Product name or search phrase.", "Product category.", "Include subcategories.", "Search the product description.", "Open products matching selected options in the current catalog category.", "Product filter option."]];
+    let labels = fallback;
+    const params = document.currentScript?.src ? new URL(document.currentScript.src).searchParams : new URLSearchParams();
+    const encoded = params.get('labels');
+    if (encoded) {
+        try {
+            const parsed = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded), character => character.charCodeAt(0))));
+            if (Array.isArray(parsed) && parsed.length === 2 && parsed.every(group => Array.isArray(group) && group.length === 7 && group.every(label => typeof label === 'string' && label.length > 0 && label.length <= 250))) labels = parsed;
+        } catch (error) { /* The English language fallback remains usable. */ }
+    }
+(function () {
+    'use strict';
     if (!window.isSecureContext || window.top !== window || window.__CodeCartWebMCPForms ||
         !(document.modelContext || window.toolManager)) return;
     window.__CodeCartWebMCPForms = true;
 
-    const locale = (document.documentElement.lang || '').toLowerCase().split('-')[0];
-    const translations = {
-        uk: ['Відкрити результати пошуку товарів за назвою або моделлю.', 'Уточнити пошук за ключовим словом, категорією та описом.', 'Застосувати доступні фільтри поточної категорії.', 'Назва товару або модель.', 'Категорія пошуку.', 'Включити підкатегорії.', 'Шукати також в описах товарів.'],
-        ru: ['Открыть результаты поиска товаров по названию или модели.', 'Уточнить поиск по ключевому слову, категории и описанию.', 'Применить доступные фильтры текущей категории.', 'Название товара или модель.', 'Категория поиска.', 'Включить подкатегории.', 'Искать также в описаниях товаров.'],
-        da: ['Åbn søgeresultater for produkter efter navn eller model.', 'Afgræns produktsøgningen efter søgeord, kategori og beskrivelse.', 'Anvend tilgængelige filtre i den aktuelle kategori.', 'Produktnavn eller model.', 'Kategori at søge i.', 'Medtag underkategorier.', 'Søg også i produktbeskrivelser.'],
-        en: ['Open the public product search results page for a product name or model.', 'Refine the public catalog search by keyword, category and description.', 'Filter the current public product category using its available filter values.', 'Product name or model.', 'Category to search within.', 'Include subcategories.', 'Also search product descriptions.']
-    };
-    const t = translations[locale] || translations.en;
+    const t = labels[0];
     const definitions = [
         {
             selector: 'header [data-codecart-webmcp="quick-search"]',
@@ -130,14 +136,7 @@
         }
     } catch {}
 
-    const lang = (document.documentElement.lang || '').toLowerCase().split('-')[0];
-    const translations = {
-        en: ['Open search results in the public product catalog.', 'Product name or search phrase.', 'Product category.', 'Include subcategories.', 'Search the product description.', 'Open products matching selected options in the current catalog category.', 'Product filter option.'],
-        uk: ['Пошук товарів у відкритому каталозі.', 'Назва товару або пошуковий запит.', 'Категорія товару.', 'Включити підкатегорії.', 'Шукати в описі товару.', 'Відкрити товари поточної категорії за вибраними фільтрами.', 'Параметр фільтрації товарів.'],
-        ru: ['Открыть результаты поиска в открытом каталоге товаров.', 'Название товара или поисковый запрос.', 'Категория товара.', 'Включить подкатегории.', 'Искать в описании товара.', 'Открыть товары текущей категории по выбранным фильтрам.', 'Параметр фильтрации товаров.'],
-        da: ['Åbn søgeresultater i det offentlige produktkatalog.', 'Produktnavn eller søgeord.', 'Produktkategori.', 'Medtag underkategorier.', 'Søg i produktbeskrivelsen.', 'Åbn produkter i den aktuelle kategori med de valgte filtre.', 'Filterindstilling for produkter.']
-    };
-    const t = translations[lang] || translations.en;
+    const t = labels[1];
     const slots = [
         { selector: 'header #search > .header-search > .header-search__form', name: 'codecart_uni_header_search', kind: 'header', button: '.header-search__btn' },
         { selector: '#fly-menu .fly-menu__search > .header-search > .header-search__form', name: 'codecart_uni_header_search', kind: 'header', button: '.header-search__btn' },
@@ -388,4 +387,6 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
     else init();
+})();
+
 })();

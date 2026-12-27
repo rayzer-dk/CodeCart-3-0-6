@@ -1,6 +1,7 @@
 <?php
 $root=dirname(__DIR__);
 define('CODECART_PACKAGE_BUILD', 'test');
+define('DIR_LANGUAGE',$root.'/upload/catalog/language/');
 function codecart_is_https(array $server): bool { return !empty($server['HTTPS']); }
 class Controller {
     public function __construct(private array $registry) {}
@@ -16,7 +17,7 @@ function scenario(array $overrides=[], array $get=['route'=>'common/home'], stri
     $document=new class { public array $scripts=[]; public function addScript($script,$position) { $this->scripts[]=[$script,$position]; } };
     $response=new class { public array $headers=[]; public function addHeader($header) { $this->headers[]=$header; } };
     $url=new class { public function link($route,$args,$secure) { return 'https://shop.example/index.php?route='.$route.($args !== '' ? '&amp;'.$args : ''); } };
-    (new ControllerStartupCodeCartAiReady(['config'=>new WebMcpConfig($settings),'request'=>(object)['get'=>$get,'server'=>['REQUEST_METHOD'=>$method,'HTTPS'=>$secure]],'response'=>$response,'document'=>$document,'url'=>$url]))->index();
+    (new ControllerStartupCodeCartAiReady(['config'=>new WebMcpConfig($settings),'request'=>(object)['get'=>$get,'server'=>['REQUEST_METHOD'=>$method,'HTTPS'=>$secure]],'response'=>$response,'document'=>$document,'url'=>$url,'session'=>(object)['data'=>['language'=>$settings['test_language'] ?? 'en-gb']]]))->index();
     return [$response->headers, array_column($document->scripts,0)];
 }
 function verify($condition, string $message): void { if (!$condition) throw new RuntimeException($message); }
@@ -35,6 +36,12 @@ verify($query['uniSearch']==='https://shop.example/index.php?route=product/searc
 verify($query['uniFilter']==='https://shop.example/index.php?route=product/category&path=1_2&sort=pd.name&order=ASC&limit=20','Wrong public UniShop category route');
 [$headers,$scripts]=scenario([],['route'=>'product/category','path'=>['bad']]);
 verify(!str_contains($scripts[0],'uniFilter='),'Invalid path exposed');
+$dictionary=require DIR_LANGUAGE.'codecart_webmcp_forms.php';
+foreach (['uk-ua'=>'uk','ru-ru'=>'ru','da-dk'=>'da','pl-pl'=>'en'] as $language=>$expected) {
+    [$headers,$scripts]=scenario(['test_language'=>$language]);
+    parse_str(parse_url($scripts[0],PHP_URL_QUERY),$query);
+    verify(json_decode(base64_decode($query['labels'],true),true,512,JSON_THROW_ON_ERROR)===$dictionary[$expected], 'Incorrect storefront locale: '.$language);
+}
 $js=file_get_contents($root.'/upload/catalog/view/javascript/codecart/webmcp.js');
 verify(str_contains($js,'window.toolManager') && str_contains($js,'document.modelContext') && str_contains($js,'naturalLanguageProperties') && str_contains($js,'outputSchema') && str_contains($js,'__CodeCartCoreWebMCPRegistration') && !str_contains($js,'navigator.modelContext'),'Registration contract changed');
 echo "PASS: module ownership, trial header, public forms, core fallback and route guards\n";

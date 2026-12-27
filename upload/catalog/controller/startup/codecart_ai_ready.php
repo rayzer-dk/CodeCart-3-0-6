@@ -20,7 +20,11 @@ class ControllerStartupCodeCartAiReady extends Controller {
         }
 
         // The form adapter and trial token are independent of catalog tool ownership.
-        $forms = 'catalog/view/javascript/codecart/webmcp-forms.js?v=' . CODECART_PACKAGE_BUILD . '-forms1';
+        $forms = 'catalog/view/javascript/codecart/webmcp-forms.js?v=' . CODECART_PACKAGE_BUILD . '-forms2';
+        $locale = strtolower(explode('-', (string)($this->session->data['language'] ?? $this->config->get('config_language')))[0]);
+        $translations = require DIR_LANGUAGE . 'codecart_webmcp_forms.php';
+        $labels = $translations[$locale] ?? $translations['en'];
+        $forms .= '&labels=' . rawurlencode(base64_encode(json_encode($labels, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)));
         $search = str_replace('&amp;', '&', $this->url->link('product/search', '', $secure));
         $forms .= '&uniSearch=' . rawurlencode($search);
         if ($route === 'product/category' && isset($this->request->get['path']) && is_string($this->request->get['path'])

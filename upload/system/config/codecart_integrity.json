@@ -656,9 +656,10 @@
         "catalog/view/javascript/codecart/flags/de.svg": "4452517b797ee06a3dadba55e5ee29f093ba794583d2261b3f21f416068d34e6",
         "catalog/view/javascript/codecart/flags/fr.svg": "423fc61d514309760d47c440679affa36d57b480147919b9cd88ebe1537792ef",
         "catalog/view/javascript/codecart/webmcp.js": "7c3cc093373e99c0536f8b57fd54e08df09fe7e53aaf7299de873754da377d8c",
-        "catalog/controller/startup/codecart_ai_ready.php": "e69cbc8217f0a2572639ff3d4c647a21dbd3ff281d34239f70d1994e681ca3dc",
+        "catalog/controller/startup/codecart_ai_ready.php": "4563a786644f0f27406bcd25491ebb0db4576636f6c69d50dcadccecf4b7a1c1",
         "catalog/controller/extension/module/codecart_ai_ready.php": "9de1c93c691a480252842d00c1b959effe56276aa68be563d0a2a840422b3fc4",
-        "catalog/view/javascript/codecart/webmcp-forms.js": "f45229f2ab85731485d5c519eea3b6c275f828f670e6937354d7498e2a0b9d8b"
+        "catalog/view/javascript/codecart/webmcp-forms.js": "7270d364461b134c21d4559bd310a368b7a8ae2bf875cf1f9ddb555be5136348",
+        "catalog/language/codecart_webmcp_forms.php": "4be958319d68e8273ba64f59fb94327640cead69a657fd53b04d71a1d21eb7b3"
     },
     "version": "3.0.6.1",
     "package_build": "2.7.8"

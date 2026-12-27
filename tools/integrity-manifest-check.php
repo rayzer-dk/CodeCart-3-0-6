@@ -84,6 +84,7 @@ $required = array(
     'catalog/controller/common/language.php',
     'catalog/view/javascript/codecart/webmcp.js',
     'catalog/view/javascript/codecart/webmcp-forms.js',
+    'catalog/language/codecart_webmcp_forms.php',
     'catalog/controller/startup/codecart_ai_ready.php',
     'catalog/controller/extension/module/codecart_ai_ready.php',
     'catalog/controller/startup/seo_url.php'
