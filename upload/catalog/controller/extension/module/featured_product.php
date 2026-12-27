@@ -176,7 +176,7 @@ class ControllerExtensionModuleFeaturedProduct extends Controller {
         }
 
         $this->document->addStyle('catalog/view/javascript/codecart/modules/native-modules.css?v=3.0.6.0-9');
-        $this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.0-8', 'footer');
+        $this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.1-9', 'footer');
 
         $productsHtml = $this->load->view('extension/module/featured_product', $data);
         if (trim((string)$productsHtml)!=='') {

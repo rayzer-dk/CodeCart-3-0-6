@@ -76,7 +76,7 @@ class ControllerExtensionModuleBlogLatest extends Controller {
 			}
 
 			$this->document->addStyle('catalog/view/javascript/codecart/modules/native-modules.css?v=3.0.6.0-9');
-		$this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.0-8', 'footer');
+		$this->document->addScript('catalog/view/javascript/codecart/modules/native-modules.js?v=3.0.6.1-9', 'footer');
 		$html = $this->load->view('extension/module/blog_latest', $data);
         if (trim((string)$html)!=='') { \CodeCart\Core\InternalLinking::rememberCards($this->registry,$data['articles']); }
         return $html;

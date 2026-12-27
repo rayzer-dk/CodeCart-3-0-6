@@ -549,9 +549,9 @@ $_['cmp_summernote'] = 'Summernote 0.9.1 local';
 
 $_['text_ai_ready'] = 'AI Ready / WebMCP';
 $_['entry_webmcp_status'] = 'Enable WebMCP';
-$_['help_webmcp_status'] = 'Allows supported browsers to search the main storefront’s public catalogue for product names and links.';
+$_['help_webmcp_status'] = 'Exposes public product search and supported catalog filters to WebMCP browsers on the main storefront. Existing AI Ready PRO owns its catalog tools.';
 $_['entry_webmcp_origin_trial'] = 'Chrome Origin Trial token';
-$_['help_webmcp_origin_trial'] = 'Optional for local testing. On HTTPS, paste the token issued by Chrome for this storefront domain.';
+$_['help_webmcp_origin_trial'] = 'Optional for local testing. Paste the token issued for this HTTPS storefront domain; it is sent even when AI Ready PRO owns catalog search.';
 $_['text_webmcp_docs'] = 'Chrome setup instructions';
 $_['error_webmcp_origin_trial'] = 'Enter a valid Chrome Origin Trial token format.';
 

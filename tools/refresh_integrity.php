@@ -25,7 +25,7 @@ foreach (\CodeCart\Core\LanguageFlags::packageAssets() as $asset) {
     $data['files'] += array($asset => '');
 }
 // Include the public WebMCP fallback and its ownership/registration controls.
-foreach (array('catalog/view/javascript/codecart/webmcp.js', 'catalog/controller/startup/codecart_ai_ready.php', 'catalog/controller/extension/module/codecart_ai_ready.php') as $asset) {
+foreach (array('catalog/view/javascript/codecart/webmcp.js', 'catalog/view/javascript/codecart/webmcp-forms.js', 'catalog/language/codecart_webmcp_forms.php', 'catalog/controller/startup/codecart_ai_ready.php', 'catalog/controller/extension/module/codecart_ai_ready.php') as $asset) {
     $data['files'] += array($asset => '');
 }
 foreach ($data['files'] as $relative => $hash) {

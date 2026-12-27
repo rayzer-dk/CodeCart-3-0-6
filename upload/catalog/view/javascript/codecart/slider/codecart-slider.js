@@ -60,6 +60,8 @@
         this.onWindowResize = null;
         this.onVisibilityChange = null;
         this.initialWidth = Math.max(0, Number(initialWidth) || 0);
+        this.lastLayoutWidth = -1;
+        this.layoutPending = false;
 
         if (!this.viewport || !this.track || !this.slides.length) {
             root.setAttribute('data-ccp-slider-ready', '1');
@@ -147,6 +149,7 @@
         }
 
         this.initialWidth = 0;
+        this.lastLayoutWidth = this.viewport.clientWidth;
         if (!this.animating) {
             this.render(animate !== false);
         }
@@ -278,6 +281,7 @@
             void self.track.offsetWidth;
             self.track.classList.remove('ccp-slider__track--instant');
             self.animating = false;
+            if (self.layoutPending) { self.layoutPending = false; self.layout(false); }
             self.updatePagination();
             self.updateControls();
             self.start();
@@ -292,6 +296,15 @@
             }, 460);
         }
 
+        if (reducedMotion()) {
+            if (direction < 0) {
+                for (var r = 0; r < count; r++) {
+                    if (self.track.lastElementChild) { self.track.insertBefore(self.track.lastElementChild, self.track.firstElementChild); }
+                }
+            }
+            finish();
+            return;
+        }
         if (direction < 0) {
             self.track.classList.add('ccp-slider__track--instant');
             for (var p = 0; p < count; p++) {
@@ -486,14 +499,19 @@
             }
         });
 
+        function onResize() {
+            if (self.destroyed || Math.abs(self.viewport.clientWidth - self.lastLayoutWidth) < 1) { return; }
+            if (self.animating) { self.layoutPending = true; return; }
+            self.layout(false);
+        }
         if (typeof ResizeObserver !== 'undefined') {
-            this.resizeObserver = new ResizeObserver(function () { if (!self.destroyed) { self.layout(false); } });
+            this.resizeObserver = new ResizeObserver(onResize);
             this.resizeObserver.observe(this.viewport);
         } else {
             this.onWindowResize = function () {
                 if (self.destroyed) { return; }
                 window.clearTimeout(self.resizeTimer);
-                self.resizeTimer = window.setTimeout(function () { if (!self.destroyed) { self.layout(false); } }, 100);
+                self.resizeTimer = window.setTimeout(onResize, 100);
             };
             window.addEventListener('resize', this.onWindowResize);
         }
