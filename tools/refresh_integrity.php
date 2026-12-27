@@ -20,6 +20,10 @@ foreach (array('en-gb', 'ru-ru', 'uk-ua') as $locale) {
         $data['files'] += array($area . '/language/' . $locale . '/' . $locale . '.png' => '');
     }
 }
+require_once $root . '/upload/system/library/codecart/src/LanguageFlags.php';
+foreach (\CodeCart\Core\LanguageFlags::packageAssets() as $asset) {
+    $data['files'] += array($asset => '');
+}
 foreach ($data['files'] as $relative => $hash) {
     if (!is_string($relative) || !preg_match('#^(?!/)(?!.*(?:^|/)\.\.(?:/|$))[A-Za-z0-9_./-]+$#D', $relative)) {
         fwrite(STDERR, 'Invalid manifest path.' . PHP_EOL);

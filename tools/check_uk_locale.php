@@ -35,6 +35,11 @@ $matchingDataLines = array(
         'ead758def220265875f905f4a9d4883b7525bcf40713de42aefe72ee89487289'
     )
 );
+// The separately SHA-256 verified official CKEditor locale is itself a language pack.
+$vendorLocaleHashes = array(
+    'admin/view/javascript/editor/ckeditor5/v49.2.1/translations/uk.umd.js' =>
+        'cf7ac872c56f6beee9ce6c52dee9a35088864ed942aa798b523ba331c5f5f141'
+);
 $violations = array();
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 foreach ($it as $file) {
@@ -43,6 +48,8 @@ foreach ($it as $file) {
     if (!in_array($ext, array('php','twig','js'), true)) continue;
     $path = str_replace('\\','/', substr($file->getPathname(), strlen($root) + 1));
     if (in_array($path, $allowedFiles, true)) continue;
+    // Only the exact reviewed translation artifact is recognized, never a complete directory.
+    if (isset($vendorLocaleHashes[$path]) && hash_equals($vendorLocaleHashes[$path], (string)hash_file('sha256', $file->getPathname()))) continue;
     $skip = false;
     foreach ($allowedParts as $part) { if (strpos('/' . $path . '/', '/' . $part . '/') !== false) { $skip = true; break; } }
     if ($skip) continue;

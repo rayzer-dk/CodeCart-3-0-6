@@ -84,7 +84,7 @@
       {% if language_current_flag and language_options|length > 1 and language_action %}
       <li class="dropdown ccp-admin-language-menu">
         <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false" title="{{ text_admin_language }}" aria-label="{{ text_admin_language }}">
-          <img src="{{ language_current_flag }}" class="ccp-admin-language-flag" alt="" aria-hidden="true" /><span class="sr-only">{{ text_admin_language }}</span>
+          <img src="{{ language_current_flag }}"{% if codecart_language_flags[language_current] is defined and language_current_flag == 'language/' ~ language_current ~ '/' ~ language_current ~ '.png' %} srcset="{{ codecart_language_flags[language_current]|e('html_attr') }} 1x"{% endif %} class="ccp-admin-language-flag" alt="" aria-hidden="true" /><span class="sr-only">{{ text_admin_language }}</span>
         </a>
         <ul class="dropdown-menu dropdown-menu-right" aria-label="{{ text_admin_language }}">
           {% for option in language_options %}
@@ -93,7 +93,7 @@
               <input type="hidden" name="language" value="{{ option.code }}" />
               <input type="hidden" name="redirect" value="{{ language_return }}" />
               <button type="submit" class="ccp-admin-language-option{% if option.code == language_current %} is-active{% endif %}"{% if option.code == language_current %} aria-current="true"{% endif %}>
-                <img src="{{ option.flag }}" class="ccp-admin-language-flag" alt="" aria-hidden="true" />
+                <img src="{{ option.flag }}"{% if codecart_language_flags[option.code] is defined and option.flag == 'language/' ~ option.code ~ '/' ~ option.code ~ '.png' %} srcset="{{ codecart_language_flags[option.code]|e('html_attr') }} 1x"{% endif %} class="ccp-admin-language-flag" alt="" aria-hidden="true" />
                 <span>{{ option.name }}</span>
                 {% if option.code == language_current %}<i class="fa fa-check" aria-hidden="true"></i>{% endif %}
               </button>

@@ -46,7 +46,7 @@
   <div class="ccp-purchase-block-custom{% if purchase_block_mode != 'custom' %} hidden{% endif %}">
     <ul class="nav nav-tabs ccp-purchase-block-languages">
       {% for language in languages %}
-      <li{% if loop.first %} class="active"{% endif %}><a href="#purchase-block-{{ purchase_block_scope }}-{{ language.language_id }}" data-toggle="tab"><img src="language/{{ language.code }}/{{ language.code }}.png" title="{{ language.name }}" alt="{{ language.name }}" /> {{ language.name }}</a></li>
+      <li{% if loop.first %} class="active"{% endif %}><a href="#purchase-block-{{ purchase_block_scope }}-{{ language.language_id }}" data-toggle="tab"><img src="language/{{ language.code }}/{{ language.code }}.png" title="{{ language.name }}" alt="{{ language.name }}"{% if codecart_language_flags[language.code] is defined and (language.image|default('') in ['', language.code ~ '.png']) %} width="16" height="12" srcset="{{ codecart_language_flags[language.code]|e('html_attr') }} 1x"{% endif %} /> {{ language.name }}</a></li>
       {% endfor %}
     </ul>
     <div class="tab-content">
