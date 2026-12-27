@@ -20,7 +20,7 @@ class ControllerStartupCodeCartAiReady extends Controller {
         }
 
         // The form adapter and trial token are independent of catalog tool ownership.
-        $forms = 'catalog/view/javascript/codecart/webmcp-forms.js?v=' . CODECART_PACKAGE_BUILD . '-forms2';
+        $forms = 'catalog/view/javascript/codecart/webmcp-forms.js?v=' . CODECART_PACKAGE_BUILD . '-forms3';
         $locale = strtolower(explode('-', (string)($this->session->data['language'] ?? $this->config->get('config_language')))[0]);
         // The application language directory is resolved at runtime. An incomplete
         // update must not break public storefront pages: the adapter has English defaults.

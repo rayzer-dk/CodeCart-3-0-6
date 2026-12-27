@@ -57,10 +57,17 @@ test.describe('native WebMCP registrations and agent navigation', () => {
   ]) {
     test(tool, async ({browserName}, testInfo) => {
       test.skip(browserName !== 'chromium', 'Chrome WebMCP is experimental');
-      const browser = await chromium.launch({args:['--enable-features=WebMCP'], ...(process.env.CODECART_E2E_CHROME_BIN ? {executablePath:process.env.CODECART_E2E_CHROME_BIN} : {})});
+      const browser = await chromium.launch({args:['--enable-features=WebMCP,WebMCPTesting,DevToolsWebMCPSupport'], ...(process.env.CODECART_E2E_CHROME_BIN ? {executablePath:process.env.CODECART_E2E_CHROME_BIN} : {})});
       try {
       const {viewport, isMobile, hasTouch} = testInfo.project.use;
       const page = await browser.newPage({viewport,isMobile,hasTouch});
+      const cdp=await page.context().newCDPSession(page);
+      const issues=[];
+      cdp.on('Audits.issueAdded', event=>{
+        const type=event.issue.details.genericIssueDetails?.errorType;
+        if (type?.startsWith('FormModelContext')) issues.push(type);
+      });
+      await cdp.send('Audits.enable');
       await setup(page);
       test.skip(!await page.evaluate(() => !!document.modelContext?.getTools && !!document.modelContext?.executeTool), 'Browser does not implement native WebMCP');
       await page.addScriptTag({path:asset});
@@ -76,6 +83,7 @@ test.describe('native WebMCP registrations and agent navigation', () => {
         return document.modelContext.executeTool(registered.find(item=>item.name===tool),input);
       }, {tool,input});
       await Promise.all([navigation,executed]);
+      expect(issues).toEqual([]);
       } finally { await browser.close(); }
     });
   }

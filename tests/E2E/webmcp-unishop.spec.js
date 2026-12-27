@@ -13,9 +13,17 @@ async function setup(page){await page.route(origin+'/**',route=>{const url=new U
 
 test('UniShop forms expose only known public actions without duplicating fly search',async({browserName},testInfo)=>{
   test.skip(browserName!=='chromium','Native Chrome WebMCP only');
-  const browser=await chromium.launch({args:['--enable-features=WebMCP'],...(process.env.CODECART_E2E_CHROME_BIN?{executablePath:process.env.CODECART_E2E_CHROME_BIN}:{})});
+  const browser=await chromium.launch({args:['--enable-features=WebMCP,WebMCPTesting,DevToolsWebMCPSupport'],...(process.env.CODECART_E2E_CHROME_BIN?{executablePath:process.env.CODECART_E2E_CHROME_BIN}:{})});
   try {
-    const {viewport,isMobile,hasTouch}=testInfo.project.use;const page=await browser.newPage({viewport,isMobile,hasTouch});await setup(page);
+    const {viewport,isMobile,hasTouch}=testInfo.project.use;const page=await browser.newPage({viewport,isMobile,hasTouch});
+    const cdp=await page.context().newCDPSession(page);
+    const schemaIssues=[];
+    cdp.on('Audits.issueAdded', event=>{
+      const errorType=event.issue.details.genericIssueDetails?.errorType;
+      if (errorType?.startsWith('FormModelContext')) schemaIssues.push(errorType);
+    });
+    await cdp.send('Audits.enable');
+    await setup(page);
     test.skip(!await page.evaluate(()=>!!document.modelContext?.getTools),'Native WebMCP absent');
     const header=page.locator('header form[toolname="codecart_uni_header_search"]');await expect(header).toHaveCount(1);
     await expect(page.locator('form[toolname]')).toHaveCount(3);
@@ -26,6 +34,7 @@ test('UniShop forms expose only known public actions without duplicating fly sea
     await expect(page.locator('#fly-menu form[toolname]')).toHaveCount(0);
     await expect(page.locator('#fly-menu .header-search__btn')).toHaveAttribute('type','button');
     await expect(page.locator('form[toolname="codecart_uni_header_search"]')).toHaveCount(1);
+    expect(schemaIssues).toEqual([]);
     for (const [tool,input,pathname,params] of [
       ['codecart_uni_header_search',{search:'diesel насос',filter_category_id:'5'},'/uk/search/',{search:'diesel насос',category_id:'5',sub_category:'true'}],
       ['codecart_uni_product_search',{search:'pump',category_id:'5',sub_category:true,description:true},'/uk/search/',{search:'pump',category_id:'5',sub_category:'true',description:'true'}],
@@ -35,6 +44,7 @@ test('UniShop forms expose only known public actions without duplicating fly sea
       const nav=page.waitForURL(u=>u.pathname===pathname && Object.entries(params).every(([key,value])=>u.searchParams.get(key)===value));
       const execution=page.evaluate(async ({tool,input})=>{const tools=await document.modelContext.getTools();return document.modelContext.executeTool(tools.find(t=>t.name===tool),input);},{tool,input});
       await Promise.all([nav,execution]);
+      expect(schemaIssues).toEqual([]);
     }
   } finally {await browser.close();}
 });

@@ -11,6 +11,22 @@
             if (Array.isArray(parsed) && parsed.length === 2 && parsed.every(group => Array.isArray(group) && group.length === 7 && group.every(label => typeof label === 'string' && label.length > 0 && label.length <= 250))) labels = parsed;
         } catch (error) { /* The English language fallback remains usable. */ }
     }
+    // Multiple checkboxes with the same name are one schema parameter.
+    // The browser obtains the shared description from their common fieldset.
+    function describeFilterGroup(form, description) {
+        const choices = Array.from(form.querySelectorAll('input[type="checkbox"][name="filter[]"]'));
+        if (choices.length < 2) return;
+        let group = form.querySelector('fieldset[data-codecart-webmcp-filter-group]');
+        if (!group) {
+            group = document.createElement('fieldset');
+            group.setAttribute('data-codecart-webmcp-filter-group', '1');
+            group.style.display = 'contents';
+            group.setAttribute('toolparamdescription', description);
+            while (form.firstChild) group.appendChild(form.firstChild);
+            form.appendChild(group);
+        }
+    }
+
 (function () {
     'use strict';
     if (!window.isSecureContext || window.top !== window || window.__CodeCartWebMCPForms ||
@@ -107,6 +123,7 @@
             if (button && event.key === 'Enter' && event.target instanceof HTMLInputElement && ['text', 'search'].includes(event.target.type)) event.preventDefault();
         });
         while (root.firstChild) form.appendChild(root.firstChild);
+        if (definition.filter) describeFilterGroup(form, definition.description);
         root.replaceWith(form);
     }
 
@@ -252,37 +269,38 @@
         if (form.getAttribute('data-codecart-uni-webmcp') !== '1') return;
         owned.delete(form);
         nativeSubmitting.delete(form);
-        // Fly menus copy the header markup including our attributes. A second
-        // visible or hidden copy must never register another identical tool, and
-        // must never cause a default form submit when its original button clicks.
-        for (const attr of ['toolname', 'tooldescription', 'toolautosubmit', 'data-codecart-uni-webmcp', 'method', 'action', 'accept-charset']) form.removeAttribute(attr);
+        // Detach the annotated form before changing its metadata. Chrome records
+        // schema issues for intermediate DOM states, even if repaired later.
+        const omitted = new Set(['toolname', 'tooldescription', 'toolautosubmit', 'data-codecart-uni-webmcp', 'method', 'action', 'accept-charset']);
+        const container = document.createElement('div');
+        for (const attr of form.attributes) if (!omitted.has(attr.name)) container.setAttribute(attr.name, attr.value);
+        form.replaceWith(container);
+        const group = form.querySelector('fieldset[data-codecart-webmcp-filter-group]');
+        if (group) {
+            while (group.firstChild) form.insertBefore(group.firstChild, group);
+            group.remove();
+        }
         form.querySelectorAll('[toolparamdescription]').forEach(control => control.removeAttribute('toolparamdescription'));
         const button = form.querySelector(slot.button);
         if (button && button.tagName === 'BUTTON') button.type = 'button';
-        if (form.tagName === 'FORM') {
-            const container = document.createElement('div');
-            for (const attr of form.attributes) container.setAttribute(attr.name, attr.value);
-            while (form.firstChild) container.appendChild(form.firstChild);
-            form.replaceWith(container);
-        }
+        while (form.firstChild) container.appendChild(form.firstChild);
     }
 
     function install(container, slot) {
         const result = inspect(container, slot);
         if (!result) { restore(container, slot); return; }
+        const needsInsert = container.tagName !== 'FORM';
         let form = container;
-        if (container.tagName !== 'FORM') {
-            // Exact tested wrappers, never generic DIVs. Transfer rather than
-            // clone controls so direct listeners, selection, and values survive.
+        if (needsInsert) {
+            // Complete the form, including its tool name and description, while
+            // detached. Connecting a partial form emits a persistent CDP issue.
             form = document.createElement('form');
             for (const attr of container.attributes) form.setAttribute(attr.name, attr.value);
             while (container.firstChild) form.appendChild(container.firstChild);
-            container.replaceWith(form);
         }
         setAttribute(form, 'data-codecart-uni-webmcp', '1');
         setAttribute(form, 'method', 'get');
         setAttribute(form, 'accept-charset', 'UTF-8');
-        setAttribute(form, 'toolname', slot.name);
         setAttribute(form, 'tooldescription', t[slot.kind === 'filter' ? 5 : 0]);
         const action = actionFor(slot);
         if (action) {
@@ -297,8 +315,11 @@
             const label = slot.kind === 'filter' ? input.closest('label')?.textContent.trim() : '';
             setAttribute(input, 'toolparamdescription', label ? `${t[spec[2]]} ${label}` : t[spec[2]]);
         }
+        if (slot.kind === 'filter') describeFilterGroup(form, t[6]);
         setAttribute(result.button, 'type', 'submit');
+        setAttribute(form, 'toolname', slot.name);
         owned.set(form, { button: result.button, kind: slot.kind, form, inputs: result.inputs, action });
+        if (needsInsert) container.replaceWith(form);
     }
 
     function visible(container) {
