@@ -22,7 +22,7 @@ class ControllerStartupCodeCartAiReady extends Controller {
 
         $endpoint = str_replace('&amp;', '&', $this->url->link('extension/module/codecart_ai_ready', '', $secure));
         $this->document->addScript(
-            'catalog/view/javascript/codecart/webmcp.js?endpoint=' . rawurlencode($endpoint) . '&v=' . CODECART_PACKAGE_BUILD,
+            'catalog/view/javascript/codecart/webmcp.js?endpoint=' . rawurlencode($endpoint) . '&v=' . CODECART_PACKAGE_BUILD . '-toolmanager',
             'footer'
         );
     }

@@ -1,4 +1,4 @@
-UniShop2 Compatibility PRO 1.2.0
+UniShop2 Compatibility PRO 1.2.1
 CodeCart PRO 3.0.6.1, builds 2.6.6 and later. Target theme for search integration: UniShop2 3.7.0.0.
 
 Install this package in Extensions > Installer. Keep only one modification with code unishop2_compatibility_pro_100. If the installer reports a duplicate, remove the previous modification entry after saving its ZIP. Refresh modifications and clear theme, Twig and page caches. Restore the previous ZIP and refresh again to roll back. No theme files, settings or database records need manual editing.
@@ -39,3 +39,5 @@ Version 1.1.0 follows 1.0.9. One digit per version component; the OCMOD code is 
 1.1.9: Main menu category tabs wrap without stretching the parent settings panel; header badge uses explicit line-height and tabular digits, preserving the original color, dimensions, and position. Refresh modifications and clear theme, Twig, and merged asset caches.
 
 1.2.0: Remove the erroneous form-control class from the two UniShop2 Category Wall v2 checkboxes. No other checkbox or theme file is changed.
+
+1.2.1: The UniShop news sitemap explicitly selects the enabled language from lang=uk-ua/ru-ru/en-gb (or another installed locale), regardless of cookie/session, and uses the store default if no lang parameter is present. Invalid locales, disabled sitemap and empty localized maps return 404. Uses localized active records, canonical URLs, language directories and unique article IDs; restores request configuration and session. The exact UniShop2 3.7.0.0 feed source and supplied catalogues were tested locally. Keep only the current modification, refresh modifications and clear caches. No original vendor files are overwritten.

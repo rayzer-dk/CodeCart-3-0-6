@@ -21,6 +21,9 @@ with tempfile.TemporaryDirectory() as d:
     assert items[0].findtext('g:price', namespaces=ns) == '125.00 DKK'
     assert items[0].findtext('g:sale_price', namespaces=ns) == '100.00 DKK'
     assert items[0].findtext('g:availability', namespaces=ns) == 'in_stock'
+    assert items[0].findtext('g:condition', namespaces=ns) == 'used'
+    assert items[1].findtext('g:condition', namespaces=ns) == 'refurbished'
+    assert ET.fromstring(first).findtext('./channel/language') == 'en-gb'
     assert items[1].findtext('g:availability', namespaces=ns) == 'out_of_stock'
     assert [i.findtext('g:item_group_id', namespaces=ns) for i in items] == ['cc-0-7'] * 2
     assert [i.findtext('g:variant_option/g:value', namespaces=ns) for i in items] == ['Small', 'Large']
@@ -32,6 +35,18 @@ with tempfile.TemporaryDirectory() as d:
     assert (path / 'generation.log').read_text().splitlines() == ['generate','generate']
     bad = ET.fromstring(fetch(2)).findall('./channel/item')
     assert len(bad) == 2 and all(i.find('g:item_group_id', ns) is None for i in bad)
+    fractional = ET.fromstring(fetch(4)).findall('./channel/item')
+    assert fractional[0].findtext('g:availability', namespaces=ns) == 'out_of_stock'
     special = ET.fromstring(fetch(3)).findall('./channel/item')
     assert special[1].findtext('g:variant_option/g:value', namespaces=ns) == 'Large]]>Blue'
+    inventory = ET.fromstring(subprocess.check_output([php,str(root / 'merchant_feed_fixture.php'),d,'0','inventory'],text=True))
+    assert inventory.findtext('./channel/inventory') == '1'
+    inv_items = inventory.findall('./channel/item')
+    assert len(inv_items) == len(items)
+    for full, inv in zip(items, inv_items):
+        assert inv.findtext('g:id',namespaces=ns) == full.findtext('g:id',namespaces=ns)
+        for field in ('price','sale_price','availability'):
+            assert inv.findtext('g:'+field,namespaces=ns) == full.findtext('g:'+field,namespaces=ns)
+        assert inv.find('g:image_link',ns) is None and inv.find('description') is None
+    assert fetch(0) == first
 print('PASS real feed action: identifiers, prices, variants, cache, store separation')

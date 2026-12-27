@@ -5,27 +5,32 @@ class ModelExtensionFeedGoogleBase extends Model {
     private $legacyMappingAvailable = null;
 
     public function getCategories() {
+        if (!$this->hasLegacyMappingTable()) return array();
+        $taxonomy = $this->db->query("SELECT COUNT(*) AS total FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $this->db->escape(DB_PREFIX . "google_base_category") . "'");
+        if (empty($taxonomy->row['total'])) return array();
         $query = $this->db->query("SELECT google_base_category_id, (SELECT name FROM `" . DB_PREFIX . "google_base_category` gbc WHERE gbc.google_base_category_id = gbc2c.google_base_category_id) AS google_base_category, category_id, (SELECT name FROM `" . DB_PREFIX . "category_description` cd WHERE cd.category_id = gbc2c.category_id AND cd.language_id = '" . (int)$this->config->get('config_language_id') . "') AS category FROM `" . DB_PREFIX . "google_base_category_to_category` gbc2c ORDER BY google_base_category ASC");
         return $query->rows;
     }
 
-    public function getMerchantProducts($start = 0, $limit = 500) {
+    public function getMerchantProducts($start = 0, $limit = 500, bool $inventoryOnly = false) {
         $start = max(0, (int)$start);
         $limit = max(1, min(1000, (int)$limit));
         $language_id = (int)$this->config->get('config_language_id');
         $store_id = (int)$this->config->get('config_store_id');
         $customer_group_id = (int)$this->config->get('config_customer_group_id');
 
-        $sql = "SELECT p.product_id, p.model, p.sku, p.upc, p.ean, p.jan, p.isbn, p.mpn, p.google_product_category_id, p.quantity, p.image, p.`condition` AS `condition`, p.manufacturer_id, p.tax_class_id, p.price, p.weight, p.weight_class_id, p.date_modified, pd.name, pd.description, m.name AS manufacturer, " .
+        $columns = $inventoryOnly ? "p.product_id, p.quantity, p.tax_class_id, p.price, " : "p.product_id, p.model, p.sku, p.upc, p.ean, p.jan, p.isbn, p.mpn, p.google_product_category_id, p.quantity, p.image, p.`condition` AS `condition`, p.manufacturer_id, p.tax_class_id, p.price, p.weight, p.weight_class_id, p.date_modified, pd.name, pd.description, m.name AS manufacturer, ";
+        $sql = "SELECT " . $columns .
             "(SELECT price FROM " . DB_PREFIX . "product_discount pd2 WHERE pd2.product_id = p.product_id AND pd2.customer_group_id = '" . $customer_group_id . "' AND pd2.quantity = '1' AND ((pd2.date_start < NOW()) AND (pd2.date_end < '1000-01-01' OR pd2.date_end > NOW())) ORDER BY pd2.priority ASC, pd2.price ASC LIMIT 1) AS discount, " .
             "(SELECT price FROM " . DB_PREFIX . "product_special ps WHERE ps.product_id = p.product_id AND ps.customer_group_id = '" . $customer_group_id . "' AND ((ps.date_start < NOW()) AND (ps.date_end < '1000-01-01' OR ps.date_end > NOW())) ORDER BY ps.priority ASC, ps.price ASC LIMIT 1) AS special " .
             "FROM " . DB_PREFIX . "product p " .
             "INNER JOIN " . DB_PREFIX . "product_description pd ON (pd.product_id = p.product_id AND pd.language_id = '" . $language_id . "') " .
             "INNER JOIN " . DB_PREFIX . "product_to_store p2s ON (p2s.product_id = p.product_id AND p2s.store_id = '" . $store_id . "') " .
-            "LEFT JOIN " . DB_PREFIX . "manufacturer m ON (m.manufacturer_id = p.manufacturer_id) " .
+            ($inventoryOnly ? "" : "LEFT JOIN " . DB_PREFIX . "manufacturer m ON (m.manufacturer_id = p.manufacturer_id) ") .
             "WHERE p.status = '1' AND p.date_available <= NOW() ORDER BY p.product_id ASC LIMIT " . $start . "," . $limit;
 
         $rows = $this->db->query($sql)->rows;
+        if ($inventoryOnly) return $rows;
         $compat = $this->registry->get('codecart_compat');
         if (!$compat instanceof \CodeCart\Core\CompatibilityLayer) {
             $compat = new \CodeCart\Core\CompatibilityLayer($this->registry);
@@ -72,8 +77,8 @@ class ModelExtensionFeedGoogleBase extends Model {
     private function hasLegacyMappingTable() {
         if ($this->legacyMappingAvailable !== null) return $this->legacyMappingAvailable;
         $table = DB_PREFIX . 'google_base_category_to_category';
-        $query = $this->db->query("SHOW TABLES LIKE '" . $this->db->escape($table) . "'");
-        $this->legacyMappingAvailable = (bool)$query->num_rows;
+        $query = $this->db->query("SELECT COUNT(*) AS total FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $this->db->escape($table) . "'");
+        $this->legacyMappingAvailable = !empty($query->row['total']);
         return $this->legacyMappingAvailable;
     }
 

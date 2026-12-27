@@ -16,7 +16,7 @@ class ControllerCommonLanguage extends Controller {
 
         foreach ($results as $result) {
             if (!empty($result['status'])) {
-                $data['languages'][] = array('name' => $result['name'], 'code' => $result['code'], 'href' => '');
+                $data['languages'][] = array('name' => $result['name'], 'code' => $result['code'], 'href' => '', 'image' => $result['image'] ?? '');
                 if ((int)$result['language_id'] === (int)$this->config->get('config_language_id')) {
                     $data['code'] = $result['code'];
                 }

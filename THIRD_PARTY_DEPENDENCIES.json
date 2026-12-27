@@ -5,15 +5,15 @@
     "packages": [
         {
             "name": "guzzlehttp/guzzle",
-            "version": "8.8.1"
+            "version": "8.9.1"
         },
         {
             "name": "guzzlehttp/promises",
-            "version": "3.2.0"
+            "version": "3.3.0"
         },
         {
             "name": "guzzlehttp/psr7",
-            "version": "3.6.2"
+            "version": "3.8.0"
         },
         {
             "name": "league/uri",

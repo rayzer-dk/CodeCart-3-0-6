@@ -23,7 +23,7 @@
           <div class="col-sm-10">
             {% for lang in languages %}
               <div class="input-group" style="margin-bottom:6px;">
-                <span class="input-group-addon" title="{{ lang.name }}"><img src="language/{{ lang.code }}/{{ lang.code }}.png" alt="{{ lang.name }}" title="{{ lang.name }}" style="width:18px;vertical-align:middle;"></span>
+                <span class="input-group-addon" title="{{ lang.name }}"><img src="language/{{ lang.code }}/{{ lang.code }}.png" alt="{{ lang.name }}" title="{{ lang.name }}" style="width:18px;height:auto;vertical-align:middle;"{% if codecart_language_flags[lang.code] is defined and (lang.image|default('') in ['', lang.code ~ '.png']) %} srcset="{{ codecart_language_flags[lang.code]|e('html_attr') }} 1x"{% endif %}></span>
                 <input type="text" name="document_description[{{ lang.language_id }}]" maxlength="200" class="form-control" value="{{ titles[lang.language_id] is defined ? titles[lang.language_id] : '' }}" placeholder="{{ lang.name }}" aria-label="{{ entry_title }} — {{ lang.name }}">
               </div>
             {% endfor %}

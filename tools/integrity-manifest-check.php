@@ -82,6 +82,9 @@ $required = array(
     'admin/view/template/extension/dashboard/codecart_health_section.twig',
     'admin/view/template/common/filemanager.twig',
     'catalog/controller/common/language.php',
+    'catalog/view/javascript/codecart/webmcp.js',
+    'catalog/controller/startup/codecart_ai_ready.php',
+    'catalog/controller/extension/module/codecart_ai_ready.php',
     'catalog/controller/startup/seo_url.php'
 );
 foreach (array('en-gb', 'ru-ru', 'uk-ua') as $locale) {
@@ -93,6 +96,8 @@ foreach (array('en-gb', 'ru-ru', 'uk-ua') as $locale) {
 foreach (glob($uploadRoot . '/system/library/codecart/src/*.php') ?: array() as $libraryFile) {
     $required[] = 'system/library/codecart/src/' . basename($libraryFile);
 }
+require_once dirname(__DIR__) . '/upload/system/library/codecart/src/LanguageFlags.php';
+$required = array_merge($required, \CodeCart\Core\LanguageFlags::packageAssets());
 foreach (array_unique($required) as $relative) {
     if (!array_key_exists($relative, $manifest['files'])) {
         $failed[] = 'Unmonitored Core file: ' . $relative;

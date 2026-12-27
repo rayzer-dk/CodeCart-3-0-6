@@ -13,7 +13,7 @@ $base = sys_get_temp_dir() . '/cc-extension-status-' . bin2hex(random_bytes(6)) 
 define('DIR_APPLICATION', $base);
 $dir = $base . 'controller/extension/feed/';
 mkdir($dir, 0700, true);
-foreach (['codecart_sitemap_pro', 'google_sitemap', 'merchant_feed_simple_xml_pro'] as $name) {
+foreach (['codecart_sitemap_pro', 'google_sitemap', 'merchant_feed_simple_xml_pro', 'nix_cron'] as $name) {
     file_put_contents($dir . $name . '.php', '<?php');
 }
 
@@ -77,6 +77,7 @@ try {
         return array_column($response->data['extensions'], null, 'code');
     };
     $rows = $read();
+    check($rows['nix_cron']['name'] === 'nix_cron' && !$rows['nix_cron']['installed'], 'Unknown translation shows extension code without installing it');
     check($rows['codecart_sitemap_pro']['status_enabled'] === true && $rows['codecart_sitemap_pro']['status'] === 'text_enabled', 'Sitemap PRO enabled in actual feed list');
     check($rows['google_sitemap']['status_enabled'] === false, 'Native sitemap remains disabled');
     check($rows['merchant_feed_simple_xml_pro']['status_enabled'] === true, 'Other enabled feed remains enabled');

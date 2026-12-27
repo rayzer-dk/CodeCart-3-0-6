@@ -50,6 +50,9 @@ final class Twig {
 			$loader = new \Twig\Loader\ChainLoader(array($array_loader, $file_loader));
 
 			$twig = new \Twig\Environment($loader, $config);
+            if (defined('DIR_APPLICATION') && class_exists(\CodeCart\Core\LanguageFlags::class)) {
+                $twig->addGlobal('codecart_language_flags', \CodeCart\Core\LanguageFlags::urls(DIR_APPLICATION, !defined('DIR_CATALOG')));
+            }
 
 			return $twig->render($filename . '.twig', $this->data);
 		} catch (\Exception $e) {

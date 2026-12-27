@@ -50,7 +50,7 @@
             <label class="col-sm-2 control-label">{{ entry_language_sitemaps }}</label>
             <div class="col-sm-10">
               <div class="table-responsive"><table class="table table-bordered table-hover"><thead><tr><th>{{ column_language }}</th><th>{{ column_prefix }}</th><th>{{ column_products_sitemap }}</th><th style="width:100px"></th></tr></thead><tbody>
-                {% for sitemap in language_sitemaps %}<tr><td><strong>{{ sitemap.name }}</strong><br><small class="text-muted">{{ sitemap.code }}</small></td><td>{{ sitemap.prefix ? sitemap.prefix : text_no_prefix }}</td><td><input type="text" id="sitemap-language-{{ loop.index }}" class="form-control" value="{{ sitemap.products }}" readonly /></td><td class="text-center"><button type="button" class="btn btn-default ccp-copy-sitemap" data-target="#sitemap-language-{{ loop.index }}" title="{{ button_copy }}"><i class="fa fa-copy"></i></button> <a href="{{ sitemap.products }}" target="_blank" rel="noopener" class="btn btn-default" title="{{ button_open }}"><i class="fa fa-external-link"></i></a></td></tr>{% endfor %}
+                {% for sitemap in language_sitemaps %}<tr><td><strong>{{ sitemap.name }}</strong><br><small class="text-muted">{{ sitemap.code }}</small></td><td>{{ sitemap.prefix ? sitemap.prefix : text_no_prefix }}</td><td><input type="text" id="sitemap-language-{{ loop.index }}" class="form-control" value="{{ sitemap.products }}" readonly /></td><td class="text-center"><div class="ccp-sitemap-actions"><button type="button" class="btn btn-default ccp-copy-sitemap" data-target="#sitemap-language-{{ loop.index }}" title="{{ button_copy }}"><i class="fa fa-copy"></i></button> <a href="{{ sitemap.products }}" target="_blank" rel="noopener" class="btn btn-default" title="{{ button_open }}"><i class="fa fa-external-link"></i></a></div></td></tr>{% endfor %}
               </tbody></table></div>
             </div>
           </div>
@@ -58,6 +58,7 @@
       </div>
     </div>
   </div>
+<style>.ccp-sitemap-actions{display:inline-flex;flex-wrap:nowrap;gap:4px;align-items:center;white-space:nowrap}.ccp-sitemap-actions>.btn{flex:0 0 auto;min-width:36px}</style>
 <script type="text/javascript"><!--
 $('.ccp-copy-sitemap').on('click', function(){var el=document.querySelector($(this).data('target'));if(!el)return;var value=el.value||'';if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(value);}else{el.select();document.execCommand('copy');if(window.getSelection){window.getSelection().removeAllRanges();}}});
 //--></script>

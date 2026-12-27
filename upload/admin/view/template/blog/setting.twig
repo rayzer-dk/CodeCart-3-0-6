@@ -73,7 +73,7 @@
                   {% if blog_languages %}
                   <ul class="nav nav-tabs" role="tablist">
                     {% for language in blog_languages %}
-                    <li{% if loop.first %} class="active"{% endif %}><a href="#ccp-blog-locale-{{ language.language_id }}" data-toggle="tab"><img src="language/{{ language.code }}/{{ language.code }}.png" alt="" /> {{ language.name }}</a></li>
+                    <li{% if loop.first %} class="active"{% endif %}><a href="#ccp-blog-locale-{{ language.language_id }}" data-toggle="tab"><img src="language/{{ language.code }}/{{ language.code }}.png" alt=""{% if codecart_language_flags[language.code] is defined and (language.image|default('') in ['', language.code ~ '.png']) %} width="16" height="12" srcset="{{ codecart_language_flags[language.code]|e('html_attr') }} 1x"{% endif %} /> {{ language.name }}</a></li>
                     {% endfor %}
                   </ul>
                   <div class="tab-content" style="padding-top:14px">
