@@ -1,7 +1,8 @@
 <?php
 $root=dirname(__DIR__);
 define('CODECART_PACKAGE_BUILD', 'test');
-define('DIR_LANGUAGE',$root.'/upload/catalog/language/');
+$missingLanguage = in_array('--missing-language', $argv, true);
+define('DIR_LANGUAGE', $missingLanguage ? $root.'/build/qa-webmcp-missing-language/' : $root.'/upload/catalog/language/');
 function codecart_is_https(array $server): bool { return !empty($server['HTTPS']); }
 class Controller {
     public function __construct(private array $registry) {}
@@ -21,6 +22,12 @@ function scenario(array $overrides=[], array $get=['route'=>'common/home'], stri
     return [$response->headers, array_column($document->scripts,0)];
 }
 function verify($condition, string $message): void { if (!$condition) throw new RuntimeException($message); }
+if ($missingLanguage) {
+    [$headers,$scripts]=scenario(['test_language'=>'uk-ua']);
+    verify(count($headers)===1 && count($scripts)===1 && str_contains($scripts[0],'webmcp-forms.js') && !str_contains($scripts[0],'labels='), 'Missing locale resource must retain browser fallback');
+    echo "PASS: missing locale resource uses browser default labels\n";
+    exit(0);
+}
 [$headers,$scripts]=scenario();
 verify($headers===['Origin-Trial: valid-test-token'] && count($scripts)===1 && str_contains($scripts[0],'webmcp-forms.js'), 'Active module must retain trial and forms without second catalog tool');
 [$headers,$scripts]=scenario(['module_codecart_ai_ready_pro_status'=>0]);
