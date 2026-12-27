@@ -549,9 +549,9 @@ $_['cmp_summernote'] = 'Summernote 0.9.1 локально';
 
 $_['text_ai_ready'] = 'AI Ready / WebMCP';
 $_['entry_webmcp_status'] = 'Увімкнути WebMCP';
-$_['help_webmcp_status'] = 'У підтримуваних браузерах додає пошук назв і посилань у публічному каталозі основного магазину.';
+$_['help_webmcp_status'] = 'У підтримуваних браузерах на основній вітрині доступні публічний пошук товарів і сумісні фільтри каталогу. Інструменти AI Ready PRO не дублюються.';
 $_['entry_webmcp_origin_trial'] = 'Токен Chrome Origin Trial';
-$_['help_webmcp_origin_trial'] = 'Для локальної перевірки поле можна залишити порожнім. Для HTTPS вкажіть токен Chrome, виданий для домену цієї вітрини.';
+$_['help_webmcp_origin_trial'] = 'Для локальної перевірки поле може бути порожнім. Вкажіть токен Chrome для HTTPS-домену цієї вітрини; він передається також за активного AI Ready PRO.';
 $_['text_webmcp_docs'] = 'Інструкція Chrome';
 $_['error_webmcp_origin_trial'] = 'Перевірте формат токена Chrome Origin Trial.';
 

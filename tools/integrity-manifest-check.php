@@ -83,6 +83,7 @@ $required = array(
     'admin/view/template/common/filemanager.twig',
     'catalog/controller/common/language.php',
     'catalog/view/javascript/codecart/webmcp.js',
+    'catalog/view/javascript/codecart/webmcp-forms.js',
     'catalog/controller/startup/codecart_ai_ready.php',
     'catalog/controller/extension/module/codecart_ai_ready.php',
     'catalog/controller/startup/seo_url.php'
