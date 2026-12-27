@@ -61,7 +61,7 @@ class ControllerExtensionModuleSlideshow extends Controller {
 
 		// Load slider assets only when this module actually renders content.
 		$this->document->addStyle('catalog/view/javascript/codecart/slider/codecart-slider.css?v=3.0.6.0-3');
-		$this->document->addScript('catalog/view/javascript/codecart/slider/codecart-slider.js?v=3.0.6.0-4', 'footer');
+		$this->document->addScript('catalog/view/javascript/codecart/slider/codecart-slider.js?v=3.0.6.1-5', 'footer');
 
 		$data['module'] = $module++;
 
