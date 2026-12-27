@@ -21,7 +21,7 @@ function flagImages(string $html): array {
 }
 $admin = LanguageFlags::urls($root . 'admin/', false);
 $catalog = LanguageFlags::urls($root . 'catalog/', true);
-$expected = array('en-gb'=>'gb', 'uk-ua'=>'ua', 'ru-ru'=>'ru', 'da-dk'=>'dk');
+$expected = array('en-gb'=>'gb', 'uk-ua'=>'ua', 'ru-ru'=>'ru', 'da-dk'=>'dk', 'pl-pl'=>'pl', 'de-de'=>'de', 'fr-fr'=>'fr');
 checkFlag(count($admin) === count($expected) && count($catalog) === count($expected), 'Only approved individual flags should be bundled');
 foreach ($expected as $locale => $country) {
     $url = 'view/javascript/codecart/flags/' . $country . '.svg?v=' . LanguageFlags::VERSION;
@@ -32,29 +32,35 @@ foreach ($expected as $locale => $country) {
         checkFlag($xml !== false && (string)$xml['viewBox'] === '0 0 640 480', 'Invalid 4:3 SVG: ' . $country);
         checkFlag(!preg_match('/<script|<foreignObject|\son[a-z]+\s*=|\bhref\s*=/i', $svg), 'Unexpected active SVG contents');
         checkFlag(is_file($root . $side . '/view/javascript/codecart/flags/LICENSE.txt'), 'Missing Flag Icons license');
-        if ($locale !== 'da-dk') {
+        if (in_array($locale, array('en-gb','uk-ua','ru-ru'), true)) {
             checkFlag(is_file($root . $side . '/language/' . $locale . '/' . $locale . '.png'), 'Legacy module PNG path missing');
         }
     }
 }
-checkFlag(count(LanguageFlags::packageAssets()) === 10, 'Manifest should cover only the eight SVG files and two license notices');
-checkFlag(!isset($catalog['de-de'], $catalog['../../x']), 'Unknown locale must have no SVG mapping');
+checkFlag(count(LanguageFlags::packageAssets()) === 16, 'Manifest should cover only the fourteen SVG files and two license notices');
+checkFlag(!isset($catalog['es-es']) && !isset($catalog['../../x']), 'Unknown locale must have no SVG mapping');
 checkFlag(LanguageFlags::urls($root . 'missing-application', true) === array(), 'Partial update must have PNG fallback');
 $languages = array(
     array('code'=>'en-gb', 'name'=>'English', 'href'=>'/en/', 'image'=>'en-gb.png', 'language_id'=>1),
     array('code'=>'uk-ua', 'name'=>'Ukrainian', 'href'=>'/', 'image'=>'uk-ua.png', 'language_id'=>2),
     array('code'=>'ru-ru', 'name'=>'Russian', 'href'=>'', 'image'=>'custom.png', 'language_id'=>3),
-    array('code'=>'de-de', 'name'=>'German', 'href'=>'/de/', 'image'=>'de-de.png', 'language_id'=>4)
+    array('code'=>'es-es', 'name'=>'Spanish', 'href'=>'/es/', 'image'=>'es-es.png', 'language_id'=>4),
+    array('code'=>'de-de', 'name'=>'German', 'href'=>'/de/', 'image'=>'de-de.png', 'language_id'=>5),
+    array('code'=>'pl-pl', 'name'=>'Polish', 'href'=>'/pl/', 'image'=>'pl-pl.png', 'language_id'=>6),
+    array('code'=>'fr-fr', 'name'=>'French', 'href'=>'/fr/', 'image'=>'fr-fr.png', 'language_id'=>7)
 );
 $settings = array('languages'=>$languages, 'code'=>'en-gb', 'action'=>'/language', 'text_language'=>'Language', 'redirect'=>'/');
 $twig = new Twig\Environment(new Twig\Loader\FilesystemLoader($root . 'catalog/view/theme/'), array('autoescape'=>false));
 foreach (array('default', 'codecart') as $theme) {
     $path = $theme . '/template/common/language.twig';
     $images = flagImages($twig->render($path, $settings + array('codecart_language_flags'=>$catalog)));
-    checkFlag(count($images) === 5 && $images[0]['svg'] === $catalog['en-gb'] . ' 1x', 'Selected storefront flag missing');
+    checkFlag(count($images) === 8 && $images[0]['svg'] === $catalog['en-gb'] . ' 1x', 'Selected storefront flag missing');
     checkFlag($images[1]['svg'] === $catalog['en-gb'] . ' 1x' && $images[2]['svg'] === $catalog['uk-ua'] . ' 1x', 'Enabled language flags missing');
     checkFlag($images[3]['svg'] === '' && $images[3]['src'] === 'catalog/language/ru-ru/ru-ru.png', 'Custom flag behavior changed');
-    checkFlag($images[4]['svg'] === '' && $images[4]['src'] === 'catalog/language/de-de/de-de.png', 'Unknown language PNG behavior changed');
+    checkFlag($images[4]['svg'] === '' && $images[4]['src'] === 'catalog/language/es-es/es-es.png', 'Unknown language PNG behavior changed');
+    foreach (array('de-de','pl-pl','fr-fr') as $index => $locale) {
+        checkFlag($images[5+$index]['svg'] === $catalog[$locale] . ' 1x', 'Optional European language flag missing: ' . $locale);
+    }
     checkFlag(!str_contains(json_encode($images), 'dk.svg'), 'Unused Danish flag selected');
     checkFlag(flagImages($twig->render($path, $settings))[0]['svg'] === '', 'Legacy Twig renderer without SVG mapping must use original PNG');
     checkFlag(flagImages($twig->render($path, array_replace($settings,array('languages'=>array($languages[0]))))) === array(), 'One storefront language must not request flag assets');
@@ -107,4 +113,4 @@ foreach (array('admin/view/template/', 'catalog/view/theme/') as $dir) {
     }
 }
 checkFlag($checked >= 50, 'Native template coverage unexpectedly decreased');
-echo 'PASS: four local flags, legacy PNG and custom languages, partial deployment, active storefront forms, interface selector, and ' . $checked . ' Twig templates.' . PHP_EOL;
+echo 'PASS: seven local flags, legacy PNG and custom languages, partial deployment, active storefront forms, interface selector, and ' . $checked . ' Twig templates.' . PHP_EOL;

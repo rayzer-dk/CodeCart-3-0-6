@@ -5,7 +5,7 @@ namespace CodeCart\Core;
 final class LanguageFlags {
     public const VERSION = '7.10.0';
     private const ASSET_DIRECTORY = 'view/javascript/codecart/flags/';
-    private const FLAGS = array('en-gb' => 'gb', 'uk-ua' => 'ua', 'ru-ru' => 'ru', 'da-dk' => 'dk');
+    private const FLAGS = array('en-gb' => 'gb', 'uk-ua' => 'ua', 'ru-ru' => 'ru', 'da-dk' => 'dk', 'pl-pl' => 'pl', 'de-de' => 'de', 'fr-fr' => 'fr');
 
     /** Exact bundled assets; also used by release integrity tools. */
     public static function packageAssets(): array {

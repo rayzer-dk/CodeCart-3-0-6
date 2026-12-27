@@ -82,6 +82,9 @@ $required = array(
     'admin/view/template/extension/dashboard/codecart_health_section.twig',
     'admin/view/template/common/filemanager.twig',
     'catalog/controller/common/language.php',
+    'catalog/view/javascript/codecart/webmcp.js',
+    'catalog/controller/startup/codecart_ai_ready.php',
+    'catalog/controller/extension/module/codecart_ai_ready.php',
     'catalog/controller/startup/seo_url.php'
 );
 foreach (array('en-gb', 'ru-ru', 'uk-ua') as $locale) {

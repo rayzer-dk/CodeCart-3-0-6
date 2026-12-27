@@ -3,7 +3,8 @@
 - Integrate managed Google Merchant API profiles with explicit credentials and data-source selection, diagnostic actions, and bounded sync batches of 50, 100, or 200 offers. Default inventory schedule is twice daily and catalog synchronization daily.
 - Preserve localized homepage canonical and alternate links when legacy header modifications are installed. Treat optional legacy Merchant taxonomy tables as optional rather than interrupting the feed.
 - Update the locked Guzzle HTTP client to 8.9.1, PSR-7 to 3.8.0 and Promises to 3.3.0. Use Vite 8.4.6 in the frontend build workflow.
-- Use locally bundled selected SVG language flags from Flag Icons 7.10.0, with existing PNG images retained for compatibility.
+- Use locally bundled selected SVG language flags from Flag Icons 7.10.0 for Ukrainian, Russian, English, Danish, Polish, German and French. The browser requests only displayed flags; existing PNG images remain for compatibility.
+- Support the December 2026 WebMCP ToolManager draft registration and the existing modelContext API without duplicate public catalog tools. Preserve module ownership and all existing storefront guards.
 - Include updated optional theme compatibility fixes and verify the combined release. Core schema version remains 3.0.6.1.
 
 # CodeCart 3.0.6.1 — Build 2.7.7

@@ -13,5 +13,5 @@ class WebMcpConfig {
 require $root.'/upload/catalog/controller/startup/codecart_ai_ready.php';
 (new ControllerStartupCodeCartAiReady(new WebMcpConfig()))->index();
 $js=file_get_contents($root.'/upload/catalog/view/javascript/codecart/webmcp.js');
-if (!str_contains($js,'document.modelContext') || !str_contains($js,'__CodeCartCoreWebMCPRegistration') || str_contains($js,'navigator.modelContext')) { throw new RuntimeException('Registration contract changed'); }
+if (!str_contains($js,'window.toolManager') || !str_contains($js,'document.modelContext') || !str_contains($js,'naturalLanguageProperties') || !str_contains($js,'outputSchema') || !str_contains($js,'__CodeCartCoreWebMCPRegistration') || str_contains($js,'navigator.modelContext')) { throw new RuntimeException('Registration contract changed'); }
 echo "PASS: core defers to active AI Ready PRO, no extra service access\n";

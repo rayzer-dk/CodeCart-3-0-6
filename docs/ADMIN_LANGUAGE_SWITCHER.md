@@ -11,8 +11,8 @@ installed, even if a language has not been enabled on the storefront. Additional
 languages appear only if enabled in the language table with installed admin resources.
 
 Native language tabs and switchers prefer individual local 4:3 SVGs from Flag Icons
-7.10.0 for Ukrainian, Russian, English (UK), and Danish when their standard flag is
-used. Only those flags displayed by an active language list are requested; no CSS
+7.10.0 for Ukrainian, Russian, English (UK), Danish, Polish, German, and French when their standard flag is
+used. The optional languages are not installed or enabled by bundling these SVGs. Only those flags displayed by an active language list are requested; no CSS
 flag library or CDN is loaded. PNG filenames and fallbacks remain unchanged for
 additional language packs, custom flag paths, and legacy extensions.
 
